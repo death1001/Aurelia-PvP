@@ -1,0 +1,16 @@
+{
+  "item.pvpbattle.teleport_scroll": "Teleport Scroll",
+  "item.pvpbattle.revival_scroll": "Revival Scroll",
+  "item.pvpbattle.teleport_scroll.hint": "Use to travel to safe ground near a random living opponent in this match.",
+  "item.pvpbattle.revival_scroll.hint": "Use to select an online eliminated teammate in chat and bring them back beside you.",
+  "scroll.pvpbattle.unavailable": "Cannot use this scroll here or now. Be alive, on foot, and inside the arena.",
+  "scroll.pvpbattle.no_enemy": "No eligible online opponents. Your scroll was kept.",
+  "scroll.pvpbattle.no_ally": "No eligible allies. They must die after the respawn cutoff and enter spectator mode via Respawn.",
+  "scroll.pvpbattle.choose": "Click a teammate within 20 seconds. Keep the scroll in the same hand and slot:",
+  "scroll.pvpbattle.unsafe": "No safe, loaded landing nearby. Try another position. Your scroll was kept.",
+  "scroll.pvpbattle.teleported": "You landed near an opponent.",
+  "scroll.pvpbattle.expired": "Selection expired or conditions changed. Use the scroll again; none was spent.",
+  "scroll.pvpbattle.returned": "Your teammate brought you back into the match.",
+  "scroll.pvpbattle.revived": "Revived %s beside you.",
+  "scroll.pvpbattle.wait": "Please wait a moment before trying again; no scroll was spent."
+}

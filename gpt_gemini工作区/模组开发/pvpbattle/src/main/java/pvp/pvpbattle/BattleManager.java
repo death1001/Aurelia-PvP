@@ -64,7 +64,84 @@ public final class BattleManager {
     private static final Map<UUID, Integer> KILLS = new HashMap<>();
     private static int tickCounter = 0;
 
+    private static final Map<UUID,String> SCROLL_ROSTER = new HashMap<>();
+    // A reconnect keeps the match slot. A true late join is admitted only after Alba stamps its
+    // player score for the active round; an ordinary spectator or manual mode switch is not a slot.
+    private static final Set<UUID> START_PRESENT = new HashSet<>();
+    private static final Set<UUID> CHECK_LATE = new HashSet<>();
+    private static Integer albaRoundAtStart;
+    private static final Map<UUID,ScrollDeath> SCROLL_DEATHS = new HashMap<>();
+    private record ScrollDeath(long number, GameType mode) {}
+    private static long scrollRound, scrollDeathNumber;
     private BattleManager() {}
+
+    static long scrollRound() { return scrollRound; }
+    private static boolean livePhase() {
+        return mode==MODE_GRACE || mode==MODE_WAITING || mode==MODE_SHRINKING;
+    }
+    static ScrollRules.View scrollView(ServerPlayer p) {
+        UUID id=p.getUUID();
+        String team=teamKeyOf(p);
+        GameType gm=p.gameMode.getGameModeForPlayer();
+        ScrollDeath death=SCROLL_DEATHS.get(id);
+        return new ScrollRules.View(id,team,team.equals(SCROLL_ROSTER.get(id)),p.isAlive() && !p.isRemoved(),
+            p.isSpectator(),gm==GameType.SURVIVAL || gm==GameType.ADVENTURE,ELIMINATED.contains(id),
+            PENDING_SAFE_RESPAWN.contains(id),death==null ? 0 : death.number);
+    }
+    private static Integer albaScore(MinecraftServer server,String holder) {
+        var board=server.getScoreboard();
+        var objective=board.getObjective("alba");
+        if (objective==null || !board.hasPlayerScore(holder,objective)) return null;
+        return board.getOrCreatePlayerScore(holder,objective).getScore();
+    }
+    static void noteScrollLogin(ServerPlayer p) {
+        if (livePhase() && albaRoundAtStart!=null && !START_PRESENT.contains(p.getUUID())
+            && !SCROLL_ROSTER.containsKey(p.getUUID()) && !p.isSpectator()) CHECK_LATE.add(p.getUUID());
+    }
+    private static void admitVerifiedLate(MinecraftServer server) {
+        if (CHECK_LATE.isEmpty() || !livePhase() || albaRoundAtStart==null
+            || !Objects.equals(2,albaScore(server,"#state")) || !albaRoundAtStart.equals(albaScore(server,"#round"))) return;
+        CHECK_LATE.removeIf(id -> {
+            var p=server.getPlayerList().getPlayer(id);
+            if (p==null || p.isSpectator()) return true;
+            var gm=p.gameMode.getGameModeForPlayer();
+            if (p.serverLevel()!=server.overworld() || !p.isAlive() || (gm!=GameType.ADVENTURE && gm!=GameType.SURVIVAL)
+                || !albaRoundAtStart.equals(albaScore(server,p.getScoreboardName()))) return false;
+            SCROLL_ROSTER.putIfAbsent(id,teamKeyOf(p)); return true;
+        });
+    }
+    static boolean canCast(ServerPlayer p) {
+        return livePhase() && p.serverLevel()==p.server.overworld() && scrollView(p).actor()
+            && !p.isSleeping() && !p.isPassenger() && ArenaBounds.insideXZ(p.getBlockX(),p.getBlockZ())
+            && !ArenaBounds.insideCathedral(p.getX(),p.getZ());
+    }
+    static boolean scrollCircleSafe(double x,double z,double clearance) {
+        if (!livePhase() || !ScrollRules.inCircle(x,z,curX,curZ,curR,clearance)) return false;
+        // Waiting is safe up to the current circle. While shrinking, prefer only land that remains
+        // safe at the end; when the final target radius is zero, only today's live circle exists.
+        return mode!=MODE_SHRINKING || nextR<=0 || ScrollRules.inCircle(x,z,nextX,nextZ,nextR,clearance);
+    }
+    static boolean reviveByScroll(ServerPlayer p,ScrollRules.Cell to) {
+        UUID id=p.getUUID();
+        ScrollDeath death=SCROLL_DEATHS.get(id);
+        if (death==null || !livePhase() || isRespawnAllowed() || !ELIMINATED.contains(id)
+            || PENDING_SAFE_RESPAWN.contains(id) || !p.isSpectator() || !p.isAlive()) return false;
+        // setGameMode can be vetoed by another Forge mod. Keep elimination and the scroll on veto.
+        if (!p.setGameMode(death.mode)) return false;
+        if (p.gameMode.getGameModeForPlayer()!=death.mode) {
+            // Another mode-changing integration redirected the request; never clear elimination.
+            p.setGameMode(GameType.SPECTATOR);
+            return false;
+        }
+        ScrollLanding.move(p,to);
+        p.setHealth(p.getMaxHealth());
+        ELIMINATED.remove(id);
+        PENDING_SAFE_RESPAWN.remove(id);
+        DEATH_POS.remove(id);
+        SCROLL_DEATHS.remove(id);
+        // Never issue inventory, kit, class, XP, or ordinary-respawn protection here.
+        return true;
+    }
 
     public static boolean isRunning() {
         return mode != MODE_IDLE;
@@ -140,6 +217,12 @@ public final class BattleManager {
 
     public static void startMatch(MinecraftServer server) {
         ArenaBounds.reloadSafeSpotsFromPvpLoot();
+        scrollRound++;
+        START_PRESENT.clear(); CHECK_LATE.clear();
+        albaRoundAtStart=Objects.equals(2,albaScore(server,"#state")) ? albaScore(server,"#round") : null;
+        SCROLL_ROSTER.clear();
+        SCROLL_DEATHS.clear();
+        BattleScrolls.reset();
         ELIMINATED.clear();
         PENDING_SAFE_RESPAWN.clear();
         DEATH_POS.clear();
@@ -162,8 +245,12 @@ public final class BattleManager {
         // 统计开局参赛队伍数（>=2 队时启用吃鸡自动结算，单人测试时不提前结束）
         Set<String> teams = new HashSet<>();
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            START_PRESENT.add(sp.getUUID());
             if (!sp.isSpectator()) {
                 teams.add(teamKeyOf(sp));
+                GameType gm=sp.gameMode.getGameModeForPlayer();
+                if (sp.serverLevel()==server.overworld() && (gm==GameType.SURVIVAL || gm==GameType.ADVENTURE))
+                    SCROLL_ROSTER.put(sp.getUUID(),teamKeyOf(sp));
             }
         }
         multiTeamMatch = teams.size() >= 2;
@@ -199,6 +286,11 @@ public final class BattleManager {
             currentDps = 0.0D;
             winnerDisplay = "";
             matchAnchor = null;
+            scrollRound++;
+            START_PRESENT.clear(); CHECK_LATE.clear(); albaRoundAtStart=null;
+            SCROLL_ROSTER.clear();
+            SCROLL_DEATHS.clear();
+            BattleScrolls.reset();
             ELIMINATED.clear();
             PENDING_SAFE_RESPAWN.clear();
             DEATH_POS.clear();
@@ -348,6 +440,7 @@ public final class BattleManager {
     public static void onServerTick(MinecraftServer server) {
         if (mode == MODE_IDLE) return;
         tickCounter++;
+        admitVerifiedLate(server);
 
         // 缩圈平滑插值（每 tick 更新圆心与半径）
         if (mode == MODE_SHRINKING && phaseTotalTicks > 0) {
@@ -395,12 +488,20 @@ public final class BattleManager {
         if (killer != null && killer != victim) {
             KILLS.merge(killer.getUUID(), 1, Integer::sum);
         }
+        BattleScrolls.invalidate(victim.getUUID());
+        SCROLL_DEATHS.remove(victim.getUUID());
         DEATH_POS.put(victim.getUUID(), victim.position());
 
         if (isRespawnAllowed()) {
             PENDING_SAFE_RESPAWN.add(victim.getUUID());
             victim.sendSystemMessage(Component.literal("§e你已阵亡（职业与技能点已清零），当前处于前 " + (PvpBattleConfig.RESPAWN_CUTOFF_PHASE.get() - 1) + " 圈复活期内，点击重生即可安全返场！"));
         } else {
+            GameType prior=victim.gameMode.getGameModeForPlayer();
+            if (livePhase() && victim.serverLevel()==victim.server.overworld()
+                && (prior==GameType.SURVIVAL || prior==GameType.ADVENTURE)
+                && teamKeyOf(victim).equals(SCROLL_ROSTER.get(victim.getUUID()))) {
+                SCROLL_DEATHS.put(victim.getUUID(),new ScrollDeath(++scrollDeathNumber,prior));
+            }
             ELIMINATED.add(victim.getUUID());
             MinecraftServer server = victim.server;
             if (server != null) {
@@ -497,6 +598,7 @@ public final class BattleManager {
         }
         if (aliveTeams.size() <= 1) {
             mode = MODE_VICTORY;
+            BattleScrolls.reset();
             phaseTotalTicks = PvpBattleConfig.VICTORY_RESET_SECONDS.get() * 20;
             ticksRemaining = phaseTotalTicks;
             winnerDisplay = aliveTeams.isEmpty() ? "§7无人生还（平局）" : teamLabel(aliveTeams.iterator().next(), server);

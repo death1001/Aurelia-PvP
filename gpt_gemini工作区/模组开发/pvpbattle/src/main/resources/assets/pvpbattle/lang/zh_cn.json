@@ -1,0 +1,16 @@
+{
+  "item.pvpbattle.teleport_scroll": "传送卷轴",
+  "item.pvpbattle.revival_scroll": "复活卷轴",
+  "item.pvpbattle.teleport_scroll.hint": "右键：随机移至本局一名存活敌人附近的安全地面。",
+  "item.pvpbattle.revival_scroll.hint": "右键：从聊天名单中选择一名本局已淘汰的在线队友，在你身边安全返场。",
+  "scroll.pvpbattle.unavailable": "现在不能使用这张卷轴。请在场内、存活且可行动时使用。",
+  "scroll.pvpbattle.no_enemy": "本局没有可传送的在线敌人。卷轴已保留。",
+  "scroll.pvpbattle.no_ally": "没有可复活的队友。队友须在禁复活阶段阵亡，并已点击重生进入旁观。",
+  "scroll.pvpbattle.choose": "点选要召回的队友（20 秒内有效，保持卷轴在原手和原槽）：",
+  "scroll.pvpbattle.unsafe": "附近没有已加载且安全的落点。换个位置再试，卷轴已保留。",
+  "scroll.pvpbattle.teleported": "已抵达一名敌人附近。",
+  "scroll.pvpbattle.expired": "选择已失效或队友状态已改变。重新右键即可，未消耗卷轴。",
+  "scroll.pvpbattle.returned": "你被队友的复活卷轴召回战场。",
+  "scroll.pvpbattle.revived": "已在身边复活队友 %s。",
+  "scroll.pvpbattle.wait": "请稍等片刻再使用，卷轴未消耗。"
+}

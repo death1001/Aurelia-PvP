@@ -28,7 +28,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public final class PvpBattleMod {
     public static final String MOD_ID = "pvpbattle";
 
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2"; // New item registry: require the same scroll build on both sides.
     public static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(MOD_ID, "main"),
         () -> PROTOCOL,
@@ -105,6 +105,7 @@ public final class PvpBattleMod {
     }
 
     public PvpBattleMod() {
+        BattleScrolls.register(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus());
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, PvpBattleConfig.COMMON_SPEC);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, PvpBattleConfig.CLIENT_SPEC);
 
@@ -133,9 +134,10 @@ public final class PvpBattleMod {
     public void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         BattleManager.onServerTick(event.getServer());
+        BattleScrolls.tick(event.getServer());
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public void onPlayerDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer victim)) return;
         ServerPlayer killer = null;
@@ -150,6 +152,7 @@ public final class PvpBattleMod {
     @SubscribeEvent
     public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
+            BattleScrolls.invalidate(sp.getUUID());
             BattleManager.onPlayerRespawn(sp, event.isEndConquered());
         }
     }
@@ -157,12 +160,19 @@ public final class PvpBattleMod {
     @SubscribeEvent
     public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp && sp.server != null) {
+            BattleManager.noteScrollLogin(sp);
             BattleManager.syncPlayer(sp.server, sp);
         }
     }
 
     @SubscribeEvent
+    public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        BattleScrolls.invalidate(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
     public void onPlayerChangeDim(PlayerEvent.PlayerChangedDimensionEvent event) {
+        BattleScrolls.invalidate(event.getEntity().getUUID());
         if (event.getEntity() instanceof ServerPlayer sp && sp.server != null) {
             BattleManager.syncPlayer(sp.server, sp);
         }
@@ -188,6 +198,7 @@ public final class PvpBattleMod {
 
     @SubscribeEvent
     public void onRegisterCommands(RegisterCommandsEvent event) {
+        BattleScrolls.registerCommand(event.getDispatcher());
         event.getDispatcher().register(
             Commands.literal("pvpbattle")
                 .requires(src -> src.hasPermission(2) || isHostSource(src))
