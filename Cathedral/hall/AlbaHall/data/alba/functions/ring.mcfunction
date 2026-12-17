@@ -1,0 +1,17 @@
+summon minecraft:item_display 13680.5 85 -2335.5 {Tags:["al_ui","al_sun"],Invulnerable:1b,item:{id:"minecraft:sunflower",Count:1b},billboard:"vertical",brightness:{block:15,sky:15},transformation:{scale:[3f,3f,3f],translation:[0f,0f,0f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f]}}
+summon minecraft:item_display 13683.1 85.0 -2335.5 {Tags:["al_ui","al_gem"],Invulnerable:1b,item:{id:"minecraft:prismarine_crystals",Count:1b},billboard:"center",brightness:{block:15,sky:15}}
+summon minecraft:item_display 13682.902 85.995 -2335.5 {Tags:["al_ui","al_gem"],Invulnerable:1b,item:{id:"minecraft:gold_nugget",Count:1b},billboard:"center",brightness:{block:15,sky:15}}
+summon minecraft:item_display 13682.338 86.838 -2335.5 {Tags:["al_ui","al_gem"],Invulnerable:1b,item:{id:"minecraft:prismarine_crystals",Count:1b},billboard:"center",brightness:{block:15,sky:15}}
+summon minecraft:item_display 13681.495 87.402 -2335.5 {Tags:["al_ui","al_gem"],Invulnerable:1b,item:{id:"minecraft:gold_nugget",Count:1b},billboard:"center",brightness:{block:15,sky:15}}
+summon minecraft:item_display 13680.5 87.6 -2335.5 {Tags:["al_ui","al_gem"],Invulnerable:1b,item:{id:"minecraft:prismarine_crystals",Count:1b},billboard:"center",brightness:{block:15,sky:15}}
+summon minecraft:item_display 13679.505 87.402 -2335.5 {Tags:["al_ui","al_gem"],Invulnerable:1b,item:{id:"minecraft:gold_nugget",Count:1b},billboard:"center",brightness:{block:15,sky:15}}
+summon minecraft:item_display 13678.662 86.838 -2335.5 {Tags:["al_ui","al_gem"],Invulnerable:1b,item:{id:"minecraft:prismarine_crystals",Count:1b},billboard:"center",brightness:{block:15,sky:15}}
+summon minecraft:item_display 13678.098 85.995 -2335.5 {Tags:["al_ui","al_gem"],Invulnerable:1b,item:{id:"minecraft:gold_nugget",Count:1b},billboard:"center",brightness:{block:15,sky:15}}
+summon minecraft:item_display 13677.9 85.0 -2335.5 {Tags:["al_ui","al_gem"],Invulnerable:1b,item:{id:"minecraft:prismarine_crystals",Count:1b},billboard:"center",brightness:{block:15,sky:15}}
+summon minecraft:item_display 13678.098 84.005 -2335.5 {Tags:["al_ui","al_gem"],Invulnerable:1b,item:{id:"minecraft:gold_nugget",Count:1b},billboard:"center",brightness:{block:15,sky:15}}
+summon minecraft:item_display 13678.662 83.162 -2335.5 {Tags:["al_ui","al_gem"],Invulnerable:1b,item:{id:"minecraft:prismarine_crystals",Count:1b},billboard:"center",brightness:{block:15,sky:15}}
+summon minecraft:item_display 13679.505 82.598 -2335.5 {Tags:["al_ui","al_gem"],Invulnerable:1b,item:{id:"minecraft:gold_nugget",Count:1b},billboard:"center",brightness:{block:15,sky:15}}
+summon minecraft:item_display 13680.5 82.4 -2335.5 {Tags:["al_ui","al_gem"],Invulnerable:1b,item:{id:"minecraft:prismarine_crystals",Count:1b},billboard:"center",brightness:{block:15,sky:15}}
+summon minecraft:item_display 13681.495 82.598 -2335.5 {Tags:["al_ui","al_gem"],Invulnerable:1b,item:{id:"minecraft:gold_nugget",Count:1b},billboard:"center",brightness:{block:15,sky:15}}
+summon minecraft:item_display 13682.338 83.162 -2335.5 {Tags:["al_ui","al_gem"],Invulnerable:1b,item:{id:"minecraft:prismarine_crystals",Count:1b},billboard:"center",brightness:{block:15,sky:15}}
+summon minecraft:item_display 13682.902 84.005 -2335.5 {Tags:["al_ui","al_gem"],Invulnerable:1b,item:{id:"minecraft:gold_nugget",Count:1b},billboard:"center",brightness:{block:15,sky:15}}

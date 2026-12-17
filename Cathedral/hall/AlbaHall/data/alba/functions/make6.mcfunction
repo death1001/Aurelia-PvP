@@ -1,0 +1,3 @@
+summon minecraft:interaction 13659.5 76.8 -2347.5 {Tags:["al_ui","al_btn6","al_hit"],Invulnerable:1b,width:1.9f,height:2.3f,response:1b}
+summon minecraft:item_display 13659.5 77.85 -2347.5 {Tags:["al_ui","al_icon"],Invulnerable:1b,item:{id:"minecraft:echo_shard",Count:1b},brightness:{block:15,sky:15},billboard:"vertical"}
+summon minecraft:text_display 13659.5 78.8 -2347.5 {Tags:["al_ui","al_label"],Invulnerable:1b,billboard:"center",brightness:{block:15,sky:15},shadow:1b,background:805306368,view_range:0.7f,line_width:240,text:'[{"text":"✦ 封印圣物 ✦","color":"gray","bold":true},{"text":"\\n尚未开放","color":"white"}]',transformation:{scale:[1.45f,1.45f,1.45f],translation:[0f,0f,0f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f]}}

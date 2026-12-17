@@ -1,0 +1,10 @@
+execute if entity @s[tag=!al_t1,tag=!al_t2,tag=!al_t3,tag=!al_t4,tag=al_ready] run title @s actionbar {"text":"自由冒险者  |  已准备","color":"green"}
+execute if entity @s[tag=!al_t1,tag=!al_t2,tag=!al_t3,tag=!al_t4,tag=!al_ready] run title @s actionbar {"text":"自由冒险者  |  未准备","color":"yellow"}
+execute if entity @s[tag=al_t1,tag=al_ready] run title @s actionbar {"text":"赤焰  |  已准备","color":"green"}
+execute if entity @s[tag=al_t1,tag=!al_ready] run title @s actionbar {"text":"赤焰  |  未准备","color":"yellow"}
+execute if entity @s[tag=al_t2,tag=al_ready] run title @s actionbar {"text":"苍蓝  |  已准备","color":"green"}
+execute if entity @s[tag=al_t2,tag=!al_ready] run title @s actionbar {"text":"苍蓝  |  未准备","color":"yellow"}
+execute if entity @s[tag=al_t3,tag=al_ready] run title @s actionbar {"text":"翠影  |  已准备","color":"green"}
+execute if entity @s[tag=al_t3,tag=!al_ready] run title @s actionbar {"text":"翠影  |  未准备","color":"yellow"}
+execute if entity @s[tag=al_t4,tag=al_ready] run title @s actionbar {"text":"星辉  |  已准备","color":"green"}
+execute if entity @s[tag=al_t4,tag=!al_ready] run title @s actionbar {"text":"星辉  |  未准备","color":"yellow"}

@@ -1,0 +1,92 @@
+{
+  "root_archer": {
+    "definition": "root_archer",
+    "x": 0,
+    "y": 0,
+    "root": true
+  },
+  "archer_dmg_1": {
+    "definition": "archer_dmg_1",
+    "x": -72,
+    "y": 0,
+    "root": false
+  },
+  "archer_dmg_2": {
+    "definition": "archer_dmg_2",
+    "x": -144,
+    "y": 0,
+    "root": false
+  },
+  "archer_dmg_3": {
+    "definition": "archer_dmg_3",
+    "x": -216,
+    "y": 0,
+    "root": false
+  },
+  "archer_vel_1": {
+    "definition": "archer_vel_1",
+    "x": 72,
+    "y": 0,
+    "root": false
+  },
+  "archer_speed_1": {
+    "definition": "archer_speed_1",
+    "x": 144,
+    "y": 0,
+    "root": false
+  },
+  "archer_sprint_1": {
+    "definition": "archer_sprint_1",
+    "x": 216,
+    "y": 0,
+    "root": false
+  },
+  "archer_qinggong_1": {
+    "definition": "archer_qinggong_1",
+    "x": 0,
+    "y": -72,
+    "root": false
+  },
+  "archer_qinggong_nofall": {
+    "definition": "archer_qinggong_nofall",
+    "x": -72,
+    "y": -108,
+    "root": false
+  },
+  "archer_qinggong_plus": {
+    "definition": "archer_qinggong_plus",
+    "x": 0,
+    "y": -144,
+    "root": false
+  },
+  "archer_qinggong_triple": {
+    "definition": "archer_qinggong_triple",
+    "x": 72,
+    "y": -144,
+    "root": false
+  },
+  "archer_active_1": {
+    "definition": "archer_active_1",
+    "x": -108,
+    "y": 72,
+    "root": false
+  },
+  "archer_active_2": {
+    "definition": "archer_active_2",
+    "x": -36,
+    "y": 72,
+    "root": false
+  },
+  "archer_active_3": {
+    "definition": "archer_active_3",
+    "x": 36,
+    "y": 72,
+    "root": false
+  },
+  "archer_active_4": {
+    "definition": "archer_active_4",
+    "x": 108,
+    "y": 72,
+    "root": false
+  }
+}

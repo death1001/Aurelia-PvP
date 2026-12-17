@@ -1,0 +1,303 @@
+{
+  "root_archer": {
+    "title": "转职：弓箭手",
+    "description": "消耗 1 点初始转职点成为【弓箭手】，激活弓箭手职业标签并立即锁定其余 3 棵职业技能树。后续加点需使用技能结晶。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:bow"
+      }
+    },
+    "size": 1.25,
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_class_archer"
+        }
+      }
+    ]
+  },
+  "archer_dmg_1": {
+    "title": "穿云箭术 I",
+    "description": "所有【分类：弓箭】造成的全伤害 +10%（覆盖弓箭与弩箭飞行投射物）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:arrow"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_bows_10_t1"
+        }
+      }
+    ]
+  },
+  "archer_dmg_2": {
+    "title": "穿云箭术 II",
+    "description": "所有【分类：弓箭】造成的全伤害额外 +15%（累计 +25%）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:spectral_arrow"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_bows_15_t2"
+        }
+      }
+    ]
+  },
+  "archer_dmg_3": {
+    "title": "穿云箭术 III",
+    "description": "所有【分类：弓箭】造成的全伤害额外 +20%（累计 +45%）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:crossbow"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_bows_20_t3"
+        }
+      }
+    ]
+  },
+  "archer_vel_1": {
+    "title": "疾风弦音",
+    "description": "弓箭投射物初速 +15%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:string"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:bow_projectile_speed",
+          "value": 0.15,
+          "operation": "multiply_base"
+        }
+      }
+    ]
+  },
+  "archer_speed_1": {
+    "title": "林间游侠",
+    "description": "基础移动速度 +12%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:sugar"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.movement_speed",
+          "value": 0.12,
+          "operation": "multiply_base"
+        }
+      }
+    ]
+  },
+  "archer_sprint_1": {
+    "title": "极速追猎",
+    "description": "疾跑速度额外 +15%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:diamond_boots"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:sprinting_speed",
+          "value": 0.15,
+          "operation": "multiply_base"
+        }
+      }
+    ]
+  },
+  "archer_qinggong_1": {
+    "title": "疾风远跃（抛物线二段跳）",
+    "description": "滞空时再次按下空格，沿面朝方向呈高速抛物线向前远射出去！",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:feather"
+      }
+    },
+    "size": 1.1,
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_parabolic_jump"
+        }
+      }
+    ]
+  },
+  "archer_qinggong_nofall": {
+    "title": "轻身免摔",
+    "description": "完全取消落地摔落伤害，高空抛物线落地无后顾之忧。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:phantom_membrane"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:fall_reduction",
+          "value": 1.0,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_no_fall_damage"
+        }
+      }
+    ]
+  },
+  "archer_qinggong_plus": {
+    "title": "超距喷射",
+    "description": "大幅增强抛物线二段跳的水平远射距离与推进爆发力。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:firework_rocket"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_parabolic_jump_plus"
+        }
+      }
+    ]
+  },
+  "archer_qinggong_triple": {
+    "title": "三段踏空",
+    "description": "每次滞空可连续释放 2 次抛物线远射（总计三段跳），制空拉扯拉满。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:elytra"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_triple_jump"
+        }
+      }
+    ]
+  },
+  "archer_active_1": {
+    "title": "疾风翻跃",
+    "description": "【弓手主动 · 瞬发 · 冷却 13s】高速向后斜跃脱离（附短暂免摔），同时在原位前方扇形布下 3 枚持续 6s 的霜棘陷阱：敌方踩中即受 6 点弓箭伤害与 1.8s 强力定身。最多可装配 3 个职业主动技能。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:feather"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_active_skill_archer_1"
+        }
+      }
+    ]
+  },
+  "archer_active_2": {
+    "title": "猎鹰之眼",
+    "description": "【弓手主动 · 瞬发 · 冷却 18s】36 格锥形侦测至多 3 名敌方，施加 8s 全队可见发光与「猎物易伤」（承受全源非友方伤害 +25%），同时自身获得 8s 移速 +20%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:spectral_arrow"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_active_skill_archer_2"
+        }
+      }
+    ]
+  },
+  "archer_active_3": {
+    "title": "穿云狙杀箭",
+    "description": "【弓手主动 · 瞬发 · 冷却 16s】射出 48 格超高速穿透光矢（可穿透多敌），基础 12 点弓箭伤害且距离越远伤害越高（10 格起每格 +0.4，最高叠加至 24 基础伤，全额吃弓箭增伤与暴击）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:crossbow"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_active_skill_archer_3"
+        }
+      }
+    ]
+  },
+  "archer_active_4": {
+    "title": "苍穹箭雨",
+    "description": "【弓手主动 · 瞬发 · 冷却 22s】在准星落点（最远 32 格）召唤 3 秒/半径 6m 的箭雨封锁区，降下 4 波疾风箭矢，每波造成 4.5 点弓箭伤害（全额吃弓箭增伤）并附加减速。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:arrow"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_active_skill_archer_4"
+        }
+      }
+    ]
+  }
+}

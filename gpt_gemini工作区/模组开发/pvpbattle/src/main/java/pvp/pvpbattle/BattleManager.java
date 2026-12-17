@@ -1,0 +1,569 @@
+package pvp.pvpbattle;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import java.util.*;
+
+public final class BattleManager {
+    public static final int MODE_IDLE = 0;
+    public static final int MODE_GRACE = 1;
+    public static final int MODE_WAITING = 2;
+    public static final int MODE_SHRINKING = 3;
+    public static final int MODE_VICTORY = 4;
+    public static final int MODE_FINAL_CLOSED = 5;
+
+    private static int mode = MODE_IDLE;
+    private static int phase = 0; // 0 = 发育期, 1..5 = 第 1~5 圈
+    private static int maxPhases = 5;
+    private static int ticksRemaining = 0;
+    private static int phaseTotalTicks = 1;
+
+    private static double curX = ArenaBounds.INITIAL_CENTER_X;
+    private static double curZ = ArenaBounds.INITIAL_CENTER_Z;
+    private static double curR = ArenaBounds.INITIAL_RADIUS;
+
+    private static double startX = ArenaBounds.INITIAL_CENTER_X;
+    private static double startZ = ArenaBounds.INITIAL_CENTER_Z;
+    private static double startR = ArenaBounds.INITIAL_RADIUS;
+
+    private static double nextX = ArenaBounds.INITIAL_CENTER_X;
+    private static double nextZ = ArenaBounds.INITIAL_CENTER_Z;
+    private static double nextR = ArenaBounds.INITIAL_RADIUS;
+
+    private static double currentDps = 0.0D;
+    private static boolean multiTeamMatch = false;
+    private static boolean respawnCutoffAnnounced = false;
+    private static String winnerDisplay = "";
+    private static ArenaBounds.MatchAnchor matchAnchor = null;
+
+    private static final Set<UUID> ELIMINATED = new HashSet<>();
+    private static final Set<UUID> PENDING_SAFE_RESPAWN = new HashSet<>();
+    private static final Map<UUID, Vec3> DEATH_POS = new HashMap<>();
+    private static final Map<UUID, Integer> KILLS = new HashMap<>();
+    private static int tickCounter = 0;
+
+    private BattleManager() {}
+
+    public static boolean isRunning() {
+        return mode != MODE_IDLE;
+    }
+
+    public static boolean isRespawnAllowed() {
+        return mode != MODE_IDLE && mode != MODE_VICTORY && mode != MODE_FINAL_CLOSED
+            && phase < PvpBattleConfig.RESPAWN_CUTOFF_PHASE.get();
+    }
+
+    private static int phaseCount() {
+        int n = Math.min(
+            Math.min(PvpBattleConfig.WAIT_SECONDS.get().size(), PvpBattleConfig.SHRINK_SECONDS.get().size()),
+            Math.min(PvpBattleConfig.TARGET_RADII.get().size(), PvpBattleConfig.STORM_DPS.get().size())
+        );
+        return Math.max(1, n);
+    }
+
+    private static int waitSec(int p) {
+        return PvpBattleConfig.WAIT_SECONDS.get().get(Math.min(p - 1, phaseCount() - 1));
+    }
+
+    private static int shrinkSec(int p) {
+        return PvpBattleConfig.SHRINK_SECONDS.get().get(Math.min(p - 1, phaseCount() - 1));
+    }
+
+    private static double targetRadius(int p) {
+        return PvpBattleConfig.TARGET_RADII.get().get(Math.min(p - 1, phaseCount() - 1)).doubleValue();
+    }
+
+    private static double stormDps(int p) {
+        if (p <= 0) return 0.0D;
+        return PvpBattleConfig.STORM_DPS.get().get(Math.min(p - 1, phaseCount() - 1)).doubleValue();
+    }
+
+    private static void sendTitle(ServerPlayer p, String title, String subtitle) {
+        p.connection.send(new ClientboundSetTitlesAnimationPacket(8, 50, 12));
+        p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(title)));
+        p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(subtitle)));
+    }
+
+    private static void runSilent(MinecraftServer server, String cmd) {
+        try {
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput().withPermission(4), cmd);
+        } catch (Exception ignored) {}
+    }
+
+    private static String teamKeyOf(ServerPlayer p) {
+        if (p.getTags().contains("al_t1")) return "t1";
+        if (p.getTags().contains("al_t2")) return "t2";
+        if (p.getTags().contains("al_t3")) return "t3";
+        if (p.getTags().contains("al_t4")) return "t4";
+        return "solo:" + p.getUUID();
+    }
+
+    private static String teamLabel(String key, MinecraftServer server) {
+        return switch (key) {
+            case "t1" -> "§c赤焰小队";
+            case "t2" -> "§b苍蓝小队";
+            case "t3" -> "§2翠影小队";
+            case "t4" -> "§d星辉小队";
+            default -> {
+                if (key.startsWith("solo:")) {
+                    try {
+                        ServerPlayer sp = server.getPlayerList().getPlayer(UUID.fromString(key.substring(5)));
+                        if (sp != null) yield "§e" + sp.getName().getString();
+                    } catch (Exception ignored) {}
+                }
+                yield "§e自由冒险者";
+            }
+        };
+    }
+
+    public static void startMatch(MinecraftServer server) {
+        ArenaBounds.reloadSafeSpotsFromPvpLoot();
+        ELIMINATED.clear();
+        PENDING_SAFE_RESPAWN.clear();
+        DEATH_POS.clear();
+        KILLS.clear();
+
+        maxPhases = phaseCount();
+        phase = 0;
+        mode = MODE_GRACE;
+        phaseTotalTicks = PvpBattleConfig.GRACE_SECONDS.get() * 20;
+        ticksRemaining = phaseTotalTicks;
+        respawnCutoffAnnounced = false;
+        winnerDisplay = "";
+
+        curX = startX = nextX = ArenaBounds.INITIAL_CENTER_X;
+        curZ = startZ = nextZ = ArenaBounds.INITIAL_CENTER_Z;
+        curR = startR = nextR = ArenaBounds.INITIAL_RADIUS;
+        currentDps = 0.0D;
+        matchAnchor = ArenaBounds.pickMatchLandmarkAnchor(server.overworld().random);
+
+        // 统计开局参赛队伍数（>=2 队时启用吃鸡自动结算，单人测试时不提前结束）
+        Set<String> teams = new HashSet<>();
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            if (!sp.isSpectator()) {
+                teams.add(teamKeyOf(sp));
+            }
+        }
+        multiTeamMatch = teams.size() >= 2;
+
+        // 隐藏原版右侧 al_hud 侧边栏，交由 pvpbattle 自绘精致战况侧边栏接管
+        runSilent(server, "scoreboard objectives setdisplay sidebar");
+
+        // 自动联动 pvploot start 刷新随机宝箱并发放秘境寻宝罗盘
+        if (PvpBattleConfig.AUTO_START_PVPLOOT.get()) {
+            runSilent(server, "pvploot start");
+        }
+
+        int graceSec = PvpBattleConfig.GRACE_SECONDS.get();
+        int cutoff = PvpBattleConfig.RESPAWN_CUTOFF_PHASE.get();
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            sp.sendSystemMessage(Component.literal(
+                "§6[奥瑞利亚大逃杀] §a对局已开启！发育期 §e" + graceSec + "s§a，第 0~" + (cutoff - 1) + " 圈允许死亡复活，第 §c" + cutoff + "§a 圈起禁复活决战！"
+            ));
+        }
+
+        syncAll(server);
+    }
+
+    private static boolean stopping = false;
+
+    public static void stopMatch(MinecraftServer server, boolean returnToHall) {
+        if (stopping) return;
+        stopping = true;
+        try {
+            mode = MODE_IDLE;
+            phase = 0;
+            ticksRemaining = 0;
+            currentDps = 0.0D;
+            winnerDisplay = "";
+            matchAnchor = null;
+            ELIMINATED.clear();
+            PENDING_SAFE_RESPAWN.clear();
+            DEATH_POS.clear();
+            KILLS.clear();
+
+            // 恢复原版 AlbaHall 集结侧边栏
+            runSilent(server, "scoreboard objectives setdisplay sidebar al_hud");
+
+            ServerLevel overworld = server.overworld();
+            for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+                if (sp.gameMode.getGameModeForPlayer() == GameType.SPECTATOR) {
+                    sp.setGameMode(GameType.SURVIVAL);
+                }
+                if (returnToHall) {
+                    sp.stopRiding();
+                    sp.teleportTo(overworld, ArenaBounds.HALL_SPAWN_X, ArenaBounds.HALL_SPAWN_Y, ArenaBounds.HALL_SPAWN_Z, 0.0F, 0.0F);
+                    sp.setHealth(sp.getMaxHealth());
+                    sp.getFoodData().setFoodLevel(20);
+                    sp.removeAllEffects();
+                    sp.fallDistance = 0.0F;
+                }
+            }
+
+            if (returnToHall) {
+                runSilent(server, "function alba:reset");
+            }
+
+            syncAll(server);
+        } finally {
+            stopping = false;
+        }
+    }
+
+    public static String endMatchEarly(MinecraftServer server, boolean force) {
+        if (mode == MODE_IDLE && !force) {
+            return "§7当前没有进行中的大逃杀对局；如需强制重置大厅并传回全员，请执行 §e/pvpbattle end force§7。";
+        }
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            sendTitle(sp, "§6✦ 对局已由房主提前结束 ✦", "§f全员已传回白昼圣殿，准备下一局！");
+            sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.9f, 1.0f);
+            sp.sendSystemMessage(Component.literal("§6[奥瑞利亚大逃杀] §e房主已提前结束本局游戏，全员返回白昼圣殿并重置大厅。"));
+        }
+        stopMatch(server, true);
+        return "§a已提前结束本局游戏，全员传回白昼圣殿并恢复集结大厅。";
+    }
+
+    public static String skipStage(MinecraftServer server) {
+        if (mode == MODE_IDLE) return "当前没有进行中的大逃杀对局。";
+        if (mode == MODE_FINAL_CLOSED) {
+            return "§e当前已处于第 " + maxPhases + " 圈终局闭合态（全域毒圈持续结算中）。如需提前结束游戏请使用房主专属指令 §6/pvpbattle end§e。";
+        }
+        if (mode == MODE_VICTORY) {
+            stopMatch(server, true);
+            return "已跳过结算倒计时并返回白昼圣殿。";
+        }
+        ticksRemaining = 1;
+        advanceIfNeeded(server);
+        syncAll(server);
+        return getStatusLine(server);
+    }
+
+    private static void enterWaitPhase(MinecraftServer server, int newPhase) {
+        phase = newPhase;
+        mode = MODE_WAITING;
+        phaseTotalTicks = waitSec(phase) * 20;
+        ticksRemaining = phaseTotalTicks;
+        currentDps = stormDps(phase);
+
+        startX = curX;
+        startZ = curZ;
+        startR = curR;
+        nextR = targetRadius(phase);
+
+        ServerLevel overworld = server.overworld();
+        double[] nextCenter = ArenaBounds.pickNextCenter(curX, curZ, curR, nextR, phase, matchAnchor, overworld.random);
+        nextX = nextCenter[0];
+        nextZ = nextCenter[1];
+
+        int cutoff = PvpBattleConfig.RESPAWN_CUTOFF_PHASE.get();
+        if (phase >= cutoff && !respawnCutoffAnnounced) {
+            respawnCutoffAnnounced = true;
+            for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+                sendTitle(sp, "§c⚠ 复活已关闭 ⚠", "§e第 " + phase + " 圈开启，此后阵亡将被永久淘汰！");
+                sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.55f, 1.15f);
+                sp.sendSystemMessage(Component.literal("§c[大逃杀警告] 复活窗口已关闭！此后死亡将转为旁观者，直至决出胜者！"));
+            }
+        } else {
+            for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+                sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 0.9f, 1.1f);
+                sp.sendSystemMessage(Component.literal(
+                    String.format("§e[第 %d 圈预告] §f安全区将在 §e%ds §f后开始收缩至半径 §b%.0f§f 格（圈外真伤 §c%.1f/s§f）",
+                        phase, waitSec(phase), nextR, currentDps)
+                ));
+            }
+        }
+    }
+
+    private static void enterShrinkPhase(MinecraftServer server) {
+        mode = MODE_SHRINKING;
+        phaseTotalTicks = shrinkSec(phase) * 20;
+        ticksRemaining = phaseTotalTicks;
+        startX = curX;
+        startZ = curZ;
+        startR = curR;
+
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 0.35f, 1.3f);
+            sp.sendSystemMessage(Component.literal(
+                String.format("§c[第 %d 圈缩圈开始] §f毒圈正在平滑收缩（耗时 %ds），请向顶部方向标示进圈！", phase, shrinkSec(phase))
+            ));
+        }
+    }
+
+    private static void advanceIfNeeded(MinecraftServer server) {
+        if (mode == MODE_FINAL_CLOSED) return;
+        if (ticksRemaining > 0) ticksRemaining--;
+        if (ticksRemaining > 0) return;
+
+        switch (mode) {
+            case MODE_GRACE -> enterWaitPhase(server, 1);
+            case MODE_WAITING -> enterShrinkPhase(server);
+            case MODE_SHRINKING -> {
+                curX = startX = nextX;
+                curZ = startZ = nextZ;
+                curR = startR = nextR;
+                if (phase < maxPhases) {
+                    enterWaitPhase(server, phase + 1);
+                } else {
+                    // 第 5 圈彻底闭合：切入独立终局状态，锁定半径为 0，不再循环缩圈
+                    mode = MODE_FINAL_CLOSED;
+                    ticksRemaining = 0;
+                    phaseTotalTicks = 1;
+                    for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+                        sendTitle(sp, "§4☠ 终局闭合 · 全域毒圈 ☠", "§c安全区已彻底消失，持续扣血直至决出胜者！");
+                        sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.55f, 0.95f);
+                        sp.sendSystemMessage(Component.literal(
+                            String.format("§4[终局绝杀] §c第 %d 圈已彻底闭合！全场进入毒圈覆盖（真伤 %.1f/s），直至决出最终胜者！", phase, currentDps)
+                        ));
+                    }
+                    syncAll(server);
+                }
+            }
+            case MODE_VICTORY -> stopMatch(server, true);
+        }
+    }
+
+    public static void onServerTick(MinecraftServer server) {
+        if (mode == MODE_IDLE) return;
+        tickCounter++;
+
+        // 缩圈平滑插值（每 tick 更新圆心与半径）
+        if (mode == MODE_SHRINKING && phaseTotalTicks > 0) {
+            double progress = 1.0D - ((double) ticksRemaining / (double) phaseTotalTicks);
+            progress = Math.max(0.0D, Math.min(1.0D, progress));
+            curX = startX + (nextX - startX) * progress;
+            curZ = startZ + (nextZ - startZ) * progress;
+            curR = startR + (nextR - startR) * progress;
+        }
+
+        advanceIfNeeded(server);
+
+        // 每 20 tick（1 秒）结算毒圈真伤 + 胜负检测 + 全员 HUD 同步
+        if (tickCounter % 20 == 0) {
+            applyStormDamage(server);
+            if (mode != MODE_VICTORY && mode != MODE_IDLE) {
+                checkVictory(server);
+            } else if (mode == MODE_VICTORY) {
+                spawnVictoryFireworks(server);
+            }
+            syncAll(server);
+        } else if (mode == MODE_SHRINKING && tickCounter % 5 == 0) {
+            // 缩圈期间每 0.25 秒额外平滑同步一次半径与圆心给客户端渲染
+            syncAll(server);
+        }
+    }
+
+    private static void applyStormDamage(MinecraftServer server) {
+        if (mode == MODE_GRACE || mode == MODE_VICTORY || currentDps <= 0.0D) return;
+        ServerLevel overworld = server.overworld();
+        double r2 = curR * curR;
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            if (sp.serverLevel() != overworld) continue;
+            if (!sp.isAlive() || sp.isCreative() || sp.isSpectator()) continue;
+            double dx = sp.getX() - curX;
+            double dz = sp.getZ() - curZ;
+            if (mode == MODE_FINAL_CLOSED || dx * dx + dz * dz > r2) {
+                sp.hurt(overworld.damageSources().fellOutOfWorld(), (float) currentDps);
+            }
+        }
+    }
+
+    public static void onPlayerDeath(ServerPlayer victim, ServerPlayer killer) {
+        if (mode == MODE_IDLE || mode == MODE_VICTORY) return;
+        if (killer != null && killer != victim) {
+            KILLS.merge(killer.getUUID(), 1, Integer::sum);
+        }
+        DEATH_POS.put(victim.getUUID(), victim.position());
+
+        if (isRespawnAllowed()) {
+            PENDING_SAFE_RESPAWN.add(victim.getUUID());
+            victim.sendSystemMessage(Component.literal("§e你已阵亡（职业与技能点已清零），当前处于前 " + (PvpBattleConfig.RESPAWN_CUTOFF_PHASE.get() - 1) + " 圈复活期内，点击重生即可安全返场！"));
+        } else {
+            ELIMINATED.add(victim.getUUID());
+            MinecraftServer server = victim.server;
+            if (server != null) {
+                int alive = countAlivePlayers(server);
+                String killerStr = (killer != null && killer != victim) ? (" 被 §e" + killer.getName().getString() + " §c淘汰") : " 已阵亡淘汰";
+                for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+                    sp.sendSystemMessage(Component.literal("§c[淘汰] §f" + victim.getName().getString() + killerStr + "§7（剩余存活 §e" + alive + "§7 人）"));
+                }
+                checkVictory(server);
+                syncAll(server);
+            }
+        }
+    }
+
+    public static void onPlayerRespawn(ServerPlayer player, boolean endConquered) {
+        if (endConquered || mode == MODE_IDLE) return;
+        UUID id = player.getUUID();
+        MinecraftServer server = player.server;
+        if (server == null) return;
+
+        if (ELIMINATED.contains(id) || !isRespawnAllowed()) {
+            ELIMINATED.add(id);
+            PENDING_SAFE_RESPAWN.remove(id);
+            player.setGameMode(GameType.SPECTATOR);
+            Vec3 dp = DEATH_POS.get(id);
+            if (dp != null) {
+                player.teleportTo(server.overworld(), dp.x, Math.max(70.0D, dp.y + 4.0D), dp.z, player.getYRot(), player.getXRot());
+            }
+            player.sendSystemMessage(Component.literal("§7复活已关闭，你已进入旁观模式观战本局决战。"));
+            syncPlayer(server, player);
+            return;
+        }
+
+        if (PENDING_SAFE_RESPAWN.remove(id)) {
+            ServerLevel overworld = server.overworld();
+            BlockPos spot = ArenaBounds.pickSafeRespawnSpot(curX, curZ, curR, overworld.random);
+            double tx, ty, tz;
+            if (spot != null) {
+                tx = spot.getX() + 0.5D;
+                ty = spot.getY() + 1.0D;
+                tz = spot.getZ() + 0.5D;
+            } else {
+                int ix = (int) Math.round(curX);
+                int iz = (int) Math.round(curZ);
+                overworld.getChunk(ix >> 4, iz >> 4);
+                int topY = overworld.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ix, iz);
+                tx = ix + 0.5D;
+                ty = Math.max(72, topY + 2);
+                tz = iz + 0.5D;
+            }
+            player.setGameMode(GameType.SURVIVAL);
+            player.teleportTo(overworld, tx, ty, tz, player.getYRot(), player.getXRot());
+            player.fallDistance = 0.0F;
+            player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 100, 0, false, true));
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 4, false, true));
+            ensureCompasses(player);
+            player.sendSystemMessage(Component.literal("§a复活返场成功！已补发【寻宝罗盘】与【玩家罗盘】，附带 3 秒保护，请按 §eK §a重新选择职业！"));
+            syncPlayer(server, player);
+        }
+    }
+
+    private static void ensureCompasses(ServerPlayer p) {
+        ensureSingleItem(p, "pvploot", "treasure_compass");
+        ensureSingleItem(p, "pvploot", "player_compass");
+    }
+
+    private static void ensureSingleItem(ServerPlayer p, String namespace, String path) {
+        Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(namespace, path));
+        if (item == null || item == Items.AIR) return;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+            if (p.getInventory().getItem(i).is(item)) return;
+        }
+        ItemStack st = new ItemStack(item);
+        if (!p.getInventory().add(st)) p.drop(st, false);
+    }
+
+    private static int countAlivePlayers(MinecraftServer server) {
+        int count = 0;
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            if (!sp.isSpectator() && !ELIMINATED.contains(sp.getUUID()) && (sp.isAlive() || PENDING_SAFE_RESPAWN.contains(sp.getUUID()))) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static void checkVictory(MinecraftServer server) {
+        if (!multiTeamMatch || isRespawnAllowed()) return;
+        Set<String> aliveTeams = new LinkedHashSet<>();
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            if (!sp.isSpectator() && !ELIMINATED.contains(sp.getUUID()) && sp.isAlive()) {
+                aliveTeams.add(teamKeyOf(sp));
+            }
+        }
+        if (aliveTeams.size() <= 1) {
+            mode = MODE_VICTORY;
+            phaseTotalTicks = PvpBattleConfig.VICTORY_RESET_SECONDS.get() * 20;
+            ticksRemaining = phaseTotalTicks;
+            winnerDisplay = aliveTeams.isEmpty() ? "§7无人生还（平局）" : teamLabel(aliveTeams.iterator().next(), server);
+
+            int sec = PvpBattleConfig.VICTORY_RESET_SECONDS.get();
+            for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+                sendTitle(sp, "§6✦ 大吉大利 · 胜利决出 ✦", "§f本局胜者：" + winnerDisplay);
+                sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
+                sp.sendSystemMessage(Component.literal("§6[大逃杀结算] §f本局胜者：" + winnerDisplay + "§7，" + sec + " 秒后全员自动返回白昼圣殿！"));
+            }
+            syncAll(server);
+        }
+    }
+
+    private static void spawnVictoryFireworks(MinecraftServer server) {
+        ServerLevel overworld = server.overworld();
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            if (sp.serverLevel() == overworld && sp.isAlive() && !sp.isSpectator()) {
+                FireworkRocketEntity fw = new FireworkRocketEntity(overworld, sp.getX(), sp.getY() + 1.5D, sp.getZ(), new ItemStack(Items.FIREWORK_ROCKET));
+                overworld.addFreshEntity(fw);
+            }
+        }
+    }
+
+    public static void syncAll(MinecraftServer server) {
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            syncPlayer(server, sp);
+        }
+    }
+
+    public static void syncPlayer(MinecraftServer server, ServerPlayer target) {
+        if (target == null || target.connection == null) return;
+        int aliveTotal = 0, t1 = 0, t2 = 0, t3 = 0, t4 = 0;
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            if (sp.isSpectator() || ELIMINATED.contains(sp.getUUID())) continue;
+            if (!sp.isAlive() && !PENDING_SAFE_RESPAWN.contains(sp.getUUID())) continue;
+            aliveTotal++;
+            if (sp.getTags().contains("al_t1")) t1++;
+            else if (sp.getTags().contains("al_t2")) t2++;
+            else if (sp.getTags().contains("al_t3")) t3++;
+            else if (sp.getTags().contains("al_t4")) t4++;
+        }
+        int myKills = KILLS.getOrDefault(target.getUUID(), 0);
+        PvpBattleMod.NET.send(
+            PacketDistributor.PLAYER.with(() -> target),
+            new PvpBattleMod.S2CSyncBattlePacket(
+                mode, phase, maxPhases, ticksRemaining, isRespawnAllowed(),
+                curX, curZ, curR, nextX, nextZ, nextR, currentDps,
+                aliveTotal, t1, t2, t3, t4, myKills, winnerDisplay
+            )
+        );
+    }
+
+    public static String getStatusLine(MinecraftServer server) {
+        if (mode == MODE_IDLE) return "§7[大逃杀] 当前未开启（处于白昼圣殿集结态）";
+        String mStr = switch (mode) {
+            case MODE_GRACE -> "阶段0·发育期";
+            case MODE_WAITING -> "第" + phase + "圈·预告等待";
+            case MODE_SHRINKING -> "第" + phase + "圈·平滑缩圈";
+            case MODE_FINAL_CLOSED -> "终局闭合·全域毒圈";
+            case MODE_VICTORY -> "胜利结算中";
+            default -> "空闲";
+        };
+        return String.format(
+            "§6[大逃杀] §e%s §7| 剩余 §f%ds §7| 复活: %s §7| 当前(%.0f,%.0f R=%.0f) → 下圈(%.0f,%.0f R=%.0f) | 存活 §e%d",
+            mStr, ticksRemaining / 20, isRespawnAllowed() ? "§a开启" : "§c关闭",
+            curX, curZ, curR, nextX, nextZ, nextR, countAlivePlayers(server)
+        );
+    }
+}

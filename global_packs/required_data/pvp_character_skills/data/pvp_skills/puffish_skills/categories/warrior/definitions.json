@@ -1,0 +1,303 @@
+{
+  "root_warrior": {
+    "title": "转职：战士",
+    "description": "消耗 1 点初始转职点成为【战士】，激活战士职业标签并立即锁定其余 3 棵职业技能树。后续加点需使用技能结晶。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:netherite_sword"
+      }
+    },
+    "size": 1.25,
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_class_warrior"
+        }
+      }
+    ]
+  },
+  "warrior_dmg_1": {
+    "title": "兵刃精通 I",
+    "description": "所有【分类：武器】造成的全伤害 +10%（覆盖普攻、连招与武器技能）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:iron_sword"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_weapons_10_t1"
+        }
+      }
+    ]
+  },
+  "warrior_dmg_2": {
+    "title": "兵刃精通 II",
+    "description": "所有【分类：武器】造成的全伤害额外 +15%（累计 +25%）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:diamond_sword"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_weapons_15_t2"
+        }
+      }
+    ]
+  },
+  "warrior_dmg_3": {
+    "title": "兵刃精通 III",
+    "description": "所有【分类：武器】造成的全伤害额外 +20%（累计 +45%）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:netherite_axe"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_weapons_20_t3"
+        }
+      }
+    ]
+  },
+  "warrior_hp_1": {
+    "title": "战意体魄",
+    "description": "最大生命值 +8（+4 颗心）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:apple"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.max_health",
+          "value": 8.0,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "warrior_res_1": {
+    "title": "铁壁护体",
+    "description": "全伤害减免 +8%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:shield"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:resistance",
+          "value": 0.08,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "warrior_lifesteal": {
+    "title": "嗜血狂战",
+    "description": "攻击附带 +6% 生命偷取。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:redstone"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:life_steal",
+          "value": 0.06,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "warrior_qinggong_1": {
+    "title": "疾风远跃（抛物线二段跳）",
+    "description": "滞空时再次按下空格，沿面朝方向呈高速抛物线向前远射出去！",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:feather"
+      }
+    },
+    "size": 1.1,
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_parabolic_jump"
+        }
+      }
+    ]
+  },
+  "warrior_qinggong_nofall": {
+    "title": "轻身免摔",
+    "description": "完全取消落地摔落伤害，高空抛物线落地无后顾之忧。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:phantom_membrane"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:fall_reduction",
+          "value": 1.0,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_no_fall_damage"
+        }
+      }
+    ]
+  },
+  "warrior_qinggong_plus": {
+    "title": "超距喷射",
+    "description": "大幅增强抛物线二段跳的水平远射距离与推进爆发力。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:firework_rocket"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_parabolic_jump_plus"
+        }
+      }
+    ]
+  },
+  "warrior_qinggong_triple": {
+    "title": "三段踏空",
+    "description": "每次滞空可连续释放 2 次抛物线远射（总计三段跳），制空拉扯拉满。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:elytra"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_triple_jump"
+        }
+      }
+    ]
+  },
+  "warrior_active_1": {
+    "title": "铁壁霸体",
+    "description": "【战士主动 · 瞬发 · 冷却 18s】开启 5 秒霸体姿态：免疫击退、所受全伤害 -35%，且每次受敌方攻击回复 1.5 点生命（0.5s 间隔）。最多可装配 3 个职业主动技能。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:shield"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_active_skill_warrior_1"
+        }
+      }
+    ]
+  },
+  "warrior_active_2": {
+    "title": "震岳裂波",
+    "description": "【战士主动 · 瞬发 · 冷却 16s】重踏释放 6.5m 震荡波，对敌方造成 10 点武器伤害、强力浮空及 1.5s 缓慢/虚弱，并直接削减目标当前 50% 护盾（克制护盾流）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:netherite_axe"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_active_skill_warrior_2"
+        }
+      }
+    ]
+  },
+  "warrior_active_3": {
+    "title": "破阵冲撞",
+    "description": "【战士主动 · 瞬发 · 冷却 14s】沿准星高速直线突进约 9 格（期间霸体减伤 25%），沿途撞击敌方造成 8 点武器伤害并拖拽聚拢，终点对 3.2m 内敌方造成 1.2s 强力定身。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:netherite_sword"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_active_skill_warrior_3"
+        }
+      }
+    ]
+  },
+  "warrior_active_4": {
+    "title": "血怒处决",
+    "description": "【战士主动 · 瞬发 · 冷却 24s】6 秒内武器全伤害 +25%，对生命值 ≤45% 的敌方额外 +35% 斩杀伤害；持续期内击杀敌方玩家立刻回复 30% 最大生命并缩减 50% 其他职业技能冷却。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:blaze_powder"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_active_skill_warrior_4"
+        }
+      }
+    ]
+  }
+}

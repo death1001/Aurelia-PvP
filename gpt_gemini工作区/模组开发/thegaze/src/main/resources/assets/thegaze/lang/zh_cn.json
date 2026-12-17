@@ -1,0 +1,8 @@
+{
+  "item.thegaze.gaze_staff": "凝视",
+  "thegaze.cooldown": "凝视冷却: %ss",
+  "thegaze.tip.0": "§d主手长按右键 1.5 秒，松手取消",
+  "thegaze.tip.1": "§5同维度天穹坠黑，爆发 2 秒后巨眼降罚",
+  "thegaze.tip.2": "§c其他玩家及附近 64 格敌对与中立生物受到 28 点魔法伤害",
+  "thegaze.tip.3": "§7失明 10 秒 · 黑暗 2 秒 · 冷却 120 秒"
+}

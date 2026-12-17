@@ -1,0 +1,14 @@
+{
+  "unlocked_by_default": true,
+  "starting_points": 1,
+  "erase_on_death": true,
+  "title": "法师",
+  "description": "秘法与法杖输出职业：精通【分类：法杖】全伤害增幅、法术抗性与机动拉扯。转职后将立即锁定其余职业树；死亡后职业与技能点全额清零重置。",
+  "icon": {
+    "type": "item",
+    "data": {
+      "item": "minecraft:amethyst_shard"
+    }
+  },
+  "background": "minecraft:textures/gui/advancements/backgrounds/stone.png"
+}

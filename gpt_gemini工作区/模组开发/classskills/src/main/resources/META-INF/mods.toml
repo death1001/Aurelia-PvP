@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="classskills"
+version="1.0.0"
+displayName="Class Active Skills"
+description='''
+四职业 3 格主动技能栏、可改键触发 HUD、加点入槽与满 3 禁点框架。
+'''
+
+[[dependencies.classskills]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.classskills]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.classskills]]
+modId="puffish_skills"
+mandatory=true
+versionRange="[0.19.0,)"
+ordering="AFTER"
+side="BOTH"

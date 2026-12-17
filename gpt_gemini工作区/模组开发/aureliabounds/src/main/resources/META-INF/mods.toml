@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+[[mods]]
+modId="aureliabounds"
+version="1.0.0"
+displayName="Aurelia Arena Boundary"
+displayTest="IGNORE_ALL_VERSION"
+description="Adventure and survival boundary for the Aurelia overworld."
+[[dependencies.aureliabounds]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"

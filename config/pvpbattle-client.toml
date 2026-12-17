@@ -1,0 +1,11 @@
+
+[hud]
+	#大逃杀右侧常驻侧边栏水平偏移量（像素）
+	#Range: -800 ~ 800
+	sidebarOffsetX = 0
+	#大逃杀右侧常驻侧边栏垂直偏移量（像素）
+	#Range: -800 ~ 800
+	sidebarOffsetY = 0
+	#是否显示屏幕顶部安全区方向与进圈距离单行栏
+	showTopDirectionBar = true
+

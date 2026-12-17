@@ -1,0 +1,11 @@
+{
+  "attribute.name.playerstats.crit_chance": "Crit Chance",
+  "attribute.name.playerstats.crit_damage": "Crit Damage",
+  "attribute.name.playerstats.physical_damage_bonus": "Physical Damage Bonus",
+  "attribute.name.playerstats.weapon_damage_bonus": "Weapon Damage Bonus",
+  "attribute.name.playerstats.staff_damage_bonus": "Staff Damage Bonus",
+  "attribute.name.playerstats.bow_damage_bonus": "Bow Damage Bonus",
+  "attribute.name.playerstats.weapon_damage_reduction": "Weapon Damage Reduction",
+  "attribute.name.playerstats.staff_damage_reduction": "Staff Damage Reduction",
+  "attribute.name.playerstats.bow_damage_reduction": "Bow Damage Reduction"
+}

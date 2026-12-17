@@ -1,0 +1,25 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="pvpbattle"
+version="1.0.0"
+displayName="Aurelia Battle Royale Zone"
+description='''
+奥瑞利亚大逃杀阶段随机缩圈、前期复活与后期禁复活淘汰、常态战况侧边栏与顶部安全区方向条、低开销毒圈光幕渲染。
+'''
+
+[[dependencies.pvpbattle]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.pvpbattle]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"

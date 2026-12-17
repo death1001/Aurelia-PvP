@@ -1,0 +1,13 @@
+{
+  "itemGroup.pvploot": "Sword & Magic - PvP Loot",
+  "block.pvploot.common_loot_chest": "Common Loot Chest",
+  "block.pvploot.rare_loot_chest": "Rare Loot Chest",
+  "block.pvploot.legendary_loot_chest": "Legendary Loot Chest",
+  "item.pvploot.treasure_compass": "Treasure Finder Compass",
+  "tooltip.pvploot.compass.1": "§bRight-click: Reveal unopened loot chests nearby",
+  "tooltip.pvploot.compass.2": "§7Duration: 6s · Cooldown: 2s · Reusable",
+  "tooltip.pvploot.chest.common": "§a[Common] §7Refreshes on first open per match",
+  "tooltip.pvploot.chest.rare": "§d[Rare] §7Refreshes on first open per match",
+  "tooltip.pvploot.chest.legendary": "§6[Legendary] §7Refreshes on first open per match",
+  "item.pvploot.player_compass": "Player Compass"
+}

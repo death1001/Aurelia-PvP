@@ -1,0 +1,24 @@
+{
+  "_comment": "稀有物资箱战利品池：修改后输入 /pvploot reload 或 /reload 立即热生效",
+  "minRolls": 3,
+  "maxRolls": 5,
+  "guaranteed": [
+    { "item": "kubejs:skill_point_crystal", "minCount": 1, "maxCount": 2 }
+  ],
+  "entries": [
+    { "item": "minecraft:diamond_sword", "weight": 16, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:diamond_axe", "weight": 14, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:crossbow", "weight": 14, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:spectral_arrow", "weight": 20, "minCount": 12, "maxCount": 24 },
+    { "item": "minecraft:diamond_chestplate", "weight": 12, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:diamond_helmet", "weight": 12, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:golden_apple", "weight": 18, "minCount": 1, "maxCount": 3 },
+    { "item": "minecraft:ender_pearl", "weight": 16, "minCount": 2, "maxCount": 4 },
+    { "item": "minecraft:potion", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\"minecraft:strong_healing\"}" },
+    { "item": "minecraft:potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\"minecraft:strong_swiftness\"}" },
+    { "item": "swordmagic:lan_dao", "weight": 6, "minCount": 1, "maxCount": 1 },
+    { "item": "alexweapon:alex_axe", "weight": 6, "minCount": 1, "maxCount": 1 },
+    { "item": "thegaze:gaze_staff", "weight": 5, "minCount": 1, "maxCount": 1 },
+    { "item": "kubejs:skill_point_crystal", "weight": 14, "minCount": 1, "maxCount": 2 }
+  ]
+}

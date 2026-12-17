@@ -1,0 +1,16 @@
+{
+  "26": {
+    "changed": 94,
+    "intact": 930,
+    "placed": 374922,
+    "entities": 8,
+    "sha256": "822902a0f04ff95446a7bfcfe5e150447fd3f55acdaf22fa041267277800216b"
+  },
+  "27": {
+    "changed": 97,
+    "intact": 927,
+    "placed": 387285,
+    "entities": 12,
+    "sha256": "4f4d1435d485bf2d982e4700553fe35f066d84336ae95a1997781f77afdc6fff"
+  }
+}

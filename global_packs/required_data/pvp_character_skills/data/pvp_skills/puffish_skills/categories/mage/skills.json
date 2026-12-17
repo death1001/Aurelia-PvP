@@ -1,0 +1,92 @@
+{
+  "root_mage": {
+    "definition": "root_mage",
+    "x": 0,
+    "y": 0,
+    "root": true
+  },
+  "mage_dmg_1": {
+    "definition": "mage_dmg_1",
+    "x": -72,
+    "y": 0,
+    "root": false
+  },
+  "mage_dmg_2": {
+    "definition": "mage_dmg_2",
+    "x": -144,
+    "y": 0,
+    "root": false
+  },
+  "mage_dmg_3": {
+    "definition": "mage_dmg_3",
+    "x": -216,
+    "y": 0,
+    "root": false
+  },
+  "mage_mres_1": {
+    "definition": "mage_mres_1",
+    "x": 72,
+    "y": 0,
+    "root": false
+  },
+  "mage_hp_1": {
+    "definition": "mage_hp_1",
+    "x": 144,
+    "y": 0,
+    "root": false
+  },
+  "mage_speed_1": {
+    "definition": "mage_speed_1",
+    "x": 216,
+    "y": 0,
+    "root": false
+  },
+  "mage_qinggong_1": {
+    "definition": "mage_qinggong_1",
+    "x": 0,
+    "y": -72,
+    "root": false
+  },
+  "mage_qinggong_nofall": {
+    "definition": "mage_qinggong_nofall",
+    "x": -72,
+    "y": -108,
+    "root": false
+  },
+  "mage_qinggong_plus": {
+    "definition": "mage_qinggong_plus",
+    "x": 0,
+    "y": -144,
+    "root": false
+  },
+  "mage_qinggong_triple": {
+    "definition": "mage_qinggong_triple",
+    "x": 72,
+    "y": -144,
+    "root": false
+  },
+  "mage_active_1": {
+    "definition": "mage_active_1",
+    "x": -108,
+    "y": 72,
+    "root": false
+  },
+  "mage_active_2": {
+    "definition": "mage_active_2",
+    "x": -36,
+    "y": 72,
+    "root": false
+  },
+  "mage_active_3": {
+    "definition": "mage_active_3",
+    "x": 36,
+    "y": 72,
+    "root": false
+  },
+  "mage_active_4": {
+    "definition": "mage_active_4",
+    "x": 108,
+    "y": 72,
+    "root": false
+  }
+}

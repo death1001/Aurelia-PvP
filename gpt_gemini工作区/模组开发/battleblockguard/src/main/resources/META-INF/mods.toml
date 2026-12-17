@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="MIT"
+[[mods]]
+modId="battleblockguard"
+version="1.0.0"
+displayName="Battle Block Guard"
+displayTest="IGNORE_ALL_VERSION"
+description="Keep Epic Fight attacks separate from block mining."
+[[dependencies.battleblockguard]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.battleblockguard]]
+modId="forge"
+mandatory=true
+versionRange="[47.4.10,48)"
+ordering="NONE"
+side="BOTH"

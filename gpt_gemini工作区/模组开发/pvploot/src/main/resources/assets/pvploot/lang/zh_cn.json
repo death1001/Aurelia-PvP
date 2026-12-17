@@ -1,0 +1,13 @@
+{
+  "itemGroup.pvploot": "剑与魔法 · 战利品宝箱",
+  "block.pvploot.common_loot_chest": "普通物资箱",
+  "block.pvploot.rare_loot_chest": "稀有物资箱",
+  "block.pvploot.legendary_loot_chest": "传说物资箱",
+  "item.pvploot.treasure_compass": "秘境寻宝罗盘",
+  "tooltip.pvploot.compass.1": "§b右键扫描：透视附近未开启的战利品宝箱",
+  "tooltip.pvploot.compass.2": "§7持续 6 秒 · 冷却 2 秒 · 可无限重复使用",
+  "tooltip.pvploot.chest.common": "§a[普通品质] §7每局首次开启刷新随机物资，开过即标为已开启",
+  "tooltip.pvploot.chest.rare": "§d[稀有品质] §7每局首次开启刷新稀有物资，开过即标为已开启",
+  "tooltip.pvploot.chest.legendary": "§6[传说品质] §7每局首次开启刷新传说物资，开过即标为已开启",
+  "item.pvploot.player_compass": "玩家罗盘"
+}

@@ -1,0 +1,25 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="pvploot"
+version="1.0.0"
+displayName="PvP Loot Chests & Compass"
+description='''
+三种品质专属 PvP 战利品宝箱、局号 0 延迟懒刷新、可热重载 JSON 战利品池与 6 秒低开销穿墙透视寻宝罗盘。
+'''
+
+[[dependencies.pvploot]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.pvploot]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"

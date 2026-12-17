@@ -1,0 +1,19 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="All Rights Reserved"
+[[mods]]
+modId="qinggong"
+version="1.0.0"
+displayName="PvP Qinggong"
+[[dependencies.qinggong]]
+modId="puffish_skills"
+mandatory=true
+versionRange="[0.19.2,)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.qinggong]]
+modId="epicfight"
+mandatory=true
+versionRange="[20.14.17,)"
+ordering="AFTER"
+side="BOTH"

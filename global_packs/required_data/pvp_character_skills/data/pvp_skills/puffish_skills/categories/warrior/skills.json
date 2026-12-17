@@ -1,0 +1,92 @@
+{
+  "root_warrior": {
+    "definition": "root_warrior",
+    "x": 0,
+    "y": 0,
+    "root": true
+  },
+  "warrior_dmg_1": {
+    "definition": "warrior_dmg_1",
+    "x": -72,
+    "y": 0,
+    "root": false
+  },
+  "warrior_dmg_2": {
+    "definition": "warrior_dmg_2",
+    "x": -144,
+    "y": 0,
+    "root": false
+  },
+  "warrior_dmg_3": {
+    "definition": "warrior_dmg_3",
+    "x": -216,
+    "y": 0,
+    "root": false
+  },
+  "warrior_hp_1": {
+    "definition": "warrior_hp_1",
+    "x": 72,
+    "y": 0,
+    "root": false
+  },
+  "warrior_res_1": {
+    "definition": "warrior_res_1",
+    "x": 144,
+    "y": 0,
+    "root": false
+  },
+  "warrior_lifesteal": {
+    "definition": "warrior_lifesteal",
+    "x": 216,
+    "y": 0,
+    "root": false
+  },
+  "warrior_qinggong_1": {
+    "definition": "warrior_qinggong_1",
+    "x": 0,
+    "y": -72,
+    "root": false
+  },
+  "warrior_qinggong_nofall": {
+    "definition": "warrior_qinggong_nofall",
+    "x": -72,
+    "y": -108,
+    "root": false
+  },
+  "warrior_qinggong_plus": {
+    "definition": "warrior_qinggong_plus",
+    "x": 0,
+    "y": -144,
+    "root": false
+  },
+  "warrior_qinggong_triple": {
+    "definition": "warrior_qinggong_triple",
+    "x": 72,
+    "y": -144,
+    "root": false
+  },
+  "warrior_active_1": {
+    "definition": "warrior_active_1",
+    "x": -108,
+    "y": 72,
+    "root": false
+  },
+  "warrior_active_2": {
+    "definition": "warrior_active_2",
+    "x": -36,
+    "y": 72,
+    "root": false
+  },
+  "warrior_active_3": {
+    "definition": "warrior_active_3",
+    "x": 36,
+    "y": 72,
+    "root": false
+  },
+  "warrior_active_4": {
+    "definition": "warrior_active_4",
+    "x": 108,
+    "y": 72,
+    "root": false
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "unlocked_by_default": true,
+  "starting_points": 1,
+  "erase_on_death": true,
+  "title": "辅助",
+  "description": "团队生存与机动支援职业：提供高额生命、免摔伤、自然回复与全伤减免可扩展骨架。转职后将立即锁定其余职业树；死亡后职业与技能点全额清零重置。",
+  "icon": {
+    "type": "item",
+    "data": {
+      "item": "minecraft:totem_of_undying"
+    }
+  },
+  "background": "minecraft:textures/gui/advancements/backgrounds/stone.png"
+}

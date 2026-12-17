@@ -1,0 +1,288 @@
+{
+  "root_support": {
+    "title": "转职：辅助",
+    "description": "消耗 1 点初始转职点成为【辅助】，激活辅助职业标签并立即锁定其余 3 棵职业技能树。后续加点需使用技能结晶。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:totem_of_undying"
+      }
+    },
+    "size": 1.25,
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_class_support"
+        }
+      }
+    ]
+  },
+  "support_hp_1": {
+    "title": "庇护生机 I",
+    "description": "最大生命值 +10（+5 颗心）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:apple"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.max_health",
+          "value": 10.0,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "support_hp_2": {
+    "title": "庇护生机 II",
+    "description": "最大生命值额外 +10（+5 颗心）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:golden_apple"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.max_health",
+          "value": 10.0,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "support_speed_1": {
+    "title": "支援步伐",
+    "description": "基础移动速度 +10%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:sugar"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.movement_speed",
+          "value": 0.1,
+          "operation": "multiply_base"
+        }
+      }
+    ]
+  },
+  "support_regen_1": {
+    "title": "持续愈合",
+    "description": "自然生命恢复效率 +20%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:glistering_melon_slice"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:natural_regeneration",
+          "value": 0.2,
+          "operation": "multiply_base"
+        }
+      }
+    ]
+  },
+  "support_res_1": {
+    "title": "坚实守护",
+    "description": "全伤害减免 +8%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:shield"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:resistance",
+          "value": 0.08,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "support_qinggong_1": {
+    "title": "疾风远跃（抛物线二段跳）",
+    "description": "滞空时再次按下空格，沿面朝方向呈高速抛物线向前远射出去！",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:feather"
+      }
+    },
+    "size": 1.1,
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_parabolic_jump"
+        }
+      }
+    ]
+  },
+  "support_qinggong_nofall": {
+    "title": "轻身免摔",
+    "description": "完全取消落地摔落伤害，高空抛物线落地无后顾之忧。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:phantom_membrane"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:fall_reduction",
+          "value": 1.0,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_no_fall_damage"
+        }
+      }
+    ]
+  },
+  "support_qinggong_plus": {
+    "title": "超距喷射",
+    "description": "大幅增强抛物线二段跳的水平远射距离与推进爆发力。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:firework_rocket"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_parabolic_jump_plus"
+        }
+      }
+    ]
+  },
+  "support_qinggong_triple": {
+    "title": "三段踏空",
+    "description": "每次滞空可连续释放 2 次抛物线远射（总计三段跳），制空拉扯拉满。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:elytra"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_triple_jump"
+        }
+      }
+    ]
+  },
+  "support_active_1": {
+    "title": "一技能 · 圣辉庇护",
+    "description": "【辅助主动 · 瞬发】为同维度所有友方（含自身）赋予相当于自身最大生命值 30% 的护盾（持续 10s，冷却 18s）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:golden_apple"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_active_skill_support_1"
+        }
+      }
+    ]
+  },
+  "support_active_2": {
+    "title": "二技能 · 星途援护",
+    "description": "【辅助主动 · 按住滚轮选队友，松开释放】传送至指定队友身旁，为其回复 50% 最大生命值，并对周围 6.5 格敌人造成 8 点魔法伤害与 2.5s 强力定身（冷却 22s）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:ender_pearl"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_active_skill_support_2"
+        }
+      }
+    ]
+  },
+  "support_active_3": {
+    "title": "三技能 · 战意狂暴",
+    "description": "【辅助主动 · 按住滚轮选队友或自己，松开释放】注入 10s 狂暴增益：吸血 +20%、全武器（武器/法杖/弓箭）伤害 +30%、移动速度 +30%（冷却 24s）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:blaze_powder"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_active_skill_support_3"
+        }
+      }
+    ]
+  },
+  "support_active_4": {
+    "title": "四技能 · 预留槽位（空）",
+    "description": "【预留占位】辅助第四个主动技能暂留空位（可用于验证满 3 个主动技能上限拦截）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:structure_void"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_active_skill_support_4"
+        }
+      }
+    ]
+  }
+}

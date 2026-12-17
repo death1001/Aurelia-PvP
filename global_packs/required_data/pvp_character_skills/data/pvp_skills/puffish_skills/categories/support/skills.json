@@ -1,0 +1,86 @@
+{
+  "root_support": {
+    "definition": "root_support",
+    "x": 0,
+    "y": 0,
+    "root": true
+  },
+  "support_hp_1": {
+    "definition": "support_hp_1",
+    "x": -72,
+    "y": 0,
+    "root": false
+  },
+  "support_hp_2": {
+    "definition": "support_hp_2",
+    "x": -144,
+    "y": 0,
+    "root": false
+  },
+  "support_speed_1": {
+    "definition": "support_speed_1",
+    "x": 72,
+    "y": 0,
+    "root": false
+  },
+  "support_regen_1": {
+    "definition": "support_regen_1",
+    "x": 144,
+    "y": 0,
+    "root": false
+  },
+  "support_res_1": {
+    "definition": "support_res_1",
+    "x": 216,
+    "y": 0,
+    "root": false
+  },
+  "support_qinggong_1": {
+    "definition": "support_qinggong_1",
+    "x": 0,
+    "y": -72,
+    "root": false
+  },
+  "support_qinggong_nofall": {
+    "definition": "support_qinggong_nofall",
+    "x": -72,
+    "y": -108,
+    "root": false
+  },
+  "support_qinggong_plus": {
+    "definition": "support_qinggong_plus",
+    "x": 0,
+    "y": -144,
+    "root": false
+  },
+  "support_qinggong_triple": {
+    "definition": "support_qinggong_triple",
+    "x": 72,
+    "y": -144,
+    "root": false
+  },
+  "support_active_1": {
+    "definition": "support_active_1",
+    "x": -108,
+    "y": 72,
+    "root": false
+  },
+  "support_active_2": {
+    "definition": "support_active_2",
+    "x": -36,
+    "y": 72,
+    "root": false
+  },
+  "support_active_3": {
+    "definition": "support_active_3",
+    "x": 36,
+    "y": 72,
+    "root": false
+  },
+  "support_active_4": {
+    "definition": "support_active_4",
+    "x": 108,
+    "y": 72,
+    "root": false
+  }
+}

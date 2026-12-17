@@ -1,0 +1,11 @@
+{
+  "attribute.name.playerstats.crit_chance": "暴击率",
+  "attribute.name.playerstats.crit_damage": "暴击伤害",
+  "attribute.name.playerstats.physical_damage_bonus": "物理伤害加成",
+  "attribute.name.playerstats.weapon_damage_bonus": "武器伤害加成",
+  "attribute.name.playerstats.staff_damage_bonus": "法杖伤害加成",
+  "attribute.name.playerstats.bow_damage_bonus": "弓箭伤害加成",
+  "attribute.name.playerstats.weapon_damage_reduction": "武器伤害减免",
+  "attribute.name.playerstats.staff_damage_reduction": "法杖伤害减免",
+  "attribute.name.playerstats.bow_damage_reduction": "弓箭伤害减免"
+}

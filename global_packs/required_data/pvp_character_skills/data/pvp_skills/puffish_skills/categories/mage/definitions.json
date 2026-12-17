@@ -1,0 +1,303 @@
+{
+  "root_mage": {
+    "title": "转职：法师",
+    "description": "消耗 1 点初始转职点成为【法师】，激活法师职业标签并立即锁定其余 3 棵职业技能树。后续加点需使用技能结晶。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:amethyst_shard"
+      }
+    },
+    "size": 1.25,
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_class_mage"
+        }
+      }
+    ]
+  },
+  "mage_dmg_1": {
+    "title": "法杖共鸣 I",
+    "description": "所有【分类：法杖】造成的全伤害 +10%（覆盖法杖直击与延时法术惩罚）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:blaze_rod"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_staves_10_t1"
+        }
+      }
+    ]
+  },
+  "mage_dmg_2": {
+    "title": "法杖共鸣 II",
+    "description": "所有【分类：法杖】造成的全伤害额外 +15%（累计 +25%）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:ender_eye"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_staves_15_t2"
+        }
+      }
+    ]
+  },
+  "mage_dmg_3": {
+    "title": "法杖共鸣 III",
+    "description": "所有【分类：法杖】造成的全伤害额外 +20%（累计 +45%）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:nether_star"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_staves_20_t3"
+        }
+      }
+    ]
+  },
+  "mage_mres_1": {
+    "title": "奥术屏障",
+    "description": "魔法抗性 +12%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:lapis_lazuli"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:magic_resistance",
+          "value": 0.12,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "mage_hp_1": {
+    "title": "秘法生机",
+    "description": "最大生命值 +6（+3 颗心）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:golden_apple"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.max_health",
+          "value": 6.0,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "mage_speed_1": {
+    "title": "灵动步法",
+    "description": "基础移动速度 +10%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:sugar"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.movement_speed",
+          "value": 0.1,
+          "operation": "multiply_base"
+        }
+      }
+    ]
+  },
+  "mage_qinggong_1": {
+    "title": "疾风远跃（抛物线二段跳）",
+    "description": "滞空时再次按下空格，沿面朝方向呈高速抛物线向前远射出去！",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:feather"
+      }
+    },
+    "size": 1.1,
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_parabolic_jump"
+        }
+      }
+    ]
+  },
+  "mage_qinggong_nofall": {
+    "title": "轻身免摔",
+    "description": "完全取消落地摔落伤害，高空抛物线落地无后顾之忧。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:phantom_membrane"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:fall_reduction",
+          "value": 1.0,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_no_fall_damage"
+        }
+      }
+    ]
+  },
+  "mage_qinggong_plus": {
+    "title": "超距喷射",
+    "description": "大幅增强抛物线二段跳的水平远射距离与推进爆发力。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:firework_rocket"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_parabolic_jump_plus"
+        }
+      }
+    ]
+  },
+  "mage_qinggong_triple": {
+    "title": "三段踏空",
+    "description": "每次滞空可连续释放 2 次抛物线远射（总计三段跳），制空拉扯拉满。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:elytra"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_triple_jump"
+        }
+      }
+    ]
+  },
+  "mage_active_1": {
+    "title": "折跃幻影",
+    "description": "【法师主动 · 瞬发 · 冷却 14s】沿准星方向安全闪烁最多 11 格，并在起跳原点引爆 4.5m 冰晶残影：造成 7 点法杖魔法伤害、3s 强力减速与 1s 失明。最多可装配 3 个职业主动技能。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:ender_pearl"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_active_skill_mage_1"
+        }
+      }
+    ]
+  },
+  "mage_active_2": {
+    "title": "虚空引力阱",
+    "description": "【法师主动 · 瞬发 · 冷却 20s】在准星落点（最远 22 格）展开持续 3.5s、半径 6m 的重力奇点，持续将范围内敌方牵引聚拢至中心并每秒造成 3.5 点法杖魔法伤害。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:ender_eye"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_active_skill_mage_2"
+        }
+      }
+    ]
+  },
+  "mage_active_3": {
+    "title": "奥术过载",
+    "description": "【法师主动 · 瞬发 · 冷却 22s】开启 7 秒过载态：法杖全伤害 +35%（含凝视延时降罚）、暴击率 +20%，获得自身最大生命 20% 奥术护盾（护盾击破时反震周围 4m 敌方并强力击退）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:nether_star"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_active_skill_mage_3"
+        }
+      }
+    ]
+  },
+  "mage_active_4": {
+    "title": "秘法星弹幕",
+    "description": "【法师主动 · 瞬发 · 冷却 16s】0.8 秒内连续发射 5 枚自动锁敌追踪星弹（24 格内自动规避队友），每枚造成 4.5 点法杖魔法伤害并附加 2s 发光显形。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:amethyst_shard"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_active_skill_mage_4"
+        }
+      }
+    ]
+  }
+}

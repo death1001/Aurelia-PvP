@@ -1,0 +1,22 @@
+{
+  "_comment": "普通物资箱战利品池：修改后输入 /pvploot reload 或 /reload 立即热生效",
+  "minRolls": 3,
+  "maxRolls": 5,
+  "guaranteed": [
+    { "item": "kubejs:skill_point_crystal", "minCount": 1, "maxCount": 1 }
+  ],
+  "entries": [
+    { "item": "minecraft:cooked_beef", "weight": 28, "minCount": 4, "maxCount": 8 },
+    { "item": "minecraft:golden_carrot", "weight": 20, "minCount": 3, "maxCount": 6 },
+    { "item": "minecraft:arrow", "weight": 24, "minCount": 8, "maxCount": 20 },
+    { "item": "minecraft:iron_sword", "weight": 14, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:iron_axe", "weight": 12, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:bow", "weight": 14, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:shield", "weight": 12, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:iron_chestplate", "weight": 10, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:iron_leggings", "weight": 10, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:ender_pearl", "weight": 10, "minCount": 1, "maxCount": 2 },
+    { "item": "minecraft:golden_apple", "weight": 8, "minCount": 1, "maxCount": 1 },
+    { "item": "kubejs:skill_point_crystal", "weight": 10, "minCount": 1, "maxCount": 1 }
+  ]
+}

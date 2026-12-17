@@ -1,0 +1,19 @@
+
+[compass]
+	#寻宝罗盘扫描半径（单位：方块，128 格 = 8 区块）
+	#Range: 16 ~ 512
+	scanRadiusBlocks = 128
+	#扫描透视高亮持续时间（单位：tick，20 tick = 1 秒，默认 120 = 6 秒）
+	#Range: 20 ~ 600
+	highlightDurationTicks = 120
+	#寻宝罗盘使用冷却时间（单位：tick，默认 40 = 2 秒）
+	#Range: 0 ~ 600
+	compassCooldownTicks = 40
+	#单次扫描最多同时高亮的最近未开启宝箱数量（限制渲染开销）
+	#Range: 1 ~ 256
+	maxHighlightChests = 48
+
+[chest]
+	#未开启的战利品宝箱是否在近处散发轻量提示微粒
+	ambientParticles = true
+

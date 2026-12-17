@@ -1,0 +1,10 @@
+{
+  "item.magicbroom.magic_broom": "星辉魔法扫帚",
+  "entity.magicbroom.magic_broom": "星辉魔法扫帚",
+  "key.magicbroom.descend": "扫帚下降",
+  "magicbroom.summon": "✦ 星辉汇聚 ✦",
+  "magicbroom.tip.0": "§b主手长按右键 0.5 秒召唤并骑乘",
+  "magicbroom.tip.1": "§d约 4 倍创造飞速 · 松开方向键悬停",
+  "magicbroom.tip.2": "§7W / S 沿视线飞行 · A / D 横移",
+  "magicbroom.tip.3": "§7空格升 · 左 Ctrl 降（默认）· Shift 收回"
+}

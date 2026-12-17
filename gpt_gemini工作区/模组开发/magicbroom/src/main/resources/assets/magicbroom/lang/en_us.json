@@ -1,0 +1,10 @@
+{
+  "item.magicbroom.magic_broom": "Starlight Magic Broom",
+  "entity.magicbroom.magic_broom": "Starlight Magic Broom",
+  "key.magicbroom.descend": "Descend on broom",
+  "magicbroom.summon": "Gathering starlight",
+  "magicbroom.tip.0": "§bHold right-click for 0.5s in the main hand to ride.",
+  "magicbroom.tip.1": "§d4x creative speed. Release movement keys to hover.",
+  "magicbroom.tip.2": "§7W / S follow your gaze. A / D strafe.",
+  "magicbroom.tip.3": "§7Space ascends. Left Ctrl descends by default. Shift recalls."
+}

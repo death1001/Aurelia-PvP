@@ -1,0 +1,25 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="damagepop"
+version="1.0.0"
+displayName="Clean Damage Popups"
+description='''
+清爽 RPG 风格伤害飘字模组：精准显示自身造成的最终伤害、暴击高亮、元素分色、绿色治疗/吸血数字与盾牌格挡提示。
+'''
+
+[[dependencies.damagepop]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.damagepop]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"

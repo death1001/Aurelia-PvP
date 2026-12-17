@@ -1,0 +1,20 @@
+{
+  "_comment": "传说物资箱战利品池：修改后输入 /pvploot reload 或 /reload 立即热生效",
+  "minRolls": 3,
+  "maxRolls": 5,
+  "guaranteed": [
+    { "item": "kubejs:skill_point_crystal", "minCount": 2, "maxCount": 3 }
+  ],
+  "entries": [
+    { "item": "swordmagic:lan_dao", "weight": 18, "minCount": 1, "maxCount": 1 },
+    { "item": "alexweapon:alex_axe", "weight": 18, "minCount": 1, "maxCount": 1 },
+    { "item": "thegaze:gaze_staff", "weight": 16, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:netherite_sword", "weight": 12, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:netherite_chestplate", "weight": 12, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:totem_of_undying", "weight": 14, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:enchanted_golden_apple", "weight": 10, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:golden_apple", "weight": 16, "minCount": 2, "maxCount": 4 },
+    { "item": "minecraft:ender_pearl", "weight": 12, "minCount": 3, "maxCount": 6 },
+    { "item": "kubejs:skill_point_crystal", "weight": 16, "minCount": 1, "maxCount": 2 }
+  ]
+}
