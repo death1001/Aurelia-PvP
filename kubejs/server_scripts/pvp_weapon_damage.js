@@ -257,6 +257,7 @@ EntityEvents.spawned(function (event) {
     if (!owner || !(owner instanceof PlayerClass)) return;
 
     var cat = resolveSpawnedProjectileCategory(entity, owner);
+    if (typeof global.aureliaSignatureArrow === 'function') global.aureliaSignatureArrow(entity, owner, cat);
     if (!cat) return;
 
     entity.persistentData.putString('pvp_weapon_cat', cat);
@@ -264,7 +265,7 @@ EntityEvents.spawned(function (event) {
 });
 
 // 2. 追踪凝视法杖（thegaze:gaze_staff）蓄力施法结束，记录 2 秒（40 tick）后降罚
-ForgeEvents.onEvent('net.minecraftforge.event.entity.living.LivingEntityUseItemEvent$Finish', function (event) {
+global.aureliaOnStaffFinished = function (event) {
     var caster = event.entity;
     if (!caster || caster.level.isClientSide()) return;
     if (!(caster instanceof ServerPlayerClass)) return;
@@ -294,10 +295,10 @@ ForgeEvents.onEvent('net.minecraftforge.event.entity.living.LivingEntityUseItemE
         expireTick: nowTick + 60,
         overworldExpireTick: nowOverworld + 60
     };
-});
+};
 
 // 3. 只读监听凝视惩罚前施加的失明/黑暗效果，建立目标 -> 施法者短效关联（绝不干预 team_protection.js）
-ForgeEvents.onEvent('net.minecraftforge.event.entity.living.MobEffectEvent$Added', function (event) {
+global.aureliaOnMarkedEffect = function (event) {
     var target = event.entity;
     if (!target || target.level.isClientSide()) return;
 
@@ -337,7 +338,7 @@ ForgeEvents.onEvent('net.minecraftforge.event.entity.living.MobEffectEvent$Added
             overworldExpireTick: nowOverworld + 2
         };
     }
-});
+};
 
 function resolveGazeStrikeAttacker(target) {
     var dim = String(target.level.dimension());
@@ -372,7 +373,7 @@ function resolveGazeStrikeAttacker(target) {
 }
 
 // 4. 统一 LivingHurtEvent 伤害解析与最终增幅倍率放大
-ForgeEvents.onEvent('net.minecraftforge.event.entity.living.LivingHurtEvent', function (event) {
+global.aureliaOnWeaponHurt = function (event) {
     if (!event || event.isCanceled() || event.amount <= 0) return;
     var target = event.entity;
     if (!target || target.level.isClientSide()) return;
@@ -584,4 +585,4 @@ ForgeEvents.onEvent('net.minecraftforge.event.entity.living.LivingHurtEvent', fu
     if (modified) {
         event.setAmount(Math.max(0.0, finalAmount));
     }
-});
+};

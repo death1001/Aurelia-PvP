@@ -256,6 +256,7 @@ function syncClassSkillSlotsSafe(player) {
 
 function clearPlayerCombatAndCache(player) {
     if (!player) return;
+    if (typeof global.aureliaResetSignatures === 'function') global.aureliaResetSignatures(player, true);
     var uuidStr = String(player.uuid);
     global.invalidatePvpDamageCache(uuidStr);
     if (typeof global.clearPvpSkillCombatState === 'function') {
@@ -356,6 +357,10 @@ PufferfishSkillsEvents.skillUnlock(function (event) {
 
 PufferfishSkillsEvents.skillLock(function (event) {
     if (event.player) {
+        var cfg = PVP_CLASSES[String(event.categoryId)];
+        var id = String(event.skillId);
+        if (cfg && (id === cfg.root || id === cfg.id + '_signature') &&
+            typeof global.aureliaResetSignatures === 'function') global.aureliaResetSignatures(event.player, false);
         global.invalidatePvpDamageCache(event.player);
     }
 });

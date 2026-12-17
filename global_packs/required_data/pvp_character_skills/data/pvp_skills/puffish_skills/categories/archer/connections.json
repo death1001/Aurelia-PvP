@@ -56,6 +56,10 @@
       [
         "root_archer",
         "archer_active_4"
+      ],
+      [
+        "archer_vel_1",
+        "archer_signature"
       ]
     ]
   }

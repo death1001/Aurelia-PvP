@@ -52,6 +52,10 @@
       [
         "root_support",
         "support_active_4"
+      ],
+      [
+        "support_hp_1",
+        "support_signature"
       ]
     ]
   }

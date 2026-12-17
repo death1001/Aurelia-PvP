@@ -56,6 +56,10 @@
       [
         "root_mage",
         "mage_active_4"
+      ],
+      [
+        "mage_active_2",
+        "mage_signature"
       ]
     ]
   }

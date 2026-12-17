@@ -21,7 +21,7 @@
   },
   "mage_dmg_1": {
     "title": "法杖共鸣 I",
-    "description": "所有【分类：法杖】造成的全伤害 +10%（覆盖法杖直击与延时法术惩罚）。",
+    "description": "【分类：法杖】全伤害额外 +7%（本路线累计 +7%）。",
     "icon": {
       "type": "item",
       "data": {
@@ -35,12 +35,20 @@
         "data": {
           "tag": "pvp_dmg_staves_10_t1"
         }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:staff_damage_bonus",
+          "value": -0.03,
+          "operation": "addition"
+        }
       }
     ]
   },
   "mage_dmg_2": {
     "title": "法杖共鸣 II",
-    "description": "所有【分类：法杖】造成的全伤害额外 +15%（累计 +25%）。",
+    "description": "【分类：法杖】全伤害额外 +8%（本路线累计 +15%）。",
     "icon": {
       "type": "item",
       "data": {
@@ -54,12 +62,20 @@
         "data": {
           "tag": "pvp_dmg_staves_15_t2"
         }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:staff_damage_bonus",
+          "value": -0.07,
+          "operation": "addition"
+        }
       }
     ]
   },
   "mage_dmg_3": {
     "title": "法杖共鸣 III",
-    "description": "所有【分类：法杖】造成的全伤害额外 +20%（累计 +45%）。",
+    "description": "【分类：法杖】全伤害额外 +10%（本路线累计 +25%）。",
     "icon": {
       "type": "item",
       "data": {
@@ -73,12 +89,20 @@
         "data": {
           "tag": "pvp_dmg_staves_20_t3"
         }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:staff_damage_bonus",
+          "value": -0.1,
+          "operation": "addition"
+        }
       }
     ]
   },
   "mage_mres_1": {
     "title": "奥术屏障",
-    "description": "魔法抗性 +12%。",
+    "description": "魔法抗性 +14%，不减免所有以法杖归类的物理打击。",
     "icon": {
       "type": "item",
       "data": {
@@ -91,15 +115,15 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "puffish_attributes:magic_resistance",
-          "value": 0.12,
-          "operation": "addition"
+          "value": 0.14,
+          "operation": "multiply_base"
         }
       }
     ]
   },
   "mage_hp_1": {
     "title": "秘法生机",
-    "description": "最大生命值 +6（+3 颗心）。",
+    "description": "最大生命值 +4（+2 颗心）。",
     "icon": {
       "type": "item",
       "data": {
@@ -112,7 +136,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 6.0,
+          "value": 4.0,
           "operation": "addition"
         }
       }
@@ -120,7 +144,7 @@
   },
   "mage_speed_1": {
     "title": "灵动步法",
-    "description": "基础移动速度 +10%。",
+    "description": "基础移动速度 +8%。",
     "icon": {
       "type": "item",
       "data": {
@@ -133,7 +157,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.movement_speed",
-          "value": 0.1,
+          "value": 0.08,
           "operation": "multiply_base"
         }
       }
@@ -141,7 +165,7 @@
   },
   "mage_qinggong_1": {
     "title": "疾风远跃（抛物线二段跳）",
-    "description": "滞空时再次按下空格，沿面朝方向呈高速抛物线向前远射出去！",
+    "description": "每次滞空可再按一次空格，沿面朝方向向前抛物线跃进；受定身、冷却等条件约束。",
     "icon": {
       "type": "item",
       "data": {
@@ -161,7 +185,7 @@
   },
   "mage_qinggong_nofall": {
     "title": "轻身免摔",
-    "description": "完全取消落地摔落伤害，高空抛物线落地无后顾之忧。",
+    "description": "免疫摔落伤害，不免疫缩圈伤害或其他非摔落伤害。",
     "icon": {
       "type": "item",
       "data": {
@@ -188,7 +212,7 @@
   },
   "mage_qinggong_plus": {
     "title": "超距喷射",
-    "description": "大幅增强抛物线二段跳的水平远射距离与推进爆发力。",
+    "description": "轻功水平起速由 0.865 提升至 1.10 格/刻，客户端减缓水平速度衰减的时间上限由 24 延长至 30 刻。",
     "icon": {
       "type": "item",
       "data": {
@@ -207,7 +231,7 @@
   },
   "mage_qinggong_triple": {
     "title": "三段踏空",
-    "description": "每次滞空可连续释放 2 次抛物线远射（总计三段跳），制空拉扯拉满。",
+    "description": "每次滞空可释放 2 次轻功跃进（总计三段跳）。",
     "icon": {
       "type": "item",
       "data": {
@@ -296,6 +320,26 @@
         "type": "puffish_skills:tag",
         "data": {
           "tag": "pvp_active_skill_mage_4"
+        }
+      }
+    ]
+  },
+  "mage_signature": {
+    "title": "职业被动：错拍共鸣",
+    "description": "职业主动术式命中敌方玩家后蓄能。4 秒后至 10 秒窗口结束前，下一次职业术式命中增伤 20%（最多 2 点），随后冷却 10 秒。普攻敲击不计，多段只有一击能获得强化；不占主动槽。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:amethyst_cluster"
+      }
+    },
+    "size": 1.15,
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_skill_mage_signature"
         }
       }
     ]
