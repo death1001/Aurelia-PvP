@@ -19,4 +19,4 @@ execute if score #timer alba matches 20 run title @a times 0 18 2
 execute if score #timer alba matches 20 run title @a title {"text":"1","color":"gold"}
 execute if score #timer alba matches 20 run execute as @a at @s run playsound minecraft:block.bell.use player @s ~ ~ ~ 1 1
 execute if score #timer alba matches 20 run particle minecraft:end_rod 13680.5 75.5 -2335.5 4 1 4 0.08 55
-execute if score #timer alba matches 0 run function alba:launch
+execute if score #timer alba matches 0 run function alba:open_match
