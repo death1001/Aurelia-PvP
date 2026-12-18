@@ -6,6 +6,7 @@ import java.util.List;
 
 public final class PvpBattleConfig {
     public static final ForgeConfigSpec COMMON_SPEC;
+    public static final ForgeConfigSpec.DoubleValue DEMON_RADIUS;
     public static final ForgeConfigSpec.IntValue GRACE_SECONDS;
     public static final ForgeConfigSpec.IntValue RESPAWN_CUTOFF_PHASE;
     public static final ForgeConfigSpec.IntValue VICTORY_RESET_SECONDS;
@@ -27,6 +28,10 @@ public final class PvpBattleConfig {
         RESPAWN_CUTOFF_PHASE = b.comment("从第几圈开始关闭复活（默认 3：第 0~2 圈允许死亡复活，第 3 圈起禁复活转旁观）").defineInRange("respawnCutoffPhase", 3, 1, 6);
         VICTORY_RESET_SECONDS = b.comment("吃鸡胜利结算后自动返回白昼圣殿的倒计时（秒）").defineInRange("victoryResetSeconds", 10, 3, 60);
         AUTO_START_PVPLOOT = b.comment("开启大逃杀时是否自动执行 /pvploot start 刷新全图宝箱并发罗盘").define("autoStartPvpLoot", true);
+        b.pop();
+
+        b.push("scrolls");
+        DEMON_RADIUS=b.comment("恶魔卷轴的三维球形半径（格）").defineInRange("demonRadius",8.0D,1.0D,32.0D);
         b.pop();
 
         b.push("phases");

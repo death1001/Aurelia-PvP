@@ -12,5 +12,14 @@
   "scroll.pvpbattle.expired": "选择已失效或队友状态已改变。重新右键即可，未消耗卷轴。",
   "scroll.pvpbattle.returned": "你被队友的复活卷轴召回战场。",
   "scroll.pvpbattle.revived": "已在身边复活队友 %s。",
-  "scroll.pvpbattle.wait": "请稍等片刻再使用，卷轴未消耗。"
+  "scroll.pvpbattle.wait": "请稍等片刻再使用，卷轴未消耗。",
+  "item.pvpbattle.binding_scroll": "禁锢卷轴",
+  "item.pvpbattle.binding_scroll.hint": "准星瞄准 16 格内可见敌人，右键施放紫藤，定身 3 秒。",
+  "item.pvpbattle.demon_scroll": "恶魔卷轴",
+  "item.pvpbattle.demon_scroll.hint": "右键诅咒半径内所有敌人：燃烧、凋零 I、中毒 I，持续 10 秒。",
+  "scroll.pvpbattle.aim_enemy": "准星须对准 16 格内、无遮挡的对局敌人。",
+  "scroll.pvpbattle.root_immune": "对方仍在禁锢或短暂免控期间。",
+  "scroll.pvpbattle.bound_target": "紫藤缠住了你！3 秒内不能移动，仍可转头和攻击。",
+  "scroll.pvpbattle.no_in_range": "范围内没有有效敌人，卷轴未消耗。",
+  "scroll.pvpbattle.rooted_cannot_blink": "被禁锢时不能使用传送卷轴。"
 }

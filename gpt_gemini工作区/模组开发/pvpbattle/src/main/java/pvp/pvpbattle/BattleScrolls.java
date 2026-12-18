@@ -10,6 +10,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import pvp.pvpbattle.ScrollTimers.Kind;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -27,32 +30,39 @@ import java.util.*;
 final class BattleScrolls {
     private BattleScrolls() {}
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS,PvpBattleMod.MOD_ID);
-    static final RegistryObject<Item> TELEPORT=ITEMS.register("teleport_scroll", () -> new Scroll(false));
-    static final RegistryObject<Item> REVIVAL=ITEMS.register("revival_scroll", () -> new Scroll(true));
+    static final RegistryObject<Item> TELEPORT=ITEMS.register("teleport_scroll", () -> new Scroll(Kind.TELEPORT));
+    static final RegistryObject<Item> REVIVAL=ITEMS.register("revival_scroll", () -> new Scroll(Kind.REVIVAL));
+    static final RegistryObject<Item> BINDING=ITEMS.register("binding_scroll", () -> new Scroll(Kind.BINDING));
+    static final RegistryObject<Item> DEMON=ITEMS.register("demon_scroll", () -> new Scroll(Kind.DEMON));
+    private static final ScrollTimers TIMERS=new ScrollTimers();
     private static final ScrollRules.Book<Menu> MENUS = new ScrollRules.Book<>();
     // A failed terrain search must not debit the item. Bound the cost of repeated input separately
     // from item cooldowns; this is session bookkeeping, never an inventory/world write.
-    private static final Map<UUID,Long> NEXT_SEARCH=new HashMap<>();
-    private static boolean readyToSearch(ServerPlayer p) {
+    private record Search(UUID owner, Kind kind) {}
+    private static final Map<Search,Long> NEXT_SEARCH=new HashMap<>();
+    private static boolean readyToSearch(ServerPlayer p,Kind kind) {
         long t=now(p);
-        if (NEXT_SEARCH.getOrDefault(p.getUUID(),Long.MIN_VALUE)>t) return false;
-        NEXT_SEARCH.put(p.getUUID(),t+8); return true;
+        Search key=new Search(p.getUUID(),kind);
+        if (NEXT_SEARCH.getOrDefault(key,Long.MIN_VALUE)>t) return false;
+        NEXT_SEARCH.put(key,t+8); return true;
     }
     private static final int MENU_TICKS = 400;
-    private static final int USE_DELAY = 10;
     private record Menu(ScrollRules.Ticket ticket, InteractionHand hand, int slot, ItemStack stack, Level world, String team) implements ScrollRules.Pending {}
-    static void register(IEventBus bus) { ITEMS.register(bus); }
+    static void register(IEventBus bus) { ITEMS.register(bus); VineParticles.TYPES.register(bus); }
     static void registerCommand(CommandDispatcher<CommandSourceStack> d) {
         // A separate player command: /pvpbattle is operator-only, the choice action is not.
         d.register(Commands.literal("aurelia_revive").requires(CommandSourceStack::isPlayer)
             .then(Commands.argument("menu",UuidArgument.uuid()).then(Commands.argument("teammate",UuidArgument.uuid())
                 .executes(c -> confirm(c.getSource().getPlayerOrException(),UuidArgument.getUuid(c,"menu"),UuidArgument.getUuid(c,"teammate"))))));
     }
-    static void reset() { MENUS.reset(); NEXT_SEARCH.clear(); }
+    static void reset() { MENUS.reset(); NEXT_SEARCH.clear(); TIMERS.clear(); CombatScrolls.clear(); }
     static void invalidate(UUID id) {
-        MENUS.invalidate(id); NEXT_SEARCH.remove(id);
+        MENUS.invalidate(id); NEXT_SEARCH.keySet().removeIf(k -> k.owner().equals(id)); CombatScrolls.invalidate(id);
     }
     static void tick(MinecraftServer s) {
+        CombatScrolls.tick(s);
+        long t=s.overworld().getGameTime();
+        TIMERS.prune(t); NEXT_SEARCH.values().removeIf(until -> until<=t);
         MENUS.prune((owner,m) -> {
             ServerPlayer p=s.getPlayerList().getPlayer(owner);
             return p==null || !stillHolding(p,m) || now(p)>=m.ticket.expires()
@@ -64,23 +74,26 @@ final class BattleScrolls {
         return p.level()==m.world && (m.hand!=InteractionHand.MAIN_HAND || p.getInventory().selected==m.slot)
             && p.getItemInHand(m.hand)==m.stack && !m.stack.isEmpty() && m.stack.is(REVIVAL.get());
     }
-    private static void message(ServerPlayer p,String key) {
+    static void message(ServerPlayer p,String key) {
         p.sendSystemMessage(Component.translatable("scroll.pvpbattle."+key));
     }
-    private static boolean enemy(ServerPlayer a,ServerPlayer b) {
+    static boolean enemy(ServerPlayer a,ServerPlayer b) {
         return ScrollRules.opponent(BattleManager.scrollView(a),BattleManager.scrollView(b),a.level()==b.level(),
             a.isAlliedTo(b) || b.isAlliedTo(a));
     }
     private static boolean ally(ServerPlayer a,ServerPlayer b) {
         return ScrollRules.revivable(BattleManager.scrollView(a),BattleManager.scrollView(b),a.level()==b.level(),BattleManager.isRespawnAllowed());
     }
-    private static void charge(ServerPlayer p,ItemStack stack,Item kind) {
+    private static void charge(ServerPlayer p,ItemStack stack,ScrollTimers.Kind kind) {
+        Item item=stack.getItem();
         stack.shrink(1);
-        p.getCooldowns().addCooldown(kind,USE_DELAY);
+        TIMERS.success(p.getUUID(),kind,now(p));
+        p.getCooldowns().addCooldown(item,ScrollTimers.COOLDOWN);
         p.inventoryMenu.broadcastChanges();
     }
     private static boolean teleport(ServerPlayer p,ItemStack stack) {
-        if (!readyToSearch(p)) { message(p,"wait"); return false; }
+        if (CombatScrolls.rooted(p)) { message(p,"rooted_cannot_blink"); return false; }
+        if (!readyToSearch(p,Kind.TELEPORT)) { message(p,"wait"); return false; }
         var candidates=new ArrayList<ServerPlayer>();
         for (ServerPlayer t : p.server.getPlayerList().getPlayers()) if (enemy(p,t)) candidates.add(t);
         if (candidates.isEmpty()) { message(p,"no_enemy"); return false; }
@@ -88,7 +101,7 @@ final class BattleScrolls {
             ScrollRules.Cell to=ScrollLanding.find(t,p);
             if (to==null) continue;
             boolean ok=ScrollRules.commit(() -> { ScrollLanding.move(p,to); return true; },
-                () -> charge(p,stack,TELEPORT.get()));
+                () -> charge(p,stack,Kind.TELEPORT));
             if (ok) message(p,"teleported");
             return ok;
         }
@@ -119,16 +132,16 @@ final class BattleScrolls {
         if (m==null) { message(p,"expired"); return 0; }
         // One use even on failure; reopening is free. A wrong nonce never cancels a newer menu.
         ServerPlayer t=p.server.getPlayerList().getPlayer(target);
-        if (t==null || !BattleManager.canCast(p) || !stillHolding(p,m) || p.getCooldowns().isOnCooldown(REVIVAL.get())
+        if (t==null || !BattleManager.canCast(p) || !stillHolding(p,m) || TIMERS.blocked(p.getUUID(),Kind.REVIVAL,now(p)) || p.getCooldowns().isOnCooldown(REVIVAL.get())
             || !BattleManager.scrollView(p).team().equals(m.team) || !ally(p,t)
             || !m.ticket.matches(nonce,BattleManager.scrollRound(),now(p),target,BattleManager.scrollView(t).death())) {
             message(p,"expired"); return 0;
         }
-        if (!readyToSearch(p)) { message(p,"wait"); return 0; }
+        if (!readyToSearch(p,Kind.REVIVAL)) { message(p,"wait"); return 0; }
         ScrollRules.Cell to=ScrollLanding.find(p,t);
         if (to==null) { message(p,"unsafe"); return 0; }
         // Both calls execute inline on the server thread. No asynchronous work can interleave.
-        boolean ok=ScrollRules.commit(() -> BattleManager.reviveByScroll(t,to), () -> charge(p,m.stack,REVIVAL.get()));
+        boolean ok=ScrollRules.commit(() -> BattleManager.reviveByScroll(t,to), () -> charge(p,m.stack,Kind.REVIVAL));
         if (!ok) { message(p,"expired"); return 0; }
         invalidate(target);
         message(t,"returned");
@@ -137,17 +150,32 @@ final class BattleScrolls {
         return 1;
     }
     private static final class Scroll extends Item {
-        private final boolean revival;
-        Scroll(boolean revival) { super(new Item.Properties().stacksTo(16)); this.revival=revival; }
+        private final Kind kind;
+        Scroll(Kind kind) { super(new Item.Properties().stacksTo(16)); this.kind=kind; }
+        private boolean cast(ServerPlayer p,InteractionHand hand,@Nullable ServerPlayer clicked) {
+            ItemStack stack=p.getItemInHand(hand);
+            if (stack.isEmpty() || !stack.is(this) || !BattleManager.canCast(p)
+                    || TIMERS.blocked(p.getUUID(),kind,now(p)) || p.getCooldowns().isOnCooldown(this)) {
+                message(p,"unavailable"); return false;
+            }
+            return switch (kind) {
+                case TELEPORT -> teleport(p,stack);
+                case REVIVAL -> open(p,hand,stack);
+                case BINDING -> ScrollRules.commit(() -> CombatScrolls.bind(p,clicked), () -> charge(p,stack,kind));
+                case DEMON -> ScrollRules.commit(() -> CombatScrolls.demon(p), () -> charge(p,stack,kind));
+            };
+        }
         @Override public InteractionResultHolder<ItemStack> use(Level level,Player user,InteractionHand hand) {
             ItemStack stack=user.getItemInHand(hand);
             if (level.isClientSide) return InteractionResultHolder.success(stack);
             if (!(user instanceof ServerPlayer p)) return InteractionResultHolder.fail(stack);
-            if (!BattleManager.canCast(p) || p.getCooldowns().isOnCooldown(this)) {
-                message(p,"unavailable"); return InteractionResultHolder.fail(stack);
-            }
-            boolean ok=revival ? open(p,hand,stack) : teleport(p,stack);
-            return ok ? InteractionResultHolder.consume(stack) : InteractionResultHolder.fail(stack);
+            return cast(p,hand,null) ? InteractionResultHolder.consume(stack) : InteractionResultHolder.fail(stack);
+        }
+        @Override public InteractionResult interactLivingEntity(ItemStack stack,Player user,LivingEntity clicked,InteractionHand hand) {
+            if (kind!=Kind.BINDING || !(clicked instanceof Player)) return InteractionResult.PASS;
+            if (user.level().isClientSide) return InteractionResult.SUCCESS;
+            return user instanceof ServerPlayer p && clicked instanceof ServerPlayer t && cast(p,hand,t)
+                ? InteractionResult.CONSUME : InteractionResult.FAIL;
         }
         @Override public void appendHoverText(ItemStack stack,@Nullable Level level,List<Component> tips,TooltipFlag flag) {
             tips.add(Component.translatable(getDescriptionId()+".hint").withStyle(ChatFormatting.GRAY));

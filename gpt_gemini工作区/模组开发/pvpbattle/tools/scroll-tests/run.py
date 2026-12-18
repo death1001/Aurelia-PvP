@@ -5,7 +5,7 @@ import tempfile, subprocess, shutil, sys, json
 root=Path(__file__).resolve().parents[2]
 src=root/'src/main/java/pvp/pvpbattle'
 assets=root/'src/main/resources/assets/pvpbattle'
-props=['teleport_scroll','revival_scroll']
+props=['teleport_scroll','revival_scroll','binding_scroll','demon_scroll']
 langs=[json.loads((assets/f'lang/{code}.json').read_text(encoding='utf-8')) for code in ['zh_cn','en_us']]
 assert langs[0].keys()==langs[1].keys()
 for id in props:
@@ -13,7 +13,7 @@ for id in props:
     assert json.loads((assets/f'models/item/{id}.json').read_text(encoding='utf-8'))=={'parent':'minecraft:item/generated','textures':{'layer0':'minecraft:item/paper'}}
 # All literal user-facing keys, not just the two item registrations.
 import re
-handler=(src/'BattleScrolls.java').read_text(encoding='utf-8')
+handler='\n'.join((src/n).read_text(encoding='utf-8') for n in ['BattleScrolls.java','CombatScrolls.java'])
 literal_keys=set('scroll.pvpbattle.'+n for n in re.findall(r'message\(\w+,"([a-z_]+)"\)',handler))
 literal_keys.add('scroll.pvpbattle.revived')
 assert all(literal_keys<=d.keys() for d in langs)

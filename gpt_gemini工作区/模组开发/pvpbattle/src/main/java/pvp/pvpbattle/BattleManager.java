@@ -110,10 +110,13 @@ public final class BattleManager {
             SCROLL_ROSTER.putIfAbsent(id,teamKeyOf(p)); return true;
         });
     }
-    static boolean canCast(ServerPlayer p) {
-        return livePhase() && p.serverLevel()==p.server.overworld() && scrollView(p).actor()
-            && !p.isSleeping() && !p.isPassenger() && ArenaBounds.insideXZ(p.getBlockX(),p.getBlockZ())
+    static boolean isRoundLive() { return livePhase(); }
+    static boolean inCombatArea(ServerPlayer p) {
+        return p.serverLevel()==p.server.overworld() && ArenaBounds.insideXZ(p.getBlockX(),p.getBlockZ())
             && !ArenaBounds.insideCathedral(p.getX(),p.getZ());
+    }
+    static boolean canCast(ServerPlayer p) {
+        return livePhase() && inCombatArea(p) && scrollView(p).actor() && !p.isSleeping() && !p.isPassenger();
     }
     static boolean scrollCircleSafe(double x,double z,double clearance) {
         if (!livePhase() || !ScrollRules.inCircle(x,z,curX,curZ,curR,clearance)) return false;

@@ -28,7 +28,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public final class PvpBattleMod {
     public static final String MOD_ID = "pvpbattle";
 
-    private static final String PROTOCOL = "2"; // New item registry: require the same scroll build on both sides.
+    private static final String PROTOCOL = "3"; // New item registry: require the same scroll build on both sides.
     public static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(MOD_ID, "main"),
         () -> PROTOCOL,

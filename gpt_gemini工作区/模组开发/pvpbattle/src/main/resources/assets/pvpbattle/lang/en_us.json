@@ -12,5 +12,14 @@
   "scroll.pvpbattle.expired": "Selection expired or conditions changed. Use the scroll again; none was spent.",
   "scroll.pvpbattle.returned": "Your teammate brought you back into the match.",
   "scroll.pvpbattle.revived": "Revived %s beside you.",
-  "scroll.pvpbattle.wait": "Please wait a moment before trying again; no scroll was spent."
+  "scroll.pvpbattle.wait": "Please wait a moment before trying again; no scroll was spent.",
+  "item.pvpbattle.binding_scroll": "Binding Scroll",
+  "item.pvpbattle.binding_scroll.hint": "Aim at a visible enemy within 16 blocks and use to root them in violet vines for 3s.",
+  "item.pvpbattle.demon_scroll": "Demon Scroll",
+  "item.pvpbattle.demon_scroll.hint": "Use to burn, poison I and wither I enemies in range for 10s.",
+  "scroll.pvpbattle.aim_enemy": "Aim at a visible enemy in the battle within 16 blocks.",
+  "scroll.pvpbattle.root_immune": "That player is bound or briefly immune to binding.",
+  "scroll.pvpbattle.bound_target": "Violet vines bind you for 3s. You can still look around and attack.",
+  "scroll.pvpbattle.no_in_range": "No eligible enemy in range. Your scroll was not spent.",
+  "scroll.pvpbattle.rooted_cannot_blink": "You cannot blink while bound."
 }

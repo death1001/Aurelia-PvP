@@ -86,6 +86,10 @@ public final class LootPoolManager {
             if (!o.has("item")) continue;
             String itemId = o.get("item").getAsString().trim();
             if (itemId.isEmpty()) continue;
+            if (BonusScrollRoll.IDS.contains(itemId)) {
+                LOGGER.warn("[pvploot] {} belongs to the dedicated one-scroll bonus; ignoring duplicate pool entry.",itemId);
+                continue;
+            }
             int weight = o.has("weight") ? Math.max(1, o.get("weight").getAsInt()) : 10;
             int minC = o.has("minCount") ? Math.max(1, o.get("minCount").getAsInt()) : 1;
             int maxC = o.has("maxCount") ? Math.max(minC, o.get("maxCount").getAsInt()) : minC;
@@ -139,6 +143,13 @@ public final class LootPoolManager {
         int placed = Math.min(generated.size(), size);
         for (int i = 0; i < placed; i++) {
             container.setItem(slots.get(i), generated.get(i));
+        }
+        // Only AFTER ordinary rolls & slot shuffle: preserve every old item and its placement
+        // for the same RNG state. An edited pool filling all 27 slots gets no bonus.
+        String bonus=BonusScrollRoll.pick(tier,placed < size,rng::nextInt);
+        if (bonus != null) {
+            Item drop=ForgeRegistries.ITEMS.getValue(new ResourceLocation(bonus));
+            if (drop!=null && drop!=Items.AIR) container.setItem(slots.get(placed),new ItemStack(drop,1));
         }
         container.setChanged();
     }

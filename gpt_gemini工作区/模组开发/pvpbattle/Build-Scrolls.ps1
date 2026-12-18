@@ -22,9 +22,16 @@ try {
     $file = 'build/libs/pvpbattle-1.0.0.jar'
     $entries = @(& "$env:JAVA_HOME/bin/jar.exe" tf $file)
     if ($LASTEXITCODE -ne 0) { throw 'Missing or unreadable output JAR.' }
-    foreach ($entry in @('pvp/pvpbattle/BattleScrolls.class','pvp/pvpbattle/ScrollLanding.class','pvp/pvpbattle/ScrollRules.class','pvp/pvpbattle/BattleManager.class','assets/pvpbattle/models/item/teleport_scroll.json','assets/pvpbattle/models/item/revival_scroll.json','assets/pvpbattle/lang/zh_cn.json','assets/pvpbattle/lang/en_us.json')) {
+    foreach ($entry in @('pvp/pvpbattle/BattleScrolls.class','pvp/pvpbattle/ScrollLanding.class','pvp/pvpbattle/ScrollRules.class','pvp/pvpbattle/BattleManager.class','assets/pvpbattle/models/item/teleport_scroll.json','assets/pvpbattle/models/item/revival_scroll.json','assets/pvpbattle/lang/zh_cn.json','assets/pvpbattle/lang/en_us.json','pvp/pvpbattle/CombatScrolls.class','pvp/pvpbattle/VineParticles.class','pvp/pvpbattle/VineParticleClient.class','assets/pvpbattle/models/item/binding_scroll.json','assets/pvpbattle/models/item/demon_scroll.json','assets/pvpbattle/particles/violet_vine.json')) {
         if ($entries -notcontains $entry) { throw "Missing archive entry: $entry" }
     }
     Get-FileHash $file -Algorithm SHA256
-    Write-Output 'Build complete. No saves, installation folders or runtime JARs were touched.'
+    $loot = (Resolve-Path '../pvploot').Path
+    & $gradle -p $loot @flags clean build
+    if ($LASTEXITCODE -ne 0) { throw 'PvP loot build failed. No JAR was installed.' }
+    $lootJar = Join-Path $loot 'build/libs/pvploot-1.0.0.jar'
+    $lootEntries = @(& "$env:JAVA_HOME/bin/jar.exe" tf $lootJar)
+    if ($LASTEXITCODE -ne 0 -or $lootEntries -notcontains 'pvp/pvploot/BonusScrollRoll.class' -or $lootEntries -notcontains 'pvp/pvploot/LootPoolManager.class') { throw 'Missing loot roll in output JAR.' }
+    Get-FileHash $lootJar -Algorithm SHA256
+    Write-Output 'Built both modules. No saves, installation folders or runtime JARs were touched.'
 } finally { Pop-Location }
