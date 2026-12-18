@@ -3,9 +3,9 @@ loaderVersion="[47,48)"
 license="All Rights Reserved"
 [[mods]]
 modId="lumenstaff"
-version="1.0.0"
+version="1.1.0"
 displayName="Aurelia: 贯穿 · Piercer"
-description='''A channeled light staff with an astral battery, storm seal and articulated dawn wyrm for the Aurelia PvP arena.'''
+description='''A channeled light staff with an astral battery, storm seal and articulated dawn wyrm for standalone Forge worlds and Aurelia.'''
 [[dependencies.lumenstaff]]
 modId="forge"
 mandatory=true
@@ -17,10 +17,4 @@ modId="minecraft"
 mandatory=true
 versionRange="[1.20.1,1.20.2)"
 ordering="NONE"
-side="BOTH"
-[[dependencies.lumenstaff]]
-modId="pvpbattle"
-mandatory=true
-versionRange="[1,)"
-ordering="AFTER"
 side="BOTH"

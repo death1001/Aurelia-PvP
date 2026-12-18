@@ -1,12 +1,13 @@
 {
   "item.lumenstaff.piercer": "Piercer",
-  "item.lumenstaff.piercer.tip": "Hold use: piercing beam · magic",
-  "item.lumenstaff.piercer.skills": "Skills: Astral Battery / Tempest Seal / Dawn Wyrm",
+  "item.lumenstaff.piercer.tip": "Hold Attack (left mouse by default): piercing magic beam",
   "key.categories.lumenstaff": "Aurelia: Piercer",
   "key.lumenstaff.orbs": "Piercer: Astral Battery",
   "key.lumenstaff.seal": "Piercer: Tempest Seal",
   "key.lumenstaff.dragon": "Piercer: Dawn Wyrm",
-  "message.lumenstaff.ground": "Aim at solid ground in the loaded arena.",
-  "message.lumenstaff.inactive": "Piercer responds in an active arena match only.",
-  "message.lumenstaff.cooldown": "Skill ready in %s s."
+  "message.lumenstaff.ground": "Aim at the top of a solid surface in loaded terrain.",
+  "message.lumenstaff.cooldown": "Skill ready in %s s.",
+  "skill.lumenstaff.orbs": "Astral Battery",
+  "skill.lumenstaff.seal": "Tempest Seal",
+  "skill.lumenstaff.dragon": "Dawn Wyrm"
 }
