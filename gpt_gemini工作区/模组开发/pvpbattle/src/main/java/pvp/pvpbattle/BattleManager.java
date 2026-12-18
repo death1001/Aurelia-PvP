@@ -62,6 +62,9 @@ public final class BattleManager {
     private static final Set<UUID> PENDING_SAFE_RESPAWN = new HashSet<>();
     private static final Map<UUID, Vec3> DEATH_POS = new HashMap<>();
     private static final Map<UUID, Integer> KILLS = new HashMap<>();
+    private static final Map<UUID, String> KNOWN_NAMES = new HashMap<>();
+    private static final Map<UUID, Integer> KNOWN_TEAM_IDX = new HashMap<>();
+    private static boolean dirtySync = false;
     private static int tickCounter = 0;
 
     private static final Map<UUID,String> SCROLL_ROSTER = new HashMap<>();
@@ -95,8 +98,42 @@ public final class BattleManager {
         return board.getOrCreatePlayerScore(holder,objective).getScore();
     }
     static void noteScrollLogin(ServerPlayer p) {
+        if (mode != MODE_IDLE) {
+            rememberPlayer(p);
+        }
         if (livePhase() && albaRoundAtStart!=null && !START_PRESENT.contains(p.getUUID())
             && !SCROLL_ROSTER.containsKey(p.getUUID()) && !p.isSpectator()) CHECK_LATE.add(p.getUUID());
+    }
+
+    static void scheduleSyncNextTick() {
+        dirtySync = true;
+    }
+
+    private static void rememberPlayer(ServerPlayer sp) {
+        KNOWN_NAMES.put(sp.getUUID(), sp.getName().getString());
+        KNOWN_TEAM_IDX.put(sp.getUUID(), teamIndexOf(sp));
+    }
+
+    private static int teamIndexOf(ServerPlayer p) {
+        if (p.getTags().contains("al_t1")) return 1;
+        if (p.getTags().contains("al_t2")) return 2;
+        if (p.getTags().contains("al_t3")) return 3;
+        if (p.getTags().contains("al_t4")) return 4;
+        return 0;
+    }
+
+    private static String detectClassShort(ServerPlayer p) {
+        Set<String> tags = p.getTags();
+        if (tags.contains("pvp_class_warrior")) return "战";
+        if (tags.contains("pvp_class_mage")) return "法";
+        if (tags.contains("pvp_class_archer")) return "弓";
+        if (tags.contains("pvp_class_support")) return "辅";
+        return "";
+    }
+
+    private static boolean isPlayerAliveInMatch(ServerPlayer sp) {
+        return !sp.isSpectator() && !ELIMINATED.contains(sp.getUUID())
+            && (sp.isAlive() || PENDING_SAFE_RESPAWN.contains(sp.getUUID()));
     }
     private static void admitVerifiedLate(MinecraftServer server) {
         if (CHECK_LATE.isEmpty() || !livePhase() || albaRoundAtStart==null
@@ -230,6 +267,9 @@ public final class BattleManager {
         PENDING_SAFE_RESPAWN.clear();
         DEATH_POS.clear();
         KILLS.clear();
+        KNOWN_NAMES.clear();
+        KNOWN_TEAM_IDX.clear();
+        dirtySync = false;
 
         maxPhases = phaseCount();
         phase = 0;
@@ -249,6 +289,7 @@ public final class BattleManager {
         Set<String> teams = new HashSet<>();
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
             START_PRESENT.add(sp.getUUID());
+            rememberPlayer(sp);
             if (!sp.isSpectator()) {
                 teams.add(teamKeyOf(sp));
                 GameType gm=sp.gameMode.getGameModeForPlayer();
@@ -298,6 +339,9 @@ public final class BattleManager {
             PENDING_SAFE_RESPAWN.clear();
             DEATH_POS.clear();
             KILLS.clear();
+            KNOWN_NAMES.clear();
+            KNOWN_TEAM_IDX.clear();
+            dirtySync = false;
 
             // 恢复原版 AlbaHall 集结侧边栏
             runSilent(server, "scoreboard objectives setdisplay sidebar al_hud");
@@ -458,6 +502,7 @@ public final class BattleManager {
 
         // 每 20 tick（1 秒）结算毒圈真伤 + 胜负检测 + 全员 HUD 同步
         if (tickCounter % 20 == 0) {
+            dirtySync = false;
             applyStormDamage(server);
             if (mode != MODE_VICTORY && mode != MODE_IDLE) {
                 checkVictory(server);
@@ -465,8 +510,9 @@ public final class BattleManager {
                 spawnVictoryFireworks(server);
             }
             syncAll(server);
-        } else if (mode == MODE_SHRINKING && tickCounter % 5 == 0) {
-            // 缩圈期间每 0.25 秒额外平滑同步一次半径与圆心给客户端渲染
+        } else if (dirtySync || (mode == MODE_SHRINKING && tickCounter % 5 == 0)) {
+            // 缩圈期间每 0.25 秒平滑同步一次，或存在待刷新变更（如玩家离线）时立即同步
+            dirtySync = false;
             syncAll(server);
         }
     }
@@ -488,7 +534,9 @@ public final class BattleManager {
 
     public static void onPlayerDeath(ServerPlayer victim, ServerPlayer killer) {
         if (mode == MODE_IDLE || mode == MODE_VICTORY) return;
+        rememberPlayer(victim);
         if (killer != null && killer != victim) {
+            rememberPlayer(killer);
             KILLS.merge(killer.getUUID(), 1, Integer::sum);
         }
         BattleScrolls.invalidate(victim.getUUID());
@@ -498,6 +546,9 @@ public final class BattleManager {
         if (isRespawnAllowed()) {
             PENDING_SAFE_RESPAWN.add(victim.getUUID());
             victim.sendSystemMessage(Component.literal("§e你已阵亡（职业与技能点已清零），当前处于前 " + (PvpBattleConfig.RESPAWN_CUTOFF_PHASE.get() - 1) + " 圈复活期内，点击重生即可安全返场！"));
+            if (victim.server != null) {
+                syncAll(victim.server);
+            }
         } else {
             GameType prior=victim.gameMode.getGameModeForPlayer();
             if (livePhase() && victim.serverLevel()==victim.server.overworld()
@@ -534,7 +585,7 @@ public final class BattleManager {
                 player.teleportTo(server.overworld(), dp.x, Math.max(70.0D, dp.y + 4.0D), dp.z, player.getYRot(), player.getXRot());
             }
             player.sendSystemMessage(Component.literal("§7复活已关闭，你已进入旁观模式观战本局决战。"));
-            syncPlayer(server, player);
+            syncAll(server);
             return;
         }
 
@@ -562,7 +613,7 @@ public final class BattleManager {
             player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 4, false, true));
             ensureCompasses(player);
             player.sendSystemMessage(Component.literal("§a复活返场成功！已补发【寻宝罗盘】与【玩家罗盘】，附带 3 秒保护，请按 §eK §a重新选择职业！"));
-            syncPlayer(server, player);
+            syncAll(server);
         }
     }
 
@@ -626,33 +677,113 @@ public final class BattleManager {
         }
     }
 
-    public static void syncAll(MinecraftServer server) {
-        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
-            syncPlayer(server, sp);
+    private record RawKill(UUID uuid, String name, int kills, int teamIdx, boolean alive) {}
+    private record RawMember(UUID uuid, String name, String classShort) {}
+    private record RawTeam(int teamIdx, List<RawMember> members) {}
+    private record MatchSnapshot(int aliveTotal, int t1, int t2, int t3, int t4, List<RawKill> kills, List<RawTeam> teams) {}
+
+    private static MatchSnapshot buildSnapshot(MinecraftServer server) {
+        if (mode == MODE_IDLE) {
+            return new MatchSnapshot(0, 0, 0, 0, 0, List.of(), List.of());
         }
+
+        int aliveTotal = 0, t1 = 0, t2 = 0, t3 = 0, t4 = 0;
+        Map<Integer, List<RawMember>> teamBuckets = new HashMap<>();
+
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            rememberPlayer(sp);
+            if (!isPlayerAliveInMatch(sp)) continue;
+            aliveTotal++;
+            int tIdx = teamIndexOf(sp);
+            switch (tIdx) {
+                case 1 -> t1++;
+                case 2 -> t2++;
+                case 3 -> t3++;
+                case 4 -> t4++;
+            }
+            teamBuckets.computeIfAbsent(tIdx, k -> new ArrayList<>())
+                .add(new RawMember(sp.getUUID(), sp.getName().getString(), detectClassShort(sp)));
+        }
+
+        int[] teamOrder = {1, 2, 3, 4, 0};
+        List<RawTeam> rawTeams = new ArrayList<>();
+        for (int tIdx : teamOrder) {
+            List<RawMember> members = teamBuckets.get(tIdx);
+            if (members == null || members.isEmpty()) continue;
+            members.sort(Comparator.comparing(RawMember::name, String.CASE_INSENSITIVE_ORDER));
+            if (members.size() > 32) {
+                members = members.subList(0, 32);
+            }
+            rawTeams.add(new RawTeam(tIdx, List.copyOf(members)));
+        }
+
+        List<RawKill> rawKills = new ArrayList<>();
+        for (Map.Entry<UUID, Integer> entry : KILLS.entrySet()) {
+            int kills = entry.getValue() == null ? 0 : entry.getValue();
+            if (kills <= 0) continue;
+            UUID uid = entry.getKey();
+            ServerPlayer online = server.getPlayerList().getPlayer(uid);
+            String name = online != null
+                ? online.getName().getString()
+                : KNOWN_NAMES.getOrDefault(uid, uid.toString().substring(0, 6));
+            int tIdx = online != null
+                ? teamIndexOf(online)
+                : KNOWN_TEAM_IDX.getOrDefault(uid, 0);
+            boolean alive = online != null && isPlayerAliveInMatch(online);
+            rawKills.add(new RawKill(uid, name, kills, tIdx, alive));
+        }
+        rawKills.sort(
+            Comparator.comparingInt(RawKill::kills).reversed()
+                .thenComparing(Comparator.comparing(RawKill::alive).reversed())
+                .thenComparing(RawKill::name, String.CASE_INSENSITIVE_ORDER)
+        );
+        if (rawKills.size() > 10) {
+            rawKills = rawKills.subList(0, 10);
+        }
+
+        return new MatchSnapshot(aliveTotal, t1, t2, t3, t4, List.copyOf(rawKills), List.copyOf(rawTeams));
     }
 
-    public static void syncPlayer(MinecraftServer server, ServerPlayer target) {
+    private static void sendSnapshotTo(ServerPlayer target, MatchSnapshot snap) {
         if (target == null || target.connection == null) return;
-        int aliveTotal = 0, t1 = 0, t2 = 0, t3 = 0, t4 = 0;
-        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
-            if (sp.isSpectator() || ELIMINATED.contains(sp.getUUID())) continue;
-            if (!sp.isAlive() && !PENDING_SAFE_RESPAWN.contains(sp.getUUID())) continue;
-            aliveTotal++;
-            if (sp.getTags().contains("al_t1")) t1++;
-            else if (sp.getTags().contains("al_t2")) t2++;
-            else if (sp.getTags().contains("al_t3")) t3++;
-            else if (sp.getTags().contains("al_t4")) t4++;
+        UUID selfId = target.getUUID();
+        int myKills = KILLS.getOrDefault(selfId, 0);
+
+        List<PvpBattleMod.KillEntry> killBoard = new ArrayList<>(snap.kills.size());
+        for (RawKill rk : snap.kills) {
+            killBoard.add(new PvpBattleMod.KillEntry(rk.name, rk.kills, rk.teamIdx, rk.alive, rk.uuid.equals(selfId)));
         }
-        int myKills = KILLS.getOrDefault(target.getUUID(), 0);
+
+        List<PvpBattleMod.TeamRoster> teamRosters = new ArrayList<>(snap.teams.size());
+        for (RawTeam rt : snap.teams) {
+            List<PvpBattleMod.MemberEntry> entries = new ArrayList<>(rt.members.size());
+            for (RawMember rm : rt.members) {
+                entries.add(new PvpBattleMod.MemberEntry(rm.name, rm.classShort, rm.uuid.equals(selfId)));
+            }
+            teamRosters.add(new PvpBattleMod.TeamRoster(rt.teamIdx, List.copyOf(entries)));
+        }
+
         PvpBattleMod.NET.send(
             PacketDistributor.PLAYER.with(() -> target),
             new PvpBattleMod.S2CSyncBattlePacket(
                 mode, phase, maxPhases, ticksRemaining, isRespawnAllowed(),
                 curX, curZ, curR, nextX, nextZ, nextR, currentDps,
-                aliveTotal, t1, t2, t3, t4, myKills, winnerDisplay
+                snap.aliveTotal, snap.t1, snap.t2, snap.t3, snap.t4, myKills, winnerDisplay,
+                List.copyOf(killBoard), List.copyOf(teamRosters)
             )
         );
+    }
+
+    public static void syncAll(MinecraftServer server) {
+        MatchSnapshot snap = buildSnapshot(server);
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            sendSnapshotTo(sp, snap);
+        }
+    }
+
+    public static void syncPlayer(MinecraftServer server, ServerPlayer target) {
+        if (target == null || target.connection == null) return;
+        sendSnapshotTo(target, buildSnapshot(server));
     }
 
     public static String getStatusLine(MinecraftServer server) {

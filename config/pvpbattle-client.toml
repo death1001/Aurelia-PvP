@@ -8,4 +8,10 @@
 	sidebarOffsetY = 0
 	#是否显示屏幕顶部安全区方向与进圈距离单行栏
 	showTopDirectionBar = true
+	#大逃杀右侧常驻侧边栏整体缩放比例（默认 0.85，更窄更省视野）
+	#Range: 0.6 ~ 1.2
+	sidebarScale = 0.85
+	#右侧战况栏击杀榜最多显示人数（默认 5）
+	#Range: 1 ~ 10
+	killBoardMaxRows = 5
 

@@ -24,17 +24,26 @@ import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Mod(PvpBattleMod.MOD_ID)
 public final class PvpBattleMod {
     public static final String MOD_ID = "pvpbattle";
 
-    private static final String PROTOCOL = "3"; // New item registry: require the same scroll build on both sides.
+    private static final String PROTOCOL = "4"; // Expanded HUD sync packet (killboard + remaining squad rosters).
     public static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(MOD_ID, "main"),
         () -> PROTOCOL,
         PROTOCOL::equals,
         PROTOCOL::equals
     );
+
+    public record KillEntry(String name, int kills, int teamIdx, boolean alive, boolean isSelf) {}
+
+    public record MemberEntry(String name, String classShort, boolean isSelf) {}
+
+    public record TeamRoster(int teamIdx, List<MemberEntry> members) {}
 
     public record S2CSyncBattlePacket(
         int mode,
@@ -55,8 +64,14 @@ public final class PvpBattleMod {
         int t3Alive,
         int t4Alive,
         int myKills,
-        String winnerDisplay
+        String winnerDisplay,
+        List<KillEntry> killBoard,
+        List<TeamRoster> teamRosters
     ) {
+        private static final int MAX_KILL_ENTRIES = 10;
+        private static final int MAX_TEAM_ROSTERS = 5;
+        private static final int MAX_TEAM_MEMBERS = 32;
+
         public static void encode(S2CSyncBattlePacket m, FriendlyByteBuf buf) {
             buf.writeVarInt(m.mode);
             buf.writeVarInt(m.phase);
@@ -77,29 +92,89 @@ public final class PvpBattleMod {
             buf.writeVarInt(m.t4Alive);
             buf.writeVarInt(m.myKills);
             buf.writeUtf(m.winnerDisplay == null ? "" : m.winnerDisplay, 64);
+
+            List<KillEntry> kills = m.killBoard == null ? List.of() : m.killBoard;
+            int kCount = Math.min(kills.size(), MAX_KILL_ENTRIES);
+            buf.writeVarInt(kCount);
+            for (int i = 0; i < kCount; i++) {
+                KillEntry ke = kills.get(i);
+                buf.writeUtf(ke.name() == null ? "" : ke.name(), 32);
+                buf.writeVarInt(ke.kills());
+                buf.writeByte(ke.teamIdx());
+                buf.writeBoolean(ke.alive());
+                buf.writeBoolean(ke.isSelf());
+            }
+
+            List<TeamRoster> rosters = m.teamRosters == null ? List.of() : m.teamRosters;
+            int rCount = Math.min(rosters.size(), MAX_TEAM_ROSTERS);
+            buf.writeVarInt(rCount);
+            for (int i = 0; i < rCount; i++) {
+                TeamRoster tr = rosters.get(i);
+                buf.writeByte(tr.teamIdx());
+                List<MemberEntry> members = tr.members() == null ? List.of() : tr.members();
+                int mCount = Math.min(members.size(), MAX_TEAM_MEMBERS);
+                buf.writeVarInt(mCount);
+                for (int j = 0; j < mCount; j++) {
+                    MemberEntry me = members.get(j);
+                    buf.writeUtf(me.name() == null ? "" : me.name(), 32);
+                    buf.writeUtf(me.classShort() == null ? "" : me.classShort(), 8);
+                    buf.writeBoolean(me.isSelf());
+                }
+            }
         }
 
         public static S2CSyncBattlePacket decode(FriendlyByteBuf buf) {
+            int mode = buf.readVarInt();
+            int phase = buf.readVarInt();
+            int maxPhases = buf.readVarInt();
+            int ticksRemaining = buf.readVarInt();
+            boolean respawnAllowed = buf.readBoolean();
+            double curX = buf.readDouble();
+            double curZ = buf.readDouble();
+            double curR = buf.readDouble();
+            double nextX = buf.readDouble();
+            double nextZ = buf.readDouble();
+            double nextR = buf.readDouble();
+            double stormDps = buf.readDouble();
+            int aliveTotal = buf.readVarInt();
+            int t1Alive = buf.readVarInt();
+            int t2Alive = buf.readVarInt();
+            int t3Alive = buf.readVarInt();
+            int t4Alive = buf.readVarInt();
+            int myKills = buf.readVarInt();
+            String winnerDisplay = buf.readUtf(64);
+
+            int kCount = Math.max(0, Math.min(buf.readVarInt(), MAX_KILL_ENTRIES));
+            List<KillEntry> killBoard = new ArrayList<>(kCount);
+            for (int i = 0; i < kCount; i++) {
+                String name = buf.readUtf(32);
+                int kills = buf.readVarInt();
+                int teamIdx = buf.readByte();
+                boolean alive = buf.readBoolean();
+                boolean isSelf = buf.readBoolean();
+                killBoard.add(new KillEntry(name, kills, teamIdx, alive, isSelf));
+            }
+
+            int rCount = Math.max(0, Math.min(buf.readVarInt(), MAX_TEAM_ROSTERS));
+            List<TeamRoster> teamRosters = new ArrayList<>(rCount);
+            for (int i = 0; i < rCount; i++) {
+                int teamIdx = buf.readByte();
+                int mCount = Math.max(0, Math.min(buf.readVarInt(), MAX_TEAM_MEMBERS));
+                List<MemberEntry> members = new ArrayList<>(mCount);
+                for (int j = 0; j < mCount; j++) {
+                    String name = buf.readUtf(32);
+                    String classShort = buf.readUtf(8);
+                    boolean isSelf = buf.readBoolean();
+                    members.add(new MemberEntry(name, classShort, isSelf));
+                }
+                teamRosters.add(new TeamRoster(teamIdx, List.copyOf(members)));
+            }
+
             return new S2CSyncBattlePacket(
-                buf.readVarInt(),
-                buf.readVarInt(),
-                buf.readVarInt(),
-                buf.readVarInt(),
-                buf.readBoolean(),
-                buf.readDouble(),
-                buf.readDouble(),
-                buf.readDouble(),
-                buf.readDouble(),
-                buf.readDouble(),
-                buf.readDouble(),
-                buf.readDouble(),
-                buf.readVarInt(),
-                buf.readVarInt(),
-                buf.readVarInt(),
-                buf.readVarInt(),
-                buf.readVarInt(),
-                buf.readVarInt(),
-                buf.readUtf(64)
+                mode, phase, maxPhases, ticksRemaining, respawnAllowed,
+                curX, curZ, curR, nextX, nextZ, nextR, stormDps,
+                aliveTotal, t1Alive, t2Alive, t3Alive, t4Alive, myKills, winnerDisplay,
+                List.copyOf(killBoard), List.copyOf(teamRosters)
             );
         }
     }
@@ -161,13 +236,20 @@ public final class PvpBattleMod {
     public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp && sp.server != null) {
             BattleManager.noteScrollLogin(sp);
-            BattleManager.syncPlayer(sp.server, sp);
+            if (BattleManager.isRunning()) {
+                BattleManager.syncAll(sp.server);
+            } else {
+                BattleManager.syncPlayer(sp.server, sp);
+            }
         }
     }
 
     @SubscribeEvent
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         BattleScrolls.invalidate(event.getEntity().getUUID());
+        if (BattleManager.isRunning()) {
+            BattleManager.scheduleSyncNextTick();
+        }
     }
 
     @SubscribeEvent

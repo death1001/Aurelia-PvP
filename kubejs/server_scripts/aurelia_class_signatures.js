@@ -72,10 +72,10 @@
         return dx*dx+dz*dz >= 256;
     }
     function melee(a,t,src) {
-        var direct=src.directEntity;
+        var direct=src.getImmediate();
         // Only a normal player melee attack. Explicitly categorized actives may fake playerAttack.
         if (!(direct instanceof SP) || String(direct.uuid)!==String(a.uuid) ||
-            String(src.getMsgId())!=='player' || a.persistentData.contains('pvp_skill_damage_cat') || range2(a,t)>16) return false;
+            String(src.getType())!=='player' || a.persistentData.contains('pvp_skill_damage_cat') || range2(a,t)>16) return false;
         // Epic Fight exposes the actual swing item; never count a projectile or staff hit as a sword.
         var stack = typeof src.getUsedItem==='function' ? src.getUsedItem() : a.mainHandItem;
         return stack && !stack.isEmpty() && stack.hasTag('pvp_skills:weapons');
@@ -106,7 +106,7 @@
         if(!(amount>0) || !isFinite(amount)) return;
         var v=event.entity, src=event.source;
         if(!ok(v) || !src) return;
-        var a=src.entity, direct=src.directEntity;
+        var a=src.getActual(), direct=src.getImmediate();
         // Never infer PvP from main-hand/nearby players. Summons, self, teammates and storm excluded.
         if(!ok(a) || !direct || (direct!==a && String(direct.uuid)!==String(a.uuid) &&
             !(direct instanceof Arrow) && !(direct instanceof JavaProjectile)) ||
@@ -116,14 +116,14 @@
 
         // ClassSkillRegistry delivers penetrating snipe (and its weaker bow-tagged trap/rain)
         // synchronously as playerAttack(caster). Vanilla/projectile/PvE paths are untouched.
-        if (String(direct.uuid)===String(a.uuid) && String(src.getMsgId())==='player' &&
+        if (String(direct.uuid)===String(a.uuid) && String(src.getType())==='player' &&
             String(a.persistentData.getString('pvp_skill_damage_cat'))==='bows' && role(a,'archer')) {
             n=Math.min(n,Number(v.getMaxHealth())*0.65);
         }
         if(close && owns(a,'warrior') && read(a,'warrior_cd')<=now) {
             set(a,'guard_until',now+60); set(a,'warrior_cd',now+240);
         }
-        var spell=String(src.getMsgId());
+        var spell=String(src.getType());
         if((spell==='magic' || spell==='indirectMagic') && String(direct.uuid)===String(a.uuid) &&
            String(a.persistentData.getString('pvp_skill_damage_cat'))==='staves' && owns(a,'mage') && read(a,'mage_cd')<=now) {
             var end=read(a,'echo_end'), open=read(a,'echo_open');

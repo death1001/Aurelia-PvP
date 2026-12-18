@@ -1,0 +1,289 @@
+package pvp.lumenstaff;
+
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.network.PacketDistributor;
+
+/** All combat runs on the logical server; visuals are not entities and cannot apply damage. */
+public final class Spells {
+    private static final Map<UUID,State> states=new HashMap<>();
+    // Round-scoped per-player clocks survive inventory swaps, death, dimension changes, and reconnects;
+    // the client cannot reset cadence by getting a second copy or reconnecting.
+    private static final Map<UUID,Clock> clocks=new HashMap<>();
+    private static final class Clock {
+        final long round;final long[] readyAt=new long[4];long lastPulse=-1000;
+        Clock(long round){this.round=round;}
+    }
+    private static int serial=1;
+    private static int id(){return serial++;}
+    private Spells(){}
+    private static final class Orb {
+        final int id=id(),slot;
+        Vec3 pos,vel=Vec3.ZERO;
+        Orb(int slot,Vec3 pos){this.slot=slot;this.pos=pos;}
+    }
+    private static final class Dragon {
+        final int id=id(); final long born;
+        Vec3 head,vel; List<Vec3> spine;
+        final Map<UUID,Long> nextHit=new HashMap<>();
+        Dragon(long now,Vec3 head,Vec3 look){born=now;this.head=head;vel=look.scale(.38);spine=StaffRules.body(head,List.of(),look);}
+    }
+    private static final class State {
+        final ResourceKey<Level> dim; final long round;
+        final Clock clock;
+        long lastSeen,lastKey=-100,lastBeamTick=-1000,orbBirth,sealBirth;
+        int beamId,sealId; Vec3 seal; double sealRadius;
+        final List<Orb> orbs=new ArrayList<>(8); Dragon wyrm;
+        State(ServerPlayer p,long round,long now){this.dim=p.level().dimension();this.round=round;lastSeen=now;clock=clocks.compute(p.getUUID(),(id,old)->old!=null&&old.round==round?old:new Clock(round));}
+    }
+    private static boolean held(ServerPlayer p){
+        return p.getMainHandItem().is(LumenStaff.PIERCER.get()) || p.getOffhandItem().is(LumenStaff.PIERCER.get());
+    }
+    private static long now(ServerPlayer p){return p.serverLevel().getGameTime();}
+    private static State state(ServerPlayer p,long tick){
+        long round=BattleAccess.round(); var existing=states.get(p.getUUID());
+        if(existing!=null&&(existing.round!=round||!existing.dim.equals(p.level().dimension()))){
+            clear(p.server,existing,p);states.remove(p.getUUID());existing=null;
+        }
+        if(existing==null){existing=new State(p,round,tick);states.put(p.getUUID(),existing);}
+        existing.lastSeen=tick;return existing;
+    }
+    private static void sound(ServerLevel l,Vec3 at,SoundEvent s,float volume,float pitch){
+        l.playSound(null,at.x,at.y,at.z,s,SoundSource.PLAYERS,volume,pitch);
+    }
+    private static void send(ServerLevel l,ServerPlayer owner,int kind,int id,int life,List<Vec3> points){
+        var msg=new FxPacket(kind,id,points,life);
+        for(var viewer:l.players()){
+            boolean visible=viewer==owner||kind==7;
+            if(!visible&&!points.isEmpty()){
+                Vec3 a=points.get(0),p=viewer.position();
+                if(kind==4||kind==5) visible=Math.hypot(p.x-a.x,p.z-a.z)<=112;
+                else if(kind==1&&points.size()==2){
+                    Vec3 d=points.get(1).subtract(a);
+                    double t=Math.max(0,Math.min(1,p.subtract(a).dot(d)/Math.max(d.lengthSqr(),1e-12)));
+                    visible=p.distanceToSqr(a.add(d.scale(t)))<112*112;
+                } else visible=p.distanceToSqr(a)<112*112;
+            }
+            if(visible)StaffNet.queue(viewer,msg);
+        }
+    }
+    private static void remove(ServerLevel l,ServerPlayer p,int id){if(id!=0)send(l,p,7,id,0,List.of());}
+    private static void clear(MinecraftServer server,State s,ServerPlayer owner){
+        var level=server.getLevel(s.dim);
+        if(level!=null){
+            remove(level,owner,s.beamId);remove(level,owner,s.sealId);
+            for(Orb o:s.orbs)remove(level,owner,o.id);
+            if(s.wyrm!=null)remove(level,owner,s.wyrm.id);
+        }
+        s.beamId=0;s.sealId=0;s.seal=null;s.orbs.clear();s.wyrm=null;
+    }
+    public static void stopBeam(ServerPlayer p){
+        var s=states.get(p.getUUID());
+        if(s!=null&&s.beamId!=0){var l=p.server.getLevel(s.dim); if(l!=null)remove(l,p,s.beamId);s.beamId=0;}
+    }
+    public static void beam(ServerPlayer p){
+        if(!p.isUsingItem()||!p.getUseItem().is(LumenStaff.PIERCER.get())||!BattleAccess.canCast(p)){
+            stopBeam(p);if(p.isUsingItem()&&p.getUseItem().is(LumenStaff.PIERCER.get()))p.stopUsingItem();return;
+        }
+        var l=p.serverLevel();long t=now(p);var s=state(p,t);
+        if(s.lastBeamTick==t)return;
+        s.lastBeamTick=t;
+        boolean start=s.beamId==0;
+        if(start)s.beamId=id();
+        boolean pulse=t-s.clock.lastPulse>=Tuning.BEAM_PERIOD.get();
+        if(!start&&!pulse&&(t&1)!=0)return;
+        Vec3 from=p.getEyePosition(), dir=p.getLookAngle(), hand=from.add(dir.scale(.55)).add(0,-.16,0);
+        var hit=SpellGeometry.trace(l,p,from,dir,Tuning.BEAM_RANGE.get());
+        if(start||(t&1)==0)send(l,p,1,s.beamId,8,List.of(hand,hit.point()));
+        if(!pulse)return;
+        s.clock.lastPulse=t; // bound damage frequency across release/re-press, without an item cooldown
+        for(var foe:l.players()){
+            if(foe==p||!SpellGeometry.beamHits(from,hit.point(),foe.getBoundingBox(),StaffRules.BEAM_RADIUS,hit.hit()))continue;
+            if(!BattleAccess.target(p,foe))continue;
+            // Prevent a radius-1 ray rolling around an adjacent full wall.
+            if(!visible(l,p,from,foe.getBoundingBox().getCenter())&&!visible(l,p,from,foe.getEyePosition()))continue;
+            BattleAccess.damage(p,foe,Tuning.BEAM_DMG.get().floatValue());
+        }
+    }
+    private static boolean visible(ServerLevel l,ServerPlayer p,Vec3 from,Vec3 to){
+        double dist=from.distanceTo(to);
+        if(dist<.01)return true;
+        var h=SpellGeometry.trace(l,p,from,to.subtract(from),dist);
+        return !h.hit()&&h.point().distanceToSqr(to)<1e-5;
+    }
+    public static void cast(ServerPlayer p,int k){
+        if(k<1||k>3||!held(p)||!BattleAccess.canCast(p))return;
+        var l=p.serverLevel();long t=now(p);var s=state(p,t);
+        if(t==s.lastKey)return; // one input intent per game tick; repeat key packets do not perform work
+        s.lastKey=t;
+        if(!StaffRules.ready(t,s.clock.readyAt[k])){
+            p.displayClientMessage(Component.translatable("message.lumenstaff.cooldown",(int)Math.ceil((s.clock.readyAt[k]-t)/20d)),true);return;
+        }
+        var look=StaffRules.flatForward(p.getLookAngle(),p.getYRot());
+        if(k==1){
+            for(var o:s.orbs)remove(l,p,o.id);
+            s.orbs.clear();s.orbBirth=t;
+            for(int i=0;i<StaffRules.ORBS;i++){
+                var o=new Orb(i,StaffRules.socket(p.getEyePosition(),look,i));s.orbs.add(o);
+                send(l,p,2,o.id,8,List.of(o.pos));
+            }
+            sound(l,p.position(),SoundEvents.AMETHYST_BLOCK_CHIME,.65f,1.18f);
+        }else if(k==2){
+            var ground=SpellGeometry.trace(l,p,p.getEyePosition(),p.getLookAngle(),Double.POSITIVE_INFINITY);
+            if(!ground.ground()||!BattleAccess.area(l,ground.point())){
+                p.displayClientMessage(Component.translatable("message.lumenstaff.ground"),true);return;
+            }
+            remove(l,p,s.sealId);s.seal=ground.point();s.sealBirth=t;s.sealId=id();s.sealRadius=Tuning.SEAL_RADIUS.get();
+            send(l,p,4,s.sealId,StaffRules.RUNE_DELAY,List.of(s.seal,new Vec3(s.sealRadius,0,0)));
+            sound(l,s.seal,SoundEvents.AMETHYST_BLOCK_RESONATE,.55f,1.0f);
+        }else{
+            if(s.wyrm!=null)remove(l,p,s.wyrm.id);
+            s.wyrm=new Dragon(t,p.getEyePosition().add(look.scale(1.7)).add(0,.7,0),look);
+            send(l,p,6,s.wyrm.id,8,s.wyrm.spine);
+            sound(l,p.position(),SoundEvents.BEACON_ACTIVATE,.5f,1.35f);
+        }
+        s.clock.readyAt[k]=t+Tuning.skillCooldown(k);
+    }
+    private static List<ServerPlayer> enemies(ServerPlayer p){
+        var result=new ArrayList<ServerPlayer>();
+        for(var e:p.serverLevel().players()) if(BattleAccess.target(p,e))result.add(e);
+        return result;
+    }
+    private static ServerPlayer nearest(List<ServerPlayer> pool,Vec3 pos,double r){
+        double min=r*r;ServerPlayer best=null;
+        for(var e:pool){
+            var d=e.getBoundingBox().getCenter().distanceToSqr(pos);
+            if(d<min||(d==min&&(best==null||e.getUUID().compareTo(best.getUUID())<0))){min=d;best=e;}
+        }
+        return best;
+    }
+    private static boolean loaded(ServerLevel l,Vec3 v){
+        return l.getChunkSource().getChunkNow(((int)Math.floor(v.x))>>4,((int)Math.floor(v.z))>>4)!=null;
+    }
+    private static void orbs(ServerPlayer p,State s,List<ServerPlayer> foes,long t){
+        var l=p.serverLevel();int age=(int)(t-s.orbBirth);
+        var flat=StaffRules.flatForward(p.getLookAngle(),p.getYRot());
+        for(var it=s.orbs.iterator();it.hasNext();){
+            var o=it.next();
+            if(age>108||!loaded(l,o.pos)){remove(l,p,o.id);it.remove();continue;}
+            if(age<StaffRules.launchAt(o.slot)){
+                o.pos=StaffRules.socket(p.getEyePosition(),flat,o.slot);
+            }else{
+                var foe=nearest(foes,o.pos,34);
+                Vec3 dest=foe==null?StaffRules.socket(p.getEyePosition(),flat,o.slot):foe.getBoundingBox().getCenter();
+                Vec3 diff=dest.subtract(o.pos);
+                boolean hover=foe==null&&diff.lengthSqr()<.18;
+                o.vel=hover?Vec3.ZERO:StaffRules.steer(o.vel,diff,foe==null?.48:.52,Math.min(diff.length(),foe==null?.28:.83));
+                var end=o.pos.add(o.vel);
+                if(!loaded(l,end)||!BattleAccess.area(l,end)){remove(l,p,o.id);it.remove();continue;}
+                var wall=SpellGeometry.trace(l,p,o.pos,o.vel,o.vel.length());
+                boolean burst=wall.hit();
+                Vec3 validEnd=burst?wall.point():end;
+                for(var e:foes){
+                    if(SpellGeometry.beamHits(o.pos,validEnd,e.getBoundingBox(),.58,burst)){burst=true;break;}
+                }
+                o.pos=validEnd;
+                if(burst){
+                    remove(l,p,o.id);send(l,p,3,id(),9,List.of(o.pos,new Vec3(Tuning.ORB_RADIUS.get(),0,0)));
+                    // No vanilla explosion, fire, knockback, terrain damage or friendly fire.
+                    for(var e:foes)if(SpellGeometry.capsule(o.pos,o.pos,e.getBoundingBox(),Tuning.ORB_RADIUS.get())
+                        &&visible(l,p,o.pos.add(o.vel.normalize().scale(-.035)),e.getBoundingBox().getCenter()))
+                        BattleAccess.damage(p,e,Tuning.ORB_DMG.get().floatValue());
+                    sound(l,o.pos,SoundEvents.AMETHYST_BLOCK_BREAK,.35f,1.4f);it.remove();continue;
+                }
+            }
+            if((age&1)==0)send(l,p,2,o.id,8,List.of(o.pos));
+        }
+    }
+    private static void seal(ServerPlayer p,State s,List<ServerPlayer> foes,long t){
+        if(s.seal==null)return;
+        if(t-s.sealBirth==5)send(p.serverLevel(),p,4,s.sealId,6,List.of(s.seal,new Vec3(s.sealRadius,0,0)));
+        if(!StaffRules.armed(t,s.sealBirth,StaffRules.RUNE_DELAY))return;
+        Vec3 center=s.seal;var l=p.serverLevel();
+        remove(l,p,s.sealId);s.seal=null;s.sealId=0;
+        if(!loaded(l,center)||!BattleAccess.area(l,center))return;
+        // Removing the actual ground during the warning dissipates the seal.
+        var floor=SpellGeometry.trace(l,p,center.add(0,.12,0),new Vec3(0,-1,0),.25);
+        if(!floor.ground()||Math.abs(floor.point().y-center.y)>.02)return;
+        send(l,p,5,id(),10,List.of(center,new Vec3(s.sealRadius,0,0)));
+        for(var e:foes)if(SpellGeometry.intersectsColumn(center,s.sealRadius,e.getBoundingBox()))
+            BattleAccess.damage(p,e,Tuning.SEAL_DMG.get().floatValue());
+        sound(l,center,SoundEvents.TRIDENT_THUNDER,.55f,1.35f);
+    }
+    private static void dragon(ServerPlayer p,State s,List<ServerPlayer> foes,long t){
+        var d=s.wyrm;if(d==null)return;
+        var l=p.serverLevel();int age=(int)(t-d.born);
+        if(age>=150){remove(l,p,d.id);s.wyrm=null;return;}
+        var foe=nearest(foes,d.head,40);
+        double a=age*.085;
+        Vec3 destination=foe!=null?foe.getBoundingBox().getCenter():p.position().add(4*Math.cos(a),3+.7*Math.sin(a*.6),4*Math.sin(a));
+        d.vel=StaffRules.steer(d.vel,destination.subtract(d.head),foe==null?.22:.42,foe==null?.40:.65);
+        Vec3 next=d.head.add(d.vel);
+        if(!loaded(l,next)||!BattleAccess.area(l,next)){remove(l,p,d.id);s.wyrm=null;return;}
+        var old=d.spine;d.head=next;d.spine=StaffRules.body(next,old,d.vel);
+        // Fixed-length spine, sweep moving head, and one shared per-enemy clock across all 10 links.
+        for(var e:foes){
+            UUID uid=e.getUUID(); if(!StaffRules.ready(t,d.nextHit.getOrDefault(uid,0L)))continue;
+            var box=e.getBoundingBox();
+            boolean hit=SpellGeometry.capsule(old.get(0),next,box,.66);
+            for(int i=1;!hit&&i<d.spine.size();i++)
+                hit=SpellGeometry.capsule(d.spine.get(i-1),d.spine.get(i),box,.68-.036*i);
+            if(hit){
+                d.nextHit.put(uid,t+Tuning.DRAGON_PERIOD.get());
+                BattleAccess.damage(p,e,Tuning.DRAGON_DMG.get().floatValue());
+            }
+        }
+        if((age&1)==0)send(l,p,6,d.id,8,d.spine);
+    }
+    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event){
+        if(event.phase!=TickEvent.Phase.END)return;
+        MinecraftServer server=event.getServer();
+        long active=clocks.isEmpty()&&states.isEmpty()?-1:BattleAccess.round();
+        clocks.values().removeIf(c->c.round!=active);
+        for(var entry:new ArrayList<>(states.entrySet())){
+            var s=entry.getValue();var p=server.getPlayerList().getPlayer(entry.getKey());
+            if(p==null||s.round!=active||!s.dim.equals(p.level().dimension())||!BattleAccess.canCast(p)){
+                clear(server,s,p);states.remove(entry.getKey(),s);continue;
+            }
+            long t=now(p);
+            if(!held(p)){clear(server,s,p);}
+            else {
+                if(s.beamId!=0&&(!p.isUsingItem()||!p.getUseItem().is(LumenStaff.PIERCER.get())))stopBeam(p);
+                if(!s.orbs.isEmpty()||s.seal!=null||s.wyrm!=null){
+                    var foes=enemies(p);orbs(p,s,foes,t);seal(p,s,foes,t);dragon(p,s,foes,t);s.lastSeen=t;
+                }
+            }
+            if(s.beamId==0&&s.orbs.isEmpty()&&s.seal==null&&s.wyrm==null&&t-s.lastSeen>2420)
+                states.remove(entry.getKey(),s);
+        }
+    }
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST) public static void flush(TickEvent.ServerTickEvent e){if(e.phase==TickEvent.Phase.END)StaffNet.flush(e.getServer());}
+    @SubscribeEvent public static void leave(PlayerEvent.PlayerLoggedOutEvent e){
+        if(e.getEntity() instanceof ServerPlayer p)end(p);
+    }
+    @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent e){
+        if(e.getEntity() instanceof ServerPlayer p)end(p);
+    }
+    @SubscribeEvent public static void die(LivingDeathEvent e){
+        if(e.getEntity() instanceof ServerPlayer p)end(p);
+    }
+    private static void end(ServerPlayer p){
+        State state=states.remove(p.getUUID());if(state!=null)clear(p.server,state,p);
+    }
+    @SubscribeEvent public static void shutdown(ServerStoppedEvent e){states.clear();clocks.clear();StaffNet.reset();serial=1;}
+}

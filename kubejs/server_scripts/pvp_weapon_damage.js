@@ -383,8 +383,8 @@ global.aureliaOnWeaponHurt = function (event) {
 
     var attackerPlayer = null;
     var weaponCategory = null;
-    var srcEntity = source.entity;
-    var directEntity = source.directEntity;
+    var srcEntity = source.getActual();
+    var directEntity = source.getImmediate();
 
     var isGazeDelayedStrike = false;
 
@@ -392,7 +392,7 @@ global.aureliaOnWeaponHurt = function (event) {
     if (
         srcEntity == null &&
         directEntity == null &&
-        String(source.getMsgId()) === 'magic' &&
+        String(source.getType()) === 'magic' &&
         Math.abs(Number(event.amount) - 28.0) < 0.05
     ) {
         var gazeCaster = resolveGazeStrikeAttacker(target);
@@ -519,7 +519,7 @@ global.aureliaOnWeaponHurt = function (event) {
 
         // 2. 物理伤害加成 / 凝视延时魔法伤害加成兜底
         if (PlayerStatsAPIClass != null) {
-            var msgId = String(source.getMsgId());
+            var msgId = String(source.getType());
             var isMagicDamage = msgId === 'magic' || msgId === 'indirectMagic';
             if (!isMagicDamage) {
                 try {
