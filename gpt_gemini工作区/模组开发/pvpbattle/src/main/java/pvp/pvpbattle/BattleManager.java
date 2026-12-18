@@ -78,6 +78,47 @@ public final class BattleManager {
     private static long scrollRound, scrollDeathNumber;
     private BattleManager() {}
 
+    // Narrow API for the optional gauntlet. 0 = unrestricted ordinary world, negative = protected
+    // roster state, positive = this live round epoch. Never infer participation from spectator alone.
+    private static long snappedRound = Long.MIN_VALUE;
+    private static boolean snapBatch;
+    private static final Set<UUID> SNAP_FORCED = new HashSet<>();
+    private static final Set<UUID> SNAP_WORLD_RESPAWN = new HashSet<>();
+    static long gauntletScope(ServerPlayer p) {
+        if (!isRunning() || !SCROLL_ROSTER.containsKey(p.getUUID())) return 0L;
+        if (mode==MODE_VICTORY || !scrollView(p).actor()) return -1L;
+        return scrollRound;
+    }
+    static boolean claimGauntlet(ServerPlayer p) {
+        long epoch=gauntletScope(p);
+        if (!p.server.isSameThread() || epoch<=0 || snappedRound==epoch) return false;
+        snappedRound=epoch;
+        return true;
+    }
+    static void resolveGauntlet(boolean match,java.util.List<ServerPlayer> victims) {
+        if (victims.isEmpty())return;
+        MinecraftServer s=victims.get(0).server;
+        if(!s.isSameThread())throw new IllegalStateException("snap must run on the server thread");
+        snapBatch=match;
+        var origin=victims.get(0).serverLevel();
+        long scope=match?scrollRound:0;
+        try {
+            for(var v:victims) {
+                // A third-party death listener may move another player during this synchronous batch.
+                if(v.serverLevel()!=origin || !v.isAlive() || v.isSpectator() || v.isRemoved() || v.hasDisconnected()
+                        || v.connection==null || !v.connection.isAcceptingMessages() || gauntletScope(v)!=scope)continue;
+                if(match)SNAP_FORCED.add(v.getUUID());
+                else if(isRunning())SNAP_WORLD_RESPAWN.add(v.getUUID());
+                v.kill(); // Vanilla generic_kill: normal death/drop screen; consumes no totem.
+                if(v.isAlive())SNAP_WORLD_RESPAWN.remove(v.getUUID()); // another integration vetoed the death
+            }
+        } finally {
+            snapBatch=false;
+            SNAP_FORCED.clear();
+            if(match){checkVictory(s);syncAll(s);}
+        }
+    }
+
     static long scrollRound() { return scrollRound; }
     private static boolean livePhase() {
         return mode==MODE_GRACE || mode==MODE_WAITING || mode==MODE_SHRINKING;
@@ -258,6 +299,7 @@ public final class BattleManager {
     public static void startMatch(MinecraftServer server) {
         ArenaBounds.reloadSafeSpotsFromPvpLoot();
         scrollRound++;
+        SNAP_WORLD_RESPAWN.clear(); SNAP_FORCED.clear(); snapBatch=false;
         START_PRESENT.clear(); CHECK_LATE.clear();
         albaRoundAtStart=Objects.equals(2,albaScore(server,"#state")) ? albaScore(server,"#round") : null;
         SCROLL_ROSTER.clear();
@@ -332,6 +374,7 @@ public final class BattleManager {
             matchAnchor = null;
             scrollRound++;
             START_PRESENT.clear(); CHECK_LATE.clear(); albaRoundAtStart=null;
+            SNAP_WORLD_RESPAWN.clear(); SNAP_FORCED.clear(); snapBatch=false;
             SCROLL_ROSTER.clear();
             SCROLL_DEATHS.clear();
             BattleScrolls.reset();
@@ -533,6 +576,9 @@ public final class BattleManager {
     }
 
     public static void onPlayerDeath(ServerPlayer victim, ServerPlayer killer) {
+        if(SNAP_WORLD_RESPAWN.contains(victim.getUUID()))return;
+        boolean snapped=SNAP_FORCED.contains(victim.getUUID());
+        if(snapped)killer=null; // random elimination is not an old combatant\u0027s kill credit
         if (mode == MODE_IDLE || mode == MODE_VICTORY) return;
         rememberPlayer(victim);
         if (killer != null && killer != victim) {
@@ -543,13 +589,14 @@ public final class BattleManager {
         SCROLL_DEATHS.remove(victim.getUUID());
         DEATH_POS.put(victim.getUUID(), victim.position());
 
-        if (isRespawnAllowed()) {
+        if (!snapped && isRespawnAllowed()) {
             PENDING_SAFE_RESPAWN.add(victim.getUUID());
             victim.sendSystemMessage(Component.literal("§e你已阵亡（职业与技能点已清零），当前处于前 " + (PvpBattleConfig.RESPAWN_CUTOFF_PHASE.get() - 1) + " 圈复活期内，点击重生即可安全返场！"));
             if (victim.server != null) {
                 syncAll(victim.server);
             }
         } else {
+            PENDING_SAFE_RESPAWN.remove(victim.getUUID());
             GameType prior=victim.gameMode.getGameModeForPlayer();
             if (livePhase() && victim.serverLevel()==victim.server.overworld()
                 && (prior==GameType.SURVIVAL || prior==GameType.ADVENTURE)
@@ -564,13 +611,13 @@ public final class BattleManager {
                 for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
                     sp.sendSystemMessage(Component.literal("§c[淘汰] §f" + victim.getName().getString() + killerStr + "§7（剩余存活 §e" + alive + "§7 人）"));
                 }
-                checkVictory(server);
-                syncAll(server);
+                if(!snapBatch){checkVictory(server);syncAll(server);}
             }
         }
     }
 
     public static void onPlayerRespawn(ServerPlayer player, boolean endConquered) {
+        if(SNAP_WORLD_RESPAWN.remove(player.getUUID()))return;
         if (endConquered || mode == MODE_IDLE) return;
         UUID id = player.getUUID();
         MinecraftServer server = player.server;
