@@ -29,7 +29,7 @@ public final class Spells {
     private static final class Clock {
         final long[] readyAt=new long[4];
         long lastPulse=Long.MIN_VALUE/2;
-        boolean expired(long now){return now-lastPulse>80 && Arrays.stream(readyAt).allMatch(x->x<=now);}
+        boolean expired(long now){return now-lastPulse>80 && Arrays.stream(readyAt).allMatch(x->x<now);}
     }
     private static int serial=1;
     private static int id(){return serial++;}
@@ -48,7 +48,8 @@ public final class Spells {
     private static final class State {
         final ResourceKey<Level> dim; long holdUntil=-1;
         final Clock clock;
-        long lastSeen,lastKey=-100,lastBeamTick=-1000,orbBirth,sealBirth;
+        final long[] lastKey={-1,-1,-1,-1};
+        long lastSeen,lastBeamTick=-1000,orbBirth,sealBirth;
         int beamId,sealId; Vec3 seal; double sealRadius;
         final List<Orb> orbs=new ArrayList<>(8); Dragon wyrm;
         State(ServerPlayer p,long now){this.dim=p.level().dimension();lastSeen=now;clock=clocks.computeIfAbsent(p.getUUID(),key->new Clock());}
@@ -135,8 +136,8 @@ public final class Spells {
     public static void cast(ServerPlayer p,int k){
         if(k<1||k>3||!held(p)||p.isUsingItem()||!BattleAccess.canCast(p))return;
         var l=p.serverLevel();long t=now(p);var s=state(p,t);
-        if(t==s.lastKey)return; // one input intent per game tick; repeat key packets do not perform work
-        s.lastKey=t;
+        if(t==s.lastKey[k])return; // Different keys can arrive together after a slow tick.
+        s.lastKey[k]=t;
         if(!StaffRules.ready(t,s.clock.readyAt[k])){
             sync(p);p.displayClientMessage(Component.translatable("message.lumenstaff.cooldown",(int)Math.ceil((s.clock.readyAt[k]-t)/20d)),true);return;
         }
@@ -237,8 +238,9 @@ public final class Spells {
         var floor=SpellGeometry.trace(l,p,center.add(0,.12,0),new Vec3(0,-1,0),.25);
         if(!floor.ground()||Math.abs(floor.point().y-center.y)>.02)return;
         send(l,p,5,id(),10,List.of(center,new Vec3(s.sealRadius,0,0)));
-        // The section index skips empty sections; no Y filter or height-distance cap.
-        var box=new AABB(center.x-s.sealRadius,-1000000000d,center.z-s.sealRadius,center.x+s.sealRadius,1000000000d,center.z+s.sealRadius);
+        // Some modded entity indexes iterate every Y section, even empty ones.
+        var box=new AABB(center.x-s.sealRadius,center.y,center.z-s.sealRadius,
+                         center.x+s.sealRadius,center.y+SpellGeometry.SEAL_HEIGHT,center.z+s.sealRadius);
         for(var e:enemies(p,box))if(SpellGeometry.intersectsColumn(center,s.sealRadius,e.getBoundingBox()))
             BattleAccess.damage(p,e,Tuning.SEAL_DMG.get().floatValue());
         sound(l,center,SoundEvents.TRIDENT_THUNDER,.55f,1.35f);
@@ -274,6 +276,16 @@ public final class Spells {
         MinecraftServer server=event.getServer();
         long clockNow=server.overworld().getGameTime();
         if(clockNow%200==0)clocks.entrySet().removeIf(e->!states.containsKey(e.getKey())&&e.getValue().expired(clockNow));
+        // Cooldowns outlive active spells, including after death and changing dimension.
+        for(var entry:clocks.entrySet()){
+            for(long end:entry.getValue().readyAt){
+                if(end>0 && (end==clockNow || (end>clockNow && clockNow%20==0))){
+                    var owner=server.getPlayerList().getPlayer(entry.getKey());
+                    if(owner!=null)sync(owner);
+                    break;
+                }
+            }
+        }
         for(var entry:new ArrayList<>(states.entrySet())){
             var s=entry.getValue();var p=server.getPlayerList().getPlayer(entry.getKey());
             if(p==null||!s.dim.equals(p.level().dimension())||!BattleAccess.canCast(p)){
@@ -289,8 +301,6 @@ public final class Spells {
             if(!s.orbs.isEmpty()||s.seal!=null||s.wyrm!=null){
                 if(!s.orbs.isEmpty())orbs(p,s,t);seal(p,s,t);dragon(p,s,t);s.lastSeen=t;
             }
-            // Correct client interpolation under low server TPS, including the final zero.
-            if(t%20==0 && Arrays.stream(s.clock.readyAt).anyMatch(end->end>0 && end>=t-20))sync(p);
         }
         if(s.beamId==0&&s.orbs.isEmpty()&&s.seal==null&&s.wyrm==null&&t-s.lastSeen>2420)
             states.remove(p.getUUID(),s);

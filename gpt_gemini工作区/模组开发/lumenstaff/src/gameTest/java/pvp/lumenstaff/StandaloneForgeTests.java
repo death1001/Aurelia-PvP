@@ -58,7 +58,7 @@ public final class StandaloneForgeTests {
         m.setAccessible(true);m.invoke(null,p,s,t);
     }
     private static void castNext(Actor p,Object s,int slot)throws Exception{
-        f(s.getClass(),"lastKey").setLong(s,-999);Spells.cast(p,slot);
+        ((long[])read(s,"lastKey"))[slot]=-999;Spells.cast(p,slot);
     }
     @GameTest(template=TEMPLATE, timeoutTicks=60)
     public static void standaloneAndTeams(GameTestHelper g) throws Exception{
@@ -127,8 +127,10 @@ public final class StandaloneForgeTests {
         var l=g.getLevel();var floor=g.absolutePos(new BlockPos(3,2,3));var p=actor(l,new Vec3(floor.getX()+.5,floor.getY()+2,floor.getZ()+.5));
         var before=l.getBlockState(floor);var tower=new Hostile(l,p.position().add(0,22,0));
         var prey=new Hostile(l,p.position().add(0,0,5));
+        var high=new Hostile(l,p.position().add(0,101,0));
+        var low=new Hostile(l,p.position().add(0,-7,0));
         try{
-            l.setBlockAndUpdate(floor,Blocks.SMOOTH_STONE_SLAB.defaultBlockState());l.addFreshEntity(tower);l.addFreshEntity(prey);
+            l.setBlockAndUpdate(floor,Blocks.SMOOTH_STONE_SLAB.defaultBlockState());l.addFreshEntity(tower);l.addFreshEntity(prey);l.addFreshEntity(high);l.addFreshEntity(low);
             Spells.cast(p,1);var s=state(p);g.assertTrue(s!=null,"No state without PvP core");
             var orbs=(List<?>)read(s,"orbs");var sockets=new HashSet<Vec3>();for(var o:orbs)sockets.add((Vec3)read(o,"pos"));
             g.assertTrue(sockets.size()==8 && Spells.snapshot(p).one()==Tuning.skillCooldown(1),"Eight sockets / authoritative cooldown");
@@ -139,13 +141,20 @@ public final class StandaloneForgeTests {
             var seal=Spells.class.getDeclaredMethod("seal",ServerPlayer.class,s.getClass(),long.class);seal.setAccessible(true);
             seal.invoke(null,p,s,born+9);g.assertTrue(tower.hits==0,"Early rune");
             seal.invoke(null,p,s,born+10);g.assertTrue(tower.hits==1 && tower.attributed,"Tick-10 high target");
-            p.setXRot(0);castNext(p,s,3);var dragon=read(s,"wyrm");g.assertTrue(dragon!=null && Spells.snapshot(p).three()==Tuning.skillCooldown(3),"Dragon cast");
+            g.assertTrue(high.hits==0 && low.hits==0,"Seal exceeded vertical bounds");
+            g.assertTrue(prey.hits==1 && Tuning.SEAL_RADIUS.get()==7d,"Five-block target missed");
+            g.assertTrue(Tuning.BEAM_DMG.get()==5.5 && Tuning.ORB_DMG.get()==5 && Tuning.SEAL_DMG.get()==14 && Tuning.DRAGON_DMG.get()==8,"Damage tuning");
+            var ready=(long[])read(read(s,"clock"),"readyAt");
+            ready[2]=born;
+            castNext(p,s,2);
+            g.assertTrue(read(s,"seal")!=null,"X failed at cooldown boundary");
+            p.setXRot(0);Spells.cast(p,3);var dragon=read(s,"wyrm");g.assertTrue(dragon!=null && Spells.snapshot(p).three()==Tuning.skillCooldown(3),"Dragon cast");
             var head=(Vec3)read(dragon,"head");
             var move=Spells.class.getDeclaredMethod("dragon",ServerPlayer.class,s.getClass(),long.class);move.setAccessible(true);move.invoke(null,p,s,born+1);
             g.assertTrue(((Vec3)read(dragon,"head")).distanceToSqr(prey.getBoundingBox().getCenter())<head.distanceToSqr(prey.getBoundingBox().getCenter()),"Dragon didn't pursue nearby hostile");
             p.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);tickOwner(p,s,born+1);
             g.assertTrue(read(s,"wyrm")==null && ((List<?>)read(s,"orbs")).isEmpty() && Spells.snapshot(p).three()>0,"Unequip cleanup or CD reset");
             g.succeed();
-        }finally{l.setBlockAndUpdate(floor,before);tower.discard();prey.discard();}
+        }finally{l.setBlockAndUpdate(floor,before);tower.discard();prey.discard();high.discard();low.discard();}
     }
 }

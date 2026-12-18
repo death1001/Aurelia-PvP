@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="starbolt"
+version="1.0.0"
+displayName="Aurelia: Starbolt Repeater"
+description='''
+High-speed magic repeating crossbow with soft-homing bolts, heavy piercing shot,
+recharging energy magazine, tactical slide, tether field, and overdrive volley.
+Standalone Forge 1.20.1 mod compatible with Epic Fight combat and vanilla modes.
+'''
+
+[[dependencies.starbolt]]
+modId="forge"
+mandatory=true
+versionRange="[47.4,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.starbolt]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"

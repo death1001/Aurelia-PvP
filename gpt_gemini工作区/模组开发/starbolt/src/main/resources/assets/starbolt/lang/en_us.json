@@ -1,0 +1,13 @@
+{
+  "item.starbolt.starbolt_crossbow": "Starbolt Repeater",
+  "item.starbolt.starbolt_crossbow.tip1": "LMB: Rapid soft-homing bolts | RMB: Heavy piercing bolt (shield break)",
+  "item.starbolt.starbolt_crossbow.tip2": "6-round auto-recharging energy magazine - zero draw slowdown",
+  "entity.starbolt.starbolt_arrow": "Starbolt Energy Bolt",
+  "key.categories.starbolt": "Aurelia: Starbolt Repeater",
+  "key.starbolt.slide": "Tactical Slide",
+  "key.starbolt.tether": "Tether Bolt",
+  "key.starbolt.overdrive": "Overdrive Volley",
+  "skill.starbolt.slide": "Tactical Slide (burst dash + restore 3 bolts)",
+  "skill.starbolt.tether": "Tether Bolt (deploy magnetic slow/pull field)",
+  "skill.starbolt.overdrive": "Overdrive Volley (fast recharge + splash bolts)"
+}

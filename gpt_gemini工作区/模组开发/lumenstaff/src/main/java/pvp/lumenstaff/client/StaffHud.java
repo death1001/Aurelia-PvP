@@ -15,7 +15,10 @@ final public class StaffHud {
         remaining[0]=p.one();remaining[1]=p.two();remaining[2]=p.three();
         total[0]=p.totalOne();total[1]=p.totalTwo();total[2]=p.totalThree();
     }
-    static void tick(){for(int i=0;i<3;i++)if(remaining[i]>0)remaining[i]--;}
+    static void tick(){
+        // Only a server update clears the last tick.
+        for(int i=0;i<3;i++)if(remaining[i]>1)remaining[i]--;
+    }
     static void clear(){Arrays.fill(remaining,0);Arrays.fill(total,0);}
     static void draw(GuiGraphics g,int w,int h){
         var mc=Minecraft.getInstance();

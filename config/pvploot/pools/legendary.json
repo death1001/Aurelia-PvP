@@ -40,6 +40,12 @@
           "weight": 25,
           "minCount": 1,
           "maxCount": 1
+        },
+        {
+          "item": "starbolt:starbolt_crossbow",
+          "weight": 25,
+          "minCount": 1,
+          "maxCount": 1
         }
       ]
     },
