@@ -1,0 +1,12 @@
+{
+  "item.arcanegrapple.grapple": "魔导机械勾爪",
+  "entity.arcanegrapple.hook": "魔导锚头",
+  "arcanegrapple.tip.0": "§b右键发射或收回 · 射程 128 格",
+  "arcanegrapple.tip.1": "§6钉墙后主手左键牵引 · 中途收回保留惯性",
+  "arcanegrapple.tip.2": "§7松钩后免摔 4 秒 · Q 可丢出",
+  "arcanegrapple.idle": "[就绪 · 右键发射]",
+  "arcanegrapple.cooldown": "[卷线中]",
+  "arcanegrapple.extending": "[飞行 · %sm | 右键收回]",
+  "arcanegrapple.latched": "[已锁定 · %sm | 主手左键拉扯 / 右键收回]",
+  "arcanegrapple.pulling": "[牵引 · %sm | 右键断绳]"
+}

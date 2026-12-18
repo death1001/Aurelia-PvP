@@ -66,3 +66,9 @@ poi/
 saves/
 resourcepacks/
 shaderpacks/
+
+# Standalone Arcane Grapple source project
+!/arcanegrapple/
+!/arcanegrapple/src/main/resources/assets/arcanegrapple/models/
+!/arcanegrapple/src/main/resources/assets/arcanegrapple/textures/
+!/arcanegrapple/src/main/resources/assets/arcanegrapple/textures/**/*.png
