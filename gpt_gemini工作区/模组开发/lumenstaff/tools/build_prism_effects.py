@@ -88,5 +88,9 @@ for pts in [
 ]:
     d.line(pts,fill=(172,251,245,245),width=4,joint='curve')
 d.line([(9,171),(56,145),(116,80),(175,41),(225,19)],width=3,fill=(255,223,150,238))
+# Gilded feather eyes following the arc of the wing.
+for x,y,r in [(187,43,5),(190,71,6),(194,100,7),(178,130,6),(143,159,4)]:
+    d.polygon([(x-r*2,y+3),(x-2,y-r),(x+r*2,y-3),(x+2,y+r)],fill=(23,82,151,237),outline=(255,218,133,255),width=2)
+    d.ellipse((x-2,y-2,x+2,y+2),fill=(235,255,255,255))
 fg=Image.alpha_composite(haze(fg,6),fg).resize((128,128),Image.Resampling.LANCZOS)
 put(fg,'wing')

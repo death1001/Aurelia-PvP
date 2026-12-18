@@ -19,6 +19,8 @@ public final class PvpBattleConfig {
     public static final ForgeConfigSpec CLIENT_SPEC;
     public static final ForgeConfigSpec.IntValue SIDEBAR_OFFSET_X;
     public static final ForgeConfigSpec.IntValue SIDEBAR_OFFSET_Y;
+    public static final ForgeConfigSpec.DoubleValue SIDEBAR_SCALE;
+    public static final ForgeConfigSpec.IntValue KILL_BOARD_MAX_ROWS;
     public static final ForgeConfigSpec.BooleanValue SHOW_TOP_DIRECTION_BAR;
 
     static {
@@ -50,6 +52,8 @@ public final class PvpBattleConfig {
         c.push("hud");
         SIDEBAR_OFFSET_X = c.comment("大逃杀右侧常驻侧边栏水平偏移量（像素）").defineInRange("sidebarOffsetX", 0, -800, 800);
         SIDEBAR_OFFSET_Y = c.comment("大逃杀右侧常驻侧边栏垂直偏移量（像素）").defineInRange("sidebarOffsetY", 0, -800, 800);
+        SIDEBAR_SCALE = c.comment("大逃杀右侧常驻侧边栏整体缩放比例（默认 0.85，更窄更省视野）").defineInRange("sidebarScale", 0.85D, 0.60D, 1.20D);
+        KILL_BOARD_MAX_ROWS = c.comment("右侧战况栏击杀榜最多显示人数（默认 5）").defineInRange("killBoardMaxRows", 5, 1, 10);
         SHOW_TOP_DIRECTION_BAR = c.comment("是否显示屏幕顶部安全区方向与进圈距离单行栏").define("showTopDirectionBar", true);
         c.pop();
         CLIENT_SPEC = c.build();

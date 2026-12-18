@@ -44,6 +44,15 @@ for i,(name,c) in enumerate(pal.items()):
             elif y==14:
                 q=mix(q,c[0],.53)
             atlas.putpixel((ox+x,oy+y),(*q,255))
+# Facets on the central crystal, with a four-point reflection.
+for y in range(16):
+    for x in range(16):
+        u,v=x-7.5,y-7.5
+        tint = ((20,132,195),(85,247,240),(201,255,252),(39,184,227))[int((math.atan2(v,u)+math.pi)*2/math.pi)%4]
+        q=mix((10,56,137),tint,1-(max(abs(u),abs(v))/9)**3)
+        if abs(u+1.5)+abs(v+1.5)<3 or (min(abs(u+1.5),abs(v+1.5))==0 and max(abs(u),abs(v))<5):
+            q=(254,255,230)
+        atlas.putpixel((48+x,y),(*q,255))
 atlas.save(res/'textures/item'/f'{a.item}_atlas.png',optimize=True)
 
 elements=[]
@@ -78,13 +87,17 @@ for side in (-1,1):
     elem([x1-.43,y-.56,7.36],[x1+.43,y+.56,8.64],'trim',[x1,y,8],'z',side*22.5)
     x2=8+side*1.77
     elem([x2-.22,14.56,7.72],[x2+.22,15.22,8.28],'warm',[x2,14.7,8],'z',side*22.5)
+    # Swept outer fins and gold sockets.
+    x3=8+side*2.83
+    elem([x3-.22,12.23,7.74],[x3+.22,14.22,8.26],'trim',[x3,13.22,8],'z',-45*side)
+    elem([x3-.26,13.95,7.72],[x3+.26,14.47,8.28],'azure',[x3,13.22,8],'z',-45*side)
     for z in (7.30,8.70):
         elem([x1-.29,13.27,z-.17],[x1+.29,13.87,z+.17],'azure',[x1,13.63,8],'z',side*-22.5)
 # Three crossed cutting prisms share a white lens. Fine inner cage is separate.
 for z in (7.72,8.28):
     elem([7.20,12.93,z-.20],[8.80,14.53,z+.20],'azure',[8,13.73,z],'z',45)
 elem([7.12,12.86,7.65],[8.88,14.62,8.35],'lens',[8,13.74,8],'z',45)
-elem([7.42,13.16,7.41],[8.58,14.32,8.59],'lens',[8,13.74,8],'y',45)
+elem([7.42,13.16,7.41],[8.58,14.32,8.59],'lens',[8,13.74,8],'z',45)
 elem([7.83,14.85,7.83],[8.17,15.87,8.17],'azure')
 elem([7.58,15.38,7.58],[8.42,16.22,8.42],'warm',[8,15.80,8],'z',45)
 m={
@@ -93,8 +106,8 @@ m={
     'textures':{'atlas':f'{a.namespace}:item/{a.item}_atlas','particle':'#atlas'},
     'display':{
         'gui':{'rotation':[12,28,-39],'translation':[0,0,0],'scale':[.89,.89,.89]},
-        'firstperson_righthand':{'rotation':[6,-72,-24],'translation':[1.0,3.0,1.0],'scale':[.85,.85,.85]},
-        'firstperson_lefthand':{'rotation':[6,72,24],'translation':[1.0,3.0,1.0],'scale':[.85,.85,.85]},
+        'firstperson_righthand':{'rotation':[6,-72,-24],'translation':[-2.4,3.0,0.0],'scale':[.76,.76,.76]},
+        'firstperson_lefthand':{'rotation':[6,72,24],'translation':[-2.4,3.0,0.0],'scale':[.76,.76,.76]},
         'thirdperson_righthand':{'rotation':[0,90,-19],'translation':[0,2.0,.4],'scale':[.79,.79,.79]},
         'thirdperson_lefthand':{'rotation':[0,-90,19],'translation':[0,2.0,.4],'scale':[.79,.79,.79]},
         'ground':{'rotation':[0,0,-25],'translation':[0,2,0],'scale':[.50,.50,.50]},
@@ -161,7 +174,10 @@ if a.preview:
             polys.append((avg,[(int((180+x*16)*N),int((174-y*16)*N)) for x,y,z in vs],c,key))
     for _,poly,c,key in sorted(polys):
         d.polygon(poly,fill=c,outline=mix(c,(180,219,235),.54 if key=='lens' else .20),width=N)
-    font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',11*N)
+    try:
+        font=ImageFont.truetype('arial.ttf',11*N)
+    except OSError:
+        font=ImageFont.load_default()
     d.text((18*N,18*N),'AURELIA / PRISM STAFF',font=font,fill=(190,218,232))
     a.preview.parent.mkdir(parents=True,exist_ok=True)
     im.resize((720,720),Image.Resampling.LANCZOS).save(a.preview,optimize=True)

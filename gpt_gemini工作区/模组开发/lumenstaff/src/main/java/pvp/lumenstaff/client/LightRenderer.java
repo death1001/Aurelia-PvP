@@ -221,21 +221,27 @@ public final class LightRenderer {
         Vec3 right = axis(forward);
         Vec3 up = right.cross(forward).normalize();
         Vec3 chest = e.position(Math.min(2,e.points.size()-1),time);
-        if (wings) {
+        {
             double flap = .48 + .6 * Math.sin(time * .39);
             for (int sign : new int[]{-1,1}) {
                 Vec3 side = right.scale(sign);
                 Vec3 root = chest.add(up.scale(.17));
                 Vec3 elbow = root.add(side.scale(1.6)).add(up.scale(.67 + flap)).add(forward.scale(.44));
                 Vec3 tip = root.add(side.scale(3.9)).add(up.scale(.34 + flap*2.4)).subtract(forward.scale(.38));
-                Vec3 outerScallop = root.add(side.scale(2.72)).add(up.scale(flap*1.42)).subtract(forward.scale(1.48));
-                Vec3 innerScallop = root.add(side.scale(1.45)).add(up.scale(flap*.70)).subtract(forward.scale(2.37));
-                Vec3 back = root.subtract(forward.scale(1.13));
-                d.quad(root, elbow, outerScallop, back, 0,0,.49f,0,.72f,.76f,0,1, CYAN, .89f*f);
-                d.quad(elbow, tip, outerScallop, outerScallop, .49f,0,1,.15f,.72f,.76f,.72f,.76f, PEARL, .83f*f);
-                d.quad(back, outerScallop, innerScallop, innerScallop, 0,1,.72f,.76f,.43f,1,.43f,1, BLUE, .83f*f);
+                // Solid leading edge joins the chest even when the membrane is edge-on.
+                if (!wings) {
+                    d.tube(chest, elbow, .125, .085, GOLD, f);
+                    d.tube(elbow, tip, .085, .018, PEARL, f);
+                    continue;
+                }
+                // The painted shoulder is at (0.03, 0.67), the tip at (0.88, 0.07).
+                Vec3 chord = forward.scale(2.95).add(up.scale(.72));
+                Vec3 leading = chest.add(chord.scale(.67)).subtract(side.scale(.13));
+                Vec3 end = tip.add(chord.scale(.07)).add(side.scale(.48));
+                d.quad(leading, end, end.subtract(chord), leading.subtract(chord),
+                       0,0,1,0,1,1,0,1, PEARL, .96f*f);
             }
-            return;
+            if (wings) return;
         }
         for (int i = 0; i < e.points.size()-1; i++) {
             Vec3 a = e.position(i,time), b = e.position(i+1,time);

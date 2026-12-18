@@ -25,6 +25,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Mod.EventBusSubscriber(modid = PvpBattleMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class PvpBattleClient {
     private static PvpBattleMod.S2CSyncBattlePacket state = null;
@@ -142,62 +145,230 @@ public final class PvpBattleClient {
             gg.drawString(font, topLine, bx + 8, by + 5, 0xFFFFFFFF, true);
         }
 
-        // 3. 右侧常驻大逃杀战况侧边栏（锚定右中偏上，完全避开右下角武器技能栏与快捷栏右侧职业技能栏）
-        int w = 132;
-        int sx = screenWidth - w - 6 + PvpBattleConfig.SIDEBAR_OFFSET_X.get();
-        int sy = Math.max(28, screenHeight / 2 - 72 + PvpBattleConfig.SIDEBAR_OFFSET_Y.get());
+        // 3. 右侧常驻大逃杀战况侧边栏（缩窄紧凑布局 + 击杀榜 + 剩余小队成员[名字+职业]，自动防右下角武器技能栏遮挡）
+        renderCompactSidebar(gg, font, st, outsideStorm, screenWidth, screenHeight);
+    };
 
-        // 统计需要显示的小队行
-        int teamRows = 0;
-        if (st.t1Alive() > 0) teamRows++;
-        if (st.t2Alive() > 0) teamRows++;
-        if (st.t3Alive() > 0) teamRows++;
-        if (st.t4Alive() > 0) teamRows++;
+    private static final int ROW_PAIR = 0;
+    private static final int ROW_DIVIDER = 1;
+    private static final int ROW_NOTE = 2;
 
-        int rowH = 11;
-        int totalH = 20 + (6 + (teamRows > 0 ? teamRows + 1 : 0)) * rowH + 6;
-        int accent = outsideStorm ? 0xFFFF3B6B : (st.mode() == BattleManager.MODE_SHRINKING ? 0xFFB86BFF : 0xFFE5B842);
+    private record SidebarRow(int type, String left, String right, int indent, int bgColor, int height) {}
 
-        gg.fill(sx, sy, sx + w, sy + totalH, 0xCC0E121B);
-        gg.fill(sx, sy, sx + w, sy + 2, accent);
-        gg.fill(sx, sy + totalH - 1, sx + w, sy + totalH, 0x994B5563);
-        gg.fill(sx, sy, sx + 1, sy + totalH, 0x994B5563);
-        gg.fill(sx + w - 1, sy, sx + w, sy + totalH, 0x994B5563);
+    private static String teamColor(int teamIdx) {
+        return switch (teamIdx) {
+            case 1 -> "§c";
+            case 2 -> "§b";
+            case 3 -> "§2";
+            case 4 -> "§d";
+            default -> "§7";
+        };
+    }
 
-        // 标题栏
-        gg.fill(sx + 1, sy + 2, sx + w - 1, sy + 18, 0xCC182032);
-        gg.drawString(font, "§6✦ 奥瑞利亚大逃杀", sx + 6, sy + 6, 0xFFFFFFFF, true);
+    private static String teamShortName(int teamIdx) {
+        return switch (teamIdx) {
+            case 1 -> "赤焰";
+            case 2 -> "苍蓝";
+            case 3 -> "翠影";
+            case 4 -> "星辉";
+            default -> "自由人";
+        };
+    }
 
-        int y = sy + 22;
+    private static String formatClassBadge(String classShort) {
+        if (classShort == null || classShort.isEmpty()) return "§8[无]";
+        return switch (classShort) {
+            case "战" -> "§c[战]";
+            case "法" -> "§b[法]";
+            case "弓" -> "§a[弓]";
+            case "辅" -> "§e[辅]";
+            default -> "§7[" + classShort + "]";
+        };
+    }
+
+    private static String truncateToWidth(Font font, String text, int maxWidth) {
+        if (text == null || text.isEmpty() || maxWidth <= 0) return "";
+        if (font.width(text) <= maxWidth) return text;
+        String ell = "…";
+        int ellW = font.width(ell);
+        if (maxWidth <= ellW) return font.plainSubstrByWidth(text, maxWidth);
+        return font.plainSubstrByWidth(text, maxWidth - ellW) + ell;
+    }
+
+    private static void renderCompactSidebar(GuiGraphics gg, Font font, PvpBattleMod.S2CSyncBattlePacket st,
+                                             boolean outsideStorm, int screenWidth, int screenHeight) {
+        final int w = 102;
+        final int pad = 4;
+        final int rowH = 10;
+        final int divH = 5;
+        final int headerH = 17;
+        final int bottomPad = 3;
+
+        float scale = (float) Math.max(0.60D, Math.min(1.20D, PvpBattleConfig.SIDEBAR_SCALE.get()));
+        int visW = Math.round(w * scale);
+        int sxScreen = screenWidth - visW - 6 + PvpBattleConfig.SIDEBAR_OFFSET_X.get();
+        int syScreen = Math.max(24, 26 + PvpBattleConfig.SIDEBAR_OFFSET_Y.get());
+
+        // 为右下角武器技能栏 (AlexHudOverlay: y = screenHeight - 94) 保留安全边距
+        int maxBottomScreen = screenHeight - 102;
+        int maxLogicalH = Math.max(92, (int) Math.floor((maxBottomScreen - syScreen) / scale));
+
+        List<SidebarRow> rows = new ArrayList<>();
+        int usedH = headerH + 2; // 标题栏下方 2px 呼吸间距
+
+        // 核心战况 5 行
         String stageText = switch (st.mode()) {
-            case BattleManager.MODE_GRACE -> "§a发育缓冲期";
-            case BattleManager.MODE_WAITING -> "§e第 " + st.phase() + "/" + st.maxPhases() + " 圈·预告";
-            case BattleManager.MODE_SHRINKING -> "§c第 " + st.phase() + "/" + st.maxPhases() + " 圈·缩圈";
-            case BattleManager.MODE_FINAL_CLOSED -> "§4终局闭合·绝杀";
+            case BattleManager.MODE_GRACE -> "§a发育期";
+            case BattleManager.MODE_WAITING -> "§e" + st.phase() + "/" + st.maxPhases() + "圈·预告";
+            case BattleManager.MODE_SHRINKING -> "§c" + st.phase() + "/" + st.maxPhases() + "圈·缩圈";
+            case BattleManager.MODE_FINAL_CLOSED -> "§4终局闭合";
             case BattleManager.MODE_VICTORY -> "§6胜利结算";
             default -> "空闲";
         };
-        drawPair(gg, font, sx, y, w, "当前阶段", stageText); y += rowH;
-        drawPair(gg, font, sx, y, w, "倒计时", st.mode() == BattleManager.MODE_FINAL_CLOSED ? "§c全域毒圈" : "§f" + fmtTime(st.ticksRemaining())); y += rowH;
-        drawPair(gg, font, sx, y, w, "安全区半径", st.mode() == BattleManager.MODE_FINAL_CLOSED ? "§c0m (已闭合)" : String.format("§b%.0f§7→§f%.0fm", st.curR(), st.nextR())); y += rowH;
-        drawPair(gg, font, sx, y, w, "复活状态", st.respawnAllowed() ? "§a允许复活" : "§c已禁复活"); y += rowH;
-        drawPair(gg, font, sx, y, w, "场上存活", "§e" + st.aliveTotal() + " 人"); y += rowH;
-        drawPair(gg, font, sx, y, w, "个人击杀", "§f" + st.myKills()); y += rowH;
+        rows.add(new SidebarRow(ROW_PAIR, "阶段", stageText, 0, 0, rowH));
+        rows.add(new SidebarRow(ROW_PAIR, "倒计时", st.mode() == BattleManager.MODE_FINAL_CLOSED ? "§c全域毒圈" : "§f" + fmtTime(st.ticksRemaining()), 0, 0, rowH));
+        rows.add(new SidebarRow(ROW_PAIR, "半径", st.mode() == BattleManager.MODE_FINAL_CLOSED ? "§c0m" : String.format("§b%.0f§7→§f%.0fm", st.curR(), st.nextR()), 0, 0, rowH));
+        rows.add(new SidebarRow(ROW_PAIR, "复活", st.respawnAllowed() ? "§a允许" : "§c关闭", 0, 0, rowH));
+        rows.add(new SidebarRow(ROW_PAIR, "存活", "§e" + st.aliveTotal() + "人", 0, 0, rowH));
+        usedH += 5 * rowH;
 
-        if (teamRows > 0) {
-            gg.fill(sx + 6, y + 3, sx + w - 6, y + 4, 0x664B5563);
-            y += rowH - 3;
-            if (st.t1Alive() > 0) { drawPair(gg, font, sx, y, w, "§c赤焰小队", "§f" + st.t1Alive() + " 存活"); y += rowH; }
-            if (st.t2Alive() > 0) { drawPair(gg, font, sx, y, w, "§b苍蓝小队", "§f" + st.t2Alive() + " 存活"); y += rowH; }
-            if (st.t3Alive() > 0) { drawPair(gg, font, sx, y, w, "§2翠影小队", "§f" + st.t3Alive() + " 存活"); y += rowH; }
-            if (st.t4Alive() > 0) { drawPair(gg, font, sx, y, w, "§d星辉小队", "§f" + st.t4Alive() + " 存活"); }
+        // 分区 1：击杀榜
+        rows.add(new SidebarRow(ROW_DIVIDER, "", "", 0, 0, divH));
+        rows.add(new SidebarRow(ROW_PAIR, "§6▸ 击杀榜", "§7我:§f" + st.myKills(), 0, 0, rowH));
+        usedH += divH + rowH;
+
+        List<PvpBattleMod.KillEntry> killBoard = st.killBoard() == null ? List.of() : st.killBoard();
+        if (killBoard.isEmpty()) {
+            rows.add(new SidebarRow(ROW_NOTE, "§7暂无击杀", "", 4, 0, rowH));
+            usedH += rowH;
+        } else {
+            int maxKillRows = Math.min(killBoard.size(), Math.max(1, PvpBattleConfig.KILL_BOARD_MAX_ROWS.get()));
+            for (int i = 0; i < maxKillRows; i++) {
+                if (i > 0 && usedH + rowH + bottomPad > maxLogicalH) break;
+                PvpBattleMod.KillEntry ke = killBoard.get(i);
+                String rankPrefix = switch (i) {
+                    case 0 -> "§6#1 ";
+                    case 1 -> "§f#2 ";
+                    case 2 -> "§e#3 ";
+                    default -> "§7#" + (i + 1) + " ";
+                };
+                String rightText = (i == 0 ? "§e" : "§f") + ke.kills() + "杀";
+                String nameColor = !ke.alive() ? "§7" : (ke.isSelf() ? "§e" : teamColor(ke.teamIdx()));
+                int maxNameW = w - pad * 2 - font.width(rankPrefix) - font.width(rightText) - 3;
+                String leftText = rankPrefix + nameColor + truncateToWidth(font, ke.name(), maxNameW);
+                int bg = ke.isSelf() ? 0x33E5B842 : 0;
+                rows.add(new SidebarRow(ROW_PAIR, leftText, rightText, 0, bg, rowH));
+                usedH += rowH;
+            }
         }
-    };
 
-    private static void drawPair(GuiGraphics gg, Font font, int sx, int y, int w, String left, String right) {
-        gg.drawString(font, left, sx + 6, y, 0xFFD1D5DB, false);
-        int rw = font.width(right);
-        gg.drawString(font, right, sx + w - 6 - rw, y, 0xFFFFFFFF, false);
+        // 分区 2：剩余小队与存活成员（仅显示名字 + 职业）
+        List<PvpBattleMod.TeamRoster> rosters = st.teamRosters() == null ? List.of() : st.teamRosters();
+        if (usedH + divH + rowH + bottomPad <= maxLogicalH) {
+            rows.add(new SidebarRow(ROW_DIVIDER, "", "", 0, 0, divH));
+            rows.add(new SidebarRow(ROW_PAIR, "§b▸ 剩余小队", "§7" + rosters.size() + "队", 0, 0, rowH));
+            usedH += divH + rowH;
+
+            if (rosters.isEmpty()) {
+                if (usedH + rowH + bottomPad <= maxLogicalH) {
+                    rows.add(new SidebarRow(ROW_NOTE, "§7暂无存活", "", 4, 0, rowH));
+                    usedH += rowH;
+                }
+            } else {
+                // 计算完整显示所有小队所需的高度
+                int fullRosterH = 0;
+                int totalMembers = 0;
+                for (PvpBattleMod.TeamRoster tr : rosters) {
+                    int mSize = tr.members() == null ? 0 : tr.members().size();
+                    if (mSize == 0) continue;
+                    fullRosterH += rowH + mSize * rowH;
+                    totalMembers += mSize;
+                }
+
+                boolean fitsAll = (usedH + fullRosterH + bottomPad <= maxLogicalH);
+                int budget = fitsAll ? (maxLogicalH - usedH - bottomPad) : (maxLogicalH - usedH - bottomPad - rowH);
+                int consumed = 0;
+                int shownMembers = 0;
+
+                outer:
+                for (PvpBattleMod.TeamRoster tr : rosters) {
+                    List<PvpBattleMod.MemberEntry> members = tr.members();
+                    if (members == null || members.isEmpty()) continue;
+
+                    // 防止底部只剩孤立队名却放不下任何成员
+                    if (consumed + rowH * 2 > budget) {
+                        break;
+                    }
+                    String tLeft = teamColor(tr.teamIdx()) + "● " + teamShortName(tr.teamIdx());
+                    String tRight = "§7" + members.size() + "人";
+                    rows.add(new SidebarRow(ROW_PAIR, tLeft, tRight, 0, 0, rowH));
+                    consumed += rowH;
+
+                    for (PvpBattleMod.MemberEntry me : members) {
+                        if (consumed + rowH > budget) {
+                            break outer;
+                        }
+                        String badge = formatClassBadge(me.classShort());
+                        int indent = 5;
+                        int maxNameW = w - (pad + indent) - pad - font.width(badge) - 3;
+                        String nameColor = me.isSelf() ? "§e" : "§f";
+                        String mLeft = nameColor + truncateToWidth(font, me.name(), maxNameW);
+                        int bg = me.isSelf() ? 0x2CE5B842 : 0;
+                        rows.add(new SidebarRow(ROW_PAIR, mLeft, badge, indent, bg, rowH));
+                        consumed += rowH;
+                        shownMembers++;
+                    }
+                }
+                usedH += consumed;
+
+                int hiddenMembers = totalMembers - shownMembers;
+                if (hiddenMembers > 0 && usedH + rowH + bottomPad <= maxLogicalH) {
+                    rows.add(new SidebarRow(ROW_NOTE, "§7…另有 " + hiddenMembers + " 名存活", "", 4, 0, rowH));
+                    usedH += rowH;
+                }
+            }
+        }
+
+        int totalH = usedH + bottomPad;
+        int accent = outsideStorm ? 0xFFFF3B6B : (st.mode() == BattleManager.MODE_SHRINKING ? 0xFFB86BFF : 0xFFE5B842);
+
+        PoseStack ps = gg.pose();
+        ps.pushPose();
+        ps.translate(sxScreen, syScreen, 0.0F);
+        ps.scale(scale, scale, 1.0F);
+
+        // 背景与边框
+        gg.fill(0, 0, w, totalH, 0xCC0E121B);
+        gg.fill(0, 0, w, 2, accent);
+        gg.fill(0, totalH - 1, w, totalH, 0x994B5563);
+        gg.fill(0, 0, 1, totalH, 0x994B5563);
+        gg.fill(w - 1, 0, w, totalH, 0x994B5563);
+
+        // 标题栏
+        gg.fill(1, 2, w - 1, headerH, 0xCC182032);
+        gg.drawString(font, "§6✦ 大逃杀", pad, 5, 0xFFFFFFFF, true);
+
+        // 逐行绘制内容
+        int y = headerH + 2;
+        for (SidebarRow row : rows) {
+            if (row.bgColor() != 0) {
+                gg.fill(2, y - 1, w - 2, y + row.height() - 1, row.bgColor());
+            }
+            if (row.type() == ROW_DIVIDER) {
+                gg.fill(pad, y + 2, w - pad, y + 3, 0x664B5563);
+            } else if (row.type() == ROW_NOTE) {
+                gg.drawString(font, row.left(), pad + row.indent(), y, 0xFF9CA3AF, false);
+            } else {
+                gg.drawString(font, row.left(), pad + row.indent(), y, 0xFFD1D5DB, false);
+                if (!row.right().isEmpty()) {
+                    int rw = font.width(row.right());
+                    gg.drawString(font, row.right(), w - pad - rw, y, 0xFFFFFFFF, false);
+                }
+            }
+            y += row.height();
+        }
+
+        ps.popPose();
     }
 
     @Mod.EventBusSubscriber(modid = PvpBattleMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
