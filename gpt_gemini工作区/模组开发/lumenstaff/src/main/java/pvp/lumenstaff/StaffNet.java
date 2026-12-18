@@ -16,11 +16,18 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import pvp.lumenstaff.client.LightRenderer;
 
 public final class StaffNet {
-    static final String VERSION="1";
+    static final String VERSION="2";
     public static final SimpleChannel NET=NetworkRegistry.newSimpleChannel(new ResourceLocation("lumenstaff","spells"),
         ()->VERSION,VERSION::equals,VERSION::equals);
     /** Intentionally carries no origin, target UUID, aim, damage or timing. */
     public record Key(int slot) {}
+    public record Hold(boolean down){}
+    public record Hud(int one,int two,int three,int totalOne,int totalTwo,int totalThree){
+        public Hud{for(int n:new int[]{one,two,three,totalOne,totalTwo,totalThree})
+            if(n<0||n>2400)throw new IllegalArgumentException("Invalid skill cooldown");}
+        static void encode(Hud h,FriendlyByteBuf b){for(int n:new int[]{h.one,h.two,h.three,h.totalOne,h.totalTwo,h.totalThree})b.writeVarInt(n);}
+        static Hud decode(FriendlyByteBuf b){return new Hud(b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt());}
+    }
     record Frame(List<FxPacket> updates) {
         Frame { updates=List.copyOf(updates);if(updates.size()>64)throw new IllegalArgumentException("Oversized light frame"); }
         static void encode(Frame f,FriendlyByteBuf b){b.writeByte(f.updates.size());for(var v:f.updates)FxPacket.encode(v,b);}
@@ -59,6 +66,12 @@ public final class StaffNet {
             var ctx=s.get();
             ctx.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->frame.updates.forEach(LightRenderer::receive)));
             ctx.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        NET.registerMessage(2,Hold.class,(v,b)->b.writeBoolean(v.down()),b->new Hold(b.readBoolean()),(v,s)->{
+            var ctx=s.get();var p=ctx.getSender();if(p!=null)ctx.enqueueWork(()->Spells.hold(p,v.down()));ctx.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        NET.registerMessage(3,Hud.class,Hud::encode,Hud::decode,(v,s)->{
+            var ctx=s.get();ctx.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->pvp.lumenstaff.client.StaffHud.receive(v)));ctx.setPacketHandled(true);
         },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
     private StaffNet(){}
