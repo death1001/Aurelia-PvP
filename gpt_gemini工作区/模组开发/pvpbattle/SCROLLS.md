@@ -27,7 +27,7 @@ Minecraft Java **1.20.1 / Forge 47.4.10**。这是现有 **pvpbattle**（物品�
 
 ## 美术交接
 
-目前四个物品模型全部使用原版纸，占位不会显示紫黑块。分别把 `teleport_scroll.png`、`revival_scroll.png`、`binding_scroll.png`、`demon_scroll.png`（16×16 或 32×32 透明 PNG）放入 **pvpbattle** 的 `src/main/resources/assets/pvpbattle/textures/item/`。把对应的 `models/item/<物品名>.json` 的 `textures.layer0` 改为 `pvpbattle:item/<物品名>`。禁锢与恶魔可分别用紫色藤结和暗红封蜡来区分。两种语言同步在 `assets/pvpbattle/lang/`。
+四款图标由 make_scrolls.py 生成。首次构建请安装 Python 和 Pillow，运行 python make_scrolls.py。
 - 藤蔓不是贴在玩家全身的“发光描边”。服务器每 4 刻广播一个锚点，客户端绘制两条紫色、满亮度螺旋，复用原版 `minecraft:generic_0` 材质；可通过 `assets/pvpbattle/particles/violet_vine.json` 替换。粒子数量由玩家的游戏粒子设置约束，不作为服务器判定依据。
 - 仓库的 **pvploot** 美术与旧运行 JAR 可能不同。若旧版宝箱有仓库以外的自定义材质，备份两 JAR 后可运行 `python tools/carry_loot_assets.py <旧pvploot.jar> <新pvploot.jar> <独立输出.jar>`。此步可选：只复制新包缺失的旧版 pvploot 客户端资源，绝不覆盖已有资源、复制旧类、改写输入或安装游戏。外置资源包不需要此步。
 
