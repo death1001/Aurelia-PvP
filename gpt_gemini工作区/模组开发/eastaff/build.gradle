@@ -1,0 +1,17 @@
+plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
+group = 'pvp.eastaff'
+version = '1.0.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+sourceSets { gameTest { compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output; runtimeClasspath += sourceSets.main.runtimeClasspath } }
+minecraft {
+    mappings channel:'official', version:'1.20.1'
+    runs {
+       client { workingDirectory project.file('run/client'); mods { eastaff { source sourceSets.main } } }
+       gameTestServer { workingDirectory project.file('run/gameTest'); property 'forge.enabledGameTestNamespaces','eastaff'; mods { eastaff { source sourceSets.main; source sourceSets.gameTest } } }
+    }
+}
+dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.4.10' }
+tasks.withType(JavaCompile).configureEach { options.encoding='UTF-8' }
+jar.finalizedBy 'reobfJar'
+tasks.register('ruleChecks', JavaExec) { dependsOn testClasses; classpath=sourceSets.test.runtimeClasspath; mainClass='pvp.eastaff.RuleChecks' }
+check.dependsOn ruleChecks, gameTestClasses
