@@ -316,7 +316,8 @@ public final class LootPoolManager {
                         { "item": "minecraft:iron_leggings", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:1s}]}" },
                         { "item": "minecraft:iron_boots", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:feather_falling\\",lvl:2s}]}" },
                         { "item": "minecraft:diamond_helmet", "weight": 4, "minCount": 1, "maxCount": 1 },
-                        { "item": "minecraft:diamond_boots", "weight": 4, "minCount": 1, "maxCount": 1 }
+                        { "item": "minecraft:diamond_boots", "weight": 4, "minCount": 1, "maxCount": 1 },
+                        { "item": "qinggong:eagle_chestplate", "weight": 3, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:1s}]}" }
                       ]
                     },
                     {
@@ -446,7 +447,9 @@ public final class LootPoolManager {
                         { "item": "minecraft:diamond_boots", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s},{id:\\"minecraft:feather_falling\\",lvl:3s}]}" },
                         { "item": "minecraft:diamond_helmet", "weight": 8, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:projectile_protection\\",lvl:2s}]}" },
                         { "item": "minecraft:netherite_boots", "weight": 4, "minCount": 1, "maxCount": 1 },
-                        { "item": "minecraft:netherite_helmet", "weight": 4, "minCount": 1, "maxCount": 1 }
+                        { "item": "minecraft:netherite_helmet", "weight": 4, "minCount": 1, "maxCount": 1 },
+                        { "item": "qinggong:eagle_chestplate", "weight": 8, "minCount": 1, "maxCount": 1 },
+                        { "item": "qinggong:eagle_chestplate", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s}]}" }
                       ]
                     },
                     {
@@ -573,7 +576,9 @@ public final class LootPoolManager {
                         { "item": "minecraft:netherite_leggings", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:2s}]}" },
                         { "item": "minecraft:netherite_boots", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:feather_falling\\",lvl:4s}]}" },
                         { "item": "minecraft:diamond_chestplate", "weight": 8, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:3s}]}" },
-                        { "item": "minecraft:diamond_leggings", "weight": 8, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:3s}]}" }
+                        { "item": "minecraft:diamond_leggings", "weight": 8, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:3s}]}" },
+                        { "item": "qinggong:eagle_chestplate", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:3s}]}" },
+                        { "item": "qinggong:eagle_chestplate", "weight": 6, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:thorns\\",lvl:1s}]}" }
                       ]
                     },
                     {

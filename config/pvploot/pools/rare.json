@@ -243,6 +243,19 @@
           "weight": 4,
           "minCount": 1,
           "maxCount": 1
+        },
+        {
+          "item": "qinggong:eagle_chestplate",
+          "weight": 8,
+          "minCount": 1,
+          "maxCount": 1
+        },
+        {
+          "item": "qinggong:eagle_chestplate",
+          "weight": 10,
+          "minCount": 1,
+          "maxCount": 1,
+          "nbt": "{Enchantments:[{id:\"minecraft:protection\",lvl:2s}]}"
         }
       ]
     },
