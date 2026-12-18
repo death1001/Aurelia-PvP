@@ -1,0 +1,29 @@
+{
+  "loader": "forge:separate_transforms",
+  "textures": {
+    "particle": "arcanegrapple:item/grapple_icon"
+  },
+  "base": {
+    "parent": "arcanegrapple:item/grapple_deployed_held"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "arcanegrapple:item/grapple_icon"
+      }
+    },
+    "ground": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "arcanegrapple:item/grapple_icon"
+      }
+    },
+    "fixed": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "arcanegrapple:item/grapple_icon"
+      }
+    }
+  }
+}

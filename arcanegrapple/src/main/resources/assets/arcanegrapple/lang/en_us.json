@@ -1,0 +1,12 @@
+{
+  "item.arcanegrapple.grapple": "Arcane Grapple",
+  "entity.arcanegrapple.hook": "Arcane Anchor",
+  "arcanegrapple.tip.0": "§bRight-click to fire or retract · 128 blocks",
+  "arcanegrapple.tip.1": "§6Left-click in main hand to reel in. Cut loose to glide.",
+  "arcanegrapple.tip.2": "§7Fall protection for 4s after release · Q to drop",
+  "arcanegrapple.idle": "[Ready | Use to fire]",
+  "arcanegrapple.cooldown": "[Rewinding]",
+  "arcanegrapple.extending": "[Extending · %sm | Use to recall]",
+  "arcanegrapple.latched": "[Latched · %sm | Attack to pull / Use to recall]",
+  "arcanegrapple.pulling": "[Pulling · %sm | Use to detach]"
+}
