@@ -19,6 +19,13 @@
     { "item": "swordmagic:lan_dao", "weight": 6, "minCount": 1, "maxCount": 1 },
     { "item": "alexweapon:alex_axe", "weight": 6, "minCount": 1, "maxCount": 1 },
     { "item": "thegaze:gaze_staff", "weight": 5, "minCount": 1, "maxCount": 1 },
-    { "item": "kubejs:skill_point_crystal", "weight": 14, "minCount": 1, "maxCount": 2 }
+    { "item": "kubejs:skill_point_crystal", "weight": 14, "minCount": 1, "maxCount": 2 },
+    { "item": "infinitygauntlet:power_stone", "weight": 2, "minCount": 1, "maxCount": 1 },
+    { "item": "infinitygauntlet:space_stone", "weight": 2, "minCount": 1, "maxCount": 1 },
+    { "item": "infinitygauntlet:reality_stone", "weight": 2, "minCount": 1, "maxCount": 1 },
+    { "item": "infinitygauntlet:soul_stone", "weight": 2, "minCount": 1, "maxCount": 1 },
+    { "item": "infinitygauntlet:time_stone", "weight": 2, "minCount": 1, "maxCount": 1 },
+    { "item": "infinitygauntlet:mind_stone", "weight": 2, "minCount": 1, "maxCount": 1 },
+    { "item": "infinitygauntlet:infinity_gauntlet", "weight": 1, "minCount": 1, "maxCount": 1 }
   ]
 }

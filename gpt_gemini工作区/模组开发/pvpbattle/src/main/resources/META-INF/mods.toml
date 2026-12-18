@@ -4,7 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="pvpbattle"
-version="1.0.0"
+version="1.1.0"
 displayName="Aurelia Battle Royale Zone"
 description='''
 奥瑞利亚大逃杀阶段随机缩圈、前期复活与后期禁复活淘汰、常态战况侧边栏与顶部安全区方向条、低开销毒圈光幕渲染。

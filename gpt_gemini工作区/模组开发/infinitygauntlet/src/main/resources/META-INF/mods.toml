@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="All Rights Reserved"
+[[mods]]
+modId="infinitygauntlet"
+version="1.0.0"
+displayName="Aurelia: 无限手套 · Six Stones"
+description="Six independent stones, one gauntlet, optional authoritative Aurelia battle integration."
+[[dependencies.infinitygauntlet]]
+modId="forge"
+mandatory=true
+versionRange="[47.4.10,48)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.infinitygauntlet]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.20.2)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.infinitygauntlet]]
+modId="pvpbattle"
+mandatory=false
+versionRange="[1.1.0,)"
+ordering="AFTER"
+side="BOTH"
