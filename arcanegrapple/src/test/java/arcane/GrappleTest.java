@@ -1,9 +1,13 @@
 package arcane;
 
+import arcane.client.TractionInput;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.phys.*;
 import static arcane.Mechanics.*;
+import static arcane.S2CCablePacket.State.*;
+import static arcane.client.TractionInput.Decision.*;
+import static org.lwjgl.glfw.GLFW.*;
 
 public final class GrappleTest {
     private static int count;
@@ -42,6 +46,16 @@ public final class GrappleTest {
             msg.encode(buf);
             check(msg.equals(C2SGrapplePullPacket.decode(buf))&&!buf.isReadable());
         }finally{buf.release();}
-        System.out.println("Passed "+count+" range, pull and packet checks.");
+        check(TractionInput.route(null,GLFW_PRESS)==PASS);
+        check(TractionInput.route(IDLE,GLFW_PRESS)==PASS);
+        check(TractionInput.route(EXTENDING,GLFW_PRESS)==PASS);
+        check(TractionInput.route(EXTENDING,GLFW_REPEAT)==PASS);
+        check(TractionInput.route(LATCHED,GLFW_PRESS)==PULL);
+        check(TractionInput.route(LATCHED,GLFW_REPEAT)==SUPPRESS);
+        check(TractionInput.route(LATCHED,GLFW_RELEASE)==PASS);
+        check(TractionInput.route(PULLING,GLFW_PRESS)==SUPPRESS);
+        check(TractionInput.route(PULLING,GLFW_REPEAT)==SUPPRESS);
+        check(TractionInput.route(PULLING,GLFW_RELEASE)==PASS);
+        System.out.println("Passed "+count+" range, pull, packet and attack input checks.");
     }
 }

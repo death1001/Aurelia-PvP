@@ -4,7 +4,7 @@ from io import BytesIO
 import zipfile,json
 base=Path(__file__).resolve().parent
 res=base/'src/main/resources'
-with zipfile.ZipFile(base/'build/libs/arcanegrapple-1.0.0.jar') as z:
+with zipfile.ZipFile(base/'build/libs/arcanegrapple-1.0.1.jar') as z:
     assert z.testzip() is None
     for p in res.rglob('*'):
         if not p.is_file():continue

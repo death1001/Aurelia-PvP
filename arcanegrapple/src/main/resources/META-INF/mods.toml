@@ -3,7 +3,7 @@ loaderVersion="[47,48)"
 license="All Rights Reserved"
 [[mods]]
 modId="arcanegrapple"
-version="1.0.0"
+version="1.0.1"
 displayName="魔导机械勾爪 | Arcane Grapple"
 description='''A retractable arcane winch for aerial combat.'''
 [[dependencies.arcanegrapple]]

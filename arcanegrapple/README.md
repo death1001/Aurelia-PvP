@@ -2,7 +2,9 @@
 
 Forge 1.20.1-47.4.10 · Java 17 · 官方映射 · Gradle 8.8
 
-把 build/libs/arcanegrapple-1.0.0.jar 同时放入客户端和服务端 mods，重启游戏。无需额外运行库。请勿与同 ID 的其他版本并装。
+把 build/libs/arcanegrapple-1.0.1.jar 同时放入客户端和服务端 mods，重启游戏。无需额外运行库。请勿与同 ID 的其他版本并装。
+
+**1.0.1：** 修复史诗战斗模式下勾爪锁定后按攻击键不牵引。主手持勾爪且已锁定时，优先使用 Minecraft「攻击/摧毁」按键（默认左键）；右键与牵引规则不变。
 
 ## 对局
 
@@ -24,7 +26,7 @@ python generate_assets.py
 python verify.py
 ```
 
-本机缓存齐全时可以加 --offline。grappleTest 由 check 自动运行，覆盖距离步长、无障碍牵引与包编解码。verify.py 检查 JAR 资源和公共类引用。
+本机缓存齐全时可以加 --offline。grappleTest 由 check 自动运行，覆盖距离步长、无障碍牵引、包编解码及攻击输入判定。verify.py 检查 JAR 资源和公共类引用。
 
 ## 实机验收清单
 
