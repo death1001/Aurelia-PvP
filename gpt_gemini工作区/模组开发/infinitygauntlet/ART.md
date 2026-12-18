@@ -1,6 +1,6 @@
-# 美术占位交接｜Aurelia 无限手套
+# 像素美术｜Aurelia 无限手套
 
-现有贴图均为本工程原创的临时像素图，可直接加载；不是缺失纹理，也未打包影视、第三方模组或网络素材。注册 ID 和文件名是稳定接口。滤镜默认 Minecraft 像素最近邻，不需要安装建模软件。
+金甲手套以分节护指和菱形掌心为主，六颗宝石各有独立切面与轮廓。现实帷幕采用四角星纹和低透明度中心。注册 ID 和文件名是稳定接口。滤镜默认 Minecraft 像素最近邻，不需要安装建模软件。
 
 ## 物品与实体
 
@@ -20,13 +20,13 @@
 - 手套和宝石：现为 **32×32 透明 RGBA PNG**，可同名替换 16、32 或 64 像素方图；边缘留 1–2 像素透明空隙，图标用轮廓和色相双重区分。手套模板使用 `minecraft:item/handheld`，宝石为 `minecraft:item/generated`。只换图无需改 Java；若改成立体手套，可用自制 Blockbench Java 版物品 JSON 同名覆盖，并补齐该 JSON 自己引用的贴图。此版本没有穿戴层和手指骨骼动画。
 - 帷幕：现为 **64×64 RGBA**，中心保持半透明以便瞄准，外框纹理更亮。渲染时拉伸到 3.2×2.7 格；判定盒不随贴图改动。只改图不会影响碰撞、穿行、期限。
 - 中文、英文：`lang/zh_cn.json`、`lang/en_us.json`。不要重命名 `item.infinitygauntlet.*` 或已有消息键。
-- `tools/make_placeholders.py` 可重新生成当前 8 张图；它会覆盖同名 PNG。已有自制美术时不要运行。构建并不会运行此工具。
+- `tools/sprites.py` 需要 Pillow，可重新生成当前 8 张图；它会覆盖同名 PNG。已有自制美术时不要运行。构建并不会运行此工具。
 
 ## 粒子与音效
 
 现版**没有**未填的音频/粒子文件：暂用 Minecraft 内置事件或 Forge 服务端带色 dust；没有隐藏的 .ogg 依赖。色板定义在 `Stone.java`，粒子入口在 `Fx.java` 与 `Effects.java`。
 
-|场景|占位视觉|当前声音事件|
+|场景|视觉效果|当前声音事件|
 |---|---|---|
 |力量/震碎|紫 #A454FF 预告和扩散扇面|minecraft:block.beacon.power_select；minecraft:entity.generic.explode|
 |空间/折门|蓝 #448AFF 双圈门框|minecraft:block.beacon.activate；minecraft:entity.enderman.teleport|
