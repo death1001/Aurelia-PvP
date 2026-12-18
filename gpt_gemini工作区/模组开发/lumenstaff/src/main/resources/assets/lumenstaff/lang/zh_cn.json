@@ -1,0 +1,12 @@
+{
+  "item.lumenstaff.piercer": "贯穿",
+  "item.lumenstaff.piercer.tip": "按住右键：贯穿光束 · 魔法",
+  "item.lumenstaff.piercer.skills": "技能：星轮八曜 / 天罚刻印 / 曙光之龙",
+  "key.categories.lumenstaff": "Aurelia · 贯穿",
+  "key.lumenstaff.orbs": "贯穿：星轮八曜",
+  "key.lumenstaff.seal": "贯穿：天罚刻印",
+  "key.lumenstaff.dragon": "贯穿：曙光之龙",
+  "message.lumenstaff.ground": "准星需落在已加载战区内的实体地面上。",
+  "message.lumenstaff.inactive": "贯穿仅在对局内的有效战区响应。",
+  "message.lumenstaff.cooldown": "技能还需 %s 秒。"
+}
