@@ -21,7 +21,7 @@
   },
   "archer_dmg_1": {
     "title": "穿云箭术 I",
-    "description": "所有【分类：弓箭】造成的全伤害 +10%（覆盖弓箭与弩箭飞行投射物）。",
+    "description": "【分类：弓箭】全伤害额外 +6%（本路线累计 +6%）。",
     "icon": {
       "type": "item",
       "data": {
@@ -35,12 +35,20 @@
         "data": {
           "tag": "pvp_dmg_bows_10_t1"
         }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:bow_damage_bonus",
+          "value": -0.04,
+          "operation": "addition"
+        }
       }
     ]
   },
   "archer_dmg_2": {
     "title": "穿云箭术 II",
-    "description": "所有【分类：弓箭】造成的全伤害额外 +15%（累计 +25%）。",
+    "description": "【分类：弓箭】全伤害额外 +8%（本路线累计 +14%）。",
     "icon": {
       "type": "item",
       "data": {
@@ -54,12 +62,20 @@
         "data": {
           "tag": "pvp_dmg_bows_15_t2"
         }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:bow_damage_bonus",
+          "value": -0.07,
+          "operation": "addition"
+        }
       }
     ]
   },
   "archer_dmg_3": {
     "title": "穿云箭术 III",
-    "description": "所有【分类：弓箭】造成的全伤害额外 +20%（累计 +45%）。",
+    "description": "【分类：弓箭】全伤害额外 +10%（本路线累计 +24%）。",
     "icon": {
       "type": "item",
       "data": {
@@ -73,12 +89,20 @@
         "data": {
           "tag": "pvp_dmg_bows_20_t3"
         }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:bow_damage_bonus",
+          "value": -0.1,
+          "operation": "addition"
+        }
       }
     ]
   },
   "archer_vel_1": {
     "title": "疾风弦音",
-    "description": "弓箭投射物初速 +15%。",
+    "description": "弓箭投射物初速 +16%；不会提高职业射线技能的射程。",
     "icon": {
       "type": "item",
       "data": {
@@ -91,7 +115,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "puffish_attributes:bow_projectile_speed",
-          "value": 0.15,
+          "value": 0.16,
           "operation": "multiply_base"
         }
       }
@@ -99,7 +123,7 @@
   },
   "archer_speed_1": {
     "title": "林间游侠",
-    "description": "基础移动速度 +12%。",
+    "description": "基础移动速度 +12%，有利于保持射击距离。",
     "icon": {
       "type": "item",
       "data": {
@@ -120,7 +144,7 @@
   },
   "archer_sprint_1": {
     "title": "极速追猎",
-    "description": "疾跑速度额外 +15%。",
+    "description": "疾跑速度额外 +10%。",
     "icon": {
       "type": "item",
       "data": {
@@ -133,7 +157,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "puffish_attributes:sprinting_speed",
-          "value": 0.15,
+          "value": 0.1,
           "operation": "multiply_base"
         }
       }
@@ -141,7 +165,7 @@
   },
   "archer_qinggong_1": {
     "title": "疾风远跃（抛物线二段跳）",
-    "description": "滞空时再次按下空格，沿面朝方向呈高速抛物线向前远射出去！",
+    "description": "每次滞空可再按一次空格，沿面朝方向向前抛物线跃进；受定身、冷却等条件约束。",
     "icon": {
       "type": "item",
       "data": {
@@ -161,7 +185,7 @@
   },
   "archer_qinggong_nofall": {
     "title": "轻身免摔",
-    "description": "完全取消落地摔落伤害，高空抛物线落地无后顾之忧。",
+    "description": "免疫摔落伤害，不免疫缩圈伤害或其他非摔落伤害。",
     "icon": {
       "type": "item",
       "data": {
@@ -188,7 +212,7 @@
   },
   "archer_qinggong_plus": {
     "title": "超距喷射",
-    "description": "大幅增强抛物线二段跳的水平远射距离与推进爆发力。",
+    "description": "轻功水平起速由 0.865 提升至 1.10 格/刻，客户端减缓水平速度衰减的时间上限由 24 延长至 30 刻。",
     "icon": {
       "type": "item",
       "data": {
@@ -207,7 +231,7 @@
   },
   "archer_qinggong_triple": {
     "title": "三段踏空",
-    "description": "每次滞空可连续释放 2 次抛物线远射（总计三段跳），制空拉扯拉满。",
+    "description": "每次滞空可释放 2 次轻功跃进（总计三段跳）。",
     "icon": {
       "type": "item",
       "data": {
@@ -296,6 +320,26 @@
         "type": "puffish_skills:tag",
         "data": {
           "tag": "pvp_active_skill_archer_4"
+        }
+      }
+    ]
+  },
+  "archer_signature": {
+    "title": "职业被动：定距",
+    "description": "实体弓弩箭命中敌方玩家，发射点到命中点水平距离至少 16 格时，伤害提高 15%（最多 1.5 点），冷却 4 秒。职业狙击和箭雨不计；不占主动槽。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:spectral_arrow"
+      }
+    },
+    "size": 1.15,
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_skill_archer_signature"
         }
       }
     ]

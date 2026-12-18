@@ -21,7 +21,7 @@
   },
   "warrior_dmg_1": {
     "title": "兵刃精通 I",
-    "description": "所有【分类：武器】造成的全伤害 +10%（覆盖普攻、连招与武器技能）。",
+    "description": "【分类：武器】全伤害额外 +8%（本路线累计 +8%）。",
     "icon": {
       "type": "item",
       "data": {
@@ -35,12 +35,20 @@
         "data": {
           "tag": "pvp_dmg_weapons_10_t1"
         }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:weapon_damage_bonus",
+          "value": -0.02,
+          "operation": "addition"
+        }
       }
     ]
   },
   "warrior_dmg_2": {
     "title": "兵刃精通 II",
-    "description": "所有【分类：武器】造成的全伤害额外 +15%（累计 +25%）。",
+    "description": "【分类：武器】全伤害额外 +10%（本路线累计 +18%）。",
     "icon": {
       "type": "item",
       "data": {
@@ -54,12 +62,20 @@
         "data": {
           "tag": "pvp_dmg_weapons_15_t2"
         }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:weapon_damage_bonus",
+          "value": -0.05,
+          "operation": "addition"
+        }
       }
     ]
   },
   "warrior_dmg_3": {
     "title": "兵刃精通 III",
-    "description": "所有【分类：武器】造成的全伤害额外 +20%（累计 +45%）。",
+    "description": "【分类：武器】全伤害额外 +12%（本路线累计 +30%）。",
     "icon": {
       "type": "item",
       "data": {
@@ -72,6 +88,14 @@
         "type": "puffish_skills:tag",
         "data": {
           "tag": "pvp_dmg_weapons_20_t3"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:weapon_damage_bonus",
+          "value": -0.08,
+          "operation": "addition"
         }
       }
     ]
@@ -99,7 +123,7 @@
   },
   "warrior_res_1": {
     "title": "铁壁护体",
-    "description": "全伤害减免 +8%。",
+    "description": "来自常规伤害结算的通用减伤 +6%。",
     "icon": {
       "type": "item",
       "data": {
@@ -112,15 +136,15 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "puffish_attributes:resistance",
-          "value": 0.08,
-          "operation": "addition"
+          "value": 0.06,
+          "operation": "multiply_base"
         }
       }
     ]
   },
   "warrior_lifesteal": {
     "title": "嗜血狂战",
-    "description": "攻击附带 +6% 生命偷取。",
+    "description": "生命偷取 +5%，适合持续近身换血。",
     "icon": {
       "type": "item",
       "data": {
@@ -133,15 +157,15 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "puffish_attributes:life_steal",
-          "value": 0.06,
-          "operation": "addition"
+          "value": 0.05,
+          "operation": "multiply_base"
         }
       }
     ]
   },
   "warrior_qinggong_1": {
     "title": "疾风远跃（抛物线二段跳）",
-    "description": "滞空时再次按下空格，沿面朝方向呈高速抛物线向前远射出去！",
+    "description": "每次滞空可再按一次空格，沿面朝方向向前抛物线跃进；受定身、冷却等条件约束。",
     "icon": {
       "type": "item",
       "data": {
@@ -161,7 +185,7 @@
   },
   "warrior_qinggong_nofall": {
     "title": "轻身免摔",
-    "description": "完全取消落地摔落伤害，高空抛物线落地无后顾之忧。",
+    "description": "免疫摔落伤害，不免疫缩圈伤害或其他非摔落伤害。",
     "icon": {
       "type": "item",
       "data": {
@@ -188,7 +212,7 @@
   },
   "warrior_qinggong_plus": {
     "title": "超距喷射",
-    "description": "大幅增强抛物线二段跳的水平远射距离与推进爆发力。",
+    "description": "轻功水平起速由 0.865 提升至 1.10 格/刻，客户端减缓水平速度衰减的时间上限由 24 延长至 30 刻。",
     "icon": {
       "type": "item",
       "data": {
@@ -207,7 +231,7 @@
   },
   "warrior_qinggong_triple": {
     "title": "三段踏空",
-    "description": "每次滞空可连续释放 2 次抛物线远射（总计三段跳），制空拉扯拉满。",
+    "description": "每次滞空可释放 2 次轻功跃进（总计三段跳）。",
     "icon": {
       "type": "item",
       "data": {
@@ -296,6 +320,26 @@
         "type": "puffish_skills:tag",
         "data": {
           "tag": "pvp_active_skill_warrior_4"
+        }
+      }
+    ]
+  },
+  "warrior_signature": {
+    "title": "职业被动：迎击",
+    "description": "用近战武器在 4 格内普通近战命中敌方玩家后蓄势。接下来 3 秒内首次来自 4 格内敌方玩家的普通近战伤害降低 20%（最多 1.5 点）。冷却 12 秒，从蓄势起算；不叠层、不占主动槽。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:iron_sword"
+      }
+    },
+    "size": 1.15,
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_skill_warrior_signature"
         }
       }
     ]

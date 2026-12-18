@@ -56,6 +56,10 @@
       [
         "root_warrior",
         "warrior_active_4"
+      ],
+      [
+        "warrior_hp_1",
+        "warrior_signature"
       ]
     ]
   }

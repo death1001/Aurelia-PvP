@@ -88,5 +88,11 @@
     "x": 108,
     "y": 72,
     "root": false
+  },
+  "mage_signature": {
+    "definition": "mage_signature",
+    "x": -36,
+    "y": 136,
+    "root": false
   }
 }

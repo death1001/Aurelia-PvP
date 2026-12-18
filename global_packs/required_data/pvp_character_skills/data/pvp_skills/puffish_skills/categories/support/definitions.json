@@ -21,7 +21,7 @@
   },
   "support_hp_1": {
     "title": "庇护生机 I",
-    "description": "最大生命值 +10（+5 颗心）。",
+    "description": "最大生命值 +6（+3 颗心）。提高自身耐久，也提高圣辉庇护护盾值。",
     "icon": {
       "type": "item",
       "data": {
@@ -34,7 +34,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 10.0,
+          "value": 6.0,
           "operation": "addition"
         }
       }
@@ -42,7 +42,7 @@
   },
   "support_hp_2": {
     "title": "庇护生机 II",
-    "description": "最大生命值额外 +10（+5 颗心）。",
+    "description": "最大生命值额外 +4（+2 颗心；本路线累计 +10）。",
     "icon": {
       "type": "item",
       "data": {
@@ -55,7 +55,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 10.0,
+          "value": 4.0,
           "operation": "addition"
         }
       }
@@ -84,7 +84,7 @@
   },
   "support_regen_1": {
     "title": "持续愈合",
-    "description": "自然生命恢复效率 +20%。",
+    "description": "自然生命恢复效率 +25%；不放大主动技能治疗。",
     "icon": {
       "type": "item",
       "data": {
@@ -97,7 +97,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "puffish_attributes:natural_regeneration",
-          "value": 0.2,
+          "value": 0.25,
           "operation": "multiply_base"
         }
       }
@@ -105,7 +105,7 @@
   },
   "support_res_1": {
     "title": "坚实守护",
-    "description": "全伤害减免 +8%。",
+    "description": "来自常规伤害结算的通用减伤 +5%。",
     "icon": {
       "type": "item",
       "data": {
@@ -118,15 +118,15 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "puffish_attributes:resistance",
-          "value": 0.08,
-          "operation": "addition"
+          "value": 0.05,
+          "operation": "multiply_base"
         }
       }
     ]
   },
   "support_qinggong_1": {
     "title": "疾风远跃（抛物线二段跳）",
-    "description": "滞空时再次按下空格，沿面朝方向呈高速抛物线向前远射出去！",
+    "description": "每次滞空可再按一次空格，沿面朝方向向前抛物线跃进；受定身、冷却等条件约束。",
     "icon": {
       "type": "item",
       "data": {
@@ -146,7 +146,7 @@
   },
   "support_qinggong_nofall": {
     "title": "轻身免摔",
-    "description": "完全取消落地摔落伤害，高空抛物线落地无后顾之忧。",
+    "description": "免疫摔落伤害，不免疫缩圈伤害或其他非摔落伤害。",
     "icon": {
       "type": "item",
       "data": {
@@ -173,7 +173,7 @@
   },
   "support_qinggong_plus": {
     "title": "超距喷射",
-    "description": "大幅增强抛物线二段跳的水平远射距离与推进爆发力。",
+    "description": "轻功水平起速由 0.865 提升至 1.10 格/刻，客户端减缓水平速度衰减的时间上限由 24 延长至 30 刻。",
     "icon": {
       "type": "item",
       "data": {
@@ -192,7 +192,7 @@
   },
   "support_qinggong_triple": {
     "title": "三段踏空",
-    "description": "每次滞空可连续释放 2 次抛物线远射（总计三段跳），制空拉扯拉满。",
+    "description": "每次滞空可释放 2 次轻功跃进（总计三段跳）。",
     "icon": {
       "type": "item",
       "data": {
@@ -281,6 +281,26 @@
         "type": "puffish_skills:tag",
         "data": {
           "tag": "pvp_active_skill_support_4"
+        }
+      }
+    ]
+  },
+  "support_signature": {
+    "title": "职业被动：守望",
+    "description": "替 6 格内受敌方玩家攻击的队友挡一次伤害，降低 20%（最多 2 点）；自己半血或以下受敌方玩家攻击时可自挡 10%（最多 1 点）。共用 12 秒冷却；优先队友，援护者取最近可用者，不叠加、不产生额外黄心，不占主动槽。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:shield"
+      }
+    },
+    "size": 1.15,
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_skill_support_signature"
         }
       }
     ]
