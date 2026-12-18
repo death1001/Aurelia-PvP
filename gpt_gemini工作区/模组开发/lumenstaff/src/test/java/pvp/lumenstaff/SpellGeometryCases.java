@@ -29,9 +29,13 @@ public final class SpellGeometryCases {
         check(!SpellGeometry.beamHits(o,end,new AABB(64.01,-0.25,-0.25,65,0.25,0.25),1,true));
         check(SpellGeometry.beamHits(o,end,new AABB(64.01,-0.25,-0.25,65,0.25,0.25),1,false));
         check(SpellGeometry.beamHits(o,end,point(63.9,1,0),1,true));
-        check(SpellGeometry.intersectsColumn(o,8,point(8,10000,0)));
-        check(SpellGeometry.intersectsColumn(o,8,point(0,-10000,8)));
-        check(!SpellGeometry.intersectsColumn(o,8,point(6,0,6)));
+        check(SpellGeometry.intersectsColumn(o,8,point(8,99.99,0)));
+        check(!SpellGeometry.intersectsColumn(o,8,point(0,-1,8)));
+        check(!SpellGeometry.intersectsColumn(o,7,point(0,100,0)));
+        check(!SpellGeometry.intersectsColumn(o,7,point(0,101,0)));
+        check(SpellGeometry.intersectsColumn(o,7,new AABB(0,-1,0,1,1,1)));
+        check(SpellGeometry.intersectsColumn(o,7,new AABB(0,99,0,1,101,1)));
+        check(!SpellGeometry.intersectsColumn(o,8,point(6,1,6)));
 
         List<Integer> walked=new ArrayList<>();
         var ground=SpellGeometry.scanSections(o,new Vec3(1,0,0),450,(x,y,z,a,b)-> {

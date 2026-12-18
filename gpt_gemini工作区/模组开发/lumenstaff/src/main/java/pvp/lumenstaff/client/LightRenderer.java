@@ -18,6 +18,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import pvp.lumenstaff.FxPacket;
+import pvp.lumenstaff.SpellGeometry;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -165,7 +166,7 @@ public final class LightRenderer {
                     // The seal hits by X/Z. Echo its footprint at the viewer's altitude
                     // so a floor between the viewer and the ground seal cannot hide the warning.
                     double echoY = event.getCamera().getEntity().getY() + .035;
-                    if (Math.abs(echoY - p.y) > 1.25) {
+                    if (echoY > p.y + 1.25 && echoY < p.y + SpellGeometry.SEAL_HEIGHT) {
                         Vec3 echo = new Vec3(p.x, echoY, p.z);
                         d.floor(echo, r, t * .025, color, fade * .64f);
                     }
@@ -195,19 +196,16 @@ public final class LightRenderer {
     }
 
     private static void lightning(Draw d, Vec3 center, double r, double t, float f) {
-        // Render a locally visible slice of the unbounded damage column even when its
-        // actual rune is well above or below the camera. Never draw a screen-space flash.
-        center = new Vec3(center.x, d.eye.y - 18, center.z);
-        double height = 36;
+        double height = SpellGeometry.SEAL_HEIGHT;
         Vec3 summit = center.add(0, height, 0);
         d.cross(center, summit, .39, .34, VIOLET, f * .42f);
         d.cross(center, summit, .15, .11, PEARL, f);
         for (int strand = 0; strand < 4; strand++) {
             Vec3 a = center;
-            for (int j = 1; j <= 8; j++) {
+            for (int j = 1; j <= 24; j++) {
                 double phi = j * 2.61 + Math.floor(t * 1.45) * .89 + strand * 1.571;
-                double offset = Math.sin(j * Math.PI / 8) * (.64 + .11 * r);
-                Vec3 b = center.add(Math.cos(phi)*offset, height*j/8, Math.sin(phi)*offset);
+                double offset = Math.sin(j * Math.PI / 24) * (.64 + .11 * r);
+                Vec3 b = center.add(Math.cos(phi)*offset, height*j/24, Math.sin(phi)*offset);
                 d.cross(a,b,.09,.05,strand == 0 ? PEARL : VIOLET, f * .91f);
                 a = b;
             }

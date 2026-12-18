@@ -1,0 +1,13 @@
+{
+  "item.starbolt.starbolt_crossbow": "逐星 · 魔导连弩",
+  "item.starbolt.starbolt_crossbow.tip1": "左键连发微追踪星矢 | 右键瞬发穿星重矢（破盾）",
+  "item.starbolt.starbolt_crossbow.tip2": "6 发自动回充能量箭匣 · 移动射击无减速",
+  "entity.starbolt.starbolt_arrow": "逐星能量矢",
+  "key.categories.starbolt": "Aurelia · 逐星连弩",
+  "key.starbolt.slide": "战术滑步",
+  "key.starbolt.tether": "磁锚绊索箭",
+  "key.starbolt.overdrive": "过载星瀑",
+  "skill.starbolt.slide": "战术滑步（高速位移并回复 3 发箭匣）",
+  "skill.starbolt.tether": "磁锚绊索箭（落点展开减速牵引力场）",
+  "skill.starbolt.overdrive": "过载星瀑（加速回充 + 箭矢星爆溅射）"
+}

@@ -115,7 +115,9 @@ public final class SpellGeometry {
         @Override public int getMinBuildHeight() { return level.getMinBuildHeight(); }
     }
 
+    public static final double SEAL_HEIGHT = 100;
     public static boolean intersectsColumn(Vec3 center,double radius,AABB box) {
+        if (box.maxY <= center.y || box.minY >= center.y + SEAL_HEIGHT) return false;
         if (!(radius >= 0)) return false;
         double x = gap(center.x,box.minX,box.maxX), z = gap(center.z,box.minZ,box.maxZ);
         return x*x+z*z<=radius*radius;
