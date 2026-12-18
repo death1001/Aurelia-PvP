@@ -14,7 +14,7 @@
   "item.infinitygauntlet.mind_stone": "Mind Stone",
   "item.infinitygauntlet.mind_stone.hint": "Mind Trace: aim at a visible enemy. Allies see bearing and movement.",
   "item.infinitygauntlet.infinity_gauntlet": "Infinity Gauntlet",
-  "item.infinitygauntlet.infinity_gauntlet.hint": "Main hand: snap with all six different stones in your pack. The gauntlet and one of each stone vanish.",
+  "item.infinitygauntlet.infinity_gauntlet.hint": "Punch with attack. Use in main hand to snap with all six different stones in your pack. The gauntlet and one of each stone vanish.",
   "msg.infinitygauntlet.disabled": "Snapping has been disabled by the server.",
   "msg.infinitygauntlet.bridge": "Battle compatibility unavailable; refusing to mix game rosters.",
   "msg.infinitygauntlet.ineligible": "This player is not active in the current round.",

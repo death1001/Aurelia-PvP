@@ -1,5 +1,6 @@
 package pvp.infinitygauntlet;
 
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import com.mojang.authlib.GameProfile;
@@ -113,6 +114,13 @@ public final class GameChecks {
         var w=g.getLevel();var s=w.getServer();s.setPvpAllowed(true);Vec3 a=floor(g);
         var obs=new GameChecks();MinecraftForge.EVENT_BUS.register(obs);
         try{
+            var glove = new ItemStack(Gauntlet.GLOVE.get());
+            var melee = glove.getAttributeModifiers(EquipmentSlot.MAINHAND);
+            check(g, melee.get(Attributes.ATTACK_DAMAGE).iterator().next().getAmount() == 7 &&
+                melee.get(Attributes.ATTACK_SPEED).iterator().next().getAmount() == -2.4, "gauntlet melee attributes");
+            check(g, glove.getAttributeModifiers(EquipmentSlot.OFFHAND).isEmpty() &&
+                Arrays.stream(Stone.values()).allMatch(stone -> new ItemStack(gem(stone))
+                    .getAttributeModifiers(EquipmentSlot.MAINHAND).isEmpty()), "no bonuses on stones or offhand");
             vanillaChests(g,a);
             for(int n=1;n<=4;n++){
                 var p=actor(g,GameType.CREATIVE,a);
