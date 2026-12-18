@@ -341,12 +341,23 @@ public final class BattleManager {
         }
         multiTeamMatch = teams.size() >= 2;
 
+        // 新开局清空所有参赛玩家背包与 Curios 饰品栏，仅保留 1 个魔导机械勾爪（随后由 pvploot start 补发双罗盘）
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            resetStartingInventory(server, sp);
+        }
+
         // 隐藏原版右侧 al_hud 侧边栏，交由 pvpbattle 自绘精致战况侧边栏接管
         runSilent(server, "scoreboard objectives setdisplay sidebar");
 
-        // 自动联动 pvploot start 刷新随机宝箱并发放秘境寻宝罗盘
+        // 自动联动 pvploot start 刷新随机宝箱并发放秘境寻宝罗盘与玩家罗盘
         if (PvpBattleConfig.AUTO_START_PVPLOOT.get()) {
             runSilent(server, "pvploot start");
+        } else {
+            for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+                if (!sp.isCreative() && !sp.isSpectator()) {
+                    ensureCompasses(sp);
+                }
+            }
         }
 
         int graceSec = PvpBattleConfig.GRACE_SECONDS.get();
@@ -662,6 +673,19 @@ public final class BattleManager {
             player.sendSystemMessage(Component.literal("§a复活返场成功！已补发【寻宝罗盘】与【玩家罗盘】，附带 3 秒保护，请按 §eK §a重新选择职业！"));
             syncAll(server);
         }
+    }
+
+    private static void resetStartingInventory(MinecraftServer server, ServerPlayer p) {
+        if (p.isCreative() || p.isSpectator()) return;
+        p.getInventory().clearContent();
+        p.containerMenu.setCarried(ItemStack.EMPTY);
+        // 同步清空 Curios 饰品栏，防止上一局佩戴的戒指/饰品带入新对局
+        runSilent(server, "curios clear " + p.getGameProfile().getName());
+        Item grapple = ForgeRegistries.ITEMS.getValue(new ResourceLocation("arcanegrapple", "grapple"));
+        if (grapple != null && grapple != Items.AIR) {
+            p.getInventory().setItem(0, new ItemStack(grapple));
+        }
+        p.inventoryMenu.broadcastChanges();
     }
 
     private static void ensureCompasses(ServerPlayer p) {

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "thegaze:gaze_staff"
+    "thegaze:gaze_staff",
+    "lumenstaff:piercer"
   ]
 }

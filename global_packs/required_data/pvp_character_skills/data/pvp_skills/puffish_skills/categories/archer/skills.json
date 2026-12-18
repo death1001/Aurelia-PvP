@@ -41,30 +41,6 @@
     "y": 0,
     "root": false
   },
-  "archer_qinggong_1": {
-    "definition": "archer_qinggong_1",
-    "x": 0,
-    "y": -72,
-    "root": false
-  },
-  "archer_qinggong_nofall": {
-    "definition": "archer_qinggong_nofall",
-    "x": -72,
-    "y": -108,
-    "root": false
-  },
-  "archer_qinggong_plus": {
-    "definition": "archer_qinggong_plus",
-    "x": 0,
-    "y": -144,
-    "root": false
-  },
-  "archer_qinggong_triple": {
-    "definition": "archer_qinggong_triple",
-    "x": 72,
-    "y": -144,
-    "root": false
-  },
   "archer_active_1": {
     "definition": "archer_active_1",
     "x": -108,

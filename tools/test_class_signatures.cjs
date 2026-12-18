@@ -24,6 +24,10 @@ class Nbt {
     getBoolean(k) { return Boolean(this.entries.get(k)); }
     putBoolean(k, v) { this.entries.set(k, Boolean(v)); }
 }
+class EpicSource {
+    constructor(stack) { this.stack=stack; }
+    getUsedItem() { return this.stack; }
+}
 class Living {}
 class Player extends Living {
     constructor(id, team, x, level) {
@@ -77,11 +81,11 @@ function createWorld() {
     const events = { login: [], logout: [], spawn: [], death: [], respawn: [], lock: [] };
     const globals = {};
     const time = { gameTime: 1000 };
-    const server = { overworld: () => time, playerList: {
+    const server = { getOverworld: () => ({ getTime: () => time.gameTime }), playerList: {
         getPlayers: () => ({ size: () => players.length, get: i => players[i] }),
         getPlayer: id => players.find(p => p.uuid === id) ?? null,
     } };
-    const level = dim => ({ server, dimension: () => dim, isClientSide: () => false, get gameTime() { return time.gameTime; } });
+    const level = dim => ({ server, dimension: { toString: () => dim }, isClientSide: () => false, getTime() { return time.gameTime; } });
     let serial = 0;
     const classes = {
         'net.minecraft.server.level.ServerPlayer': Player,
@@ -94,9 +98,14 @@ function createWorld() {
         'net.minecraft.tags.DamageTypeTags': {},
         'java.util.UUID': { randomUUID: () => 'token-' + (++serial), fromString: v => v },
         'pvp.classskills.core.PvpCombatUtil': Combat,
+        'yesman.epicfight.world.damagesource.EpicFightDamageSource': EpicSource,
     };
+    const errors = [];
+    let clock = 0;
     const startup = vm.createContext({
+        Date: { now: () => clock },
         global: globals,
+        console: {error: msg => errors.push(msg)},
         ForgeEvents: { onEvent(event, listener) {
             assert.equal(native.has(event), false, 'duplicate startup listener: ' + event);
             native.set(event, listener);
@@ -140,7 +149,7 @@ function createWorld() {
 
     const overworld = level('minecraft:overworld');
     return {
-        time, globals, native, level,
+        time, globals, native, level, errors, advance: ms => { clock += ms; },
         p(id, role, x = 0, team = null, pLevel = overworld) {
             const p = new Player(id, team, x, pLevel);
             if (role) {
@@ -175,9 +184,10 @@ function createWorld() {
             const { direct = a, msg = 'player', explicit = null, canceled = false, phase = DAMAGE } = opts;
             const event = {
                 amount, entity: v, isCanceled: () => canceled,
-                source: { entity: a, directEntity: direct, getMsgId: () => msg, is: () => false },
+                source: { getActual: () => a, getImmediate: () => direct, getType: () => msg, is: () => false },
                 setAmount(n) { this.amount = n; },
             };
+            if (opts.swing) event.source=Object.assign(new EpicSource(opts.swing),event.source);
             if (explicit !== null) a.persistentData.putString('pvp_skill_damage_cat', explicit);
             try { native.get(phase)(event); } finally {
                 if (explicit !== null) a.persistentData.remove('pvp_skill_damage_cat');
@@ -192,7 +202,70 @@ function eq(actual, expected) {
     if (!Number.isFinite(expected)) assert.equal(actual, expected);
     else assert.ok(Math.abs(actual - expected) < 1e-9, 'expected ' + expected + ', got ' + actual);
 }
-function test(label, fn) { fn(createWorld()); console.log('PASS ' + label); }
+function test(label, fn) { const w = createWorld(); fn(w); assert.deepEqual(w.errors, []); console.log('PASS ' + label); }
+test('Epic Fight PvP uses swing weapon after hand swap through both damage stages', w => {
+    const a=w.p('a','warrior'), v=w.p('v',null,1), swing=item('weapons');
+    a.mainHandItem=item('bows');
+    a.tagSet.add('pvp_dmg_weapons_10');
+    const hurt=w.hit(a,v,10,{phase:HURT,swing});
+    eq(hurt,11);
+    eq(w.hit(a,v,hurt,{swing}),11);
+    eq(w.hit(v,a,10,{swing}),8.5);
+});
+
+test('environment damage and delayed gaze respect dimension and tick window', w => {
+    const a = w.p('m','mage'), v = w.p('v',null), other = w.p('other',null,0,null,w.level('minecraft:the_nether'));
+    const hit = (target, msg) => w.hit(null,target,28,{phase:HURT,msg});
+    eq(hit(v,'drown'),28);
+    a.usedItemHand='MAIN_HAND';
+    a.tagSet.add('pvp_dmg_staves_10');
+    w.native.get('net.minecraftforge.event.entity.living.LivingEntityUseItemEvent$Finish')({
+        entity:a, item:{...item('staves'),id:'thegaze:gaze_staff'}
+    });
+    eq(hit(v,'magic'),28);
+    w.time.gameTime+=40;
+    eq(hit(other,'magic'),28);
+    eq(hit(v,'magic'),30.8);
+    w.time.gameTime+=4;
+    eq(hit(v,'magic'),28);
+});
+
+test('late support lookup failure preserves damage and guard, logs once per ten seconds and recovers', w => {
+    const a=w.p('a','warrior'), v=w.p('v',null,1);
+    const list=v.level.server.playerList, original=list.getPlayers;
+    list.getPlayers=()=>{throw Error('support unavailable')};
+    for(let i=0;i<3;i++) eq(w.hit(a,v,8),8);
+    assert.equal(a.persistentData.getLong(NS+'warrior_cd'),0);
+    assert.equal(a.persistentData.getLong(NS+'guard_until'),0);
+    assert.equal(w.errors.length,1);
+    assert.match(w.errors.shift(),/aureliaOnSignatureDamage.*support unavailable/);
+    w.advance(10000);
+    eq(w.hit(a,v,8),8);
+    assert.match(w.errors.shift(),/suppressed=2/);
+    list.getPlayers=original;
+    eq(w.hit(a,v,8),8);
+    eq(w.hit(v,a,10),8.5);
+});
+
+test('friendly fire covers melee and owned projectiles without canceling enemy or self damage', w => {
+    const hooks=new Map();
+    vm.runInNewContext(fs.readFileSync(path.join(root,'kubejs/startup_scripts/team_protection.js'),'utf8'),
+        {ForgeEvents:{onEvent:(key,fn)=>hooks.set(key,fn)}});
+    const a=w.p('a',null,0,'red'), ally=w.p('b',null,0,'red'), enemy=w.p('c',null,0,'blue');
+    for(const p of [a,ally,enemy]) p.isAlliedTo=other=>other.team===p.team;
+    function canceled(target,actual,direct) {
+        let result=false;
+        hooks.get('net.minecraftforge.event.entity.living.LivingAttackEvent')({
+            entity:target,source:{getActual:()=>actual,getImmediate:()=>direct},setCanceled:x=>{result=x}
+        });
+        return result;
+    }
+    assert.equal(canceled(ally,a,a),true);
+    assert.equal(canceled(ally,null,new Arrow(a)),true);
+    assert.equal(canceled(enemy,a,a),false);
+    assert.equal(canceled(a,a,a),false);
+});
+
 const magic = { msg: 'indirectMagic', explicit: 'staves' };
 
 test('startup-only Forge hooks forward live real callbacks and native damage stages remain separate', w => {

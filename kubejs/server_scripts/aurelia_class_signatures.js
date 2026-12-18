@@ -18,7 +18,7 @@
     };
     function read(p,k) { return Number(p.persistentData.getLong(ns+k)); }
     function set(p,k,v) { p.persistentData.putLong(ns+k,v); }
-    function tick(p) { return Number(p.level.server.overworld().gameTime); }
+    function tick(p) { return Number(p.level.server.getOverworld().getTime()); }
     function ok(p) {
         return p instanceof SP && !p.level.isClientSide() && p.isAlive() && !p.isSpectator() && !p.isCreative();
     }
@@ -86,7 +86,7 @@
         for(var i=0;i<all.size();i++) {
             var p=all.get(i);
             if(!ok(p) || String(p.uuid)===String(victim.uuid) ||
-               String(p.level.dimension())!==String(victim.level.dimension())) continue;
+               String(p.level.dimension)!==String(victim.level.dimension)) continue;
             var d=range2(p,victim);
             if(d>36 || !owns(p,'support') || read(p,'support_cd')>now ||
                !Combat.areAllies(p,victim) || Combat.areAllies(p,attacker)) continue;
@@ -111,9 +111,12 @@
         if(!ok(a) || !direct || (direct!==a && String(direct.uuid)!==String(a.uuid) &&
             !(direct instanceof Arrow) && !(direct instanceof JavaProjectile)) ||
             String(a.uuid)===String(v.uuid) || Combat.areAllies(a,v) ||
-            String(a.level.dimension())!==String(v.level.dimension())) return;
+            String(a.level.dimension)!==String(v.level.dimension)) return;
         var now=tick(v), n=amount, close=melee(a,v,src);
 
+        // Defer cooldown and token writes until eligibility and damage calculations succeed.
+        var updates=[], spendArrow=false;
+        function queue(player,key,value) { updates.push([player,key,value]); }
         // ClassSkillRegistry delivers penetrating snipe (and its weaker bow-tagged trap/rain)
         // synchronously as playerAttack(caster). Vanilla/projectile/PvE paths are untouched.
         if (String(direct.uuid)===String(a.uuid) && String(src.getType())==='player' &&
@@ -121,7 +124,7 @@
             n=Math.min(n,Number(v.getMaxHealth())*0.65);
         }
         if(close && owns(a,'warrior') && read(a,'warrior_cd')<=now) {
-            set(a,'guard_until',now+60); set(a,'warrior_cd',now+240);
+            queue(a,'guard_until',now+60); queue(a,'warrior_cd',now+240);
         }
         var spell=String(src.getType());
         if((spell==='magic' || spell==='indirectMagic') && String(direct.uuid)===String(a.uuid) &&
@@ -129,22 +132,25 @@
             var end=read(a,'echo_end'), open=read(a,'echo_open');
             if(end>now && now>=open) {
                 n+=Math.min(2,n*0.20);
-                set(a,'echo_open',0); set(a,'echo_end',0); set(a,'mage_cd',now+200);
+                queue(a,'echo_open',0); queue(a,'echo_end',0); queue(a,'mage_cd',now+200);
             } else if(end<=now) {
-                set(a,'echo_open',now+80); set(a,'echo_end',now+200);
+                queue(a,'echo_open',now+80); queue(a,'echo_end',now+200);
             }
         }
         if(qualifiesArrow(a,direct,v) && owns(a,'archer') && read(a,'archer_cd')<=now) {
             n+=Math.min(1.5,n*0.15);
-            set(a,'archer_cd',now+80); direct.persistentData.putBoolean(ns+'spent',true);
+            queue(a,'archer_cd',now+80); spendArrow=true;
         }
         if(close && owns(v,'warrior') && read(v,'guard_until')>now) {
-            n-=Math.min(1.5,n*0.20); set(v,'guard_until',0);
+            n-=Math.min(1.5,n*0.20); queue(v,'guard_until',0);
         }
         var cover=pickSupport(v,a,now);
         if(cover) {
-            n-=Math.min(cover.cap,n*cover.rate); set(cover.player,'support_cd',now+240);
+            n-=Math.min(cover.cap,n*cover.rate); queue(cover.player,'support_cd',now+240);
         }
+        if(!isFinite(n)) throw new Error('Invalid signature damage');
         if(n!==amount) event.setAmount(n);
+        for(var i=0;i<updates.length;i++) set(updates[i][0],updates[i][1],updates[i][2]);
+        if(spendArrow) direct.persistentData.putBoolean(ns+'spent',true);
     };
 })();

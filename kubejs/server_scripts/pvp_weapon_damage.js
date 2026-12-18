@@ -74,7 +74,7 @@ function getPlayerBerserkWeaponBonusPct(player) {
         var pd = player.persistentData;
         if (!pd || !pd.contains('pvp_berserk_dmg_pct') || !pd.contains('pvp_berserk_expire')) return 0;
         var expire = Number(pd.getLong('pvp_berserk_expire'));
-        var now = Number(player.level.server.overworld().gameTime);
+        var now = Number(player.level.server.getOverworld().getTime());
         if (now > expire) return 0;
         var pct = Number(pd.getInt('pvp_berserk_dmg_pct'));
         return pct > 0 ? pct : 0;
@@ -91,7 +91,7 @@ function getPlayerClassTempWeaponBonusPct(player, weaponCat) {
         var expKey = 'pvp_class_dmg_' + weaponCat + '_expire';
         if (!pd || !pd.contains(pctKey) || !pd.contains(expKey)) return 0;
         var expire = Number(pd.getLong(expKey));
-        var now = Number(player.level.server.overworld().gameTime);
+        var now = Number(player.level.server.getOverworld().getTime());
         if (now > expire) return 0;
         var pct = Number(pd.getInt(pctKey));
         return pct > 0 ? pct : 0;
@@ -137,7 +137,7 @@ function getServerPlayerByUuid(level, uuidStr) {
 
 function getOverworldTick(level) {
     if (!level || !level.server) return 0;
-    return Number(level.server.overworld().gameTime);
+    return Number(level.server.getOverworld().getTime());
 }
 
 function pruneGazeState(level) {
@@ -178,7 +178,7 @@ function hasActiveSwordmagicSkill(player) {
         if (!persisted.contains('swordmagic')) return false;
 
         var sm = persisted.getCompound('swordmagic');
-        var overworldTime = Number(player.level.server.overworld().gameTime);
+        var overworldTime = Number(player.level.server.getOverworld().getTime());
         var windows = {
             'swordmagic:dash_slash': 75,
             'swordmagic:slot_2': 36,
@@ -207,8 +207,8 @@ function hasActiveAlexAxeWindow(player) {
     var uuidStr = String(player.uuid);
     var rec = alexAxeRecentHit[uuidStr];
     if (!rec) return false;
-    var nowTick = Number(player.level.gameTime);
-    var dim = String(player.level.dimension());
+    var nowTick = Number(player.level.getTime());
+    var dim = String(player.level.dimension);
     return rec.dimension === dim && nowTick >= rec.tick && nowTick <= rec.tick + 2;
 }
 
@@ -276,8 +276,8 @@ global.aureliaOnStaffFinished = function (event) {
     if (String(stack.id) !== 'thegaze:gaze_staff') return;
 
     var casterUuid = String(caster.uuid);
-    var dim = String(caster.level.dimension());
-    var nowTick = Number(caster.level.gameTime);
+    var dim = String(caster.level.dimension);
+    var nowTick = Number(caster.level.getTime());
     var nowOverworld = getOverworldTick(caster.level);
 
     pruneGazeState(caster.level);
@@ -312,8 +312,8 @@ global.aureliaOnMarkedEffect = function (event) {
     pruneGazeState(target.level);
 
     var sourceUuid = String(source.uuid);
-    var dim = String(target.level.dimension());
-    var nowTick = Number(target.level.gameTime);
+    var dim = String(target.level.dimension);
+    var nowTick = Number(target.level.getTime());
     var nowOverworld = getOverworldTick(target.level);
 
     var matchedCaster = false;
@@ -341,8 +341,8 @@ global.aureliaOnMarkedEffect = function (event) {
 };
 
 function resolveGazeStrikeAttacker(target) {
-    var dim = String(target.level.dimension());
-    var nowTick = Number(target.level.gameTime);
+    var dim = String(target.level.dimension);
+    var nowTick = Number(target.level.getTime());
     var targetUuid = String(target.uuid);
 
     var link = gazeTargetLinks[targetUuid];
@@ -465,8 +465,8 @@ global.aureliaOnWeaponHurt = function (event) {
                 weaponCategory = mainCat;
                 if (weaponCategory === 'weapons' && mainHand && String(mainHand.id) === 'alexweapon:alex_axe') {
                     alexAxeRecentHit[String(attackerPlayer.uuid)] = {
-                        dimension: String(attackerPlayer.level.dimension()),
-                        tick: Number(attackerPlayer.level.gameTime)
+                        dimension: String(attackerPlayer.level.dimension),
+                        tick: Number(attackerPlayer.level.getTime())
                     };
                 }
             }
@@ -582,6 +582,7 @@ global.aureliaOnWeaponHurt = function (event) {
         } catch (e6) {}
     }
 
+    if (modified && !isFinite(finalAmount)) throw new Error("Invalid weapon damage");
     if (modified) {
         event.setAmount(Math.max(0.0, finalAmount));
     }

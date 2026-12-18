@@ -136,7 +136,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 4.0,
+          "value": 4,
           "operation": "addition"
         }
       }
@@ -159,91 +159,6 @@
           "attribute": "minecraft:generic.movement_speed",
           "value": 0.08,
           "operation": "multiply_base"
-        }
-      }
-    ]
-  },
-  "mage_qinggong_1": {
-    "title": "疾风远跃（抛物线二段跳）",
-    "description": "每次滞空可再按一次空格，沿面朝方向向前抛物线跃进；受定身、冷却等条件约束。",
-    "icon": {
-      "type": "item",
-      "data": {
-        "item": "minecraft:feather"
-      }
-    },
-    "size": 1.1,
-    "cost": 1,
-    "rewards": [
-      {
-        "type": "puffish_skills:tag",
-        "data": {
-          "tag": "pvp_parabolic_jump"
-        }
-      }
-    ]
-  },
-  "mage_qinggong_nofall": {
-    "title": "轻身免摔",
-    "description": "免疫摔落伤害，不免疫缩圈伤害或其他非摔落伤害。",
-    "icon": {
-      "type": "item",
-      "data": {
-        "item": "minecraft:phantom_membrane"
-      }
-    },
-    "cost": 1,
-    "rewards": [
-      {
-        "type": "puffish_skills:attribute",
-        "data": {
-          "attribute": "puffish_attributes:fall_reduction",
-          "value": 1.0,
-          "operation": "addition"
-        }
-      },
-      {
-        "type": "puffish_skills:tag",
-        "data": {
-          "tag": "pvp_no_fall_damage"
-        }
-      }
-    ]
-  },
-  "mage_qinggong_plus": {
-    "title": "超距喷射",
-    "description": "轻功水平起速由 0.865 提升至 1.10 格/刻，客户端减缓水平速度衰减的时间上限由 24 延长至 30 刻。",
-    "icon": {
-      "type": "item",
-      "data": {
-        "item": "minecraft:firework_rocket"
-      }
-    },
-    "cost": 2,
-    "rewards": [
-      {
-        "type": "puffish_skills:tag",
-        "data": {
-          "tag": "pvp_parabolic_jump_plus"
-        }
-      }
-    ]
-  },
-  "mage_qinggong_triple": {
-    "title": "三段踏空",
-    "description": "每次滞空可释放 2 次轻功跃进（总计三段跳）。",
-    "icon": {
-      "type": "item",
-      "data": {
-        "item": "minecraft:elytra"
-      }
-    },
-    "cost": 2,
-    "rewards": [
-      {
-        "type": "puffish_skills:tag",
-        "data": {
-          "tag": "pvp_triple_jump"
         }
       }
     ]

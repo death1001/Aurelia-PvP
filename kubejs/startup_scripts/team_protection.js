@@ -18,7 +18,7 @@ function areTeammates(a, b) {
     var ownerA = resolveOwner(a);
     var ownerB = resolveOwner(b);
     if (!ownerA || !ownerB) return false;
-    if (ownerA.uuid && ownerB.uuid && ownerA.uuid.equals(ownerB.uuid)) {
+    if (ownerA.uuid && ownerB.uuid && String(ownerA.uuid) === String(ownerB.uuid)) {
         // 同一人与其自身宠物/召唤物之间也视为友军，但本人对自己(a === b)由调用方排除
         return a !== b;
     }
@@ -36,7 +36,7 @@ ForgeEvents.onEvent('net.minecraftforge.event.entity.living.LivingAttackEvent', 
         var target = event.entity;
         var source = event.source;
         if (!target || !source) return;
-        var attacker = source.entity || source.directEntity;
+        var attacker = source.getActual() || source.getImmediate();
         if (!attacker || attacker === target) return;
         if (areTeammates(attacker, target)) {
             event.setCanceled(true);

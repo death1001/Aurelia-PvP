@@ -35,30 +35,6 @@
     "y": 0,
     "root": false
   },
-  "support_qinggong_1": {
-    "definition": "support_qinggong_1",
-    "x": 0,
-    "y": -72,
-    "root": false
-  },
-  "support_qinggong_nofall": {
-    "definition": "support_qinggong_nofall",
-    "x": -72,
-    "y": -108,
-    "root": false
-  },
-  "support_qinggong_plus": {
-    "definition": "support_qinggong_plus",
-    "x": 0,
-    "y": -144,
-    "root": false
-  },
-  "support_qinggong_triple": {
-    "definition": "support_qinggong_triple",
-    "x": 72,
-    "y": -144,
-    "root": false
-  },
   "support_active_1": {
     "definition": "support_active_1",
     "x": -108,

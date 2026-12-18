@@ -26,7 +26,7 @@ public final class PvpBattleConfig {
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
         b.push("match");
-        GRACE_SECONDS = b.comment("阶段 0（落地发育缓冲期）时长（秒），默认 90 秒").defineInRange("graceSeconds", 90, 5, 600);
+        GRACE_SECONDS = b.comment("阶段 0（落地发育缓冲期）时长（秒），默认 180 秒").defineInRange("graceSeconds", 180, 5, 1200);
         RESPAWN_CUTOFF_PHASE = b.comment("从第几圈开始关闭复活（默认 3：第 0~2 圈允许死亡复活，第 3 圈起禁复活转旁观）").defineInRange("respawnCutoffPhase", 3, 1, 6);
         VICTORY_RESET_SECONDS = b.comment("吃鸡胜利结算后自动返回白昼圣殿的倒计时（秒）").defineInRange("victoryResetSeconds", 10, 3, 60);
         AUTO_START_PVPLOOT = b.comment("开启大逃杀时是否自动执行 /pvploot start 刷新全图宝箱并发罗盘").define("autoStartPvpLoot", true);
@@ -38,9 +38,9 @@ public final class PvpBattleConfig {
 
         b.push("phases");
         WAIT_SECONDS = b.comment("第 1~5 圈等待预告时长（秒）")
-            .defineListAllowEmpty("waitSeconds", () -> List.of(45, 40, 35, 25, 15), o -> o instanceof Integer i && i >= 1);
+            .defineListAllowEmpty("waitSeconds", () -> List.of(90, 80, 70, 50, 30), o -> o instanceof Integer i && i >= 1);
         SHRINK_SECONDS = b.comment("第 1~5 圈平滑缩圈时长（秒）")
-            .defineListAllowEmpty("shrinkSeconds", () -> List.of(90, 75, 60, 45, 45), o -> o instanceof Integer i && i >= 1);
+            .defineListAllowEmpty("shrinkSeconds", () -> List.of(180, 150, 120, 90, 90), o -> o instanceof Integer i && i >= 1);
         TARGET_RADII = b.comment("第 1~5 圈目标半径（格），初始半径为 1080")
             .defineListAllowEmpty("targetRadii", () -> List.of(680.0D, 380.0D, 180.0D, 65.0D, 0.0D), o -> o instanceof Number n && n.doubleValue() >= 0.0D);
         STORM_DPS = b.comment("第 1~5 圈圈外每秒真实伤害（无视护甲与武器减免）")

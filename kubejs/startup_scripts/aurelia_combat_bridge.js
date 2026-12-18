@@ -2,9 +2,24 @@
 // Resolve the server callback at event time so server data reloads do not multiply listeners.
 (function () {
     function forward(eventName, callbackName) {
+        // One log window per callback so a failing skill cannot flood the server log.
+        var nextLog = 0, suppressed = 0;
         ForgeEvents.onEvent(eventName, function (event) {
             var fn = global[callbackName];
-            if (typeof fn === 'function') fn(event);
+            if (typeof fn !== 'function') return;
+            try {
+                fn(event);
+            } catch (err) {
+                var now = Date.now();
+                if (now < nextLog) {
+                    suppressed++;
+                    return;
+                }
+                nextLog = now + 10000;
+                console.error('[Aurelia Combat] ' + callbackName + ' (' + eventName + ')' +
+                    ' suppressed=' + suppressed + ' ' + String(err) + (err && err.stack ? '\n' + err.stack : ''));
+                suppressed = 0;
+            }
         });
     }
     forward('net.minecraftforge.event.entity.living.LivingEntityUseItemEvent$Finish', 'aureliaOnStaffFinished');
