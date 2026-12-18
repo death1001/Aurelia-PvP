@@ -17,6 +17,13 @@
     { "item": "minecraft:iron_leggings", "weight": 10, "minCount": 1, "maxCount": 1 },
     { "item": "minecraft:ender_pearl", "weight": 10, "minCount": 1, "maxCount": 2 },
     { "item": "minecraft:golden_apple", "weight": 8, "minCount": 1, "maxCount": 1 },
-    { "item": "kubejs:skill_point_crystal", "weight": 10, "minCount": 1, "maxCount": 1 }
+    { "item": "kubejs:skill_point_crystal", "weight": 10, "minCount": 1, "maxCount": 1 },
+    { "item": "infinitygauntlet:power_stone", "weight": 1, "minCount": 1, "maxCount": 1 },
+    { "item": "infinitygauntlet:space_stone", "weight": 1, "minCount": 1, "maxCount": 1 },
+    { "item": "infinitygauntlet:reality_stone", "weight": 1, "minCount": 1, "maxCount": 1 },
+    { "item": "infinitygauntlet:soul_stone", "weight": 1, "minCount": 1, "maxCount": 1 },
+    { "item": "infinitygauntlet:time_stone", "weight": 1, "minCount": 1, "maxCount": 1 },
+    { "item": "infinitygauntlet:mind_stone", "weight": 1, "minCount": 1, "maxCount": 1 },
+    { "item": "infinitygauntlet:infinity_gauntlet", "weight": 1, "minCount": 1, "maxCount": 1 }
   ]
 }
