@@ -1,5 +1,9 @@
 package pvp.infinitygauntlet;
 
+import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.Multimap;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.*;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -11,6 +15,16 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 public final class RelicItem extends Item {
+    private static final Multimap<Attribute, AttributeModifier> MELEE =
+        ImmutableMultimap.of(
+            Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Gauntlet damage", 7, AttributeModifier.Operation.ADDITION),
+            Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Gauntlet speed", -2.4, AttributeModifier.Operation.ADDITION));
+
+    @Override
+    public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot) {
+        return stone == null && slot == EquipmentSlot.MAINHAND ? MELEE : super.getDefaultAttributeModifiers(slot);
+    }
+
     final Stone stone;
     RelicItem(@Nullable Stone s){super(new Properties().stacksTo(s==null?1:16).rarity(s==null?Rarity.EPIC:Rarity.RARE));stone=s;}
     @Override public InteractionResultHolder<ItemStack> use(Level world,Player p,InteractionHand h){

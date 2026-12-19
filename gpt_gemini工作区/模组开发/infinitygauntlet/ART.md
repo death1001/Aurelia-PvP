@@ -17,7 +17,7 @@
 |心灵宝石|infinitygauntlet:mind_stone|models/item/mind_stone.json|textures/item/mind_stone.png|
 |现实帷幕|infinitygauntlet:reality_wall|由 client/WallRenderer.java 绘制双面矩形，不读取物品 JSON|textures/entity/reality_wall.png|
 
-- 手套和宝石：现为 **32×32 透明 RGBA PNG**，可同名替换 16、32 或 64 像素方图；边缘留 1–2 像素透明空隙，图标用轮廓和色相双重区分。手套模板使用 `minecraft:item/handheld`，宝石为 `minecraft:item/generated`。只换图无需改 Java；若改成立体手套，可用自制 Blockbench Java 版物品 JSON 同名覆盖，并补齐该 JSON 自己引用的贴图。此版本没有穿戴层和手指骨骼动画。
+- 手套采用原版立体物品模型，材质为 textures/item/gauntlet_metal.png。运行 python tools/gauntlet_model.py 可用 Pillow 重建模型和色板。第三人称腕口包住手臂，第一人称单独调整拳面角度。六颗独立宝石仍使用 32×32 像素贴图，旧手套图标保留作备用。
 - 帷幕：现为 **64×64 RGBA**，中心保持半透明以便瞄准，外框纹理更亮。渲染时拉伸到 3.2×2.7 格；判定盒不随贴图改动。只改图不会影响碰撞、穿行、期限。
 - 中文、英文：`lang/zh_cn.json`、`lang/en_us.json`。不要重命名 `item.infinitygauntlet.*` 或已有消息键。
 - `tools/sprites.py` 需要 Pillow，可重新生成当前 8 张图；它会覆盖同名 PNG。已有自制美术时不要运行。构建并不会运行此工具。

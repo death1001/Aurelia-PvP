@@ -12,8 +12,9 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import pvp.eastaff.client.Client;
 
 public final class Net {
-    private static final String V="1";
+    private static final String V="2";
     public static final SimpleChannel BUS=NetworkRegistry.newSimpleChannel(new ResourceLocation(Ea.ID,"spells"),()->V,V::equals,V::equals);
+    public record Motion(int caster,int slot,long start){}
     public record Press(int slot){}
     /** Local-only server time, for HUD correction even after switching items. */
     public record Hud(int z,int x,int c,int za,int xa,int ca){}
@@ -40,9 +41,11 @@ public final class Net {
         client(Chains.class,(p,b)->{b.writeLong(p.start);b.writeVarInt(p.list.size());for(var v:p.list){b.writeVarInt(v.entity);vec(b,v.at);}},
             b->{long t=b.readLong();int n=capped(b,64);var arr=new ArrayList<Bind>(n);for(int i=0;i<n;i++)arr.add(new Bind(b.readVarInt(),vec(b)));return new Chains(t,arr);});
         client(Crown.class,(p,b)->{b.writeLong(p.id);b.writeLong(p.start);vec(b,p.pos);b.writeLong(p.seed);for(int i:new int[]{p.count,p.waves,p.period,p.warning,p.height,p.radius})b.writeVarInt(i);b.writeInt(p.limit);b.writeFloat(p.blade);},
-            b->new Crown(b.readLong(),b.readLong(),vec(b),b.readLong(),capped(b,384),capped(b,16),capped(b,40),capped(b,20),capped(b,240),capped(b,48),b.readInt(),b.readFloat()));
+            b->new Crown(b.readLong(),b.readLong(),vec(b),b.readLong(),capped(b,4096),capped(b,40),capped(b,40),capped(b,20),capped(b,240),capped(b,48),b.readInt(),b.readFloat()));
         client(Wave.class,(p,b)->{b.writeLong(p.id);b.writeByte(p.n);b.writeBoolean(p.impact);b.writeVarInt(p.cols.size());for(var v:p.cols){b.writeVarInt(v.i);b.writeDouble(v.y);}},
-            b->{long id=b.readLong();int k=b.readUnsignedByte();boolean impact=b.readBoolean();int n=capped(b,384);var arr=new ArrayList<Pillar>(n);for(int i=0;i<n;i++)arr.add(new Pillar(capped(b,383),b.readDouble()));return new Wave(id,k,impact,arr);});
+            b->{long id=b.readLong();int k=b.readUnsignedByte();boolean impact=b.readBoolean();int n=capped(b,4096);var arr=new ArrayList<Pillar>(n);for(int i=0;i<n;i++)arr.add(new Pillar(capped(b,4095),b.readDouble()));return new Wave(id,k,impact,arr);});
+        client(Motion.class,(p,b)->{b.writeVarInt(p.caster);b.writeByte(p.slot);b.writeLong(p.start);},
+            b->new Motion(b.readVarInt(),b.readUnsignedByte(),b.readLong()));
         client(End.class,(p,b)->b.writeLong(p.id),b->new End(b.readLong()));
     }
     static void to(ServerPlayer p,Object msg){if(p.connection!=null)BUS.send(PacketDistributor.PLAYER.with(()->p),msg);}
