@@ -1,0 +1,221 @@
+package pvp.joker.ability;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import pvp.joker.JokerMod;
+import pvp.joker.item.JokerArmor;
+import pvp.joker.network.AbilityStatePacket;
+import pvp.joker.network.ModPackets;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * 玩家变身后的真实能力系统（作用在玩家本体；变身时强制穿上全套小丑战甲）。
+ *  - 飞牌摆荡：绳长约束 + 重力切向投影，形成钟摆；按住 G 收绳
+ *  - 爬墙：贴墙且移动时抵消下滑并给向上速度
+ *  - 超级跳：起跳速度放大
+ * 所有能力只在“已变身”状态生效。
+ */
+@Mod.EventBusSubscriber(modid = JokerMod.MODID)
+public final class JokerAbilities {
+
+    private static final Set<UUID> TRANSFORMED = new HashSet<>();
+    private static final Map<UUID, SwingState> GRAPPLES = new HashMap<>();
+    /** 空中超级跳已用次数：最多 2 下（含起跳那一下），落地清零。 */
+    private static final Map<UUID, Integer> JUMPS = new HashMap<>();
+    public static final int MAX_JUMPS = 2;
+
+    private static final double MAX_ROPE = 30.0;
+    private static final double GRAVITY = 0.08;
+    private static final double PULL_SPEED = 0.55;   // 收绳速度
+    private static final double RELEASE_BOOST = 1.15; // 松手时的切向速度增益
+
+    private JokerAbilities() {}
+
+    // ---------- 变身状态 ----------
+    public static void setTransformed(ServerPlayer p, boolean on) {
+        if (on) {
+            TRANSFORMED.add(p.getUUID());
+            JokerArmor.equipFull(p); // 变身 = 强制穿上全套小丑盔甲
+        } else {
+            TRANSFORMED.remove(p.getUUID());
+            GRAPPLES.remove(p.getUUID());
+            JUMPS.remove(p.getUUID());
+            JokerArmor.removeAll(p); // 解除变身：卸下战甲
+        }
+        ModPackets.CHANNEL.send(
+                net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
+                new AbilityStatePacket(p.getUUID(), on));
+    }
+
+    public static boolean isTransformed(Player p) {
+        return TRANSFORMED.contains(p.getUUID());
+    }
+
+    // ---------- 飞牌 ----------
+    public static void startSwing(ServerPlayer p, BlockPos target) {
+        if (!isTransformed(p)) return;
+        Vec3 eye = p.getEyePosition();
+        Vec3 anchor = Vec3.atCenterOf(target);
+        double dist = eye.distanceTo(anchor);
+        if (dist > MAX_ROPE) return;
+        GRAPPLES.put(p.getUUID(), new SwingState(target, Math.max(dist, 1.5), true));
+    }
+
+    /** 松手：保留切向速度并给一点增益，让摆荡能“甩”出去。 */
+    public static void detachSwing(ServerPlayer p) {
+        SwingState g = GRAPPLES.remove(p.getUUID());
+        if (g == null) return;
+        Vec3 v = p.getDeltaMovement();
+        p.setDeltaMovement(v.scale(RELEASE_BOOST));
+        p.hurtMarked = true; // 服务端->客户端同步速度，否则客户端原地不动
+    }
+
+    public static boolean isGrappling(Player p) {
+        return GRAPPLES.containsKey(p.getUUID());
+    }
+
+    // ---------- 超级跳（空中最多 2 下）----------
+    public static void superJump(ServerPlayer p) {
+        if (!isTransformed(p)) return;
+        if (!p.onGround() && p.getAbilities().flying) return; // 飞行时忽略
+        int used = p.onGround() ? 0 : JUMPS.getOrDefault(p.getUUID(), 0);
+        if (used >= MAX_JUMPS) {
+            p.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    "§c空中最多只能跳 " + MAX_JUMPS + " 下！"), true);
+            return;
+        }
+        JUMPS.put(p.getUUID(), used + 1);
+        Vec3 v = p.getDeltaMovement();
+        p.setDeltaMovement(v.x * 1.3, 0.95, v.z * 1.3);
+        p.hurtMarked = true; // 同步跳跃速度到客户端
+        p.resetFallDistance();
+        drawBurst(p);
+    }
+
+    // ---------- 每 tick 物理 ----------
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent evt) {
+        if (evt.phase != TickEvent.Phase.END) return;
+        Player p = evt.player;
+        if (p.level().isClientSide || !isTransformed(p)) return;
+        ServerPlayer sp = (ServerPlayer) p;
+        JokerArmor.enforce(sp); // 战甲锁死：被脱下/替换的下一 tick 立即强制补回
+        if (p.onGround()) JUMPS.remove(p.getUUID()); // 落地重置跳跃次数
+
+        SwingState g = GRAPPLES.get(p.getUUID());
+        if (g != null) {
+            tickSwing(sp, g);
+        } else if (isClimbing(sp)) {
+            tickClimb(sp);
+        }
+    }
+
+    private static void tickSwing(ServerPlayer p, SwingState g) {
+        Vec3 anchor = Vec3.atCenterOf(g.anchor);
+        Vec3 eye = p.getEyePosition();
+        Vec3 toAnchor = anchor.subtract(eye);
+        double dist = toAnchor.length();
+        if (dist < 0.001) return;
+        Vec3 dir = toAnchor.scale(1.0 / dist);
+
+        Vec3 vel = p.getDeltaMovement();
+
+        // 收绳：缩短绳长，主动把玩家拉向锚点
+        if (g.pullMode) {
+            double newRope = Math.max(1.5, g.rope - PULL_SPEED / 20.0);
+            g.rope = newRope;
+        }
+
+        // 重力
+        vel = vel.add(0, -GRAVITY / 20.0, 0);
+
+        // 绳长约束：超出绳长时，移除沿绳向外的径向速度分量（保留切向 => 钟摆）
+        Vec3 posVec = eye.subtract(anchor);
+        double curDist = posVec.length();
+        if (curDist > g.rope && curDist > 0.001) {
+            Vec3 outward = posVec.scale(1.0 / curDist);
+            double radial = vel.dot(outward);
+            if (radial > 0) {
+                vel = vel.subtract(outward.scale(radial)); // 只切掉向外分量
+            }
+            // 位置也拉回球面，避免穿透
+            Vec3 corrected = anchor.add(outward.scale(g.rope));
+            Vec3 delta = corrected.subtract(eye);
+            p.setPos(p.getX() + delta.x, p.getY() + delta.y, p.getZ() + delta.z);
+        }
+
+        // 轻微收绳牵引，避免完全失速吊死
+        if (g.pullMode) {
+            vel = vel.add(dir.scale(0.012));
+        }
+
+        p.setDeltaMovement(vel);
+        p.hurtMarked = true; // 每 tick 同步摆荡速度，否则客户端被拉回
+        p.resetFallDistance();
+
+        // 飞牌视觉：眼睛到锚点画粒子线（每 2 tick 一次，半频省流量）
+        if (p.tickCount % 2 == 0) drawCard(p, eye, anchor);
+    }
+
+    /** 贴墙且有水平移动意图时，抵消下滑并缓慢上爬。 */
+    private static boolean isClimbing(Player p) {
+        if (p.horizontalCollision && !p.isCrouching()) {
+            Vec3 v = p.getDeltaMovement();
+            return v.x * v.x + v.z * v.z > 0.02;
+        }
+        return false;
+    }
+
+    private static void tickClimb(ServerPlayer p) {
+        Vec3 v = p.getDeltaMovement();
+        double up = v.y < 0.16 ? 0.16 : v.y; // 抵消重力下滑并缓慢上爬
+        p.setDeltaMovement(v.x, up, v.z);
+        p.hurtMarked = true; // 同步爬墙速度到客户端
+        p.resetFallDistance();
+        if (p.tickCount % 4 == 0) {
+            ((ServerLevel) p.level()).sendParticles(ParticleTypes.CRIT,
+                    p.getX(), p.getY() + 0.5, p.getZ(), 1, 0, 0, 0, 0);
+        }
+    }
+
+    // ---------- 粒子表现 ----------
+    private static void drawCard(ServerPlayer p, Vec3 from, Vec3 to) {
+        Vec3 step = to.subtract(from).scale(1.0 / 8.0);
+        for (int i = 1; i < 8; i++) {
+            Vec3 at = from.add(step.scale(i));
+            ((ServerLevel) p.level()).sendParticles(ParticleTypes.WHITE_ASH,
+                    at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        }
+    }
+
+    private static void drawBurst(ServerPlayer p) {
+        ((ServerLevel) p.level()).sendParticles(ParticleTypes.CLOUD,
+                p.getX(), p.getY(), p.getZ(), 12, 0.4, 0.1, 0.4, 0.02);
+    }
+
+    // ---------- 玩家退出清理 ----------
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent evt) {
+        UUID id = evt.getEntity().getUUID();
+        TRANSFORMED.remove(id);
+        GRAPPLES.remove(id);
+        JUMPS.remove(id);
+    }
+}

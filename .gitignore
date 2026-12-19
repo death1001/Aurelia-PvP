@@ -87,3 +87,18 @@ shaderpacks/
 !/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/textures/models/**/*.png
 !/gpt_gemini工作区/模组开发/spiderman/src/gameTest/
 !/gpt_gemini工作区/模组开发/spiderman/src/gameTest/**/*.nbt
+
+# Standalone Joker source project (under 模组开发)
+!/gpt_gemini工作区/模组开发/joker/
+!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/geo/
+!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/geo/**/*.json
+!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/animations/
+!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/animations/**/*.json
+!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/models/
+!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/models/**/*.json
+!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/textures/
+!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/textures/**/*.png
+!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/textures/models/
+!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/textures/models/**/*.png
+!/gpt_gemini工作区/模组开发/joker/src/gameTest/
+!/gpt_gemini工作区/模组开发/joker/src/gameTest/**/*.nbt
