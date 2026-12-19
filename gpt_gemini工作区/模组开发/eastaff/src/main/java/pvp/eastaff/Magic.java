@@ -38,6 +38,7 @@ public final class Magic {
         long now=p.server.overworld().getGameTime();long[] cds=deadlines(p);if(cds[slot-1]>now)return false;
         // Deduct first: two inputs received in the same server tick cannot duplicate a spell.
         cds[slot-1]=now+Config.cooldown(slot);p.getPersistentData().putLongArray(TIMES,cds);
+        Net.near(p.serverLevel(),p.position(),new Net.Motion(p.getId(),slot,p.level().getGameTime()));
         switch(slot){case 1 -> rift(p);case 2 -> chains(p);case 3 -> storm(p);}
         hud(p);return true;
     }
@@ -132,7 +133,7 @@ public final class Magic {
                 if(e instanceof ServerPlayer && s.w.getGameTime()-s.watchers.getOrDefault(e.getUUID(),s.w.getGameTime())<c.warning())continue;
                 for(int j=0;j<a.size();j++)if(blade(tops[j],a.get(j).y(),e.getBoundingBox(),c.blade())){BattleAccess.damage(p,e,s.damage);break;}
             }
-            play(s.w,o,Ea.VOLLEY.get(),.75f,.85f+n*.03f);
+            play(s.w,o,Ea.VOLLEY.get(),.75f,.85f+(n%8)*.03f);
         }broadcast(s,new Net.Wave(c.id(),n,true,a));
     }
     @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event){

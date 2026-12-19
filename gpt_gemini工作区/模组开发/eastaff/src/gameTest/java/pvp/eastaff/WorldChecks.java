@@ -43,7 +43,7 @@ public final class WorldChecks {
     static Enemy mob(ServerLevel w,Vec3 a){var e=new Enemy(w,a);w.addFreshEntity(e);return e;}
     static void check(GameTestHelper g,boolean ok,String msg){g.assertTrue(ok,msg);LogUtils.getLogger().info("EA WORLD PASS: {}",msg);}
     private static long count(ServerLevel w){long n=0;for(var e:w.getAllEntities())n++;return n;}
-    @GameTest(template="empty",timeoutTicks=200)
+    @GameTest(template="empty",timeoutTicks=320)
     public static void allSkills(GameTestHelper g){
         var w=g.getLevel();w.getServer().setPvpAllowed(true);
         w.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(false,w.getServer());
@@ -83,10 +83,18 @@ public final class WorldChecks {
         g.runAfterDelay(44,()->{
             check(g,behind.position().distanceToSqr(pinned)>.25,"X movement restored after expiry");
             for(var m:List.of(in,out,behind,side,cover,front))m.discard();
+            // Sink has no incoming movement packets to drive ServerPlayer.doTick.
+            p.doTick();
+            var dummy=mob(w,p.position().add(0,0,1.5));
+            check(g,p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)>=8,"Ea grants melee damage: "+p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE));
+            float hp=dummy.getHealth();
+            p.attack(dummy);
+            check(g,dummy.getHealth()<hp,"main hand attack removes health");
+            dummy.discard();
             TickProbe probe=new TickProbe();net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(probe);
             long entities=count(w),before=System.nanoTime();check(g,Magic.cast(p,3)&&!Magic.cast(p,3),"C cast accepted once");
-            Net.Crown c=Magic.active(Magic.lastId());check(g,c!=null&&c.count()==256&&c.waves()==8&&c.period()==10&&c.warning()>0,"256 gates; 8 distinct waves with advance warnings");
-            Vec3 center=c.pos(),g0=Magic.gate(c,0),g8=Magic.gate(c,8),g16=Magic.gate(c,16),g24=Magic.gate(c,24);
+            Net.Crown c=Magic.active(Magic.lastId());check(g,c!=null&&c.count()==3200&&c.waves()==20&&c.period()==10&&c.warning()==10&&c.radius()==48,"3200 gates; 20 distinct waves with advance warnings");
+            Vec3 center=c.pos(),g0=Magic.gate(c,0),g8=Magic.gate(c,80),g16=Magic.gate(c,160),g24=Magic.gate(c,240);
             check(g,g0.y-center.y>120&&g0.y-center.y<136&&Pattern.top(318,128,3,320)==319.75,"~128m overhead, capped at build ceiling");
             check(g,Double.isNaN(Magic.hitFloor(w,new Vec3(22000000,220,22000000),p)),"unloaded distant chunk is not force-loaded");
             var hit=mob(w,new Vec3(g0.x,center.y,g0.z));var roof=mob(w,new Vec3(g8.x,center.y,g8.z));
@@ -96,7 +104,7 @@ public final class WorldChecks {
             exit.moveTo(center.add(0,0,60));p.teleportTo(w,center.x+28,center.y,center.z+30,0,0);
             check(g,c.pos().equals(center),"C remains fixed after caster moves");
             // No-gate-entity invariant compares synchronous cast. Only four explicit QA enemies have been added.
-            check(g,count(w)==entities+4,"256 portals added zero gameplay entities");
+            check(g,count(w)==entities+4,"3200 portals added zero gameplay entities");
             check(g,Magic.cast(helper,3),"two players can overlap ultimates without sharing cooldown");
             LogUtils.getLogger().info("EA BENCH two-cast setup INCLUDING QA terrain edits {} ms; world entities {}",(System.nanoTime()-before)*1e-6,count(w));
             g.runAfterDelay(2,()->check(g,hit.hits==0&&remain.hits==0,"warnings precede damage"));
@@ -105,9 +113,10 @@ public final class WorldChecks {
                 check(g,roof.hits==0&&exit.hits==0,"C: solid roof and leaving disk prevent strikes");
                 check(g,remain.hits<=2,"one hit per caster per wave under two simultaneous casts");
             });
-            g.runAfterDelay(83,()->{
+            g.runAfterDelay(198,()->check(g,Magic.active(c.id())!=null,"storm remains live just before ten seconds"));
+            g.runAfterDelay(203,()->{
                 check(g,Magic.active(c.id())==null&&Magic.active(c.id()+1)==null,"both storms retired after final volley");
-                check(g,exit.hits==0,"untargeted escape stayed safe for all eight waves");
+                check(g,exit.hits==0,"untargeted escape stayed safe for all twenty waves");
                 probe.report();net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(probe);for(var m:List.of(hit,roof,exit,remain))m.discard();var players=w.getServer().getPlayerList();
                 for(var player:List.of(p,ally,helper))players.remove(player);g.succeed();
             });
