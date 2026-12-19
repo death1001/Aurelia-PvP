@@ -30,7 +30,8 @@ public final class Magic {
     static long now(ServerPlayer p){return p.server.overworld().getGameTime();}
     static long[] times(ServerPlayer p){var v=p.getPersistentData().getLongArray(TIMES);return v.length==3?v:new long[3];}
     static void set(ServerPlayer p,int i,long deadline){var v=times(p);v[i-1]=deadline;p.getPersistentData().putLongArray(TIMES,v);}
-    static void hud(ServerPlayer p){var t=times(p);long n=now(p);for(int i=0;i<3;i++)t[i]=Math.min(12000,Math.max(0,t[i]-n));
+    // NBT returns its backing long[]: never project HUD-relative time into stored absolute deadlines.
+    static void hud(ServerPlayer p){var t=times(p).clone();long n=now(p);for(int i=0;i<3;i++)t[i]=Math.min(12000,Math.max(0,t[i]-n));
         Net.to(p,new Net.Hud((int)t[0],(int)t[1],(int)t[2],Config.ZCD.get(),Config.XCD.get(),Config.CCD.get()));}
     static boolean cast(ServerPlayer p,int s){
         if(s<1||s>3||!BattleAccess.canCast(p)||!Saber.holding(p)||p.isUsingItem()||times(p)[s-1]>now(p))return false;

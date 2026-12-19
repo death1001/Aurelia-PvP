@@ -60,6 +60,10 @@ public final class WorldChecks {
         var ally=actor(w,o.add(0,0,3));p.addTag("al_t1");ally.addTag("al_t1");
         double h=p.getEyeHeight()-.975;var in=mob(w,o.add(0,h,14.99));var out=mob(w,o.add(0,h,15.02));var rear=mob(w,o.add(0,h,-5));var side=mob(w,o.add(5,h,0));
         var wall=mob(w,o.add(-2,h,8));w.setBlockAndUpdate(base.offset(-1,1,4),Blocks.STONE.defaultBlockState());
+        Magic.set(p,1,Magic.now(p)+250);
+        long expected=Magic.times(p)[0];Magic.hud(p);Magic.hud(p);
+        check(g,Magic.times(p)[0]==expected,"HUD cannot mutate stored absolute cooldown deadline");
+        Magic.set(p,1,0);
         check(g,Magic.cast(p,1)&&!Magic.cast(p,1),"single Z activation");
         MotionChecks.clip(g,p,Motions.Clip.WIND);
         check(g,in.hits==1&&out.hits==0&&rear.hits==0&&side.hits==0&&wall.hits==0&&ally.getHealth()==20,"Z boundary, rear, side, ally, obstruction");

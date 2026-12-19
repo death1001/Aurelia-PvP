@@ -24,7 +24,7 @@ blender -b --factory-startup --python-exit-code 1 --python tools/blender_motions
 blender -b Excalibur-Motions.blend --python-exit-code 1 --python tools/blender_motions.py -- export "$EPIC" exported
 ```
 
-若选 Blender 路线，保存编辑后的 `.blend` 作为同一版本的源，不要再运行程序化生成覆盖最终游戏 JSON。若改姿势 JSON，则以该文件为源。两种工作流都不要求修改 Java。实测由游戏 JSON 生成 Blender 源并导回，四段时标与关节名逐一相同，矩阵最大误差 (1×10⁻⁶)。
+若选 Blender 路线，保存编辑后的 `.blend` 作为同一版本的源，不要再运行程序化生成覆盖最终游戏 JSON。若改姿势 JSON，则以该文件为源。两种工作流都不要求修改 Java。20.14.17 加载矩阵时会对首轨套用 Blender→游戏坐标转换，两个导出器都自动对首条 Torso 轨预补偿；Root 不参与动作。实测由游戏 JSON 生成 Blender 源并导回，四段时标与关节名逐一相同，矩阵最大误差 (1×10⁻⁶)。
 
 ## 对接约束
 1. 技能接受、格挡成功与 C 释放仍由服务器判定。动画无攻击判定、无行动约束、无 Root 位移、无伤害回调；姿势朝向不转动相机或玩家命中方向。新增会话协议第 2 版，服端、客户端更新同一安装包。

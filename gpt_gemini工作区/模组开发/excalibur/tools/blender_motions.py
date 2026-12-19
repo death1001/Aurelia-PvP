@@ -8,10 +8,10 @@ from mathutils import Matrix, Vector
 
 # Rig contract and FK/IK authoring use the same generator and the supplied Epic Fight JAR.
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from export_motions import TARGET, rig
+from export_motions import FIRST_TRACK_PRE, TARGET, rig
 
 ACTIONS = ("wind_sweep", "avalon_guard", "avalon_riposte", "light_wave")
-AXIS = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
+AXIS = Matrix(FIRST_TRACK_PRE.tolist())
 
 def matrix(flat):
     return Matrix([flat[i:i+4] for i in range(0,16,4)])
@@ -52,12 +52,13 @@ def build(path,jar):
         action=bpy.data.actions.new(name);action.use_fake_user=True
         action["game_cue_frame"]=11 if name=="light_wave" else 1
         arm.animation_data.action=action
-        for track in clip:
+        for k,track in enumerate(clip):
             name_bone=track["name"]; bone=arm.pose.bones[name_bone];bone.rotation_mode='QUATERNION'
             bind=Matrix(data[name_bone][1].tolist()).inverted()
             previous=None
             for t, m in zip(track["time"],track["transform"]):
-                loc,q,scale=(bind@matrix(m)).decompose()
+                local=AXIS.inverted()@matrix(m) if k==0 else matrix(m)
+                loc,q,scale=(bind@local).decompose()
                 if previous is not None and previous.dot(q)<0:q.negate()
                 previous=q.copy()
                 f=t*20+1;bone.location=loc;bone.rotation_quaternion=q;bone.scale=scale
@@ -94,7 +95,7 @@ def emit(directory,jar):
         action=bpy.data.actions[name]; arm.animation_data.action=action
         ref=json.loads((TARGET/(name+".json")).read_text())["animation"]
         tracks=[]
-        for track in ref:
+        for k,track in enumerate(ref):
             bone=arm.pose.bones[track["name"]]
             bind=Matrix(data[bone.name][1].tolist())
             prefix=bone.path_from_id()
@@ -104,6 +105,7 @@ def emit(directory,jar):
             for frame in frames:
                 scene.frame_set(int(frame),subframe=frame%1)
                 m=bind@bone.matrix_basis
+                if k==0:m=AXIS@m
                 matrices.append([round(float(v),6) for row in m for v in row])
             tracks.append({"name":bone.name, "time":[round((f-1)/20,6) for f in frames], "transform":matrices})
         if name=="light_wave":

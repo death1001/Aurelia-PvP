@@ -11,6 +11,9 @@ BASE = Path(__file__).resolve().parents[1]
 TARGET = BASE / "src/main/resources/assets/excalibur/animmodels/animations/biped/excalibur"
 UP = np.array([0., 1., 0.])
 FRONT = np.array([0., 0., 1.])
+# EF JSON loader applies its Blender→game X −90° basis to the first recognized
+# matrix track, even without Root. Precompensate the first upper-body track only.
+FIRST_TRACK_PRE = np.array([[1,0,0,0],[0,0,-1,0],[0,1,0,0],[0,0,0,1]])
 
 def unit(v):
     length = np.linalg.norm(v)
@@ -95,7 +98,7 @@ def export(jar, check=False):
         local=[make_pose(rest,p) for p in poses]
         tracks=[]
         for bone in included:
-            matrices=[f[bone] for f in local]
+            matrices=[FIRST_TRACK_PRE@f[bone] if bone==included[0] else f[bone] for f in local]
             assert all(np.allclose(m[:3,:3].T@m[:3,:3],np.eye(3),atol=1e-6) and np.linalg.det(m[:3,:3])>.999 for m in matrices)
             tracks.append({"name":bone,"time":times,"transform":[[float(v) for v in m.flatten().round(6)] for m in matrices]})
         payload=json.dumps({"animation":tracks},indent=None,separators=(",",":"))+"\n"
