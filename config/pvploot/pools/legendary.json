@@ -50,7 +50,7 @@
       ]
     },
     {
-      "_comment": "金箱 90% 概率额外刷出 1~2 张随机战术卷轴（不含复活卷轴）",
+      "_comment": "金箱 90% 概率额外刷出 1~2 件随机战术卷轴/道具（含药丸，不含复活卷轴）",
       "chance": 0.9,
       "minRolls": 1,
       "maxRolls": 2,
@@ -58,21 +58,27 @@
       "entries": [
         {
           "item": "pvpbattle:teleport_scroll",
-          "weight": 34,
+          "weight": 26,
           "minCount": 1,
           "maxCount": 1
         },
         {
           "item": "pvpbattle:binding_scroll",
-          "weight": 33,
+          "weight": 25,
           "minCount": 1,
           "maxCount": 1
         },
         {
           "item": "pvpbattle:demon_scroll",
-          "weight": 33,
+          "weight": 24,
           "minCount": 1,
           "maxCount": 1
+        },
+        {
+          "item": "geminiitems:pill",
+          "weight": 25,
+          "minCount": 1,
+          "maxCount": 2
         }
       ]
     },
@@ -448,21 +454,27 @@
     },
     {
       "item": "pvpbattle:teleport_scroll",
-      "weight": 12,
+      "weight": 9,
       "minCount": 1,
       "maxCount": 1
     },
     {
       "item": "pvpbattle:binding_scroll",
-      "weight": 12,
+      "weight": 9,
       "minCount": 1,
       "maxCount": 1
     },
     {
       "item": "pvpbattle:demon_scroll",
-      "weight": 11,
+      "weight": 8,
       "minCount": 1,
       "maxCount": 1
+    },
+    {
+      "item": "geminiitems:pill",
+      "weight": 9,
+      "minCount": 1,
+      "maxCount": 2
     },
     {
       "item": "infinitygauntlet:power_stone",
