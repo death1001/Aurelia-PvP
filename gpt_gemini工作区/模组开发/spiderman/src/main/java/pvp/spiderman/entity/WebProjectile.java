@@ -19,6 +19,7 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 import pvp.spiderman.SpidermanMod;
+import pvp.spiderman.AllyCheck;
 
 import javax.annotation.Nullable;
 
@@ -86,10 +87,12 @@ public class WebProjectile extends Projectile implements GeoEntity {
             this.setDeltaMovement(v.x * 0.99D, v.y - 0.02D, v.z * 0.99D);
             this.move(MoverType.SELF, this.getDeltaMovement());
 
-            // 命中实体
+            // 命中实体：排除发射者本人、驯服主人与同队队友，避免误伤自己人
             for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class,
                     this.getBoundingBox().inflate(0.4))) {
                 if (target == shooter) continue;
+                if (shooter instanceof net.minecraft.server.level.ServerPlayer sp
+                        && AllyCheck.isFriendly(sp, target)) continue;
                 target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                         net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
                 stick();

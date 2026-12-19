@@ -1,8 +1,9 @@
 package pvp.spiderman.network;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.fml.DistExecutor;
 import pvp.spiderman.client.ClientAbilityState;
 
 import java.util.UUID;
@@ -29,7 +30,10 @@ public class AbilityStatePacket {
 
     public static void handle(AbilityStatePacket pkt, Supplier<NetworkEvent.Context> ctx) {
         NetworkEvent.Context c = ctx.get();
-        c.enqueueWork(() -> ClientAbilityState.set(pkt.playerId, pkt.transformed));
+        // 客户端类 ClientAbilityState 引用了 Minecraft.getInstance()，专用服上直接调用会
+        // 触发 NoClassDefFoundError。用 DistExecutor 隔离，只有物理客户端才执行。
+        c.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> ClientAbilityState.set(pkt.playerId, pkt.transformed)));
         c.setPacketHandled(true);
     }
 }

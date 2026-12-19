@@ -77,6 +77,7 @@ public final class SpiderAbilities {
         if (g == null) return;
         Vec3 v = p.getDeltaMovement();
         p.setDeltaMovement(v.scale(RELEASE_BOOST));
+        p.hurtMarked = true; // 服务端->客户端同步速度，否则客户端原地不动
     }
 
     public static boolean isGrappling(Player p) {
@@ -89,6 +90,7 @@ public final class SpiderAbilities {
         if (!p.onGround() && p.getAbilities().flying) return; // 飞行时忽略
         Vec3 v = p.getDeltaMovement();
         p.setDeltaMovement(v.x * 1.3, 0.95, v.z * 1.3);
+        p.hurtMarked = true; // 同步跳跃速度到客户端
         p.resetFallDistance();
         drawBurst(p);
     }
@@ -149,6 +151,7 @@ public final class SpiderAbilities {
         }
 
         p.setDeltaMovement(vel);
+        p.hurtMarked = true; // 每 tick 同步摆荡速度，否则客户端被拉回
         p.resetFallDistance();
 
         // 蛛丝视觉：眼睛到锚点画粒子线（每 2 tick 一次，半频省流量）
@@ -168,6 +171,7 @@ public final class SpiderAbilities {
         Vec3 v = p.getDeltaMovement();
         double up = v.y < 0.16 ? 0.16 : v.y; // 抵消重力下滑并缓慢上爬
         p.setDeltaMovement(v.x, up, v.z);
+        p.hurtMarked = true; // 同步爬墙速度到客户端
         p.resetFallDistance();
         if (p.tickCount % 4 == 0) {
             ((ServerLevel) p.level()).sendParticles(ParticleTypes.CRIT,

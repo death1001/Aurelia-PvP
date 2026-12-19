@@ -1,6 +1,20 @@
-# 方块胖蜘蛛侠 · Geckolib 模组（全面升级版 v1.1）
+# 方块胖蜘蛛侠 · Geckolib 模组（v1.3 稳定版）
 
-> 本地缓存工作区，未提交远端。目标整合包：Aurelia PvP（MC 1.20.1 / Forge 47.4.10 / Geckolib 4.8.6 已装）。
+> 目标整合包：Aurelia PvP（MC 1.20.1 / Forge 47.4.10 / Geckolib 4.8.6 已装）。
+> 源码位置：`gpt_gemini工作区/模组开发/spiderman/`（与其他自研模组一致）。
+
+## v1.3 关键修复（阻塞性 Bug）
+1. **实体属性注册**：补 `EntityAttributeCreationEvent`，修复生成蜘蛛侠即 NPE 崩溃。
+2. **刷怪蛋**：改用 `ForgeSpawnEggItem`（惰性引用），修复注册阶段 `Registry Object not present` 崩溃。
+3. **移除空监听器**：删除无 `@SubscribeEvent` 方法的 `EVENT_BUS.register(this)`。
+4. **双端隔离**：`AbilityStatePacket` 用 `DistExecutor.unsafeRunWhenOn(Dist.CLIENT, ...)`，专用服不再 `NoClassDefFoundError`。
+5. **速度同步**：`SpiderAbilities` 所有 `setDeltaMovement` 后补 `hurtMarked = true`，超级跳/摆荡/爬墙在客户端生效。
+6. **物品模型**：补齐 latiao / transform_item / spawn_egg 的 `models/item/*.json` 与面具贴图，不再紫黑方块。
+7. **友伤过滤**：`AllyCheck` 接入 scoreboard / `al_t1~t4` 队伍标签 / FTB Teams，蛛丝不误伤主人与队友。
+8. **生命周期清理**：`LifecycleCleanup` 在死亡/切维度/退出/对局重置时清理变身状态与影子实体。
+9. **测试**：`RuleChecks`（17 项纯 Java 规则校验）+ `WorldChecks`（GameTest：招募/回血/逃跑/友伤/清理），`./gradlew check` 与 `runGameTestServer` 可跑。
+
+> 编译：`./gradlew clean build gameTestClasses`（JDK17）。`ruleChecks` 17 项通过。
 
 ## 这是什么
 

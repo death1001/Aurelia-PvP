@@ -165,14 +165,46 @@ def web_pixel(x, y):
     return WEB_WHITE
 
 
+# ---------- 蜘蛛侠面具 16x16 像素图标 ----------
+MASK_RED = (0xC8, 0x32, 0x3F, 255)     # 面具红
+MASK_DARK = (0x8C, 0x1E, 0x2C, 255)    # 描边深红
+MASK_WHITE = (0xF6, 0xF7, 0xFB, 255)   # 眼白
+MASK_BLACK = (0x13, 0x13, 0x13, 255)   # 眼圈
+
+
+def mask_pixel(x, y):
+    # 面具外形：中间宽、上下略收的圆角轮廓
+    cx, cy = 7.5, 7.5
+    dx, dy = abs(x - cx), abs(y - cy)
+    # 椭圆体
+    if (dx / 7.0) ** 2 + (dy / 7.5) ** 2 > 1.0:
+        return TRANSPARENT
+    # 描边
+    if (dx / 7.0) ** 2 + (dy / 7.5) ** 2 > 0.78:
+        return MASK_DARK
+    # 眼睛：左右两个白色杏仁形，黑边
+    for s in (-1, 1):
+        ex = cx + s * 3.2
+        ew = 2.2 - 0.06 * abs(y - cy)
+        if ew > 0 and abs(x - ex) <= ew and abs(y - cy) <= 2.0:
+            # 眼圈（黑）略大于眼白
+            if abs(x - ex) <= ew + 0.6 and abs(y - cy) <= 2.5:
+                return MASK_WHITE if abs(x - ex) <= ew and abs(y - cy) <= 2.0 else MASK_BLACK
+    return MASK_RED
+
+
 def main():
     os.makedirs(os.path.join(RES, "textures", "item"), exist_ok=True)
     os.makedirs(os.path.join(RES, "geo", "entity"), exist_ok=True)
     os.makedirs(os.path.join(RES, "animations", "entity"), exist_ok=True)
     os.makedirs(os.path.join(RES, "textures", "entity"), exist_ok=True)
+    os.makedirs(os.path.join(RES, "models", "item"), exist_ok=True)
 
     latiao = os.path.join(RES, "textures", "item", "latiao.png")
     write_png(latiao, 16, 16, latiao_pixel, rgba=True)
+
+    mask = os.path.join(RES, "textures", "item", "transform_item.png")
+    write_png(mask, 16, 16, mask_pixel, rgba=True)
 
     geo = os.path.join(RES, "geo", "entity", "web.json")
     with open(geo, "w", encoding="utf-8") as f:
@@ -185,10 +217,25 @@ def main():
     tex = os.path.join(RES, "textures", "entity", "web.png")
     write_png(tex, 32, 32, web_pixel)
 
+    models = {
+        "latiao": {"parent": "minecraft:item/generated",
+                   "textures": {"layer0": "spiderman:item/latiao"}},
+        "transform_item": {"parent": "minecraft:item/generated",
+                           "textures": {"layer0": "spiderman:item/transform_item"}},
+        # ForgeSpawnEggItem 需要 template_spawn_egg 父模型，颜色由物品本身提供
+        "spawn_egg": {"parent": "minecraft:item/template_spawn_egg"},
+    }
+    for name, data in models.items():
+        path = os.path.join(RES, "models", "item", name + ".json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+
     print("latiao icon:", latiao, "| 16x16 RGBA")
+    print("mask icon  :", mask, "| 16x16 RGBA")
     print("web geo    :", geo, "| 2 bones")
     print("web anim   :", anim, "| fly/impact")
     print("web texture:", tex, "| 32x32")
+    print("item models:", len(models), "files")
 
 
 if __name__ == "__main__":

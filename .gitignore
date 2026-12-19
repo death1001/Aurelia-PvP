@@ -73,11 +73,15 @@ shaderpacks/
 !/arcanegrapple/src/main/resources/assets/arcanegrapple/textures/
 !/arcanegrapple/src/main/resources/assets/arcanegrapple/textures/**/*.png
 
-# Standalone Spider-Man source project
-!/spiderman/
-!/spiderman/src/main/resources/assets/spiderman/geo/
-!/spiderman/src/main/resources/assets/spiderman/geo/**/*.json
-!/spiderman/src/main/resources/assets/spiderman/animations/
-!/spiderman/src/main/resources/assets/spiderman/animations/**/*.json
-!/spiderman/src/main/resources/assets/spiderman/textures/
-!/spiderman/src/main/resources/assets/spiderman/textures/**/*.png
+# Standalone Spider-Man source project (under 模组开发)
+!/gpt_gemini工作区/模组开发/spiderman/
+!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/geo/
+!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/geo/**/*.json
+!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/animations/
+!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/animations/**/*.json
+!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/models/
+!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/models/**/*.json
+!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/textures/
+!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/textures/**/*.png
+!/gpt_gemini工作区/模组开发/spiderman/src/gameTest/
+!/gpt_gemini工作区/模组开发/spiderman/src/gameTest/**/*.nbt

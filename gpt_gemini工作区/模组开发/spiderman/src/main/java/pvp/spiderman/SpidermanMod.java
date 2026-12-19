@@ -4,16 +4,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.common.ForgeSpawnEggItem;
 import pvp.spiderman.entity.SpiderManEntity;
 import pvp.spiderman.entity.WebProjectile;
 import pvp.spiderman.network.ModPackets;
@@ -51,11 +50,14 @@ public final class SpidermanMod {
     public static final RegistryObject<Item> LATIAO =
             ITEMS.register("latiao", LatiaoItem::new);
 
-    /** 蜘蛛侠刷怪蛋。 */
+    /**
+     * 蜘蛛侠刷怪蛋：必须用 ForgeSpawnEggItem，接受 RegistryObject 惰性引用，
+     * 避免原版 SpawnEggItem 在注册阶段就调用 SPIDERMAN.get() 导致
+     * "Registry Object not present: spiderman:spiderman"。
+     */
     public static final RegistryObject<Item> SPAWN_EGG =
-            ITEMS.register("spawn_egg", () -> new net.minecraft.world.item.SpawnEggItem(
-                    SPIDERMAN.get(), 0xC8323F, 0x2B4F98,
-                    new Item.Properties()));
+            ITEMS.register("spawn_egg", () -> new ForgeSpawnEggItem(
+                    SPIDERMAN, 0xC8323F, 0x2B4F98, new Item.Properties()));
 
     public static ResourceLocation rl(String path) {
         return new ResourceLocation(MODID, path);
@@ -66,11 +68,17 @@ public final class SpidermanMod {
         ENTITIES.register(bus);
         ITEMS.register(bus);
         bus.addListener(this::setup);
+        bus.addListener(this::createAttributes);
         ModPackets.init();
-        MinecraftForge.EVENT_BUS.register(this);
+        // 不再注册空的 FORGE 总线监听器（此前无任何 @SubscribeEvent 方法会抛异常）
+    }
+
+    /** 关键：为 SpiderManEntity 注册属性，否则生成实体时 NPE 崩溃。 */
+    private void createAttributes(final EntityAttributeCreationEvent event) {
+        event.put(SPIDERMAN.get(), SpiderManEntity.createAttributes().build());
     }
 
     private void setup(final FMLCommonSetupEvent event) {
-        // 属性在实体类里通过 createAttributes 提供，无需额外注册
+        // 无需额外设置；属性与网络包均已静态注册
     }
 }
