@@ -1,7 +1,16 @@
-# 方块胖蜘蛛侠 · Geckolib 模组（v1.4 稳定版）
+# 方块胖蜘蛛侠 · Geckolib 模组（v1.5 稳定版）
 
 > 目标整合包：Aurelia PvP（MC 1.20.1 / Forge 47.4.10 / Geckolib 4.8.6 已装）。
 > 源码位置：`gpt_gemini工作区/模组开发/spiderman/`（与其他自研模组一致）。
+
+## v1.5 体验修正（领域 / 盔甲朝向 / 蛛丝粒子）
+
+1. **领域释放者不受效果**：`DomainManager.playersInside` 排除施法者本人，施法者不会再被发辣条/弹提示；`applyDomainDamage` 跳过施法者 UUID，不扣血。
+2. **领域范围加大**：`RADIUS` 8 → **12 格**，屏障粒子改为 64 点 × 5 层彩色圆筒，盒子检测范围同步扩大。
+3. **领域不伤己方随从**：扣血结算跳过 `AllyCheck.isFriendly(caster, e)` 为真的目标（驯服宠物、`OwnableEntity` 主人为施法者、同队队友/盟友），自己的蜘蛛侠随从/宠物/队友在领域内不掉血。
+4. **变身盔甲脸朝向修复**：`tools_gen_armor_geo.py` 重写——把实体 geo 的 72 个 cube 绕竖轴旋转 180°（box-UV 展开为逐面 `uv`/`uv_size`），左右臂/腿来源对调，生成的 `geo/item/spiderman_armor.json` 正面朝 -Z，玩家变身后脸不再反；脚本内置“逐面 UV 重烘焙 == 旋转后 quad”回验断言。
+5. **蛛丝改为白色粒子**：`WebProjectile` 移除 Geckolib 模型/动画，改为客户端每 tick 沿飞行轨迹铺纯白 + 淡白 `DustParticleOptions` 粒子线，粘住后散落白点；`WebProjectileRenderer` 改为不绘制几何体的占位渲染器；删除 `WebProjectileModel` 与 `web.json` geo/anim、`web.png`；实体 `updateInterval` 10 → 1，消除一卡一卡的位置跳变。
+6. **测试**：`RuleChecks` 68 项通过（新增领域/粒子/朝向校验）。
 
 ## v1.4 玩法重做（3 技能 + 领域 + 中立生物）
 

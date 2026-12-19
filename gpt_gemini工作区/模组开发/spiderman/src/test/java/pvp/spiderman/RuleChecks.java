@@ -65,10 +65,15 @@ public final class RuleChecks {
         check(res("assets/spiderman/textures/item/latiao.png") != null, "latiao texture bundled");
         check(res("assets/spiderman/textures/item/transform_item.png") != null, "mask texture bundled");
 
-        String geo = res("assets/spiderman/geo/entity/web.json");
-        check(geo != null && geo.contains("core") && geo.contains("strands"), "web geo has both bones");
-        String anim = res("assets/spiderman/animations/entity/web.json");
-        check(anim != null && anim.contains("fly") && anim.contains("impact"), "web anim has fly/impact");
+        // ---- 蛛丝投射物：改为白色粒子特效（不再用 Geckolib 模型）----
+        String web = src("entity/WebProjectile.java");
+        check(web != null && web.contains("DustParticleOptions") && web.contains("addParticle"),
+                "web projectile emits white dust particles");
+        check(web.contains("spawnWhiteTrail") && !web.contains("GeoEntity"),
+                "web projectile no longer uses Geckolib model");
+        String webRenderer = src("client/WebProjectileRenderer.java");
+        check(webRenderer != null && !webRenderer.contains("GeoEntityRenderer")
+                && webRenderer.contains("public void render"), "web renderer is a no-op placeholder");
 
         // ---- 语言条目 ----
         String zh = res("assets/spiderman/lang/zh_cn.json");
@@ -114,6 +119,9 @@ public final class RuleChecks {
         check(armorItem != null && armorItem.contains("implements GeoItem")
                 && armorItem.contains("SpiderArmorRenderer"), "armor item uses GeoArmorRenderer");
 
+        // ---- 变身穿甲 face 朝向：逐面 UV 旋转 180° ----
+        check(armorGeo.contains("\"uv_size\""), "armor geo uses per-face UV rotated to face -Z");
+
         // ---- 按键冲突清理 + 跳跃上限 ----
         String keys = src("client/KeyBindings.java");
         check(keys != null && keys.contains("InputConstants.KEY_Z") && keys.contains("InputConstants.KEY_X")
@@ -133,8 +141,7 @@ public final class RuleChecks {
                 "cooldown sync packet + client cache exist");
 
         // ---- Z/X 蛛丝两种模式 ----
-        String web = src("entity/WebProjectile.java");
-        check(web != null && web.contains("MODE_SLOW = 0") && web.contains("MODE_PULL = 1")
+        check(web.contains("MODE_SLOW = 0") && web.contains("MODE_PULL = 1")
                 && web.contains("target.hurtMarked = true"), "web slow/pull modes implemented");
 
         // ---- C 领域与辣条机制 ----
@@ -146,6 +153,13 @@ public final class RuleChecks {
         check(domain.contains("health - 2.0F") && domain.contains("setHealth"), "direct health deduction (1 heart/s)");
         check(domain.contains("event.setCanceled(true)"), "latiao effect grants immunity in domain");
         check(domain.contains("DustParticleOptions"), "colored barrier particles");
+
+        // ---- 领域：施法者不受效果 / 范围扩大 / 不伤己方随从 ----
+        check(domain.contains("RADIUS = 12.0D"), "domain radius enlarged to 12");
+        check(domain.contains("p.getUUID().equals(d.owner)) continue"), "caster gets no latiao/hint in domain");
+        check(domain.contains("e.getUUID().equals(caster.getUUID())) continue"), "caster takes no domain damage");
+        check(domain.contains("AllyCheck.isFriendly(caster, e)"), "domain skips friendly teammates and pets");
+        check(domain.contains("OwnableEntity"), "domain skips own tamed pets");
         String latiao = src("item/LatiaoItem.java");
         check(latiao != null && latiao.contains("UseAnim.EAT") && latiao.contains("LATIAO_EFFECT"),
                 "latiao is edible and grants latiao effect");

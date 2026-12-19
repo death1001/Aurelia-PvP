@@ -51,7 +51,7 @@ public final class SpidermanMod {
                     .<WebProjectile>of(WebProjectile::new, MobCategory.MISC)
                     .sized(0.5f, 0.5f)
                     .clientTrackingRange(64)
-                    .updateInterval(10)
+                    .updateInterval(1)
                     .build("web"));
 
     public static final RegistryObject<Item> TRANSFORM_ITEM =

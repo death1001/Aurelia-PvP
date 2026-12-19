@@ -5,6 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -16,6 +17,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.server.ServerLifecycleHooks;
 import org.joml.Vector3f;
+import pvp.spiderman.AllyCheck;
 import pvp.spiderman.SpidermanMod;
 
 import java.util.ArrayList;
@@ -28,16 +30,18 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * C 技能「领域」：以玩家为中心的彩色圆形屏障，维持 30 秒。
- *  - 领域内玩家获得 16 个滚木辣条，并在屏幕上收到指定提示；
+ * C 技能「领域」：以施法者为中心的彩色圆形屏障，维持 30 秒。
+ *  - 施法者本人不受领域任何效果（不发辣条、不提示、不扣血）；
+ *  - 领域内其他玩家获得 16 个滚木辣条，并在屏幕上收到指定提示；
  *  - 吃掉 1 个辣条获得 3 秒滚木辣条效果；拥有该效果在领域内不会受伤；
- *  - 否则领域内每个生物每秒直接扣 1 颗心（2 点血，绕过护甲与无敌帧）。
+ *  - 否则领域内每个生物每秒直接扣 1 颗心（2 点血，绕过护甲与无敌帧）；
+ *  - 施法者自己的随从（驯服宠物/蜘蛛侠影子）与队友不受领域伤害。
  */
 @Mod.EventBusSubscriber(modid = SpidermanMod.MODID)
 public final class DomainManager {
 
     public static final int DURATION_TICKS = 30 * 20;   // 30 秒
-    public static final double RADIUS = 8.0D;           // 圆形屏障半径
+    public static final double RADIUS = 12.0D;          // 圆形屏障半径（扩大后）
     public static final int LATIAO_GIVEN = 16;
     public static final int EFFECT_TICKS = 3 * 20;      // 3 秒
     public static final String HINT = "你必须吃掉这些辣条,不然mj会配了你";
@@ -103,6 +107,7 @@ public final class DomainManager {
     private static List<ServerPlayer> playersInside(Domain d, Vec3 center) {
         List<ServerPlayer> out = new ArrayList<>();
         for (ServerPlayer p : d.level.getServer().getPlayerList().getPlayers()) {
+            if (p.getUUID().equals(d.owner)) continue; // 施法者本人不受领域效果
             if (p.level() == d.level && horizontalDist(p.position(), center) <= RADIUS
                     && Math.abs(p.getY() - center.y) <= 4.0D) {
                 out.add(p);
@@ -152,33 +157,40 @@ public final class DomainManager {
             Vec3 center = owner.position();
             if (tick % 3 == 0) drawBarrier(d.level, center, d.remaining);
             if (tick % 5 == 0) grantAndHint(d);
-            if (tick % 20 == 0) tickDamage(d.level, center);
+            if (tick % 20 == 0) applyDomainDamage(d.level, center, owner);
         }
     }
 
-    /** 彩色圆形屏障：红/蓝/青三色尘粒子构成竖直圆筒。 */
+    /** 彩色圆形屏障：红/蓝/青三色尘粒子构成竖直圆筒（粒子数随半径扩大）。 */
     private static void drawBarrier(ServerLevel level, Vec3 c, int remaining) {
         DustParticleOptions blue = new DustParticleOptions(new Vector3f(0.20f, 0.55f, 1.0f), 1.4f);
         DustParticleOptions red = new DustParticleOptions(new Vector3f(1.0f, 0.18f, 0.25f), 1.4f);
         DustParticleOptions cyan = new DustParticleOptions(new Vector3f(0.45f, 0.95f, 1.0f), 1.4f);
         DustParticleOptions[] colors = {blue, red, cyan};
-        for (int i = 0; i < 32; i++) {
-            double ang = 2 * Math.PI * i / 32.0;
+        int points = 64;
+        for (int i = 0; i < points; i++) {
+            double ang = 2 * Math.PI * i / (double) points;
             double x = c.x + Math.cos(ang) * RADIUS;
             double z = c.z + Math.sin(ang) * RADIUS;
-            for (int h = 0; h < 4; h++) {
-                level.sendParticles(colors[(i / 8 + h) % colors.length],
-                        x, c.y + 0.2D + h * 0.85D, z, 1, 0, 0, 0, 0);
+            for (int h = 0; h < 5; h++) {
+                level.sendParticles(colors[(i / 12 + h) % colors.length],
+                        x, c.y + 0.2D + h * 0.8D, z, 1, 0, 0, 0, 0);
             }
         }
     }
 
-    /** 每秒直接扣血：无滚木辣条效果者扣 1 颗心（2 点），绕过护甲与无敌帧。 */
-    private static void tickDamage(ServerLevel level, Vec3 center) {
+    /**
+     * 领域每秒结算：施法者本人、自己的随从（驯服宠物/蜘蛛侠影子）与队友不受影响；
+     * 其余领域内未持滚木辣条效果的生物每跳直接扣 1 颗心（2 点），绕过护甲与无敌帧。
+     */
+    public static void applyDomainDamage(ServerLevel level, Vec3 center, ServerPlayer caster) {
         AABB box = new AABB(center.x - RADIUS, center.y - 2, center.z - RADIUS,
                 center.x + RADIUS, center.y + 5, center.z + RADIUS);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box)) {
             if (e.isRemoved() || !e.isAlive()) continue;
+            if (e.getUUID().equals(caster.getUUID())) continue; // 施法者本人不受效果
+            if (AllyCheck.isFriendly(caster, e)) continue;      // 自己的随从/队友不受伤害
+            if (e instanceof OwnableEntity ownable && caster.getUUID().equals(ownable.getOwnerUUID())) continue;
             if (horizontalDist(e.position(), center) > RADIUS) continue;
             if (e.hasEffect(SpidermanMod.LATIAO_EFFECT.get())) continue; // 有效果：领域内不受伤
             float health = e.getHealth();
