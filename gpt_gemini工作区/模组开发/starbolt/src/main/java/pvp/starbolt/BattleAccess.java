@@ -43,7 +43,11 @@ public final class BattleAccess {
             return false;
         }
         if (entity instanceof OwnableEntity pet && pet.getOwnerUUID() != null) {
-            return false;
+            if (caster.getUUID().equals(pet.getOwnerUUID())) {
+                return false;
+            }
+            ServerPlayer owner = caster.server.getPlayerList().getPlayer(pet.getOwnerUUID());
+            return owner != null && validTarget(caster, owner);
         }
         if (entity instanceof ServerPlayer foe) {
             if (foe.getAbilities().invulnerable || !caster.server.isPvpAllowed() || !caster.canHarmPlayer(foe)) {

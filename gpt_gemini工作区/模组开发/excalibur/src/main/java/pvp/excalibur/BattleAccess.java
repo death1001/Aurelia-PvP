@@ -28,7 +28,11 @@ public final class BattleAccess {
         if(!canCast(caster)||e==null||e.level()!=caster.level()||!e.isAlive()||e.isRemoved()
             ||e.isSpectator()||e.getUUID().equals(caster.getUUID())||e.isInvulnerable()
             ||caster.isAlliedTo(e)||e.isAlliedTo(caster))return false;
-        if(e instanceof OwnableEntity pet && pet.getOwnerUUID()!=null)return false;
+        if(e instanceof OwnableEntity pet && pet.getOwnerUUID()!=null){
+            if(caster.getUUID().equals(pet.getOwnerUUID()))return false;
+            var owner=caster.server.getPlayerList().getPlayer(pet.getOwnerUUID());
+            return owner!=null && target(caster,owner);
+        }
         if(e instanceof ServerPlayer foe){
             if(foe.getAbilities().invulnerable||!caster.server.isPvpAllowed()||!caster.canHarmPlayer(foe))return false;
             for(String tag:TEAM_TAGS)if(caster.getTags().contains(tag)&&foe.getTags().contains(tag))return false;

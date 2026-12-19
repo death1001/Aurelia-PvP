@@ -10,7 +10,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import pvp.spiderman.SpidermanMod;
 
-/** 技能 HUD：仅变身时显示右下角 3 个图标——Z 蛛丝缓慢 / X 蛛丝拉取 / C 领域。 */
+/** 技能 HUD：仅变身时在职业技能栏位置替换显示 3 个图标——V 蛛丝缓慢 / B 蛛丝拉取 / R 领域。 */
 @Mod.EventBusSubscriber(modid = SpidermanMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class AbilityHud {
     private static final ResourceLocation[] ICONS = {
@@ -19,9 +19,9 @@ public final class AbilityHud {
             new ResourceLocation(SpidermanMod.MODID, "textures/gui/skill_c.png"),
     };
     private static final String[] ACTIONS = {"slow", "pull", "domain"};
-    private static final String[] KEYS = {"Z", "X", "C"};
-    private static final int ICON = 32;
-    private static final int GAP = 6;
+    private static final String[] KEYS = {"V", "B", "R"};
+    private static final int ICON = 24;
+    private static final int GAP = 4;
 
     private AbilityHud() {}
 
@@ -35,8 +35,9 @@ public final class AbilityHud {
         if (mc.player == null || mc.options.hideGui) return;
         if (!ClientAbilityState.localTransformed()) return;
 
-        int startX = width - ICON * ICONS.length - GAP * (ICONS.length - 1) - 10;
-        int y = height - ICON - 10;
+        int startX = width / 2 + 98;
+        int y = height - 28;
+        g.drawString(mc.font, "蜘蛛侠技能", startX, y - 10, 0xFFFF5555, true);
         for (int i = 0; i < ICONS.length; i++) {
             int x = startX + i * (ICON + GAP);
             g.blit(ICONS[i], x, y, 0, 0, ICON, ICON, ICON, ICON);
@@ -49,7 +50,7 @@ public final class AbilityHud {
                 g.drawString(mc.font, label,
                         x + (ICON - mc.font.width(label)) / 2, y + ICON / 2 - 4, 0xFFFF6666, true);
             }
-            g.drawString(mc.font, KEYS[i], x + ICON - 10, y + ICON - 11, 0xFFFFFFFF, true);
+            g.drawString(mc.font, KEYS[i], x + ICON - 8, y + ICON - 9, 0xFFFFFFFF, true);
         }
     }
 }

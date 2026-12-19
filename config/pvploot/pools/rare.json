@@ -280,6 +280,12 @@
           "minCount": 1,
           "maxCount": 1,
           "nbt": "{Enchantments:[{id:\"minecraft:protection\",lvl:2s}]}"
+        },
+        {
+          "item": "spiderman:transform_item",
+          "weight": 8,
+          "minCount": 1,
+          "maxCount": 1
         }
       ]
     },

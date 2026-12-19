@@ -145,13 +145,15 @@ public final class RuleChecks {
         // ---- 变身穿甲 face 朝向：逐面 UV 旋转 180° ----
         check(armorGeo.contains("\"uv_size\""), "armor geo uses per-face UV rotated to face -Z");
 
-        // ---- 按键冲突清理 + 跳跃上限 ----
+        // ---- 按键冲突清理 + 跳跃上限（V/B/R 替换职业技能，空格替换超级跳） ----
         String keys = src("client/KeyBindings.java");
-        check(keys != null && keys.contains("InputConstants.KEY_Z") && keys.contains("InputConstants.KEY_X")
-                && keys.contains("InputConstants.KEY_C"), "Z/X/C skills bound");
-        check(!keys.contains("KEY_H") && !keys.contains("KEY_J") && !keys.contains("KEY_K")
+        check(keys != null && keys.contains("InputConstants.KEY_V") && keys.contains("InputConstants.KEY_B")
+                && keys.contains("InputConstants.KEY_R") && keys.contains("mc.options.keyJump"),
+                "V/B/R skills and jump key super-jump bound");
+        check(!keys.contains("KEY_Z") && !keys.contains("KEY_X") && !keys.contains("KEY_C")
+                && !keys.contains("KEY_H") && !keys.contains("KEY_J") && !keys.contains("KEY_K")
                 && !keys.contains("KEY_L") && !keys.contains("InputConstants.KEY_G"),
-                "conflicting G/H/J/K/L keys removed");
+                "conflicting Z/X/C/G/H/J/K/L keys removed");
         String abilities = src("ability/SpiderAbilities.java");
         check(abilities != null && abilities.contains("MAX_JUMPS = 2")
                 && abilities.contains("if (p.onGround()) JUMPS.remove"), "super jump capped at 2, resets on land");
@@ -173,8 +175,9 @@ public final class RuleChecks {
         check(domain.contains("LATIAO_GIVEN = 16"), "16 latiao given inside domain");
         check(domain.contains("EFFECT_TICKS = 3 * 20"), "latiao effect lasts 3s");
         check(domain.contains("你必须吃掉这些辣条,不然mj会配了你"), "exact screen hint present");
-        check(domain.contains("health - 2.0F") && domain.contains("setHealth"), "direct health deduction (1 heart/s)");
-        check(domain.contains("event.setCanceled(true)"), "latiao effect grants immunity in domain");
+        check(domain.contains("indirectMagic(caster, caster), 2.0F"), "standard magic damage (1 heart/s) aligned with PvP events");
+        check(!domain.contains("event.setCanceled(true)") && domain.contains("hasEffect(SpidermanMod.LATIAO_EFFECT.get())) continue"),
+                "latiao effect grants domain-only immunity without blocking other players");
         check(domain.contains("DustParticleOptions"), "colored barrier particles");
 
         // ---- 领域：施法者不受效果 / 范围扩大 / 不伤己方随从 ----

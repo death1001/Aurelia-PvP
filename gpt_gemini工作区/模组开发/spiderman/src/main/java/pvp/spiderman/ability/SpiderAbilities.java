@@ -109,6 +109,16 @@ public final class SpiderAbilities {
         drawBurst(p);
     }
 
+    // ---------- 变身期间免疫摔落伤害（配合超级跳/爬墙）----------
+    @SubscribeEvent
+    public static void onLivingFall(net.minecraftforge.event.entity.living.LivingFallEvent evt) {
+        if (!(evt.getEntity() instanceof Player p)) return;
+        if (p.level().isClientSide || !isTransformed(p)) return;
+        evt.setDistance(0.0F);
+        evt.setDamageMultiplier(0.0F);
+        evt.setCanceled(true);
+    }
+
     // ---------- 每 tick 物理 ----------
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent evt) {
