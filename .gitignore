@@ -83,5 +83,7 @@ shaderpacks/
 !/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/models/**/*.json
 !/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/textures/
 !/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/textures/**/*.png
+!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/textures/models/
+!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/textures/models/**/*.png
 !/gpt_gemini工作区/模组开发/spiderman/src/gameTest/
 !/gpt_gemini工作区/模组开发/spiderman/src/gameTest/**/*.nbt

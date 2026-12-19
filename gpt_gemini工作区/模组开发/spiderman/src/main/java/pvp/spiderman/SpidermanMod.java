@@ -3,6 +3,7 @@ package pvp.spiderman;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -17,6 +18,7 @@ import pvp.spiderman.entity.SpiderManEntity;
 import pvp.spiderman.entity.WebProjectile;
 import pvp.spiderman.network.ModPackets;
 import pvp.spiderman.item.LatiaoItem;
+import pvp.spiderman.item.SpiderArmorMaterial;
 import pvp.spiderman.item.TransformItem;
 
 @Mod(SpidermanMod.MODID)
@@ -58,6 +60,23 @@ public final class SpidermanMod {
     public static final RegistryObject<Item> SPAWN_EGG =
             ITEMS.register("spawn_egg", () -> new ForgeSpawnEggItem(
                     SPIDERMAN, 0xC8323F, 0x2B4F98, new Item.Properties()));
+
+    /** 蜘蛛侠全套盔甲：变身时强制穿上并锁定。 */
+    public static final RegistryObject<Item> HELMET =
+            ITEMS.register("helmet", () -> new ArmorItem(
+                    SpiderArmorMaterial.INSTANCE, ArmorItem.Type.HELMET, new Item.Properties()));
+
+    public static final RegistryObject<Item> CHESTPLATE =
+            ITEMS.register("chestplate", () -> new ArmorItem(
+                    SpiderArmorMaterial.INSTANCE, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+
+    public static final RegistryObject<Item> LEGGINGS =
+            ITEMS.register("leggings", () -> new ArmorItem(
+                    SpiderArmorMaterial.INSTANCE, ArmorItem.Type.LEGGINGS, new Item.Properties()));
+
+    public static final RegistryObject<Item> BOOTS =
+            ITEMS.register("boots", () -> new ArmorItem(
+                    SpiderArmorMaterial.INSTANCE, ArmorItem.Type.BOOTS, new Item.Properties()));
 
     public static ResourceLocation rl(String path) {
         return new ResourceLocation(MODID, path);

@@ -10,6 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import pvp.spiderman.ability.SpiderAbilities;
 import pvp.spiderman.entity.SpiderManEntity;
 
 import java.util.List;
@@ -51,14 +52,19 @@ public final class SpidermanCommands {
             for (SpiderManEntity e : shadows) {
                 e.discard();
             }
-            player.removeEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY);
-            src.sendSuccess(() -> Component.literal("§a已解除蜘蛛侠变身。"), true);
+            SpiderAbilities.setTransformed(player, false);
+            src.sendSuccess(() -> Component.literal("§a已解除蜘蛛侠变身并卸下战甲。"), true);
             return 1;
         }
 
         if (shadows.isEmpty()) {
-            src.sendFailure(Component.literal("§c你尚未变身（先用蜘蛛侠面具右键）"));
-            return 0;
+            // 变身已改为强制穿盔甲，不再生成影子实体；没有影子时改为让附近的蜘蛛侠 NPC 播放动画
+            shadows = player.level().getEntitiesOfClass(
+                    SpiderManEntity.class, player.getBoundingBox().inflate(16.0));
+            if (shadows.isEmpty()) {
+                src.sendFailure(Component.literal("§c附近没有蜘蛛侠实体（先 /summon spiderman:spiderman 或刷怪蛋）"));
+                return 0;
+            }
         }
 
         String anim = "dance".equals(action) ? "victory" : action;

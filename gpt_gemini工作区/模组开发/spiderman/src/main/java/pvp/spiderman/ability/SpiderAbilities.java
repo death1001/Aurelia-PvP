@@ -15,6 +15,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import pvp.spiderman.SpidermanMod;
+import pvp.spiderman.item.SpiderArmor;
 import pvp.spiderman.network.AbilityStatePacket;
 import pvp.spiderman.network.ModPackets;
 
@@ -25,7 +26,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * 玩家变身后的真实能力系统（作用在玩家本体，影子实体仅做视觉跟随）。
+ * 玩家变身后的真实能力系统（作用在玩家本体；变身时强制穿上全套蜘蛛侠战甲）。
  *  - 蛛丝摆荡：绳长约束 + 重力切向投影，形成钟摆；按住 G 收绳
  *  - 爬墙：贴墙且移动时抵消下滑并给向上速度
  *  - 超级跳：起跳速度放大
@@ -48,9 +49,11 @@ public final class SpiderAbilities {
     public static void setTransformed(ServerPlayer p, boolean on) {
         if (on) {
             TRANSFORMED.add(p.getUUID());
+            SpiderArmor.equipFull(p); // 变身 = 强制穿上全套蜘蛛侠盔甲
         } else {
             TRANSFORMED.remove(p.getUUID());
             GRAPPLES.remove(p.getUUID());
+            SpiderArmor.removeAll(p); // 解除变身：卸下战甲
         }
         ModPackets.CHANNEL.send(
                 net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
@@ -102,6 +105,7 @@ public final class SpiderAbilities {
         Player p = evt.player;
         if (p.level().isClientSide || !isTransformed(p)) return;
         ServerPlayer sp = (ServerPlayer) p;
+        SpiderArmor.enforce(sp); // 战甲锁死：被脱下/替换的下一 tick 立即强制补回
 
         GrappleState g = GRAPPLES.get(p.getUUID());
         if (g != null) {

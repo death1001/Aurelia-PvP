@@ -7,7 +7,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayer;
@@ -15,6 +17,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import pvp.spiderman.entity.SpiderManEntity;
 import pvp.spiderman.item.LatiaoItem;
+import pvp.spiderman.item.SpiderArmor;
 
 import java.util.UUID;
 
@@ -70,6 +73,47 @@ public final class WorldChecks {
             g.succeed();
         } finally {
             sp.discard();
+        }
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 40)
+    public static void forcedArmorAndRemoval(GameTestHelper g) {
+        ServerLevel level = g.getLevel();
+        var at = g.absolutePos(new net.minecraft.core.BlockPos(2, 3, 2)).getCenter();
+        Actor p = new Actor(level, "ArmorOwner");
+        p.moveTo(at.x, at.y, at.z, 0, 0);
+        try {
+            // 先前穿着钻石头盔：变身强制换全套蜘蛛侠战甲，旧头盔退回背包
+            p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
+            SpiderArmor.equipFull(p);
+            g.assertTrue(SpiderArmor.isWearingFullSet(p), "transform force-equips full spider-man armor set");
+
+            int diamondHelmets = 0;
+            for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+                if (p.getInventory().getItem(i).getItem() == Items.DIAMOND_HELMET) diamondHelmets++;
+            }
+            g.assertTrue(diamondHelmets == 1, "old armor returned to inventory");
+
+            // 试图脱下头盔：enforce 立刻补回（无法脱下/替换）
+            p.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+            SpiderArmor.enforce(p);
+            g.assertTrue(p.getItemBySlot(EquipmentSlot.HEAD).getItem() == SpidermanMod.HELMET.get(),
+                    "helmet locked by enforce");
+
+            // 试图换成钻石头盔：同样被强制换回
+            p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+            SpiderArmor.enforce(p);
+            g.assertTrue(p.getItemBySlot(EquipmentSlot.CHEST).getItem() == SpidermanMod.CHESTPLATE.get(),
+                    "chestplate cannot be replaced while transformed");
+
+            // 解除变身：卸下本套盔甲
+            SpiderArmor.removeAll(p);
+            for (EquipmentSlot slot : SpiderArmor.SLOTS) {
+                g.assertTrue(p.getItemBySlot(slot).isEmpty(), "untransform removes armor from " + slot);
+            }
+            g.succeed();
+        } finally {
+            p.discard();
         }
     }
 

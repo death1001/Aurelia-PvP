@@ -67,6 +67,21 @@ public final class RuleChecks {
         String zh = res("assets/spiderman/lang/zh_cn.json");
         check(zh != null && zh.contains("滚木辣条"), "zh_cn has latiao name");
         check(zh.contains("蜘蛛侠面具"), "zh_cn has mask name");
+        check(zh.contains("蜘蛛侠头罩") && zh.contains("蜘蛛侠战衣")
+                && zh.contains("蜘蛛侠护腿") && zh.contains("蜘蛛侠战靴"), "zh_cn has full armor set names");
+
+        // ---- 蜘蛛侠盔甲资源（变身强制穿全套盔甲）----
+        for (String piece : new String[]{"helmet", "chestplate", "leggings", "boots"}) {
+            String m = res("assets/spiderman/models/item/" + piece + ".json");
+            check(m != null && m.contains("spiderman:item/" + piece), "armor item model exists: " + piece);
+            check(res("assets/spiderman/textures/item/" + piece + ".png") != null, "armor icon exists: " + piece);
+        }
+        check(res("assets/spiderman/textures/models/armor/spiderman_layer_1.png") != null, "armor layer_1 bundled");
+        check(res("assets/spiderman/textures/models/armor/spiderman_layer_2.png") != null, "armor layer_2 bundled");
+
+        // ---- 技能 HUD 图标 ----
+        check(res("assets/spiderman/textures/gui/skill_grapple.png") != null, "HUD grapple icon bundled");
+        check(res("assets/spiderman/textures/gui/skill_jump.png") != null, "HUD jump icon bundled");
 
         System.out.println("RuleChecks: " + checks + " checks passed");
     }

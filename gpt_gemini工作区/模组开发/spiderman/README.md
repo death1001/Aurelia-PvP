@@ -12,10 +12,13 @@
 6. **物品模型**：补齐 latiao / transform_item / spawn_egg 的 `models/item/*.json` 与面具贴图，不再紫黑方块。
 7. **友伤过滤**：`AllyCheck` 接入 scoreboard / `al_t1~t4` 队伍标签 / FTB Teams，蛛丝不误伤主人与队友。
 8. **生命周期清理**：`LifecycleCleanup` 在死亡/切维度/退出/对局重置时清理变身状态与影子实体。
-9. **测试**：`RuleChecks`（17 项纯 Java 规则校验）+ `WorldChecks`（GameTest：招募/回血/逃跑/友伤/清理），`./gradlew check` 与 `runGameTestServer` 可跑。
+9. **测试**：`RuleChecks`（30 项纯 Java 规则校验）+ `WorldChecks`（GameTest：招募/回血/逃跑/友伤/清理/强制战甲），`./gradlew check` 与 `runGameTestServer` 可跑。
 10. **体积修复**：Geckolib 已把 geo 像素坐标自动 `/16`（16 像素 = 1 格），渲染器却又乘了 `1/16` 量级的系数，造成双重缩小（蜘蛛侠仅 0.11 格高、蛛丝仅 0.03 格）。改为相对倍数：`SpiderManRenderer.withScale(1.0f, 0.95f)` → 约 1.44 宽 × 1.9 高，贴合 `sized(1.2f, 1.9f)` 碰撞箱；`WebProjectileRenderer.withScale(0.8f)` → 约 0.5 格，贴合 `sized(0.5f, 0.5f)`。NPC、变身影子、蛛丝弹射物共用这两个渲染器，一并生效。
+11. **脸朝向修复**：Geckolib 的 `applyRotations` 按 `180° - yaw` 旋转，要求模型正面朝 -Z；导出的 geo 面部（眼睛层）在 +Z 导致后脑勺朝前。`SpiderManRenderer.render` 在 `super.render` 前绕 Y 轴转 180° 修正。
+12. **变身 = 强制穿全套蜘蛛侠战甲**：新增 4 件盔甲 `spiderman:helmet / chestplate / leggings / boots`（`SpiderArmorMaterial` 护甲值 3/8/6/3）。右键面具变身时 `SpiderArmor.equipFull` 强制换上全套（原护甲退回背包），每 tick `enforce` 锁定无法脱下/替换；解除变身、死亡、切维度、退出、对局重置时 `removeAll` 卸下。不再隐身、不再生成影子实体。
+13. **技能图标 HUD**：`AbilityHud` 注册 `RegisterGuiOverlaysEvent`，变身后屏幕右下角显示两张图标——蛛网 = G 蛛丝摆荡，上升箭头 = R 超级跳（`textures/gui/skill_grapple.png`、`skill_jump.png`）。
 
-> 编译：`./gradlew clean build gameTestClasses`（JDK17）。`ruleChecks` 17 项通过，`runGameTestServer` 2/2 通过。
+> 编译：`./gradlew clean build gameTestClasses`（JDK17）。`ruleChecks` 30 项通过，`runGameTestServer` 3/3 通过。
 
 ## 这是什么
 
