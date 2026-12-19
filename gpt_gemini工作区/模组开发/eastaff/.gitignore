@@ -1,0 +1,16 @@
+.gradle/
+build/
+run/
+logs/
+out/
+.idea/
+*.iml
+__pycache__/
+# Runtime assets in THIS authored mod only; no global policy change.
+!src/main/resources/assets/eastaff/models/
+!src/main/resources/assets/eastaff/textures/
+!src/main/resources/assets/eastaff/textures/**/
+!src/main/resources/assets/eastaff/textures/**/*.png
+!src/main/resources/assets/eastaff/sounds/*.ogg
+!src/gameTest/resources/data/eastaff/structures/*.nbt
+!.gitignore
