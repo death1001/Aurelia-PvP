@@ -77,8 +77,13 @@ shaderpacks/
 !/arcanegrapple/src/main/resources/assets/arcanegrapple/textures/**/*.png
 
 # Custom mod source resources under gpt_gemini工作区/模组开发
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/geo/
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/geo/**/*.json
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/animations/
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/animations/**/*.json
 !/gpt_gemini工作区/模组开发/*/src/**/resources/**/models/
 !/gpt_gemini工作区/模组开发/*/src/**/resources/**/textures/
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/textures/models/
 !/gpt_gemini工作区/模组开发/*/src/**/resources/**/blockstates/
 !/gpt_gemini工作区/模组开发/*/src/**/resources/**/*.png
 !/gpt_gemini工作区/模组开发/*/src/**/resources/**/*.nbt
