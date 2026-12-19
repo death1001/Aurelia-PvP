@@ -22,7 +22,7 @@ public final class Magic {
         boolean active(ServerPlayer p,long tick){return p!=null&&tick<end&&p.getInventory().selected==slot&&p.getMainHandItem()==blade&&Saber.holding(p);}
     }
     private static final Map<UUID,Guard> guards=new HashMap<>();
-    private record Wave(ServerLevel world,Vec3 origin,Vec3 aim,long start,int slot,ItemStack blade,int charge,int range,Set<UUID> hit){}
+    private record Wave(ServerLevel world,Vec3 origin,Vec3 aim,long start,int slot,ItemStack blade,int charge,int range,float yaw,float pitch,Set<UUID> hit){}
     private static final Map<UUID,Wave> waves=new HashMap<>();
     private static boolean countering;
     private static final DustParticleOptions GOLD=new DustParticleOptions(new Vector3f(1f,.78f,.18f),1.3f), WHITE=new DustParticleOptions(new Vector3f(1f,.96f,.78f),1.55f), WIND=new DustParticleOptions(new Vector3f(.66f,.92f,1f),.9f);
@@ -37,10 +37,10 @@ public final class Magic {
         long n=now(p);UUID id=p.getUUID();
         if(s==3&&waves.containsKey(id)||s==2&&guards.containsKey(id)&&guards.get(id).active(p,n))return false;
         set(p,s,n+Config.cooldown(s));
-        if(s==1)sweep(p);
-        else if(s==2)guards.put(id,new Guard(p.getInventory().selected,p.getMainHandItem(),n+Config.WINDOW.get()));
-        else{var wave=new Wave(p.serverLevel(),p.getEyePosition(),p.getLookAngle().normalize(),n,p.getInventory().selected,p.getMainHandItem(),Config.CHARGE.get(),Config.RANGE.get(),new HashSet<>());
-            waves.put(id,wave);sound(p,SoundEvents.BEACON_ACTIVATE,.6f,1.8f);paint(p,wave,0,0,true);}
+        if(s==1){Motions.start(p,Motions.Clip.WIND);sweep(p);}
+        else if(s==2){guards.put(id,new Guard(p.getInventory().selected,p.getMainHandItem(),n+Config.WINDOW.get()));Motions.start(p,Motions.Clip.GUARD);}
+        else{var wave=new Wave(p.serverLevel(),p.getEyePosition(),p.getLookAngle().normalize(),n,p.getInventory().selected,p.getMainHandItem(),Config.CHARGE.get(),Config.RANGE.get(),p.getYRot(),p.getXRot(),new HashSet<>());
+            waves.put(id,wave);Motions.charge(p,wave.charge);sound(p,SoundEvents.BEACON_ACTIVATE,.6f,1.8f);paint(p,wave,0,0,true);}
         hud(p);return true;
     }
     static void sound(ServerPlayer p,SoundEvent s,float vol,float pitch){p.level().playSound(null,p.blockPosition(),s,SoundSource.PLAYERS,vol,pitch);}
@@ -74,7 +74,7 @@ public final class Magic {
         if(countering||!(e.getEntity() instanceof ServerPlayer p)||!Saber.holding(p)||e.getAmount()<=0||(!guards.containsKey(p.getUUID())||!guards.get(p.getUUID()).active(p,now(p))))return;
         var s=e.getSource();if(!(s.getEntity() instanceof LivingEntity a)||!BattleAccess.target(p,a))return;
         if(s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) || !(s.getDirectEntity()==a || s.getDirectEntity() instanceof Projectile))return;
-        guards.remove(p.getUUID());e.setCanceled(true);set(p,2,0);hud(p);sound(p,SoundEvents.SHIELD_BLOCK,1,1.4f);
+        guards.remove(p.getUUID());e.setCanceled(true);set(p,2,0);hud(p);Motions.start(p,Motions.Clip.RIPOSTE);sound(p,SoundEvents.SHIELD_BLOCK,1,1.4f);
         for(int i=0;i<16;i++){double t=i*Math.PI/8;dot(p.serverLevel(),p.position().add(Math.cos(t),1,Math.sin(t)),GOLD);}
         if(p.distanceToSqr(a)>Math.pow(Config.REACH.get(),2))return;
         countering=true;try{BattleAccess.damage(p,a,Config.XDMG.get().floatValue());}finally{countering=false;}
@@ -104,12 +104,12 @@ public final class Magic {
         }
     }
     @SubscribeEvent public static void tick(TickEvent.ServerTickEvent e){
-        if(e.phase!=TickEvent.Phase.END)return;long n=e.getServer().overworld().getGameTime();guards.entrySet().removeIf(x->{var p=e.getServer().getPlayerList().getPlayer(x.getKey());return !x.getValue().active(p,n);});
+        if(e.phase!=TickEvent.Phase.END)return;Motions.tick();long n=e.getServer().overworld().getGameTime();guards.entrySet().removeIf(x->{var p=e.getServer().getPlayerList().getPlayer(x.getKey());return !x.getValue().active(p,n);});
         for(var id:List.copyOf(waves.keySet())){var w=waves.get(id);var p=e.getServer().getPlayerList().getPlayer(id);long age=n-w.start;
-            if(p==null||p.level()!=w.world||!p.isAlive()||age<=w.charge&&(p.getInventory().selected!=w.slot||p.getMainHandItem()!=w.blade||!Saber.holding(p))){waves.remove(id);continue;}
+            if(p==null||p.level()!=w.world||!p.isAlive()||age<=w.charge&&(p.getInventory().selected!=w.slot||p.getMainHandItem()!=w.blade||!Saber.holding(p))){waves.remove(id);if(p!=null)Motions.cancelLight(p);continue;}
             if(age<w.charge){dot(w.world,p.getEyePosition().add(w.aim.scale(.7)),GOLD);continue;}
             double from=(age-w.charge)*Shape.SPEED,to=Math.min(w.range,from+Shape.SPEED);if(from>=w.range){waves.remove(id);continue;}
-            if(from==0)sound(p,SoundEvents.BEACON_POWER_SELECT,1.6f,.85f);
+            if(from==0){Motions.release(p,w.charge,w.yaw,w.pitch);sound(p,SoundEvents.BEACON_POWER_SELECT,1.6f,.85f);}
             var box=new AABB(w.origin.add(w.aim.scale(from)),w.origin.add(w.aim.scale(to))).inflate(3.1);
             for(var enemy:w.world.getEntitiesOfClass(LivingEntity.class,box,v->BattleAccess.target(p,v)&&!w.hit.contains(v.getUUID()))){
                 var c=enemy.getBoundingBox().getCenter();var d=c.subtract(w.origin);double u=d.dot(w.aim),v2=d.subtract(w.aim.scale(u)).lengthSqr();
@@ -118,12 +118,12 @@ public final class Magic {
             paint(p,w,from,to,false);if(to>=w.range)waves.remove(id);
         }
     }
-    static void cancel(ServerPlayer p){guards.remove(p.getUUID());waves.remove(p.getUUID());}
+    static void cancel(ServerPlayer p){Motions.cancel(p);guards.remove(p.getUUID());waves.remove(p.getUUID());}
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent e){if(e.getEntity() instanceof ServerPlayer p)hud(p);}
     @SubscribeEvent public static void clone(PlayerEvent.Clone e){if(e.getEntity() instanceof ServerPlayer p)p.getPersistentData().putLongArray(TIMES,times((ServerPlayer)e.getOriginal()));}
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){if(e.getEntity() instanceof ServerPlayer p)cancel(p);}
     @SubscribeEvent public static void dim(PlayerEvent.PlayerChangedDimensionEvent e){if(e.getEntity() instanceof ServerPlayer p){cancel(p);hud(p);}}
     @SubscribeEvent public static void death(LivingDeathEvent e){if(e.getEntity() instanceof ServerPlayer p)cancel(p);}
     @SubscribeEvent public static void respawn(PlayerEvent.PlayerRespawnEvent e){if(e.getEntity() instanceof ServerPlayer p)hud(p);}
-    @SubscribeEvent public static void stop(ServerStoppedEvent e){waves.clear();guards.clear();countering=false;}
+    @SubscribeEvent public static void stop(ServerStoppedEvent e){waves.clear();guards.clear();countering=false;Motions.reset();}
 }

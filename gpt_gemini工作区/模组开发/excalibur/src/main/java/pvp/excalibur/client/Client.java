@@ -45,7 +45,12 @@ public final class Client {
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){if(e.phase!=TickEvent.Phase.END)return;for(var k:KEYS)while(k.consumeClick()){} if(!Minecraft.getInstance().isPaused())for(int i=0;i<3;i++)if(cds[i]>0)cds[i]--;if(!Minecraft.getInstance().isPaused()&&shake>0)shake--;}
     @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut e){java.util.Arrays.fill(cds,0);shake=0;}
     @SubscribeEvent public static void tip(ItemTooltipEvent e){if(e.getItemStack().is(Saber.SWORD.get()))for(int i=0;i<3;i++)e.getToolTip().add(Component.literal("§6[").append(KEYS[i].getTranslatedKeyMessage()).append("] §r").append(Component.translatable("key.excalibur."+NAMES[i])));}
-    public static void receive(Object p){if(p instanceof Net.Hud h){cds[0]=h.z();cds[1]=h.x();cds[2]=h.c();total[0]=h.za();total[1]=h.xa();total[2]=h.ca();}else if(p instanceof Net.Shake s)shake=Math.min(6,s.ticks());}
+    public static void receive(Object p){if(p instanceof Net.Hud h){cds[0]=h.z();cds[1]=h.x();cds[2]=h.c();total[0]=h.za();total[1]=h.xa();total[2]=h.ca();}else if(p instanceof Net.Shake s)shake=Math.min(6,s.ticks());else if(p instanceof Net.Motion motion){
+        var level=Minecraft.getInstance().level;
+        if(level!=null && level.getEntity(motion.entityId()) instanceof net.minecraft.world.entity.player.Player entity
+            && Float.isFinite(motion.yaw())&&Float.isFinite(motion.pitch())&&motion.charge()>=1
+            &&motion.charge()<=60&&motion.phase()<=2)Motions.receiveAim(entity,motion);
+    }}
     static int shake;
     @SubscribeEvent public static void camera(ViewportEvent.ComputeCameraAngles e){
         if(shake<=0)return;

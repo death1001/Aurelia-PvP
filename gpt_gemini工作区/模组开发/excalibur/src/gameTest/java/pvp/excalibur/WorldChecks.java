@@ -61,12 +61,13 @@ public final class WorldChecks {
         double h=p.getEyeHeight()-.975;var in=mob(w,o.add(0,h,14.99));var out=mob(w,o.add(0,h,15.02));var rear=mob(w,o.add(0,h,-5));var side=mob(w,o.add(5,h,0));
         var wall=mob(w,o.add(-2,h,8));w.setBlockAndUpdate(base.offset(-1,1,4),Blocks.STONE.defaultBlockState());
         check(g,Magic.cast(p,1)&&!Magic.cast(p,1),"single Z activation");
+        MotionChecks.clip(g,p,Motions.Clip.WIND);
         check(g,in.hits==1&&out.hits==0&&rear.hits==0&&side.hits==0&&wall.hits==0&&ally.getHealth()==20,"Z boundary, rear, side, ally, obstruction");
         for(var m:List.of(in,out,rear,side,wall))m.discard();
-        check(g,Magic.cast(p,2)&&Magic.cast(a,2),"both combatants can enter guard");
+        check(g,Magic.cast(p,2)&&Magic.cast(a,2),"both combatants can enter guard");MotionChecks.clip(g,p,Motions.Clip.GUARD);
         p.invulnerableTime=0;a.invulnerableTime=0;float ah=a.getHealth();
-        p.hurt(w.damageSources().playerAttack(a),6);check(g,p.getHealth()==20&&a.getHealth()<ah,"real damage blocked and counter cannot trigger other guard");
-        check(g,Magic.times(p)[1]==0&&Magic.times(a)[1]>Magic.now(a),"only defender reset to ready");check(g,Magic.cast(p,2),"successful guard can immediately recast");
+        p.hurt(w.damageSources().playerAttack(a),6);check(g,p.getHealth()==20&&a.getHealth()<ah,"real damage blocked and counter cannot trigger other guard");MotionChecks.clip(g,p,Motions.Clip.RIPOSTE);
+        check(g,Magic.times(p)[1]==0&&Magic.times(a)[1]>Magic.now(a),"only defender reset to ready");check(g,Magic.cast(p,2),"successful guard can immediately recast");MotionChecks.clip(g,p,Motions.Clip.GUARD);
         p.invulnerableTime=0;p.hurt(w.damageSources().fall(),2);check(g,p.getHealth()<20&&Magic.times(p)[1]>0,"environment damage not blocked");
         a.teleportTo(w,o.x+11,o.y,o.z,0,0);float remoteHp=a.getHealth();p.invulnerableTime=0;
         var arrow=new net.minecraft.world.entity.projectile.Arrow(w,a);
@@ -74,13 +75,13 @@ public final class WorldChecks {
         check(g,p.getHealth()==defHp&&a.getHealth()==remoteHp&&Magic.times(p)[1]==0,"distant arrow blocked without distant retaliation");
         check(g,Magic.cast(p,2),"reset can activate guard on a fresh press");
         var hit=mob(w,o.add(2.99,h,12));var miss=mob(w,o.add(3.01,h,12));var cover=mob(w,o.add(-1,h,12));var pen=mob(w,o.add(2,h,18));var beyond=mob(w,o.add(2,h,44));
-        check(g,Magic.cast(p,3),"C cast");p.setYRot(180);
+        check(g,Magic.cast(p,3),"C cast");MotionChecks.clip(g,p,Motions.Clip.LIGHT);p.setYRot(180);
         g.runAfterDelay(8,()->{check(g,hit.hits==0,"charge telegraphs without early damage");check(g,!Magic.cast(p,2),"missed second guard leaves cooldown");});
         g.runAfterDelay(19,()->{
             check(g,hit.hits==1&&pen.hits==1&&miss.hits==0&&cover.hits==0&&beyond.hits==0,"C fixed aim; 2.99/3.01, penetration, partial cover, range, one hit");
             p.setYRot(0);Magic.set(p,3,0);check(g,Magic.cast(p,3),"start second charge");p.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
         });
-        g.runAfterDelay(38,()->{check(g,hit.hits==1&&pen.hits==1,"switched weapon cancels charge");
+        g.runAfterDelay(38,()->{check(g,hit.hits==1&&pen.hits==1,"switched weapon cancels charge");MotionChecks.stopped(g,p);
             for(var m:List.of(hit,miss,cover,pen,beyond))m.discard();
             for(var q:List.of(p,a,ally))w.getServer().getPlayerList().remove(q);g.succeed();});
     }

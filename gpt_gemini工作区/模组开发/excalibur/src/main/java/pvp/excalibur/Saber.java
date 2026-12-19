@@ -20,6 +20,6 @@ public final class Saber {
     public static boolean holding(Player p){return p!=null&&p.isAlive()&&!p.isSpectator()&&p.getMainHandItem().is(SWORD.get());}
     public Saber(){var bus=FMLJavaModLoadingContext.get().getModEventBus(); ITEMS.register(bus); bus.addListener(this::tab);
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, Config.SPEC);
-        Net.init(); MinecraftForge.EVENT_BUS.register(Magic.class);}
+        Net.init(); Motions.install(bus); MinecraftForge.EVENT_BUS.register(Magic.class);}
     private void tab(BuildCreativeModeTabContentsEvent e){if(e.getTabKey()==CreativeModeTabs.COMBAT)e.accept(SWORD);}
 }
