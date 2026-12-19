@@ -30,6 +30,14 @@ public final class ModPackets {
                 .encoder(EmotePacket::encode)
                 .decoder(EmotePacket::decode)
                 .consumerMainThread(EmotePacket::handle).add();
+        CHANNEL.messageBuilder(AbilityPacket.class, id++)
+                .encoder(AbilityPacket::encode)
+                .decoder(AbilityPacket::decode)
+                .consumerMainThread(AbilityPacket::handle).add();
+        CHANNEL.messageBuilder(CooldownPacket.class, id++)
+                .encoder(CooldownPacket::encode)
+                .decoder(CooldownPacket::decode)
+                .consumerMainThread(CooldownPacket::handle).add();
         CHANNEL.messageBuilder(AbilityStatePacket.class, id++)
                 .encoder(AbilityStatePacket::encode)
                 .decoder(AbilityStatePacket::decode)

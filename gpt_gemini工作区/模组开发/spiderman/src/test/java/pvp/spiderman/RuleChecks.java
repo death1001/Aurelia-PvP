@@ -35,12 +35,19 @@ public final class RuleChecks {
         }
     }
 
+    /** 读取工程源码文本（JavaExec 工作目录为项目根）。 */
+    static String src(String path) throws IOException {
+        java.io.File f = new java.io.File("src/main/java/pvp/spiderman/" + path);
+        if (!f.isFile()) return null;
+        return java.nio.file.Files.readString(f.toPath(), StandardCharsets.UTF_8);
+    }
+
     public static void main(String[] args) throws Exception {
         // ---- 数值规则 ----
-        check(shouldFlee(7.9F, 40F), "39.9% HP below 20% -> flee");
-        check(!shouldFlee(8.0F, 40F), "exactly 20% HP -> not flee");
-        check(!shouldFlee(0F, 40F), "dead -> not flee");
-        check(!shouldFlee(40F, 40F), "full HP -> not flee");
+        check(shouldFlee(19.9F, 100F), "19.9% HP below 20% -> flee");
+        check(!shouldFlee(20.0F, 100F), "exactly 20% HP -> not flee");
+        check(!shouldFlee(0F, 100F), "dead -> not flee");
+        check(!shouldFlee(100F, 100F), "full HP -> not flee");
         eq(12, 12, "heal amount is 12");
 
         // ---- 资源合法性 ----
@@ -79,9 +86,69 @@ public final class RuleChecks {
         check(res("assets/spiderman/textures/models/armor/spiderman_layer_1.png") != null, "armor layer_1 bundled");
         check(res("assets/spiderman/textures/models/armor/spiderman_layer_2.png") != null, "armor layer_2 bundled");
 
-        // ---- 技能 HUD 图标 ----
-        check(res("assets/spiderman/textures/gui/skill_grapple.png") != null, "HUD grapple icon bundled");
-        check(res("assets/spiderman/textures/gui/skill_jump.png") != null, "HUD jump icon bundled");
+        // ---- 最终 3 技能 HUD 图标 ----
+        for (String name : new String[]{"skill_z", "skill_x", "skill_c"}) {
+            check(res("assets/spiderman/textures/gui/" + name + ".png") != null, "HUD icon bundled: " + name);
+        }
+        for (String key : new String[]{"key.spiderman.webslow", "key.spiderman.webpull", "key.spiderman.domain"}) {
+            check(zh.contains(key), "zh_cn has key: " + key);
+        }
+
+        // ---- 血量 50 心 + 中立生物 ----
+        String entity = src("entity/SpiderManEntity.java");
+        check(entity != null && entity.contains("Attributes.MAX_HEALTH, 100.0D"), "spider-man has 50 hearts (100 HP)");
+        check(entity.contains("public boolean canAttack(LivingEntity target)") && entity.contains("return false"),
+                "spider-man is neutral: canAttack always false");
+        check(!entity.contains("MeleeAttackGoal") && !entity.contains("NearestAttackableTargetGoal")
+                && !entity.contains("HurtByTargetGoal") && !entity.contains("BellyBashGoal"),
+                "no aggressive goals/target selectors registered");
+
+        // ---- 变身套用 Geckolib 建模 ----
+        String armorGeo = res("assets/spiderman/geo/item/spiderman_armor.json");
+        check(armorGeo != null, "armor geo bundled");
+        for (String b : new String[]{"armorHead", "armorBody", "armorRightArm", "armorLeftArm",
+                "armorRightLeg", "armorLeftLeg", "armorRightBoot", "armorLeftBoot"}) {
+            check(armorGeo.contains("\"" + b + "\""), "armor geo has bone " + b);
+        }
+        String armorItem = src("item/SpiderArmorItem.java");
+        check(armorItem != null && armorItem.contains("implements GeoItem")
+                && armorItem.contains("SpiderArmorRenderer"), "armor item uses GeoArmorRenderer");
+
+        // ---- 按键冲突清理 + 跳跃上限 ----
+        String keys = src("client/KeyBindings.java");
+        check(keys != null && keys.contains("InputConstants.KEY_Z") && keys.contains("InputConstants.KEY_X")
+                && keys.contains("InputConstants.KEY_C"), "Z/X/C skills bound");
+        check(!keys.contains("KEY_H") && !keys.contains("KEY_J") && !keys.contains("KEY_K")
+                && !keys.contains("KEY_L") && !keys.contains("InputConstants.KEY_G"),
+                "conflicting G/H/J/K/L keys removed");
+        String abilities = src("ability/SpiderAbilities.java");
+        check(abilities != null && abilities.contains("MAX_JUMPS = 2")
+                && abilities.contains("if (p.onGround()) JUMPS.remove"), "super jump capped at 2, resets on land");
+
+        // ---- 技能冷却 Z 5s / X 10s / C 5min ----
+        String cd = src("ability/SkillCooldowns.java");
+        check(cd != null && cd.contains("SLOW_TICKS = 5 * 20") && cd.contains("PULL_TICKS = 10 * 20")
+                && cd.contains("DOMAIN_TICKS = 5 * 60 * 20"), "cooldowns 5s/10s/5min");
+        check(src("network/CooldownPacket.java") != null && src("client/ClientCooldowns.java") != null,
+                "cooldown sync packet + client cache exist");
+
+        // ---- Z/X 蛛丝两种模式 ----
+        String web = src("entity/WebProjectile.java");
+        check(web != null && web.contains("MODE_SLOW = 0") && web.contains("MODE_PULL = 1")
+                && web.contains("target.hurtMarked = true"), "web slow/pull modes implemented");
+
+        // ---- C 领域与辣条机制 ----
+        String domain = src("domain/DomainManager.java");
+        check(domain != null && domain.contains("DURATION_TICKS = 30 * 20"), "domain lasts 30s");
+        check(domain.contains("LATIAO_GIVEN = 16"), "16 latiao given inside domain");
+        check(domain.contains("EFFECT_TICKS = 3 * 20"), "latiao effect lasts 3s");
+        check(domain.contains("你必须吃掉这些辣条,不然mj会配了你"), "exact screen hint present");
+        check(domain.contains("health - 2.0F") && domain.contains("setHealth"), "direct health deduction (1 heart/s)");
+        check(domain.contains("event.setCanceled(true)"), "latiao effect grants immunity in domain");
+        check(domain.contains("DustParticleOptions"), "colored barrier particles");
+        String latiao = src("item/LatiaoItem.java");
+        check(latiao != null && latiao.contains("UseAnim.EAT") && latiao.contains("LATIAO_EFFECT"),
+                "latiao is edible and grants latiao effect");
 
         System.out.println("RuleChecks: " + checks + " checks passed");
     }

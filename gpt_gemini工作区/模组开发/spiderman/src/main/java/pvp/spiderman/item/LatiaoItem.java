@@ -1,15 +1,54 @@
 package pvp.spiderman.item;
 
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.level.Level;
+import pvp.spiderman.SpidermanMod;
+import pvp.spiderman.domain.DomainManager;
 
 /**
- * 滚木辣条：像素风辣条道具。
- * 右键蜘蛛侠的交互逻辑集中在 SpiderManEntity#mobInteract 中处理：
- *  - 未招募：消耗 1 个招募蜘蛛侠
- *  - 已招募且属于自己的：消耗 1 个为其回血
+ * 滚木辣条：
+ *  - 右键蜘蛛侠：未招募则招募（消耗 1 个），已招募且属于自己的则回血（消耗 1 个）；
+ *  - 自己吃下（右键空气）：消耗 1 个，获得 3 秒「滚木辣条效果」，
+ *    领域内拥有此效果时不会受伤，否则每秒扣 1 颗心。
  */
 public class LatiaoItem extends Item {
     public LatiaoItem() {
         super(new Item.Properties().stacksTo(64));
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        player.startUsingItem(hand);
+        return InteractionResultHolder.consume(player.getItemInHand(hand));
+    }
+
+    @Override
+    public UseAnim getUseAnimation(ItemStack stack) {
+        return UseAnim.EAT;
+    }
+
+    @Override
+    public int getUseDuration(ItemStack stack) {
+        return 32;
+    }
+
+    @Override
+    public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
+        if (!level.isClientSide && entity instanceof ServerPlayer sp) {
+            sp.addEffect(new MobEffectInstance(
+                    SpidermanMod.LATIAO_EFFECT.get(), DomainManager.EFFECT_TICKS, 0));
+            sp.displayClientMessage(Component.literal("§a滚木辣条效果：3 秒"), true);
+        }
+        if (!(entity instanceof Player p && p.getAbilities().instabuild)) stack.shrink(1);
+        return stack;
     }
 }

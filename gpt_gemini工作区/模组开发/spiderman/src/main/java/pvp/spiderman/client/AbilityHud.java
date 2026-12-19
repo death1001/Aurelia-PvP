@@ -10,17 +10,16 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import pvp.spiderman.SpidermanMod;
 
-/**
- * 技能 HUD：仅变身状态显示，屏幕右下角两个图标
- *  - 蛛网图标：G 蛛丝摆荡（按住收绳 / 松开甩出）
- *  - 上升箭头：R 超级跳
- */
+/** 技能 HUD：仅变身时显示右下角 3 个图标——Z 蛛丝缓慢 / X 蛛丝拉取 / C 领域。 */
 @Mod.EventBusSubscriber(modid = SpidermanMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class AbilityHud {
-    private static final ResourceLocation ICON_GRAPPLE =
-            new ResourceLocation(SpidermanMod.MODID, "textures/gui/skill_grapple.png");
-    private static final ResourceLocation ICON_JUMP =
-            new ResourceLocation(SpidermanMod.MODID, "textures/gui/skill_jump.png");
+    private static final ResourceLocation[] ICONS = {
+            new ResourceLocation(SpidermanMod.MODID, "textures/gui/skill_z.png"),
+            new ResourceLocation(SpidermanMod.MODID, "textures/gui/skill_x.png"),
+            new ResourceLocation(SpidermanMod.MODID, "textures/gui/skill_c.png"),
+    };
+    private static final String[] ACTIONS = {"slow", "pull", "domain"};
+    private static final String[] KEYS = {"Z", "X", "C"};
     private static final int ICON = 32;
     private static final int GAP = 6;
 
@@ -36,11 +35,21 @@ public final class AbilityHud {
         if (mc.player == null || mc.options.hideGui) return;
         if (!ClientAbilityState.localTransformed()) return;
 
-        int x = width - ICON * 2 - GAP - 10;
+        int startX = width - ICON * ICONS.length - GAP * (ICONS.length - 1) - 10;
         int y = height - ICON - 10;
-        g.blit(ICON_GRAPPLE, x, y, 0, 0, ICON, ICON, ICON, ICON);
-        g.blit(ICON_JUMP, x + ICON + GAP, y, 0, 0, ICON, ICON, ICON, ICON);
-        g.drawString(mc.font, "G", x + ICON - 10, y + ICON - 11, 0xFFFFFFFF, true);
-        g.drawString(mc.font, "R", x + ICON * 2 + GAP - 10, y + ICON - 11, 0xFFFFFFFF, true);
+        for (int i = 0; i < ICONS.length; i++) {
+            int x = startX + i * (ICON + GAP);
+            g.blit(ICONS[i], x, y, 0, 0, ICON, ICON, ICON, ICON);
+            int left = ClientCooldowns.remainingSeconds(ACTIONS[i]);
+            if (left > 0) {
+                // 冷却中：图标压暗并显示倒计时（5 分钟显示 4:59 这类分秒）
+                g.fill(x, y, x + ICON, y + ICON, 0xB0000000);
+                String label = left >= 60 ? (left / 60) + ":" + String.format("%02d", left % 60)
+                        : left + "s";
+                g.drawString(mc.font, label,
+                        x + (ICON - mc.font.width(label)) / 2, y + ICON / 2 - 4, 0xFFFF6666, true);
+            }
+            g.drawString(mc.font, KEYS[i], x + ICON - 10, y + ICON - 11, 0xFFFFFFFF, true);
+        }
     }
 }

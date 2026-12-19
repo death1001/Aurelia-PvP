@@ -37,8 +37,13 @@ public class WebProjectile extends Projectile implements GeoEntity {
     private static final RawAnimation FLY = RawAnimation.begin().thenLoop("fly");
     private static final RawAnimation IMPACT = RawAnimation.begin().thenPlay("impact");
 
+    /** 0 = 缓慢蛛丝（Z / 原版蛛丝），1 = 拉取蛛丝（X）。 */
+    public static final int MODE_SLOW = 0;
+    public static final int MODE_PULL = 1;
+
     @Nullable private Entity shooter;
     private int life = 100;
+    private int mode = MODE_SLOW;
 
     public WebProjectile(EntityType<? extends WebProjectile> type, Level level) {
         super(type, level);
@@ -46,10 +51,16 @@ public class WebProjectile extends Projectile implements GeoEntity {
 
     public WebProjectile(Level level, double x, double y, double z,
                          Vec3 velocity, @Nullable Entity shooter) {
+        this(level, new Vec3(x, y, z), velocity, shooter, MODE_SLOW);
+    }
+
+    public WebProjectile(Level level, Vec3 from, Vec3 velocity,
+                         @Nullable Entity shooter, int mode) {
         this(SpidermanMod.WEB.get(), level);
-        this.setPos(x, y, z);
+        this.setPos(from.x, from.y, from.z);
         this.setDeltaMovement(velocity);
         this.shooter = shooter;
+        this.mode = mode;
     }
 
     @Override
@@ -93,8 +104,20 @@ public class WebProjectile extends Projectile implements GeoEntity {
                 if (target == shooter) continue;
                 if (shooter instanceof net.minecraft.server.level.ServerPlayer sp
                         && AllyCheck.isFriendly(sp, target)) continue;
-                target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                        net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
+                if (mode == MODE_PULL) {
+                    // X：把命中的敌人朝发射者拉过来
+                    if (shooter != null) {
+                        Vec3 pull = shooter.position().add(0, shooter.getEyeHeight() * 0.5, 0)
+                                .subtract(target.position()).normalize().scale(1.4D);
+                        target.setDeltaMovement(pull.x, Math.max(0.32D, pull.y), pull.z);
+                        target.hurtMarked = true; // 同步速度到客户端
+                        target.hasImpulse = true;
+                    }
+                } else {
+                    // Z：给敌人缓慢效果
+                    target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                            net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
+                }
                 stick();
                 return;
             }

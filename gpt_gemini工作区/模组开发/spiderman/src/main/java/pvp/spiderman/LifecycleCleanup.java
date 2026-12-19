@@ -10,6 +10,7 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.server.ServerLifecycleHooks;
 import pvp.spiderman.ability.SpiderAbilities;
+import pvp.spiderman.domain.DomainManager;
 import pvp.spiderman.entity.SpiderManEntity;
 
 import java.lang.reflect.Method;
@@ -32,6 +33,7 @@ public final class LifecycleCleanup {
     public static void cleanup(ServerPlayer player) {
         if (player == null) return;
         SpiderAbilities.setTransformed(player, false);
+        DomainManager.remove(player.getUUID());
         List<SpiderManEntity> shadows = player.level().getEntitiesOfClass(
                 SpiderManEntity.class, player.getBoundingBox().inflate(64.0),
                 e -> e.isPlayerControlled() && player.getUUID().equals(e.getOwnerUUID()));
@@ -63,6 +65,7 @@ public final class LifecycleCleanup {
 
         boolean running = battleRunning(server);
         if (lastBattleRunning && !running) {
+            DomainManager.clearAll();
             for (ServerPlayer sp : server.getPlayerList().getPlayers()) cleanup(sp);
         }
         lastBattleRunning = running;

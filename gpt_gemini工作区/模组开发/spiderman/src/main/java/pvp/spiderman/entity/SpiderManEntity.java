@@ -15,9 +15,6 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
-import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -31,7 +28,6 @@ import software.bernie.geckolib.core.animation.AnimationController.AnimationStat
 import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 import pvp.spiderman.SpidermanMod;
-import pvp.spiderman.entity.goal.BellyBashGoal;
 import pvp.spiderman.entity.goal.FleeOwnerGoal;
 import pvp.spiderman.entity.goal.FollowOwnerGoal;
 import pvp.spiderman.entity.goal.FunnyEmoteGoal;
@@ -64,31 +60,32 @@ public class SpiderManEntity extends PathfinderMob implements GeoEntity {
         super(type, level);
     }
 
+    /** 50 颗心 = 100 点血量；中立生物，不携带攻击属性/AI。 */
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
-                .add(Attributes.MAX_HEALTH, 40.0D)
+                .add(Attributes.MAX_HEALTH, 100.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.22D)
-                .add(Attributes.ATTACK_DAMAGE, 6.0D)
-                .add(Attributes.ATTACK_KNOCKBACK, 0.5D)
                 .add(Attributes.FOLLOW_RANGE, 32.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.4D);
     }
 
     @Override
     protected void registerGoals() {
+        // 中立生物：不注册任何攻击性 goal / targetSelector，不会自动攻击任何生物
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new FleeOwnerGoal(this));      // 低血逃跑（最高优先级）
         this.goalSelector.addGoal(2, new FollowOwnerGoal(this, 1.1D, 2.5F, 12.0F)); // 像狗一样跟随
         this.goalSelector.addGoal(3, new NudgePlayerGoal(this));    // 手持辣条时顶玩家讨食
-        this.goalSelector.addGoal(4, new BellyBashGoal(this));      // 肚子撞人冲锋
-        this.goalSelector.addGoal(5, new MeleeAttackGoal(this, 1.0D, false));
-        this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8D));
-        this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 12.0F));
-        this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
-        this.goalSelector.addGoal(9, new FunnyEmoteGoal(this));     // 闲时滑稽动作
-        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        // 已招募时不再主动攻击玩家周围的怪物，避免误伤
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Monster.class, true));
+        this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.8D));
+        this.goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 12.0F));
+        this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(7, new FunnyEmoteGoal(this));     // 闲时滑稽动作
+    }
+
+    /** 中立：被攻击也不反击，且从不主动攻击任何生物。 */
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        return false;
     }
 
     @Override
@@ -188,7 +185,7 @@ public class SpiderManEntity extends PathfinderMob implements GeoEntity {
         return super.hurt(source, amount);
     }
 
-    // 近战命中：播放攻击动画（MeleeAttackGoal 内部回调无法直接挂，改在命中处设置状态）
+    // 命中时播放攻击动画（中立生物不再注册攻击 goal，此处仅为兼容保留表现）
     @Override
     public boolean doHurtTarget(Entity target) {
         boolean hit = super.doHurtTarget(target);

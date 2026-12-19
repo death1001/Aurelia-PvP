@@ -4,6 +4,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -18,6 +19,8 @@ import pvp.spiderman.entity.SpiderManEntity;
 import pvp.spiderman.entity.WebProjectile;
 import pvp.spiderman.network.ModPackets;
 import pvp.spiderman.item.LatiaoItem;
+import pvp.spiderman.item.LatiaoEffect;
+import pvp.spiderman.item.SpiderArmorItem;
 import pvp.spiderman.item.SpiderArmorMaterial;
 import pvp.spiderman.item.TransformItem;
 
@@ -29,6 +32,12 @@ public final class SpidermanMod {
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MODID);
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, MODID);
+    public static final DeferredRegister<MobEffect> EFFECTS =
+            DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, MODID);
+
+    /** 滚木辣条效果：吃掉辣条后获得 3 秒，领域内免伤。 */
+    public static final RegistryObject<MobEffect> LATIAO_EFFECT =
+            EFFECTS.register("latiao_effect", LatiaoEffect::new);
 
     public static final RegistryObject<EntityType<SpiderManEntity>> SPIDERMAN =
             ENTITIES.register("spiderman", () -> EntityType.Builder
@@ -61,21 +70,21 @@ public final class SpidermanMod {
             ITEMS.register("spawn_egg", () -> new ForgeSpawnEggItem(
                     SPIDERMAN, 0xC8323F, 0x2B4F98, new Item.Properties()));
 
-    /** 蜘蛛侠全套盔甲：变身时强制穿上并锁定。 */
+    /** 蜘蛛侠全套盔甲：变身时强制穿上并锁定，由 Geckolib 建模直接渲染。 */
     public static final RegistryObject<Item> HELMET =
-            ITEMS.register("helmet", () -> new ArmorItem(
+            ITEMS.register("helmet", () -> new SpiderArmorItem(
                     SpiderArmorMaterial.INSTANCE, ArmorItem.Type.HELMET, new Item.Properties()));
 
     public static final RegistryObject<Item> CHESTPLATE =
-            ITEMS.register("chestplate", () -> new ArmorItem(
+            ITEMS.register("chestplate", () -> new SpiderArmorItem(
                     SpiderArmorMaterial.INSTANCE, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
 
     public static final RegistryObject<Item> LEGGINGS =
-            ITEMS.register("leggings", () -> new ArmorItem(
+            ITEMS.register("leggings", () -> new SpiderArmorItem(
                     SpiderArmorMaterial.INSTANCE, ArmorItem.Type.LEGGINGS, new Item.Properties()));
 
     public static final RegistryObject<Item> BOOTS =
-            ITEMS.register("boots", () -> new ArmorItem(
+            ITEMS.register("boots", () -> new SpiderArmorItem(
                     SpiderArmorMaterial.INSTANCE, ArmorItem.Type.BOOTS, new Item.Properties()));
 
     public static ResourceLocation rl(String path) {
@@ -86,6 +95,7 @@ public final class SpidermanMod {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(bus);
         ITEMS.register(bus);
+        EFFECTS.register(bus);
         bus.addListener(this::setup);
         bus.addListener(this::createAttributes);
         ModPackets.init();

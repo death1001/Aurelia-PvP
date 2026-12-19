@@ -37,6 +37,9 @@ public final class SpiderAbilities {
 
     private static final Set<UUID> TRANSFORMED = new HashSet<>();
     private static final Map<UUID, GrappleState> GRAPPLES = new HashMap<>();
+    /** 空中超级跳已用次数：最多 2 下（含起跳那一下），落地清零。 */
+    private static final Map<UUID, Integer> JUMPS = new HashMap<>();
+    public static final int MAX_JUMPS = 2;
 
     private static final double MAX_ROPE = 30.0;
     private static final double GRAVITY = 0.08;
@@ -53,6 +56,7 @@ public final class SpiderAbilities {
         } else {
             TRANSFORMED.remove(p.getUUID());
             GRAPPLES.remove(p.getUUID());
+            JUMPS.remove(p.getUUID());
             SpiderArmor.removeAll(p); // 解除变身：卸下战甲
         }
         ModPackets.CHANNEL.send(
@@ -87,10 +91,17 @@ public final class SpiderAbilities {
         return GRAPPLES.containsKey(p.getUUID());
     }
 
-    // ---------- 超级跳 ----------
+    // ---------- 超级跳（空中最多 2 下）----------
     public static void superJump(ServerPlayer p) {
         if (!isTransformed(p)) return;
         if (!p.onGround() && p.getAbilities().flying) return; // 飞行时忽略
+        int used = p.onGround() ? 0 : JUMPS.getOrDefault(p.getUUID(), 0);
+        if (used >= MAX_JUMPS) {
+            p.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    "§c空中最多只能跳 " + MAX_JUMPS + " 下！"), true);
+            return;
+        }
+        JUMPS.put(p.getUUID(), used + 1);
         Vec3 v = p.getDeltaMovement();
         p.setDeltaMovement(v.x * 1.3, 0.95, v.z * 1.3);
         p.hurtMarked = true; // 同步跳跃速度到客户端
@@ -106,6 +117,7 @@ public final class SpiderAbilities {
         if (p.level().isClientSide || !isTransformed(p)) return;
         ServerPlayer sp = (ServerPlayer) p;
         SpiderArmor.enforce(sp); // 战甲锁死：被脱下/替换的下一 tick 立即强制补回
+        if (p.onGround()) JUMPS.remove(p.getUUID()); // 落地重置跳跃次数
 
         GrappleState g = GRAPPLES.get(p.getUUID());
         if (g != null) {
@@ -204,5 +216,6 @@ public final class SpiderAbilities {
         UUID id = evt.getEntity().getUUID();
         TRANSFORMED.remove(id);
         GRAPPLES.remove(id);
+        JUMPS.remove(id);
     }
 }

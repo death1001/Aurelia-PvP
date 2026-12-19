@@ -1,7 +1,30 @@
-# 方块胖蜘蛛侠 · Geckolib 模组（v1.3 稳定版）
+# 方块胖蜘蛛侠 · Geckolib 模组（v1.4 稳定版）
 
 > 目标整合包：Aurelia PvP（MC 1.20.1 / Forge 47.4.10 / Geckolib 4.8.6 已装）。
 > 源码位置：`gpt_gemini工作区/模组开发/spiderman/`（与其他自研模组一致）。
+
+## v1.4 玩法重做（3 技能 + 领域 + 中立生物）
+
+1. **血量 50 颗心**：`createAttributes` 设 `MAX_HEALTH=100`（原 40）。
+2. **中立生物**：移除 `MeleeAttackGoal` / `BellyBashGoal` / `HurtByTargetGoal` / `NearestAttackableTargetGoal` 与攻击属性，`canAttack` 恒为 false，不会自动攻击任何生物。
+3. **变身直接套建模**：盔甲物品改为 `SpiderArmorItem implements GeoItem`，由 `GeoArmorRenderer` + `SpiderArmorModel` 把 `geo/item/spiderman_armor.json`（由 `tools_gen_armor_geo.py` 从实体 geo 按盔甲骨骼名拆分出 72 个 cube）渲染到玩家身上，复用实体贴图/动画，不再依赖原版盔甲贴图。
+4. **技能冲突清理 & 跳跃上限**：移除 G 摆荡与 H/J/K/L 表情按键；保留 R 超级跳，但空中最多 2 下（`MAX_JUMPS=2`，落地清零），第 3 次起被拒绝并提示。
+5. **最终 3 个技能（含冷却）**：
+   | 键 | 技能 | 冷却 | 实现 |
+   |---|---|---|---|
+   | Z | 发射蛛丝给敌人缓慢效果 | 5 秒 | `WebProjectile.MODE_SLOW`，命中施加 3 秒缓慢 II |
+   | X | 发射蛛丝把敌人拉取过来 | 10 秒 | `WebProjectile.MODE_PULL`，命中把目标朝发射者拉，`hurtMarked` 同步 |
+   | C | 展开领域 | 5 分钟 | `DomainManager`，以玩家为中心的彩色圆形屏障，维持 30 秒 |
+   - 冷却由 `SkillCooldowns` 按 tick 记录，`CooldownPacket` 同步到客户端，`AbilityHud` 在图标上压暗并显示倒计时（5 分钟显示 `4:59` 这类分秒）。
+6. **C 领域机制**：
+   - 半径 8 格、跟随玩家中心的红/蓝/青 `DustParticleOptions` 彩色圆筒屏障，30 秒（600 tick）后消散。
+   - 领域内玩家一次性获得 **16 个滚木辣条**，屏幕（动作栏 + 聊天栏）提示：`你必须吃掉这些辣条,不然mj会配了你`。
+   - 辣条现在可食用（右键吃下，约 1.6 秒），吃 1 个获得 **3 秒「滚木辣条效果」**（自定义 MobEffect，HUD 显示图标）。
+   - 拥有该效果且身处领域内时 `LivingHurtEvent` 取消全部伤害；否则每秒**直接扣 1 颗心**（`setHealth` 绕过护甲与无敌帧，生物同样直接扣血），归零时用 `genericKill` 触发死亡。
+   - 领域在主人死亡/退出/切维度/对局重置时移除。
+7. **测试**：`RuleChecks` 61 项 + `WorldChecks` 3 个 GameTest（招募/回血/逃跑、友伤/清理、强制战甲）。
+
+> 编译：`./gradlew clean build gameTestClasses`（JDK17）。`ruleChecks` 61 项通过，`runGameTestServer` 3/3 通过。
 
 ## v1.3 关键修复（阻塞性 Bug）
 1. **实体属性注册**：补 `EntityAttributeCreationEvent`，修复生成蜘蛛侠即 NPE 崩溃。
@@ -103,10 +126,23 @@ src/main/java/pvp/spiderman/
 │       ├── BellyBashGoal.java   # 肚子撞人冲锋
 │       └── FunnyEmoteGoal.java  # 闲时滑稽表演
 ├── client/
-│   ├── KeyBindings.java         # G/R/H/J/K/L 按键 + 射线瞄准
+│   ├── KeyBindings.java         # Z/X/C 三技能 + R 超级跳（空中最多 2 下）
 │   ├── ClientAbilityState.java  # 客户端变身状态缓存
-│   ├── SpiderManRenderer.java / ClientSetup.java
-└── item/TransformItem.java      # 变身面具
+│   ├── ClientCooldowns.java     # 技能冷却倒计时缓存
+│   ├── AbilityHud.java          # 变身时显示 3 个技能图标与冷却
+│   ├── SpiderArmorRenderer.java / SpiderArmorModel.java  # 把 geo 建模套到玩家身上
+│   └── SpiderManRenderer.java / ClientSetup.java
+├── ability/
+│   ├── SkillActions.java        # Z/X/C 服务端入口
+│   ├── SkillCooldowns.java      # 5s / 10s / 5min 冷却
+│   └── SpiderAbilities.java     # 能力核心 + 每 tick 物理 + 网络响应
+├── domain/DomainManager.java    # C 领域屏障 / 辣条 / 免伤 / 直接扣血
+├── item/
+│   ├── SpiderArmorItem.java     # GeoItem 盔甲
+│   ├── SpiderArmorMaterial.java / SpiderArmor.java
+│   ├── LatiaoItem.java          # 可食用，吃下获得 3 秒滚木辣条效果
+│   ├── LatiaoEffect.java        # 自定义效果
+│   └── TransformItem.java       # 变身面具
 
 src/main/resources/assets/spiderman/
 ├── geo/entity/spiderman.json        # 72 方块 / 7 骨骼（含 parent 层级）
@@ -128,7 +164,7 @@ export GRADLE_USER_HOME=D:/workbuddy/gradle-home
 游戏内：
 1. `/give @s spiderman:spawn_egg` 放出 NPC 蜘蛛侠（会自己战斗、肚子撞人、抽风表演）
 2. `/give @s spiderman:transform_item` 右键面具变身
-3. 变身后：G 蛛丝摆荡、R 超级跳、贴墙自动爬、H/J/K/L 滑稽动作
+3. 变身后：Z 蛛丝缓慢、X 蛛丝拉取、C 展开领域（各带冷却）；R 超级跳（空中最多 2 下）
 4. `/spiderman taunt|victory|angry|confused|webshoot|reset` 指令版动作；再右键面具解除
 
 ## 校验状态
@@ -136,7 +172,7 @@ export GRADLE_USER_HOME=D:/workbuddy/gradle-home
 - 动作预览器：`../../spiderman-anim.html`（单文件，内嵌 three.js），9 个动作按钮可切换，已同步含 parent 层级的新 geo.json。
 
 ## 已知限制 / 进阶 TODO
-1. **第一人称手部**：玩家隐身后看不到自己的蜘蛛侠手（需 RenderArmEvent 或图层渲染补全）。
+1. **第一人称手部**：变身现在是 Geckolib 盔甲渲染整只蜘蛛侠模型，原隐身+影子实体方案已废弃；第一人称手臂由原版玩家模型绘制。
 2. **影子实体代发攻击**：玩家攻击仍是原身结算；若要蜘蛛侠模型代发攻击，需拦截 LivingHurtEvent 改来源。
 3. **爬墙手感**：目前用 horizontalCollision 判定，特殊方块/斜角可能需微调阈值。
 4. **数值平衡**：血量/伤害/速度在 `createAttributes()`，摆荡/跳跃参数在 `SpiderAbilities` 顶部常量，按整合包调整。
