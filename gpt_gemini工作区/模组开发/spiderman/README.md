@@ -1,7 +1,22 @@
-# 方块胖蜘蛛侠 · Geckolib 模组（v1.5 稳定版）
+# 方块胖蜘蛛侠 · Geckolib 模组（v1.5.1 稳定版）
 
 > 目标整合包：Aurelia PvP（MC 1.20.1 / Forge 47.4.10 / Geckolib 4.8.6 已装）。
 > 源码位置：`gpt_gemini工作区/模组开发/spiderman/`（与其他自研模组一致）。
+
+## v1.5.1 修正（护主 AI + 创造模式物品栏）
+
+1. **已招募蜘蛛侠 = 狗的逻辑护主**：新增 `OwnerAssistTargetGoal`（相当于原版狼的 `OwnerHurtTargetGoal` + `OwnerHurtByTargetGoal` 合并版）：
+   - 主人攻击了哪个生物，蜘蛛侠就把 **同一个生物** 设为目标并一起打；
+   - 哪个生物攻击了主人，蜘蛛侠就锁定它保护主人；
+   - 主人中途换目标时同步切换；主人潜行（待命）时不出击；
+   - 不打主人、主人的队友/盟友/宠物（`AllyCheck`）；只响应最近 5 秒内的攻击事件，战斗结束后不追旧目标。
+2. **近战优先于跟随**：`MeleeAttackGoal` 优先级 2、`FollowOwnerGoal` 优先级 3（与原版狼一致），战斗时不会因主人走远被跟随 AI 拉走。
+3. **野生中立**：不注册 `NearestAttackableTargetGoal`，不会主动攻击任何生物；自己被打时由 `HurtByTargetGoal` 反击攻击者。`canAttack` 恢复为 `super.canAttack` + 主人/友方过滤，不再是恒 false。
+4. **所有自研物品进入创造模式物品栏**：`SpidermanMod#buildCreativeTabs` 监听 `BuildCreativeModeTabContentsEvent`：
+   - 战斗（COMBAT）：变身面具 `transform_item` + 蜘蛛侠全套盔甲 `helmet/chestplate/leggings/boots`；
+   - 食物与饮品（FOOD_AND_DRINKS）：滚木辣条 `latiao`；
+   - 刷怪蛋（SPAWN_EGGS）：蜘蛛侠刷怪蛋 `spawn_egg`。
+5. **测试**：`RuleChecks` **84 项通过**，`runGameTestServer` 3/3 通过。
 
 ## v1.5 体验修正（领域 / 盔甲朝向 / 蛛丝粒子）
 

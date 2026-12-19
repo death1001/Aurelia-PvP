@@ -5,7 +5,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
@@ -98,8 +100,24 @@ public final class SpidermanMod {
         EFFECTS.register(bus);
         bus.addListener(this::setup);
         bus.addListener(this::createAttributes);
+        bus.addListener(this::buildCreativeTabs);
         ModPackets.init();
         // 不再注册空的 FORGE 总线监听器（此前无任何 @SubscribeEvent 方法会抛异常）
+    }
+
+    /** 把所有自研物品加入原版创造模式物品栏，创造模式可直接取用（不再只能靠 /give）。 */
+    private void buildCreativeTabs(final BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.COMBAT) {
+            event.accept(TRANSFORM_ITEM);
+            event.accept(HELMET);
+            event.accept(CHESTPLATE);
+            event.accept(LEGGINGS);
+            event.accept(BOOTS);
+        } else if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
+            event.accept(LATIAO);
+        } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+            event.accept(SPAWN_EGG);
+        }
     }
 
     /** 关键：为 SpiderManEntity 注册属性，否则生成实体时 NPE 崩溃。 */

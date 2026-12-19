@@ -99,14 +99,37 @@ public final class RuleChecks {
             check(zh.contains(key), "zh_cn has key: " + key);
         }
 
-        // ---- 血量 50 心 + 中立生物 ----
+        // ---- 血量 50 心 + 中立生物 + 狗一样的护主逻辑 ----
         String entity = src("entity/SpiderManEntity.java");
         check(entity != null && entity.contains("Attributes.MAX_HEALTH, 100.0D"), "spider-man has 50 hearts (100 HP)");
-        check(entity.contains("public boolean canAttack(LivingEntity target)") && entity.contains("return false"),
-                "spider-man is neutral: canAttack always false");
-        check(!entity.contains("MeleeAttackGoal") && !entity.contains("NearestAttackableTargetGoal")
-                && !entity.contains("HurtByTargetGoal") && !entity.contains("BellyBashGoal"),
-                "no aggressive goals/target selectors registered");
+        String assist = src("entity/goal/OwnerAssistTargetGoal.java");
+        check(assist != null, "owner assist target goal exists");
+        check(entity.contains("new OwnerAssistTargetGoal(this)") && entity.contains("new HurtByTargetGoal(this)"),
+                "target selector has owner-assist (dog logic) + self-defense");
+        check(assist.contains("getLastHurtMob()") && assist.contains("getLastHurtMobTimestamp()"),
+                "tamed spider targets whoever its owner attacks");
+        check(assist.contains("getLastHurtByMob()") && assist.contains("getLastHurtByMobTimestamp()"),
+                "tamed spider protects owner from whoever attacks the owner");
+        check(assist.contains("mob.setTarget(desired)"), "tamed spider switches target when owner does");
+        check(assist.contains("AllyCheck.isFriendly") && assist.contains("mob.canAttack(candidate)"),
+                "owner assist skips owner's allies/pets/teammates");
+        check(entity.indexOf("new MeleeAttackGoal(") < entity.indexOf("new FollowOwnerGoal("),
+                "melee has priority over follow so combat is not interrupted");
+        check(!entity.contains("new NearestAttackableTargetGoal"),
+                "spider-man has no proactive target selector (never attacks unprovoked)");
+        check(entity.contains("super.canAttack(target)"), "canAttack is no longer hardcoded false");
+        check(entity.contains("doHurtTarget") && entity.contains("!canAttack(living)"),
+                "doHurtTarget filters friendly targets");
+
+        // ---- 所有自研物品加入创造模式物品栏 ----
+        String mod = src("SpidermanMod.java");
+        check(mod != null && mod.contains("BuildCreativeModeTabContentsEvent")
+                && mod.contains("CreativeModeTabs.COMBAT")
+                && mod.contains("CreativeModeTabs.FOOD_AND_DRINKS")
+                && mod.contains("CreativeModeTabs.SPAWN_EGGS"), "creative tab event handles combat/food/spawn-eggs");
+        for (String item : new String[]{"TRANSFORM_ITEM", "HELMET", "CHESTPLATE", "LEGGINGS", "BOOTS", "LATIAO", "SPAWN_EGG"}) {
+            check(mod.contains("event.accept(" + item + ")"), "creative tab includes item: " + item);
+        }
 
         // ---- 变身套用 Geckolib 建模 ----
         String armorGeo = res("assets/spiderman/geo/item/spiderman_armor.json");

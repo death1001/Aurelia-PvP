@@ -15,6 +15,8 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -27,8 +29,10 @@ import software.bernie.geckolib.core.animation.*;
 import software.bernie.geckolib.core.animation.AnimationController.AnimationStateHandler;
 import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
+import pvp.spiderman.AllyCheck;
 import pvp.spiderman.SpidermanMod;
 import pvp.spiderman.entity.goal.FleeOwnerGoal;
+import pvp.spiderman.entity.goal.OwnerAssistTargetGoal;
 import pvp.spiderman.entity.goal.FollowOwnerGoal;
 import pvp.spiderman.entity.goal.FunnyEmoteGoal;
 import pvp.spiderman.entity.goal.NudgePlayerGoal;
@@ -71,21 +75,42 @@ public class SpiderManEntity extends PathfinderMob implements GeoEntity {
 
     @Override
     protected void registerGoals() {
-        // 中立生物：不注册任何攻击性 goal / targetSelector，不会自动攻击任何生物
+        // 中立生物：不注册 NearestAttackableTargetGoal，平时不主动攻击任何生物。
+        // 已招募的蜘蛛侠按"狗的逻辑"护主：主人打谁它打谁、谁打主人它打谁（OwnerAssistTargetGoal）；
+        // 自己被攻击时也会由 HurtByTargetGoal 记住攻击者反击。
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new FleeOwnerGoal(this));      // 低血逃跑（最高优先级）
-        this.goalSelector.addGoal(2, new FollowOwnerGoal(this, 1.1D, 2.5F, 12.0F)); // 像狗一样跟随
-        this.goalSelector.addGoal(3, new NudgePlayerGoal(this));    // 手持辣条时顶玩家讨食
-        this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.8D));
-        this.goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 12.0F));
-        this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
-        this.goalSelector.addGoal(7, new FunnyEmoteGoal(this));     // 闲时滑稽动作
+        // 近战优先于跟随：战斗时不会因为主人走远而被跟随 AI 拉走（与原版狼顺序一致）
+        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0D, true));
+        this.goalSelector.addGoal(3, new FollowOwnerGoal(this, 1.1D, 2.5F, 12.0F)); // 像狗一样跟随
+        this.goalSelector.addGoal(4, new NudgePlayerGoal(this));    // 手持辣条时顶玩家讨食
+        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8D));
+        this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F));
+        this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(8, new FunnyEmoteGoal(this));     // 闲时滑稽动作
+        this.targetSelector.addGoal(0, new OwnerAssistTargetGoal(this)); // 狗的护主逻辑（已招募时）
+        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));      // 被打后锁定攻击者
     }
 
-    /** 中立：被攻击也不反击，且从不主动攻击任何生物。 */
+    /** 中立：可被激怒反击，但不主动树敌；影子实体与已招募蜘蛛侠不打主人和主人的队友。 */
     @Override
     public boolean canAttack(LivingEntity target) {
-        return false;
+        if (!super.canAttack(target)) return false;
+        if (isPlayerControlled()) return false;                 // 影子实体只跟随玩家，不反击
+        if (target instanceof Player p && p.getUUID().equals(ownerUUID)) return false; // 不打主人
+        if (isTamed() && getOwnerLiving() instanceof ServerPlayer owner
+                && AllyCheck.isFriendly(owner, target)) return false; // 不打主人的队友/友方
+        return true;
+    }
+
+    @Override
+    public void setTarget(@Nullable LivingEntity target) {
+        // HurtByTargetGoal 直接 setTarget，这里兜底过滤主人/友方，避免反手打自己人
+        if (target != null && !canAttack(target)) {
+            super.setTarget(null);
+            return;
+        }
+        super.setTarget(target);
     }
 
     @Override
@@ -185,9 +210,10 @@ public class SpiderManEntity extends PathfinderMob implements GeoEntity {
         return super.hurt(source, amount);
     }
 
-    // 命中时播放攻击动画（中立生物不再注册攻击 goal，此处仅为兼容保留表现）
+    // 命中时播放攻击动画；先做友方过滤，避免误伤主人/队友
     @Override
     public boolean doHurtTarget(Entity target) {
+        if (!(target instanceof LivingEntity living) || !canAttack(living)) return false;
         boolean hit = super.doHurtTarget(target);
         if (hit && !level().isClientSide && !isPlayerControlled()) {
             entityData.set(DATA_STATE, 2);
