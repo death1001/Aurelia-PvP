@@ -29,10 +29,16 @@ with zipfile.ZipFile(a.jar) as jar:
         png(jar.read(base+"textures/item/"+name+".png"),32)
         key="item.infinitygauntlet."+name
         assert all(words[key] and words[key+".hint"] for words in lang)
+    png(jar.read(base+"textures/item/gauntlet_metal.png"),64)
+    glove=json.loads(jar.read(base+"models/item/infinity_gauntlet.json"))
+    assert glove["textures"]["metal"]=="infinitygauntlet:item/gauntlet_metal"
+    assert glove["elements"] and all(all(-16<=a<b<=32 for a,b in zip(part["from"],part["to"])) for part in glove["elements"])
+    assert all(view+"_"+hand in glove["display"] for view in ("firstperson","thirdperson") for hand in ("lefthand","righthand"))
+    assert "infinitygauntlet:infinity_gauntlet" in json.loads(jar.read("data/pvp_skills/tags/items/weapons.json"))["values"]
     png(jar.read(base+"textures/entity/reality_wall.png"),64)
     assert json.loads(jar.read("data/forge/loot_modifiers/global_loot_modifiers.json"))["replace"] is False
     assert json.loads(jar.read("data/infinitygauntlet/loot_modifiers/chest_relic.json"))["type"]=="infinitygauntlet:chest_relic"
-    print("PASS reobf archive CRC, Java 17 class files, seven models, eight RGBA textures, both languages, additive loot codec, no test fixture")
+    print("PASS reobf archive CRC, Java 17 class files, seven models, 3D gauntlet, weapon tag, nine RGBA textures, both languages, additive loot codec, no test fixture")
 spec=importlib.util.spec_from_file_location("merge_loot",root/"tools/merge_loot.py")
 merge=importlib.util.module_from_spec(spec);spec.loader.exec_module(merge)
 prob=[]

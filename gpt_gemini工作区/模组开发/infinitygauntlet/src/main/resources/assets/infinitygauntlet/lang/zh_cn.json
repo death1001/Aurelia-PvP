@@ -14,7 +14,7 @@
   "item.infinitygauntlet.mind_stone": "心灵宝石",
   "item.infinitygauntlet.mind_stone.hint": "显念：瞄准可见敌人；自己和同维度队友可见其方位、距离与移动方向。",
   "item.infinitygauntlet.infinity_gauntlet": "无限手套",
-  "item.infinitygauntlet.infinity_gauntlet.hint": "主手右键：背包集齐六色宝石即可响指。手套和每种一颗宝石永久消耗。",
+  "item.infinitygauntlet.infinity_gauntlet.hint": "主手左键拳击，背包集齐六色宝石后右键响指。手套和每种一颗宝石永久消耗。",
   "msg.infinitygauntlet.disabled": "服务器已关闭响指。",
   "msg.infinitygauntlet.bridge": "比赛接口未就绪，为避免误伤已取消。",
   "msg.infinitygauntlet.ineligible": "你当前不是存活的可行动参赛者。",
