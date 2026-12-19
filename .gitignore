@@ -7,6 +7,7 @@
 !*.py
 !*.ps1
 !*.js
+!*.cjs
 !*.json
 !*.mcmeta
 !*.mcfunction
@@ -46,6 +47,8 @@ poi/
 !/Aurelia-PvP.json
 !/Aurelia-PvP边界与坐标.md
 !/gpt_gemini工作区/
+!/docs/
+!/tools/
 !/Bazaar4/
 !/Rampart/
 !/Cathedral/
@@ -72,3 +75,10 @@ shaderpacks/
 !/arcanegrapple/src/main/resources/assets/arcanegrapple/models/
 !/arcanegrapple/src/main/resources/assets/arcanegrapple/textures/
 !/arcanegrapple/src/main/resources/assets/arcanegrapple/textures/**/*.png
+
+# Custom mod source resources under gpt_gemini工作区/模组开发
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/models/
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/textures/
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/blockstates/
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/*.png
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/*.nbt
