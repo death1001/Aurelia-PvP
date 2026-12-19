@@ -5,6 +5,7 @@ public final class Pattern {
     private static final double GOLD=Math.PI*(3-Math.sqrt(5));
     private Pattern(){}
     private static double hash(long x){x=(x^(x>>>30))*0xbf58476d1ce4e5b9L;x=(x^(x>>>27))*0x94d049bb133111ebL;return ((x^(x>>>31))>>>11)*0x1.0p-53;}
+    public static double jitter(long seed,int i){return hash(seed+0x9e3779b97f4a7c15L*(i+1));}
     public static Gate gate(long seed,int i,int count,double radius){
         double theta=2*Math.PI*hash(seed)+i*GOLD+(hash(seed+31L*i)-0.5)*0.032;
         double r=Math.sqrt((i+0.5)/count)*radius;

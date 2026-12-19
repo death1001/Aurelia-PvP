@@ -46,7 +46,22 @@ public final class Client {
     @SubscribeEvent(priority=EventPriority.HIGHEST) public static void mouse(InputEvent.MouseButton.Pre e){if(e.getButton()>=0)press(InputConstants.Type.MOUSE.getOrCreate(e.getButton()),e.getAction());}
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){if(e.phase!=TickEvent.Phase.END)return;for(var k:KEYS)while(k.consumeClick()){} if(!Minecraft.getInstance().isPaused())for(int i=0;i<3;i++)if(cds[i]>0)cds[i]--;Fx.tick();}
     @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut e){java.util.Arrays.fill(cds,0);Fx.clear();}
-    @SubscribeEvent public static void tip(ItemTooltipEvent e){if(e.getItemStack().is(Ea.STAFF.get()))for(int i=0;i<3;i++)e.getToolTip().add(Component.literal("§6[").append(KEYS[i].getTranslatedKeyMessage()).append("] §r").append(Component.translatable("key.eastaff."+NAMES[i])));}
+    private static String num(double v){return Math.abs(v-Math.rint(v))<1e-3?Long.toString(Math.round(v)):String.format(java.util.Locale.ROOT,"%.1f",v);}
+    @SubscribeEvent public static void tip(ItemTooltipEvent e){
+        if(!e.getItemStack().is(Ea.STAFF.get()))return;
+        var tip=e.getToolTip();
+        tip.add(Component.translatable("tooltip.eastaff.tagline"));
+        tip.add(Component.translatable("tooltip.eastaff.rift.head",KEYS[0].getTranslatedKeyMessage(),num(Config.riftCd()/20.0)));
+        tip.add(Component.translatable("tooltip.eastaff.rift.desc",num(Config.riftAngle()),num(Config.riftDmg())));
+        tip.add(Component.translatable("tooltip.eastaff.chain.head",KEYS[1].getTranslatedKeyMessage(),num(Config.chainCd()/20.0)));
+        tip.add(Component.translatable("tooltip.eastaff.chain.desc1",num(Config.chainRadius())));
+        tip.add(Component.translatable("tooltip.eastaff.chain.desc2",num(Config.chainDmg()),num(Config.chainDmg()*4.0)));
+        double dur=((Config.gateWaves()-1)*Config.gatePeriod()+Config.gateWarning())/20.0;
+        tip.add(Component.translatable("tooltip.eastaff.crown.head",KEYS[2].getTranslatedKeyMessage(),num(Config.gateCd()/20.0)));
+        tip.add(Component.translatable("tooltip.eastaff.crown.desc1",Config.gateRadius(),Config.gateHeight(),Config.gatePortals()));
+        tip.add(Component.translatable("tooltip.eastaff.crown.desc2",Config.gateWaves(),num(dur),num(Config.gateDmg())));
+        tip.add(Component.translatable("tooltip.eastaff.crown.desc3"));
+    }
     public static void receive(Object p){if(p instanceof Net.Hud h){cds[0]=h.z();cds[1]=h.x();cds[2]=h.c();total[0]=h.za();total[1]=h.xa();total[2]=h.ca();}else Fx.receive(p);}
     private static void draw(GuiGraphics g,int w,int h){
         var m=Minecraft.getInstance();if(m.options.hideGui||m.screen!=null||!Ea.holding(m.player))return;

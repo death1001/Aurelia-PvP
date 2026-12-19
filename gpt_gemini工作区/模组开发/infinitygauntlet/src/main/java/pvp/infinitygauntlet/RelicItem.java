@@ -7,11 +7,13 @@ import net.minecraft.world.entity.ai.attributes.*;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.common.ForgeConfigSpec;
 import org.jetbrains.annotations.Nullable;
 
 public final class RelicItem extends Item {
@@ -46,6 +48,48 @@ public final class RelicItem extends Item {
     }
     @Override public int getUseDuration(ItemStack stack){return stone==Stone.TIME?72000:0;}
     @Override public void appendHoverText(ItemStack stack,@Nullable Level level,List<Component> lines,TooltipFlag flag){
-        lines.add(Component.translatable(getDescriptionId()+".hint").withStyle(ChatFormatting.GRAY));
+        String base=getDescriptionId();
+        if(stone==null){
+            lines.add(Component.translatable(base+".hint").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        lines.add(Component.translatable(base+".skill").withStyle(Style.EMPTY.withColor(stone.rgb).withBold(true)));
+        switch(stone){
+            case POWER -> {
+                lines.add(Component.translatable(base+".desc1", fmtSec(cfg(Settings.POWER_DELAY)), cfg(Settings.POWER_RANGE)).withStyle(ChatFormatting.GRAY));
+                lines.add(Component.translatable(base+".desc2", fmtNum(cfg(Settings.POWER_DAMAGE))).withStyle(ChatFormatting.GRAY));
+            }
+            case SPACE -> {
+                lines.add(Component.translatable(base+".desc1", cfg(Settings.RANGE_GATE), fmtSec(cfg(Settings.GATE_TICKS))).withStyle(ChatFormatting.GRAY));
+                lines.add(Component.translatable(base+".desc2").withStyle(ChatFormatting.GRAY));
+            }
+            case REALITY -> {
+                lines.add(Component.translatable(base+".desc1", cfg(Settings.TARGET_RANGE), fmtSec(cfg(Settings.REALITY_TICKS))).withStyle(ChatFormatting.GRAY));
+                lines.add(Component.translatable(base+".desc2").withStyle(ChatFormatting.GRAY));
+            }
+            case SOUL -> {
+                lines.add(Component.translatable(base+".desc1", cfg(Settings.TARGET_RANGE), fmtSec(cfg(Settings.SOUL_TICKS))).withStyle(ChatFormatting.GRAY));
+                lines.add(Component.translatable(base+".desc2").withStyle(ChatFormatting.GRAY));
+            }
+            case TIME -> {
+                lines.add(Component.translatable(base+".desc1", fmtSec(cfg(Settings.TIME_TICKS))).withStyle(ChatFormatting.GRAY));
+                lines.add(Component.translatable(base+".desc2").withStyle(ChatFormatting.GRAY));
+            }
+            case MIND -> {
+                lines.add(Component.translatable(base+".desc1", cfg(Settings.TARGET_RANGE), fmtSec(cfg(Settings.MIND_TICKS))).withStyle(ChatFormatting.GRAY));
+                lines.add(Component.translatable(base+".desc2").withStyle(ChatFormatting.GRAY));
+            }
+        }
+        int cd=cfg(Settings.COOLDOWNS.get(stone));
+        String cdKey=stone==Stone.TIME?"tooltip.infinitygauntlet.cooldown_time":"tooltip.infinitygauntlet.cooldown";
+        lines.add(Component.translatable(cdKey, fmtSec(cd)).withStyle(ChatFormatting.GOLD));
+    }
+    private static <T> T cfg(ForgeConfigSpec.ConfigValue<T> v){return Settings.SPEC.isLoaded()?v.get():v.getDefault();}
+    private static String fmtSec(int ticks){return fmtNum(ticks/20.0);}
+    private static String fmtNum(double v){
+        long r=Math.round(v);
+        if(Math.abs(v-r)<1e-6)return Long.toString(r);
+        String s=String.format(java.util.Locale.ROOT,"%.2f",v);
+        return s.endsWith("0")?s.substring(0,s.length()-1):s;
     }
 }

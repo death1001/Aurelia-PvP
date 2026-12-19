@@ -133,7 +133,7 @@ public final class Magic {
                 if(e instanceof ServerPlayer && s.w.getGameTime()-s.watchers.getOrDefault(e.getUUID(),s.w.getGameTime())<c.warning())continue;
                 for(int j=0;j<a.size();j++)if(blade(tops[j],a.get(j).y(),e.getBoundingBox(),c.blade())){BattleAccess.damage(p,e,s.damage);break;}
             }
-            play(s.w,o,Ea.VOLLEY.get(),.75f,.85f+(n%8)*.03f);
+            play(s.w,o,Ea.VOLLEY.get(),.60f,.85f+(n%10)*.03f);
         }broadcast(s,new Net.Wave(c.id(),n,true,a));
     }
     @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event){

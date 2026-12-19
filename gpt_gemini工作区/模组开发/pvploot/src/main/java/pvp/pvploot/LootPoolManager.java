@@ -239,32 +239,36 @@ public final class LootPoolManager {
                   "minRolls": 4,
                   "maxRolls": 6,
                   "guaranteed": [
-                    { "item": "kubejs:skill_point_crystal", "minCount": 1, "maxCount": 1 }
+                    {"item": "kubejs:skill_point_crystal", "minCount": 1, "maxCount": 1}
                   ],
                   "bonusGroups": [
                     {
-                      "_comment": "绿箱 25% 概率额外刷出 1 把随机带技能武器/法杖",
+                      "_comment": "绿箱 25% 概率额外刷出 1 把随机带技能武器/法杖/连弩（7 把等权）",
                       "chance": 0.25,
                       "minRolls": 1,
                       "maxRolls": 1,
                       "unique": true,
                       "entries": [
-                        { "item": "swordmagic:lan_dao", "weight": 25, "minCount": 1, "maxCount": 1 },
-                        { "item": "alexweapon:alex_axe", "weight": 25, "minCount": 1, "maxCount": 1 },
-                        { "item": "thegaze:gaze_staff", "weight": 25, "minCount": 1, "maxCount": 1 },
-                        { "item": "lumenstaff:piercer", "weight": 25, "minCount": 1, "maxCount": 1 }
+                        {"item": "swordmagic:lan_dao", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "alexweapon:alex_axe", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "excalibur:excalibur", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "thegaze:gaze_staff", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "lumenstaff:piercer", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "eastaff:ea", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "starbolt:starbolt_crossbow", "weight": 20, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {
-                      "_comment": "绿箱 45% 概率额外刷出 1 张随机战术卷轴（不含复活卷轴）",
+                      "_comment": "绿箱 45% 概率额外刷出 1 件随机战术卷轴/道具（含药丸，不含复活卷轴）",
                       "chance": 0.45,
                       "minRolls": 1,
                       "maxRolls": 1,
                       "unique": true,
                       "entries": [
-                        { "item": "pvpbattle:teleport_scroll", "weight": 35, "minCount": 1, "maxCount": 1 },
-                        { "item": "pvpbattle:binding_scroll", "weight": 35, "minCount": 1, "maxCount": 1 },
-                        { "item": "pvpbattle:demon_scroll", "weight": 30, "minCount": 1, "maxCount": 1 }
+                        {"item": "pvpbattle:teleport_scroll", "weight": 26, "minCount": 1, "maxCount": 1},
+                        {"item": "pvpbattle:binding_scroll", "weight": 26, "minCount": 1, "maxCount": 1},
+                        {"item": "pvpbattle:demon_scroll", "weight": 23, "minCount": 1, "maxCount": 1},
+                        {"item": "geminiitems:pill", "weight": 25, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {
@@ -274,7 +278,7 @@ public final class LootPoolManager {
                       "maxRolls": 1,
                       "unique": true,
                       "entries": [
-                        { "item": "pvpbattle:revival_scroll", "weight": 100, "minCount": 1, "maxCount": 1 }
+                        {"item": "pvpbattle:revival_scroll", "weight": 100, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {
@@ -284,20 +288,20 @@ public final class LootPoolManager {
                       "maxRolls": 2,
                       "unique": true,
                       "entries": [
-                        { "item": "minecraft:cooked_beef", "weight": 18, "minCount": 4, "maxCount": 8 },
-                        { "item": "minecraft:cooked_porkchop", "weight": 16, "minCount": 4, "maxCount": 8 },
-                        { "item": "minecraft:cooked_mutton", "weight": 14, "minCount": 4, "maxCount": 8 },
-                        { "item": "minecraft:golden_carrot", "weight": 16, "minCount": 4, "maxCount": 8 },
-                        { "item": "minecraft:cooked_salmon", "weight": 12, "minCount": 4, "maxCount": 8 },
-                        { "item": "minecraft:baked_potato", "weight": 10, "minCount": 6, "maxCount": 10 },
-                        { "item": "farmersdelight:hamburger", "weight": 16, "minCount": 2, "maxCount": 4 },
-                        { "item": "farmersdelight:bacon_sandwich", "weight": 14, "minCount": 2, "maxCount": 4 },
-                        { "item": "farmersdelight:chicken_sandwich", "weight": 14, "minCount": 2, "maxCount": 4 },
-                        { "item": "farmersdelight:mutton_wrap", "weight": 14, "minCount": 2, "maxCount": 4 },
-                        { "item": "farmersdelight:barbecue_stick", "weight": 14, "minCount": 3, "maxCount": 5 },
-                        { "item": "farmersdelight:apple_pie_slice", "weight": 12, "minCount": 3, "maxCount": 6 },
-                        { "item": "farmersdelight:sweet_berry_cheesecake_slice", "weight": 12, "minCount": 3, "maxCount": 6 },
-                        { "item": "farmersdelight:melon_juice", "weight": 10, "minCount": 1, "maxCount": 2 }
+                        {"item": "minecraft:cooked_beef", "weight": 18, "minCount": 4, "maxCount": 8},
+                        {"item": "minecraft:cooked_porkchop", "weight": 16, "minCount": 4, "maxCount": 8},
+                        {"item": "minecraft:cooked_mutton", "weight": 14, "minCount": 4, "maxCount": 8},
+                        {"item": "minecraft:golden_carrot", "weight": 16, "minCount": 4, "maxCount": 8},
+                        {"item": "minecraft:cooked_salmon", "weight": 12, "minCount": 4, "maxCount": 8},
+                        {"item": "minecraft:baked_potato", "weight": 10, "minCount": 6, "maxCount": 10},
+                        {"item": "farmersdelight:hamburger", "weight": 16, "minCount": 2, "maxCount": 4},
+                        {"item": "farmersdelight:bacon_sandwich", "weight": 14, "minCount": 2, "maxCount": 4},
+                        {"item": "farmersdelight:chicken_sandwich", "weight": 14, "minCount": 2, "maxCount": 4},
+                        {"item": "farmersdelight:mutton_wrap", "weight": 14, "minCount": 2, "maxCount": 4},
+                        {"item": "farmersdelight:barbecue_stick", "weight": 14, "minCount": 3, "maxCount": 5},
+                        {"item": "farmersdelight:apple_pie_slice", "weight": 12, "minCount": 3, "maxCount": 6},
+                        {"item": "farmersdelight:sweet_berry_cheesecake_slice", "weight": 12, "minCount": 3, "maxCount": 6},
+                        {"item": "farmersdelight:melon_juice", "weight": 10, "minCount": 1, "maxCount": 2}
                       ]
                     },
                     {
@@ -307,61 +311,69 @@ public final class LootPoolManager {
                       "maxRolls": 2,
                       "unique": true,
                       "entries": [
-                        { "item": "minecraft:iron_helmet", "weight": 16, "minCount": 1, "maxCount": 1 },
-                        { "item": "minecraft:iron_chestplate", "weight": 16, "minCount": 1, "maxCount": 1 },
-                        { "item": "minecraft:iron_leggings", "weight": 16, "minCount": 1, "maxCount": 1 },
-                        { "item": "minecraft:iron_boots", "weight": 16, "minCount": 1, "maxCount": 1 },
-                        { "item": "minecraft:iron_helmet", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:1s}]}" },
-                        { "item": "minecraft:iron_chestplate", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:1s}]}" },
-                        { "item": "minecraft:iron_leggings", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:1s}]}" },
-                        { "item": "minecraft:iron_boots", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:feather_falling\\",lvl:2s}]}" },
-                        { "item": "minecraft:diamond_helmet", "weight": 4, "minCount": 1, "maxCount": 1 },
-                        { "item": "minecraft:diamond_boots", "weight": 4, "minCount": 1, "maxCount": 1 },
-                        { "item": "qinggong:eagle_chestplate", "weight": 3, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:1s}]}" }
+                        {"item": "minecraft:iron_helmet", "weight": 16, "minCount": 1, "maxCount": 1},
+                        {"item": "minecraft:iron_chestplate", "weight": 16, "minCount": 1, "maxCount": 1},
+                        {"item": "minecraft:iron_leggings", "weight": 16, "minCount": 1, "maxCount": 1},
+                        {"item": "minecraft:iron_boots", "weight": 16, "minCount": 1, "maxCount": 1},
+                        {"item": "minecraft:iron_helmet", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:1s}]}"},
+                        {"item": "minecraft:iron_chestplate", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:1s}]}"},
+                        {"item": "minecraft:iron_leggings", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:1s}]}"},
+                        {"item": "minecraft:iron_boots", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:feather_falling\\",lvl:2s}]}"},
+                        {"item": "minecraft:diamond_helmet", "weight": 4, "minCount": 1, "maxCount": 1},
+                        {"item": "minecraft:diamond_boots", "weight": 4, "minCount": 1, "maxCount": 1},
+                        {"item": "qinggong:eagle_chestplate", "weight": 3, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:1s}]}"}
                       ]
                     },
                     {
                       "_comment": "绿箱 80% 概率刷出 1~2 瓶不重复基础战斗药水（恢复/机动/防御/软控）",
-                      "chance": 0.80,
+                      "chance": 0.8,
                       "minRolls": 1,
                       "maxRolls": 2,
                       "unique": true,
                       "entries": [
-                        { "item": "minecraft:potion", "weight": 18, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:healing\\"}" },
-                        { "item": "minecraft:splash_potion", "weight": 16, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:healing\\"}" },
-                        { "item": "minecraft:potion", "weight": 16, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:swiftness\\"}" },
-                        { "item": "minecraft:potion", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:regeneration\\"}" },
-                        { "item": "minecraft:potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:leaping\\"}" },
-                        { "item": "minecraft:potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:fire_resistance\\"}" },
-                        { "item": "minecraft:potion", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:slow_falling\\"}" },
-                        { "item": "minecraft:splash_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:weakness\\"}" },
-                        { "item": "minecraft:splash_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:slowness\\"}" },
-                        { "item": "minecraft:splash_potion", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:harming\\"}" }
+                        {"item": "minecraft:potion", "weight": 18, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:healing\\"}"},
+                        {"item": "minecraft:splash_potion", "weight": 16, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:healing\\"}"},
+                        {"item": "minecraft:potion", "weight": 16, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:swiftness\\"}"},
+                        {"item": "minecraft:potion", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:regeneration\\"}"},
+                        {"item": "minecraft:potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:leaping\\"}"},
+                        {"item": "minecraft:potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:fire_resistance\\"}"},
+                        {"item": "minecraft:potion", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:slow_falling\\"}"},
+                        {"item": "minecraft:splash_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:weakness\\"}"},
+                        {"item": "minecraft:splash_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:slowness\\"}"},
+                        {"item": "minecraft:splash_potion", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:harming\\"}"}
                       ]
                     }
                   ],
                   "entries": [
-                    { "item": "minecraft:iron_sword", "weight": 12, "minCount": 1, "maxCount": 1 },
-                    { "item": "minecraft:iron_sword", "weight": 8, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:sharpness\\",lvl:1s}]}" },
-                    { "item": "minecraft:iron_axe", "weight": 10, "minCount": 1, "maxCount": 1 },
-                    { "item": "minecraft:bow", "weight": 12, "minCount": 1, "maxCount": 1 },
-                    { "item": "minecraft:bow", "weight": 7, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:power\\",lvl:1s}]}" },
-                    { "item": "minecraft:crossbow", "weight": 10, "minCount": 1, "maxCount": 1 },
-                    { "item": "minecraft:shield", "weight": 12, "minCount": 1, "maxCount": 1 },
-                    { "item": "minecraft:arrow", "weight": 20, "minCount": 12, "maxCount": 24 },
-                    { "item": "minecraft:spectral_arrow", "weight": 10, "minCount": 6, "maxCount": 12 },
-                    { "item": "minecraft:tipped_arrow", "weight": 8, "minCount": 4, "maxCount": 8, "nbt": "{Potion:\\"minecraft:slowness\\"}" },
-                    { "item": "minecraft:tipped_arrow", "weight": 8, "minCount": 4, "maxCount": 8, "nbt": "{Potion:\\"minecraft:poison\\"}" },
-                    { "item": "minecraft:ender_pearl", "weight": 12, "minCount": 1, "maxCount": 2 },
-                    { "item": "minecraft:golden_apple", "weight": 10, "minCount": 1, "maxCount": 2 },
-                    { "item": "minecraft:milk_bucket", "weight": 8, "minCount": 1, "maxCount": 1 },
-                    { "item": "minecraft:cobweb", "weight": 8, "minCount": 2, "maxCount": 4 },
-                    { "item": "minecraft:cooked_beef", "weight": 12, "minCount": 3, "maxCount": 6 },
-                    { "item": "farmersdelight:apple_cider", "weight": 7, "minCount": 1, "maxCount": 1 },
-                    { "item": "kubejs:skill_point_crystal", "weight": 12, "minCount": 1, "maxCount": 1 },
-                    { "item": "pvpbattle:teleport_scroll", "weight": 10, "minCount": 1, "maxCount": 1 },
-                    { "item": "pvpbattle:binding_scroll", "weight": 10, "minCount": 1, "maxCount": 1 },
-                    { "item": "pvpbattle:demon_scroll", "weight": 8, "minCount": 1, "maxCount": 1 }
+                    {"item": "minecraft:iron_sword", "weight": 12, "minCount": 1, "maxCount": 1},
+                    {"item": "minecraft:iron_sword", "weight": 8, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:sharpness\\",lvl:1s}]}"},
+                    {"item": "minecraft:iron_axe", "weight": 10, "minCount": 1, "maxCount": 1},
+                    {"item": "minecraft:bow", "weight": 12, "minCount": 1, "maxCount": 1},
+                    {"item": "minecraft:bow", "weight": 7, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:power\\",lvl:1s}]}"},
+                    {"item": "minecraft:crossbow", "weight": 10, "minCount": 1, "maxCount": 1},
+                    {"item": "minecraft:shield", "weight": 12, "minCount": 1, "maxCount": 1},
+                    {"item": "minecraft:arrow", "weight": 20, "minCount": 12, "maxCount": 24},
+                    {"item": "minecraft:spectral_arrow", "weight": 10, "minCount": 6, "maxCount": 12},
+                    {"item": "minecraft:tipped_arrow", "weight": 8, "minCount": 4, "maxCount": 8, "nbt": "{Potion:\\"minecraft:slowness\\"}"},
+                    {"item": "minecraft:tipped_arrow", "weight": 8, "minCount": 4, "maxCount": 8, "nbt": "{Potion:\\"minecraft:poison\\"}"},
+                    {"item": "minecraft:ender_pearl", "weight": 12, "minCount": 1, "maxCount": 2},
+                    {"item": "minecraft:golden_apple", "weight": 10, "minCount": 1, "maxCount": 2},
+                    {"item": "minecraft:milk_bucket", "weight": 8, "minCount": 1, "maxCount": 1},
+                    {"item": "minecraft:cobweb", "weight": 8, "minCount": 2, "maxCount": 4},
+                    {"item": "minecraft:cooked_beef", "weight": 12, "minCount": 3, "maxCount": 6},
+                    {"item": "farmersdelight:apple_cider", "weight": 7, "minCount": 1, "maxCount": 1},
+                    {"item": "kubejs:skill_point_crystal", "weight": 12, "minCount": 1, "maxCount": 1},
+                    {"item": "pvpbattle:teleport_scroll", "weight": 7, "minCount": 1, "maxCount": 1},
+                    {"item": "pvpbattle:binding_scroll", "weight": 7, "minCount": 1, "maxCount": 1},
+                    {"item": "pvpbattle:demon_scroll", "weight": 7, "minCount": 1, "maxCount": 1},
+                    {"item": "geminiitems:pill", "weight": 7, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:power_stone", "weight": 1, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:space_stone", "weight": 1, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:reality_stone", "weight": 1, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:soul_stone", "weight": 1, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:time_stone", "weight": 1, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:mind_stone", "weight": 1, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:infinity_gauntlet", "weight": 1, "minCount": 1, "maxCount": 1}
                   ]
                 }
                 """;
@@ -371,32 +383,36 @@ public final class LootPoolManager {
                   "minRolls": 4,
                   "maxRolls": 6,
                   "guaranteed": [
-                    { "item": "kubejs:skill_point_crystal", "minCount": 1, "maxCount": 2 }
+                    {"item": "kubejs:skill_point_crystal", "minCount": 1, "maxCount": 2}
                   ],
                   "bonusGroups": [
                     {
-                      "_comment": "紫箱 100% 必刷 1 把随机带技能武器/法杖",
+                      "_comment": "紫箱 100% 必刷 1 把随机带技能武器/法杖/连弩（7 把等权）",
                       "chance": 1.0,
                       "minRolls": 1,
                       "maxRolls": 1,
                       "unique": true,
                       "entries": [
-                        { "item": "swordmagic:lan_dao", "weight": 25, "minCount": 1, "maxCount": 1 },
-                        { "item": "alexweapon:alex_axe", "weight": 25, "minCount": 1, "maxCount": 1 },
-                        { "item": "thegaze:gaze_staff", "weight": 25, "minCount": 1, "maxCount": 1 },
-                        { "item": "lumenstaff:piercer", "weight": 25, "minCount": 1, "maxCount": 1 }
+                        {"item": "swordmagic:lan_dao", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "alexweapon:alex_axe", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "excalibur:excalibur", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "thegaze:gaze_staff", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "lumenstaff:piercer", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "eastaff:ea", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "starbolt:starbolt_crossbow", "weight": 20, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {
-                      "_comment": "紫箱 70% 概率额外刷出 1 张随机战术卷轴（不含复活卷轴）",
-                      "chance": 0.70,
+                      "_comment": "紫箱 70% 概率额外刷出 1 件随机战术卷轴/道具（含药丸，不含复活卷轴）",
+                      "chance": 0.7,
                       "minRolls": 1,
                       "maxRolls": 1,
                       "unique": true,
                       "entries": [
-                        { "item": "pvpbattle:teleport_scroll", "weight": 35, "minCount": 1, "maxCount": 1 },
-                        { "item": "pvpbattle:binding_scroll", "weight": 35, "minCount": 1, "maxCount": 1 },
-                        { "item": "pvpbattle:demon_scroll", "weight": 30, "minCount": 1, "maxCount": 1 }
+                        {"item": "pvpbattle:teleport_scroll", "weight": 26, "minCount": 1, "maxCount": 1},
+                        {"item": "pvpbattle:binding_scroll", "weight": 26, "minCount": 1, "maxCount": 1},
+                        {"item": "pvpbattle:demon_scroll", "weight": 23, "minCount": 1, "maxCount": 1},
+                        {"item": "geminiitems:pill", "weight": 25, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {
@@ -406,7 +422,7 @@ public final class LootPoolManager {
                       "maxRolls": 1,
                       "unique": true,
                       "entries": [
-                        { "item": "pvpbattle:revival_scroll", "weight": 100, "minCount": 1, "maxCount": 1 }
+                        {"item": "pvpbattle:revival_scroll", "weight": 100, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {
@@ -416,18 +432,18 @@ public final class LootPoolManager {
                       "maxRolls": 2,
                       "unique": true,
                       "entries": [
-                        { "item": "minecraft:golden_apple", "weight": 20, "minCount": 1, "maxCount": 3 },
-                        { "item": "minecraft:golden_carrot", "weight": 18, "minCount": 6, "maxCount": 12 },
-                        { "item": "minecraft:chorus_fruit", "weight": 10, "minCount": 2, "maxCount": 4 },
-                        { "item": "farmersdelight:steak_and_potatoes", "weight": 16, "minCount": 2, "maxCount": 3 },
-                        { "item": "farmersdelight:roasted_mutton_chops", "weight": 14, "minCount": 2, "maxCount": 3 },
-                        { "item": "farmersdelight:beef_stew", "weight": 14, "minCount": 2, "maxCount": 3 },
-                        { "item": "farmersdelight:chicken_soup", "weight": 14, "minCount": 2, "maxCount": 3 },
-                        { "item": "farmersdelight:pasta_with_meatballs", "weight": 14, "minCount": 2, "maxCount": 3 },
-                        { "item": "farmersdelight:grilled_salmon", "weight": 12, "minCount": 2, "maxCount": 3 },
-                        { "item": "farmersdelight:apple_cider", "weight": 14, "minCount": 1, "maxCount": 2 },
-                        { "item": "farmersdelight:melon_juice", "weight": 12, "minCount": 2, "maxCount": 3 },
-                        { "item": "farmersdelight:chocolate_pie_slice", "weight": 12, "minCount": 3, "maxCount": 6 }
+                        {"item": "minecraft:golden_apple", "weight": 20, "minCount": 1, "maxCount": 3},
+                        {"item": "minecraft:golden_carrot", "weight": 18, "minCount": 6, "maxCount": 12},
+                        {"item": "minecraft:chorus_fruit", "weight": 10, "minCount": 2, "maxCount": 4},
+                        {"item": "farmersdelight:steak_and_potatoes", "weight": 16, "minCount": 2, "maxCount": 3},
+                        {"item": "farmersdelight:roasted_mutton_chops", "weight": 14, "minCount": 2, "maxCount": 3},
+                        {"item": "farmersdelight:beef_stew", "weight": 14, "minCount": 2, "maxCount": 3},
+                        {"item": "farmersdelight:chicken_soup", "weight": 14, "minCount": 2, "maxCount": 3},
+                        {"item": "farmersdelight:pasta_with_meatballs", "weight": 14, "minCount": 2, "maxCount": 3},
+                        {"item": "farmersdelight:grilled_salmon", "weight": 12, "minCount": 2, "maxCount": 3},
+                        {"item": "farmersdelight:apple_cider", "weight": 14, "minCount": 1, "maxCount": 2},
+                        {"item": "farmersdelight:melon_juice", "weight": 12, "minCount": 2, "maxCount": 3},
+                        {"item": "farmersdelight:chocolate_pie_slice", "weight": 12, "minCount": 3, "maxCount": 6}
                       ]
                     },
                     {
@@ -437,19 +453,19 @@ public final class LootPoolManager {
                       "maxRolls": 2,
                       "unique": true,
                       "entries": [
-                        { "item": "minecraft:diamond_helmet", "weight": 14, "minCount": 1, "maxCount": 1 },
-                        { "item": "minecraft:diamond_chestplate", "weight": 14, "minCount": 1, "maxCount": 1 },
-                        { "item": "minecraft:diamond_leggings", "weight": 14, "minCount": 1, "maxCount": 1 },
-                        { "item": "minecraft:diamond_boots", "weight": 14, "minCount": 1, "maxCount": 1 },
-                        { "item": "minecraft:diamond_helmet", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s}]}" },
-                        { "item": "minecraft:diamond_chestplate", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s}]}" },
-                        { "item": "minecraft:diamond_leggings", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s}]}" },
-                        { "item": "minecraft:diamond_boots", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s},{id:\\"minecraft:feather_falling\\",lvl:3s}]}" },
-                        { "item": "minecraft:diamond_helmet", "weight": 8, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:projectile_protection\\",lvl:2s}]}" },
-                        { "item": "minecraft:netherite_boots", "weight": 4, "minCount": 1, "maxCount": 1 },
-                        { "item": "minecraft:netherite_helmet", "weight": 4, "minCount": 1, "maxCount": 1 },
-                        { "item": "qinggong:eagle_chestplate", "weight": 8, "minCount": 1, "maxCount": 1 },
-                        { "item": "qinggong:eagle_chestplate", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s}]}" }
+                        {"item": "minecraft:diamond_helmet", "weight": 14, "minCount": 1, "maxCount": 1},
+                        {"item": "minecraft:diamond_chestplate", "weight": 14, "minCount": 1, "maxCount": 1},
+                        {"item": "minecraft:diamond_leggings", "weight": 14, "minCount": 1, "maxCount": 1},
+                        {"item": "minecraft:diamond_boots", "weight": 14, "minCount": 1, "maxCount": 1},
+                        {"item": "minecraft:diamond_helmet", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s}]}"},
+                        {"item": "minecraft:diamond_chestplate", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s}]}"},
+                        {"item": "minecraft:diamond_leggings", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s}]}"},
+                        {"item": "minecraft:diamond_boots", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s},{id:\\"minecraft:feather_falling\\",lvl:3s}]}"},
+                        {"item": "minecraft:diamond_helmet", "weight": 8, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:projectile_protection\\",lvl:2s}]}"},
+                        {"item": "minecraft:netherite_boots", "weight": 4, "minCount": 1, "maxCount": 1},
+                        {"item": "minecraft:netherite_helmet", "weight": 4, "minCount": 1, "maxCount": 1},
+                        {"item": "qinggong:eagle_chestplate", "weight": 8, "minCount": 1, "maxCount": 1},
+                        {"item": "qinggong:eagle_chestplate", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s}]}"}
                       ]
                     },
                     {
@@ -459,41 +475,49 @@ public final class LootPoolManager {
                       "maxRolls": 3,
                       "unique": true,
                       "entries": [
-                        { "item": "minecraft:potion", "weight": 18, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_healing\\"}" },
-                        { "item": "minecraft:splash_potion", "weight": 18, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_healing\\"}" },
-                        { "item": "minecraft:potion", "weight": 16, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_swiftness\\"}" },
-                        { "item": "minecraft:potion", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strength\\"}" },
-                        { "item": "minecraft:potion", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_regeneration\\"}" },
-                        { "item": "minecraft:potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:long_fire_resistance\\"}" },
-                        { "item": "minecraft:potion", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_leaping\\"}" },
-                        { "item": "minecraft:potion", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:invisibility\\"}" },
-                        { "item": "minecraft:potion", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:turtle_master\\"}" },
-                        { "item": "minecraft:splash_potion", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_harming\\"}" },
-                        { "item": "minecraft:splash_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_poison\\"}" },
-                        { "item": "minecraft:splash_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_slowness\\"}" },
-                        { "item": "minecraft:splash_potion", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:long_weakness\\"}" }
+                        {"item": "minecraft:potion", "weight": 18, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_healing\\"}"},
+                        {"item": "minecraft:splash_potion", "weight": 18, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_healing\\"}"},
+                        {"item": "minecraft:potion", "weight": 16, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_swiftness\\"}"},
+                        {"item": "minecraft:potion", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strength\\"}"},
+                        {"item": "minecraft:potion", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_regeneration\\"}"},
+                        {"item": "minecraft:potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:long_fire_resistance\\"}"},
+                        {"item": "minecraft:potion", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_leaping\\"}"},
+                        {"item": "minecraft:potion", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:invisibility\\"}"},
+                        {"item": "minecraft:potion", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:turtle_master\\"}"},
+                        {"item": "minecraft:splash_potion", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_harming\\"}"},
+                        {"item": "minecraft:splash_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_poison\\"}"},
+                        {"item": "minecraft:splash_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_slowness\\"}"},
+                        {"item": "minecraft:splash_potion", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:long_weakness\\"}"}
                       ]
                     }
                   ],
                   "entries": [
-                    { "item": "minecraft:diamond_sword", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:sharpness\\",lvl:2s}]}" },
-                    { "item": "minecraft:diamond_axe", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:sharpness\\",lvl:2s}]}" },
-                    { "item": "minecraft:bow", "weight": 11, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:power\\",lvl:2s}]}" },
-                    { "item": "minecraft:crossbow", "weight": 11, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:quick_charge\\",lvl:2s},{id:\\"minecraft:multishot\\",lvl:1s}]}" },
-                    { "item": "minecraft:trident", "weight": 7, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:loyalty\\",lvl:2s}]}" },
-                    { "item": "minecraft:shield", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:unbreaking\\",lvl:2s}]}" },
-                    { "item": "minecraft:spectral_arrow", "weight": 14, "minCount": 12, "maxCount": 24 },
-                    { "item": "minecraft:tipped_arrow", "weight": 12, "minCount": 6, "maxCount": 12, "nbt": "{Potion:\\"minecraft:strong_harming\\"}" },
-                    { "item": "minecraft:tipped_arrow", "weight": 10, "minCount": 6, "maxCount": 12, "nbt": "{Potion:\\"minecraft:strong_poison\\"}" },
-                    { "item": "minecraft:tipped_arrow", "weight": 10, "minCount": 6, "maxCount": 12, "nbt": "{Potion:\\"minecraft:strong_slowness\\"}" },
-                    { "item": "minecraft:ender_pearl", "weight": 16, "minCount": 2, "maxCount": 4 },
-                    { "item": "minecraft:milk_bucket", "weight": 8, "minCount": 1, "maxCount": 1 },
-                    { "item": "minecraft:cobweb", "weight": 8, "minCount": 3, "maxCount": 5 },
-                    { "item": "arcanegrapple:grapple", "weight": 7, "minCount": 1, "maxCount": 1 },
-                    { "item": "kubejs:skill_point_crystal", "weight": 14, "minCount": 1, "maxCount": 2 },
-                    { "item": "pvpbattle:teleport_scroll", "weight": 11, "minCount": 1, "maxCount": 1 },
-                    { "item": "pvpbattle:binding_scroll", "weight": 11, "minCount": 1, "maxCount": 1 },
-                    { "item": "pvpbattle:demon_scroll", "weight": 10, "minCount": 1, "maxCount": 1 }
+                    {"item": "minecraft:diamond_sword", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:sharpness\\",lvl:2s}]}"},
+                    {"item": "minecraft:diamond_axe", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:sharpness\\",lvl:2s}]}"},
+                    {"item": "minecraft:bow", "weight": 11, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:power\\",lvl:2s}]}"},
+                    {"item": "minecraft:crossbow", "weight": 11, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:quick_charge\\",lvl:2s},{id:\\"minecraft:multishot\\",lvl:1s}]}"},
+                    {"item": "minecraft:trident", "weight": 7, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:loyalty\\",lvl:2s}]}"},
+                    {"item": "minecraft:shield", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:unbreaking\\",lvl:2s}]}"},
+                    {"item": "minecraft:spectral_arrow", "weight": 14, "minCount": 12, "maxCount": 24},
+                    {"item": "minecraft:tipped_arrow", "weight": 12, "minCount": 6, "maxCount": 12, "nbt": "{Potion:\\"minecraft:strong_harming\\"}"},
+                    {"item": "minecraft:tipped_arrow", "weight": 10, "minCount": 6, "maxCount": 12, "nbt": "{Potion:\\"minecraft:strong_poison\\"}"},
+                    {"item": "minecraft:tipped_arrow", "weight": 10, "minCount": 6, "maxCount": 12, "nbt": "{Potion:\\"minecraft:strong_slowness\\"}"},
+                    {"item": "minecraft:ender_pearl", "weight": 16, "minCount": 2, "maxCount": 4},
+                    {"item": "minecraft:milk_bucket", "weight": 8, "minCount": 1, "maxCount": 1},
+                    {"item": "minecraft:cobweb", "weight": 8, "minCount": 3, "maxCount": 5},
+                    {"item": "arcanegrapple:grapple", "weight": 7, "minCount": 1, "maxCount": 1},
+                    {"item": "kubejs:skill_point_crystal", "weight": 14, "minCount": 1, "maxCount": 2},
+                    {"item": "pvpbattle:teleport_scroll", "weight": 8, "minCount": 1, "maxCount": 1},
+                    {"item": "pvpbattle:binding_scroll", "weight": 8, "minCount": 1, "maxCount": 1},
+                    {"item": "pvpbattle:demon_scroll", "weight": 8, "minCount": 1, "maxCount": 1},
+                    {"item": "geminiitems:pill", "weight": 8, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:power_stone", "weight": 2, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:space_stone", "weight": 2, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:reality_stone", "weight": 2, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:soul_stone", "weight": 2, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:time_stone", "weight": 2, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:mind_stone", "weight": 2, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:infinity_gauntlet", "weight": 1, "minCount": 1, "maxCount": 1}
                   ]
                 }
                 """;
@@ -503,32 +527,36 @@ public final class LootPoolManager {
                   "minRolls": 4,
                   "maxRolls": 6,
                   "guaranteed": [
-                    { "item": "kubejs:skill_point_crystal", "minCount": 2, "maxCount": 3 }
+                    {"item": "kubejs:skill_point_crystal", "minCount": 2, "maxCount": 3}
                   ],
                   "bonusGroups": [
                     {
-                      "_comment": "金箱 100% 必刷 1~2 把不重复带技能武器/法杖",
+                      "_comment": "金箱 100% 必刷 1~2 把不重复带技能武器/法杖/连弩（7 把等权）",
                       "chance": 1.0,
                       "minRolls": 1,
                       "maxRolls": 2,
                       "unique": true,
                       "entries": [
-                        { "item": "swordmagic:lan_dao", "weight": 25, "minCount": 1, "maxCount": 1 },
-                        { "item": "alexweapon:alex_axe", "weight": 25, "minCount": 1, "maxCount": 1 },
-                        { "item": "thegaze:gaze_staff", "weight": 25, "minCount": 1, "maxCount": 1 },
-                        { "item": "lumenstaff:piercer", "weight": 25, "minCount": 1, "maxCount": 1 }
+                        {"item": "swordmagic:lan_dao", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "alexweapon:alex_axe", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "excalibur:excalibur", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "thegaze:gaze_staff", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "lumenstaff:piercer", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "eastaff:ea", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "starbolt:starbolt_crossbow", "weight": 20, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {
-                      "_comment": "金箱 90% 概率额外刷出 1~2 张随机战术卷轴（不含复活卷轴）",
-                      "chance": 0.90,
+                      "_comment": "金箱 90% 概率额外刷出 1~2 件随机战术卷轴/道具（含药丸，不含复活卷轴）",
+                      "chance": 0.9,
                       "minRolls": 1,
                       "maxRolls": 2,
                       "unique": true,
                       "entries": [
-                        { "item": "pvpbattle:teleport_scroll", "weight": 34, "minCount": 1, "maxCount": 1 },
-                        { "item": "pvpbattle:binding_scroll", "weight": 33, "minCount": 1, "maxCount": 1 },
-                        { "item": "pvpbattle:demon_scroll", "weight": 33, "minCount": 1, "maxCount": 1 }
+                        {"item": "pvpbattle:teleport_scroll", "weight": 26, "minCount": 1, "maxCount": 1},
+                        {"item": "pvpbattle:binding_scroll", "weight": 25, "minCount": 1, "maxCount": 1},
+                        {"item": "pvpbattle:demon_scroll", "weight": 24, "minCount": 1, "maxCount": 1},
+                        {"item": "geminiitems:pill", "weight": 25, "minCount": 1, "maxCount": 2}
                       ]
                     },
                     {
@@ -538,7 +566,7 @@ public final class LootPoolManager {
                       "maxRolls": 1,
                       "unique": true,
                       "entries": [
-                        { "item": "pvpbattle:revival_scroll", "weight": 100, "minCount": 1, "maxCount": 1 }
+                        {"item": "pvpbattle:revival_scroll", "weight": 100, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {
@@ -548,16 +576,16 @@ public final class LootPoolManager {
                       "maxRolls": 3,
                       "unique": true,
                       "entries": [
-                        { "item": "minecraft:enchanted_golden_apple", "weight": 14, "minCount": 1, "maxCount": 1 },
-                        { "item": "minecraft:golden_apple", "weight": 22, "minCount": 2, "maxCount": 5 },
-                        { "item": "minecraft:golden_carrot", "weight": 18, "minCount": 10, "maxCount": 16 },
-                        { "item": "minecraft:chorus_fruit", "weight": 12, "minCount": 3, "maxCount": 6 },
-                        { "item": "farmersdelight:honey_glazed_ham", "weight": 16, "minCount": 2, "maxCount": 4 },
-                        { "item": "farmersdelight:roast_chicken", "weight": 16, "minCount": 2, "maxCount": 4 },
-                        { "item": "farmersdelight:shepherds_pie", "weight": 14, "minCount": 2, "maxCount": 4 },
-                        { "item": "farmersdelight:steak_and_potatoes", "weight": 14, "minCount": 3, "maxCount": 4 },
-                        { "item": "farmersdelight:apple_cider", "weight": 16, "minCount": 2, "maxCount": 3 },
-                        { "item": "farmersdelight:bone_broth", "weight": 12, "minCount": 2, "maxCount": 3 }
+                        {"item": "minecraft:enchanted_golden_apple", "weight": 14, "minCount": 1, "maxCount": 1},
+                        {"item": "minecraft:golden_apple", "weight": 22, "minCount": 2, "maxCount": 5},
+                        {"item": "minecraft:golden_carrot", "weight": 18, "minCount": 10, "maxCount": 16},
+                        {"item": "minecraft:chorus_fruit", "weight": 12, "minCount": 3, "maxCount": 6},
+                        {"item": "farmersdelight:honey_glazed_ham", "weight": 16, "minCount": 2, "maxCount": 4},
+                        {"item": "farmersdelight:roast_chicken", "weight": 16, "minCount": 2, "maxCount": 4},
+                        {"item": "farmersdelight:shepherds_pie", "weight": 14, "minCount": 2, "maxCount": 4},
+                        {"item": "farmersdelight:steak_and_potatoes", "weight": 14, "minCount": 3, "maxCount": 4},
+                        {"item": "farmersdelight:apple_cider", "weight": 16, "minCount": 2, "maxCount": 3},
+                        {"item": "farmersdelight:bone_broth", "weight": 12, "minCount": 2, "maxCount": 3}
                       ]
                     },
                     {
@@ -567,18 +595,18 @@ public final class LootPoolManager {
                       "maxRolls": 2,
                       "unique": true,
                       "entries": [
-                        { "item": "minecraft:netherite_helmet", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s}]}" },
-                        { "item": "minecraft:netherite_chestplate", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s}]}" },
-                        { "item": "minecraft:netherite_leggings", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s}]}" },
-                        { "item": "minecraft:netherite_boots", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s},{id:\\"minecraft:feather_falling\\",lvl:3s}]}" },
-                        { "item": "minecraft:netherite_helmet", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:thorns\\",lvl:1s}]}" },
-                        { "item": "minecraft:netherite_chestplate", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:2s}]}" },
-                        { "item": "minecraft:netherite_leggings", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:2s}]}" },
-                        { "item": "minecraft:netherite_boots", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:feather_falling\\",lvl:4s}]}" },
-                        { "item": "minecraft:diamond_chestplate", "weight": 8, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:3s}]}" },
-                        { "item": "minecraft:diamond_leggings", "weight": 8, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:3s}]}" },
-                        { "item": "qinggong:eagle_chestplate", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:3s}]}" },
-                        { "item": "qinggong:eagle_chestplate", "weight": 6, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:thorns\\",lvl:1s}]}" }
+                        {"item": "minecraft:netherite_helmet", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s}]}"},
+                        {"item": "minecraft:netherite_chestplate", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s}]}"},
+                        {"item": "minecraft:netherite_leggings", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s}]}"},
+                        {"item": "minecraft:netherite_boots", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s},{id:\\"minecraft:feather_falling\\",lvl:3s}]}"},
+                        {"item": "minecraft:netherite_helmet", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:thorns\\",lvl:1s}]}"},
+                        {"item": "minecraft:netherite_chestplate", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:2s}]}"},
+                        {"item": "minecraft:netherite_leggings", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:2s}]}"},
+                        {"item": "minecraft:netherite_boots", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:feather_falling\\",lvl:4s}]}"},
+                        {"item": "minecraft:diamond_chestplate", "weight": 8, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:3s}]}"},
+                        {"item": "minecraft:diamond_leggings", "weight": 8, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:3s}]}"},
+                        {"item": "qinggong:eagle_chestplate", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:3s}]}"},
+                        {"item": "qinggong:eagle_chestplate", "weight": 6, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:thorns\\",lvl:1s}]}"}
                       ]
                     },
                     {
@@ -588,42 +616,50 @@ public final class LootPoolManager {
                       "maxRolls": 3,
                       "unique": true,
                       "entries": [
-                        { "item": "minecraft:splash_potion", "weight": 20, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_healing\\"}" },
-                        { "item": "minecraft:potion", "weight": 16, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_healing\\"}" },
-                        { "item": "minecraft:potion", "weight": 16, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_strength\\"}" },
-                        { "item": "minecraft:potion", "weight": 16, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_swiftness\\"}" },
-                        { "item": "minecraft:potion", "weight": 16, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_regeneration\\"}" },
-                        { "item": "minecraft:potion", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_turtle_master\\"}" },
-                        { "item": "minecraft:potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:long_invisibility\\"}" },
-                        { "item": "minecraft:potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:long_fire_resistance\\"}" },
-                        { "item": "minecraft:lingering_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_healing\\"}" },
-                        { "item": "minecraft:lingering_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_regeneration\\"}" },
-                        { "item": "minecraft:lingering_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_harming\\"}" },
-                        { "item": "minecraft:splash_potion", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_harming\\"}" },
-                        { "item": "minecraft:splash_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_slowness\\"}" }
+                        {"item": "minecraft:splash_potion", "weight": 20, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_healing\\"}"},
+                        {"item": "minecraft:potion", "weight": 16, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_healing\\"}"},
+                        {"item": "minecraft:potion", "weight": 16, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_strength\\"}"},
+                        {"item": "minecraft:potion", "weight": 16, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_swiftness\\"}"},
+                        {"item": "minecraft:potion", "weight": 16, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_regeneration\\"}"},
+                        {"item": "minecraft:potion", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_turtle_master\\"}"},
+                        {"item": "minecraft:potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:long_invisibility\\"}"},
+                        {"item": "minecraft:potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:long_fire_resistance\\"}"},
+                        {"item": "minecraft:lingering_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_healing\\"}"},
+                        {"item": "minecraft:lingering_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_regeneration\\"}"},
+                        {"item": "minecraft:lingering_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_harming\\"}"},
+                        {"item": "minecraft:splash_potion", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_harming\\"}"},
+                        {"item": "minecraft:splash_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\\"minecraft:strong_slowness\\"}"}
                       ]
                     }
                   ],
                   "entries": [
-                    { "item": "minecraft:netherite_sword", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:sharpness\\",lvl:3s}]}" },
-                    { "item": "minecraft:netherite_axe", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:sharpness\\",lvl:3s}]}" },
-                    { "item": "minecraft:bow", "weight": 11, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:power\\",lvl:3s},{id:\\"minecraft:punch\\",lvl:1s}]}" },
-                    { "item": "minecraft:crossbow", "weight": 11, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:quick_charge\\",lvl:3s},{id:\\"minecraft:multishot\\",lvl:1s}]}" },
-                    { "item": "minecraft:trident", "weight": 8, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:loyalty\\",lvl:3s},{id:\\"minecraft:impaling\\",lvl:3s}]}" },
-                    { "item": "minecraft:shield", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:unbreaking\\",lvl:3s}]}" },
-                    { "item": "minecraft:totem_of_undying", "weight": 15, "minCount": 1, "maxCount": 1 },
-                    { "item": "minecraft:tipped_arrow", "weight": 14, "minCount": 8, "maxCount": 16, "nbt": "{Potion:\\"minecraft:strong_harming\\"}" },
-                    { "item": "minecraft:tipped_arrow", "weight": 12, "minCount": 8, "maxCount": 16, "nbt": "{Potion:\\"minecraft:strong_poison\\"}" },
-                    { "item": "minecraft:tipped_arrow", "weight": 12, "minCount": 8, "maxCount": 16, "nbt": "{Potion:\\"minecraft:strong_slowness\\"}" },
-                    { "item": "minecraft:spectral_arrow", "weight": 12, "minCount": 16, "maxCount": 32 },
-                    { "item": "minecraft:ender_pearl", "weight": 16, "minCount": 3, "maxCount": 6 },
-                    { "item": "minecraft:enchanted_golden_apple", "weight": 8, "minCount": 1, "maxCount": 1 },
-                    { "item": "minecraft:milk_bucket", "weight": 8, "minCount": 1, "maxCount": 1 },
-                    { "item": "arcanegrapple:grapple", "weight": 11, "minCount": 1, "maxCount": 1 },
-                    { "item": "kubejs:skill_point_crystal", "weight": 16, "minCount": 1, "maxCount": 2 },
-                    { "item": "pvpbattle:teleport_scroll", "weight": 12, "minCount": 1, "maxCount": 1 },
-                    { "item": "pvpbattle:binding_scroll", "weight": 12, "minCount": 1, "maxCount": 1 },
-                    { "item": "pvpbattle:demon_scroll", "weight": 11, "minCount": 1, "maxCount": 1 }
+                    {"item": "minecraft:netherite_sword", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:sharpness\\",lvl:3s}]}"},
+                    {"item": "minecraft:netherite_axe", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:sharpness\\",lvl:3s}]}"},
+                    {"item": "minecraft:bow", "weight": 11, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:power\\",lvl:3s},{id:\\"minecraft:punch\\",lvl:1s}]}"},
+                    {"item": "minecraft:crossbow", "weight": 11, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:quick_charge\\",lvl:3s},{id:\\"minecraft:multishot\\",lvl:1s}]}"},
+                    {"item": "minecraft:trident", "weight": 8, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:loyalty\\",lvl:3s},{id:\\"minecraft:impaling\\",lvl:3s}]}"},
+                    {"item": "minecraft:shield", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:unbreaking\\",lvl:3s}]}"},
+                    {"item": "minecraft:totem_of_undying", "weight": 15, "minCount": 1, "maxCount": 1},
+                    {"item": "minecraft:tipped_arrow", "weight": 14, "minCount": 8, "maxCount": 16, "nbt": "{Potion:\\"minecraft:strong_harming\\"}"},
+                    {"item": "minecraft:tipped_arrow", "weight": 12, "minCount": 8, "maxCount": 16, "nbt": "{Potion:\\"minecraft:strong_poison\\"}"},
+                    {"item": "minecraft:tipped_arrow", "weight": 12, "minCount": 8, "maxCount": 16, "nbt": "{Potion:\\"minecraft:strong_slowness\\"}"},
+                    {"item": "minecraft:spectral_arrow", "weight": 12, "minCount": 16, "maxCount": 32},
+                    {"item": "minecraft:ender_pearl", "weight": 16, "minCount": 3, "maxCount": 6},
+                    {"item": "minecraft:enchanted_golden_apple", "weight": 8, "minCount": 1, "maxCount": 1},
+                    {"item": "minecraft:milk_bucket", "weight": 8, "minCount": 1, "maxCount": 1},
+                    {"item": "arcanegrapple:grapple", "weight": 11, "minCount": 1, "maxCount": 1},
+                    {"item": "kubejs:skill_point_crystal", "weight": 16, "minCount": 1, "maxCount": 2},
+                    {"item": "pvpbattle:teleport_scroll", "weight": 9, "minCount": 1, "maxCount": 1},
+                    {"item": "pvpbattle:binding_scroll", "weight": 9, "minCount": 1, "maxCount": 1},
+                    {"item": "pvpbattle:demon_scroll", "weight": 8, "minCount": 1, "maxCount": 1},
+                    {"item": "geminiitems:pill", "weight": 9, "minCount": 1, "maxCount": 2},
+                    {"item": "infinitygauntlet:power_stone", "weight": 3, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:space_stone", "weight": 3, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:reality_stone", "weight": 3, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:soul_stone", "weight": 3, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:time_stone", "weight": 3, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:mind_stone", "weight": 3, "minCount": 1, "maxCount": 1},
+                    {"item": "infinitygauntlet:infinity_gauntlet", "weight": 2, "minCount": 1, "maxCount": 1}
                   ]
                 }
                 """;

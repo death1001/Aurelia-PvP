@@ -37,7 +37,7 @@ public final class Fx {
     static void clear(){world=null;motions.clear();scenes.clear();links.clear();rifts.clear();}
     static void tick(){var w=Minecraft.getInstance().level;if(world!=w){clear();world=w;}if(w==null)return;long t=w.getGameTime();
         motions.values().removeIf(m->t-m.start()>32);
-        scenes.values().removeIf(s->t>s.c.start()+(s.c.waves()-1)*s.c.period()+s.c.warning()+6);
+        scenes.values().removeIf(s->t>s.c.start()+(s.c.waves()-1)*s.c.period()+s.c.warning()+s.c.period()+8);
         links.values().removeIf(l->t>=l.start+40);rifts.removeIf(r->t>r.start()+26);
     }
     static void receive(Object msg){tick();if(world==null)return;
@@ -96,10 +96,12 @@ public final class Fx {
                 var c=s.c;double age=t-c.start();if(age<0||Math.hypot(eye.x-c.pos().x,eye.z-c.pos().z)>192)continue;
                 if(m==0){
                     for(int i=0;i<c.count();i++){
-                        double lead=i%c.waves()*c.period()-age;
+                        double offset=(Pattern.jitter(c.seed(),i)-0.5)*c.period()*1.15;
+                        int wave=i%c.waves();
+                        double lead=wave*c.period()+offset-age;
                         if(lead>20||lead< -c.warning()-6)continue;
                         double f=Math.min(1,Math.min((age+1)/4,(20-lead)/5));if(f<=0)continue;
-                        int wave=i%c.waves();double until=age-wave*c.period()-c.warning();if(until>6)continue;
+                        double until=age-wave*c.period()-c.warning()-offset;if(until>6)continue;
                         float a=(float)(until>0?1-until/6:.85);
                         d.ring(s.tops[i],(low?1.20:1.50)*f,t*.018+i*.3,0xffdb8a,a);
                     }
@@ -112,15 +114,22 @@ public final class Fx {
                         }
                     }
                 }else for(var v:s.waves.values()){
-                    double local=age-v.n()*c.period();if(local<0||local>c.warning()+5)continue;
+                    double local=age-v.n()*c.period();if(local<-c.period()||local>c.warning()+c.period()+6)continue;
                     for(var col:v.cols()){
+                        double jitter=Pattern.jitter(c.seed(),col.i());
+                        double offset=(jitter-0.5)*c.period()*1.15;
+                        double impactAt=c.warning()+offset;
+                        double speed=0.85+0.35*Pattern.jitter(c.seed()^0x517cc1b727220a95L,col.i());
+                        double fallDur=Math.max(1.8,c.warning()*0.42)/speed;
                         var top=s.tops[col.i()];var floor=new Vec3(top.x,col.y()+.05,top.z);
                         if(m==1){
-                            if(local<=c.warning()+3)d.ring(floor,c.blade(),t*.08,local<c.warning()-2?0xffcf77:0xffffff,(float)(.72+.23*Math.sin(local)));
+                            if(local>=Math.max(0,offset)&&local<=impactAt+2.5)d.ring(floor,c.blade(),t*.08+jitter*6.28,local<impactAt-1.5?0xffcf77:0xffffff,(float)(.72+.23*Math.sin(local+jitter*6.28)));
                         }else{
-                            double q=Math.max(0,Math.min(1,(local-c.warning()*.30)/(c.warning()*.70)));
-                            if(q<=0)continue;var tip=top.lerp(floor,q);double len=Math.min(10,Math.max(.01,top.y-tip.y));
-                            float a=(float)Math.min(1,(c.warning()+5-local)/4);d.beam(tip.add(0,len,0),tip,.34,0xffe398,a);
+                            double u=(local-(impactAt-fallDur))/fallDur;
+                            if(u<=0||local>impactAt+3.5)continue;
+                            double q=Math.min(1.0,Math.pow(u,1.35));
+                            var tip=top.lerp(floor,q);double len=Math.min(18,Math.max(.01,top.y-tip.y));
+                            float a=(float)Math.min(1,(impactAt+3.5-local)/3.0);d.beam(tip.add(0,len,0),tip,.34,0xffe398,a);
                         }
                     }
                 }

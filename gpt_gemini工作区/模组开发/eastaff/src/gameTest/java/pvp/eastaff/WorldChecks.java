@@ -74,7 +74,7 @@ public final class WorldChecks {
         g.runAfterDelay(39,()->check(g,Magic.locked()==5&&behind.hits==3,"X still active before tick 40; three real pulses so far"));
         g.runAfterDelay(41,()->{
             check(g,Magic.locked()==0&&behind.hits==4&&front.hits==4,"X releases after exactly 40 ticks with four pulses");
-            check(g,Math.abs(behind.requested-4f)<.01&&Math.abs(behind.getHealth()-16f)<.01&&behind.credited,"X actually applies four points of magic over 2 seconds");
+            check(g,Math.abs(behind.requested-8f)<.01&&Math.abs(behind.getHealth()-12f)<.01&&behind.credited,"X actually applies eight points of magic over 2 seconds");
             var third=actor(w,o.add(2,0,-1));third.addTag("al_t1");
             check(g,Magic.cast(third,2)&&Magic.locked()==0,"20-tick grace prevents chaining a fresh 2-second root immediately after expiry");
             w.getServer().getPlayerList().remove(third);w.getServer().getPlayerList().remove(foe);
@@ -93,8 +93,8 @@ public final class WorldChecks {
             dummy.discard();
             TickProbe probe=new TickProbe();net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(probe);
             long entities=count(w),before=System.nanoTime();check(g,Magic.cast(p,3)&&!Magic.cast(p,3),"C cast accepted once");
-            Net.Crown c=Magic.active(Magic.lastId());check(g,c!=null&&c.count()==3200&&c.waves()==20&&c.period()==10&&c.warning()==10&&c.radius()==48,"3200 gates; 20 distinct waves with advance warnings");
-            Vec3 center=c.pos(),g0=Magic.gate(c,0),g8=Magic.gate(c,80),g16=Magic.gate(c,160),g24=Magic.gate(c,240);
+            Net.Crown c=Magic.active(Magic.lastId());check(g,c!=null&&c.count()==3200&&c.waves()==50&&c.period()==4&&c.warning()==6&&c.radius()==48,"3200 gates; 50 distinct waves with advance warnings");
+            Vec3 center=c.pos(),g0=Magic.gate(c,0),g8=Magic.gate(c,50),g16=Magic.gate(c,100),g24=Magic.gate(c,150);
             check(g,g0.y-center.y>120&&g0.y-center.y<136&&Pattern.top(318,128,3,320)==319.75,"~128m overhead, capped at build ceiling");
             check(g,Double.isNaN(Magic.hitFloor(w,new Vec3(22000000,220,22000000),p)),"unloaded distant chunk is not force-loaded");
             var hit=mob(w,new Vec3(g0.x,center.y,g0.z));var roof=mob(w,new Vec3(g8.x,center.y,g8.z));

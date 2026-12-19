@@ -22,7 +22,43 @@ public final class Magic {
         boolean active(ServerPlayer p,long tick){return p!=null&&tick<end&&p.getInventory().selected==slot&&p.getMainHandItem()==blade&&Saber.holding(p);}
     }
     private static final Map<UUID,Guard> guards=new HashMap<>();
-    private record Wave(long id,int caster,ServerLevel world,Vec3 origin,Vec3 aim,long start,int slot,ItemStack blade,int charge,int range,float yaw,float pitch,Set<UUID> hit){}
+    static final int MAX_CHARGE_TICKS=60, STAGE_TICKS=20;
+    private static final class Wave {
+        final long id;
+        final int caster, slot, baseRange, baseDuration;
+        final ServerLevel world;
+        final ItemStack blade;
+        final long start;
+        final Set<UUID> hit=new HashSet<>();
+        Vec3 origin, aim;
+        float yaw, pitch;
+        boolean released;
+        long releaseTick;
+        int stage, range, duration;
+        double radius;
+        Wave(long id,ServerPlayer p,long start,int baseRange,int baseDuration){
+            this.id=id;this.caster=p.getId();this.world=p.serverLevel();
+            this.origin=p.getEyePosition();this.aim=p.getLookAngle().normalize();
+            this.yaw=p.getYRot();this.pitch=p.getXRot();
+            this.start=start;this.slot=p.getInventory().selected;this.blade=p.getMainHandItem();
+            this.baseRange=baseRange;this.baseDuration=baseDuration;
+            this.range=baseRange;this.duration=baseDuration;this.radius=Shape.RADIUS;
+        }
+        void track(ServerPlayer p){
+            this.origin=p.getEyePosition();this.aim=p.getLookAngle().normalize();
+            this.yaw=p.getYRot();this.pitch=p.getXRot();
+        }
+        void fire(ServerPlayer p,long now){
+            track(p);
+            this.released=true;
+            this.releaseTick=now;
+            long held=Math.max(0,now-start);
+            this.stage=(int)Math.min(3,held/STAGE_TICKS);
+            this.radius=Shape.RADIUS+3.0*stage;
+            this.range=(int)Math.round(baseRange*(1.0+0.5*stage));
+            this.duration=baseDuration*(1+stage);
+        }
+    }
     private static final Map<UUID,Wave> waves=new HashMap<>();
     private static boolean countering;
     private static long sequence;
@@ -41,10 +77,19 @@ public final class Magic {
         if(s==1){Motions.start(p,Motions.Clip.WIND);sweep(p);}
         else if(s==2){int win=Config.WINDOW.get();guards.put(id,new Guard(p.getInventory().selected,p.getMainHandItem(),n+win));Motions.start(p,Motions.Clip.GUARD);
             sound(p,SoundEvents.AMETHYST_BLOCK_CHIME,.65f,1.55f);Net.near(p.serverLevel(),p.position(),new Net.FxGuard(p.getId(),win));}
-        else{var wave=new Wave(++sequence,p.getId(),p.serverLevel(),p.getEyePosition(),p.getLookAngle().normalize(),n,p.getInventory().selected,p.getMainHandItem(),Config.CHARGE.get(),Config.RANGE.get(),p.getYRot(),p.getXRot(),new HashSet<>());
-            waves.put(id,wave);Motions.charge(p,wave.charge);sound(p,SoundEvents.BEACON_ACTIVATE,.6f,1.8f);
-            Net.near(wave.world,wave.origin,new Net.FxLightCharge(p.getId(),wave.id,wave.origin,wave.aim,wave.range,length(p,wave),wave.charge));}
+        else{var wave=new Wave(++sequence,p,n,Config.RANGE.get(),Config.DURATION.get());
+            waves.put(id,wave);Motions.charge(p,MAX_CHARGE_TICKS);sound(p,SoundEvents.BEACON_ACTIVATE,.6f,1.6f);
+            Net.near(wave.world,wave.origin,new Net.FxLightCharge(p.getId(),wave.id,wave.origin,wave.aim,wave.baseRange,(float)Shape.RADIUS,wave.baseDuration,MAX_CHARGE_TICKS));}
         hud(p);return true;
+    }
+    static void releaseInput(ServerPlayer p){
+        if(p==null)return;
+        var w=waves.get(p.getUUID());
+        if(w==null||w.released)return;
+        if(p.level()!=w.world||!p.isAlive()||p.getInventory().selected!=w.slot||p.getMainHandItem()!=w.blade||!Saber.holding(p)){
+            cancelFx(waves.remove(p.getUUID()));Motions.cancelLight(p);return;
+        }
+        triggerRelease(p,w,now(p));
     }
     static void sound(ServerPlayer p,SoundEvent s,float vol,float pitch){p.level().playSound(null,p.blockPosition(),s,SoundSource.PLAYERS,vol,pitch);}
     static double clip(ServerPlayer p, Vec3 a,Vec3 b){
@@ -108,19 +153,24 @@ public final class Magic {
         }
         return (float)lo;
     }
-    private static void release(ServerPlayer p,Wave w){
+    private static void triggerRelease(ServerPlayer p,Wave w,long now){
+        w.fire(p,now);
         float len=length(p,w);
         List<Net.Ground> ground=new ArrayList<>();
         for(int i=1;i<=3;i++){
             var v=w.origin.add(w.aim.scale(len*i/4.0));
-            var bottom=v.add(0,-Shape.RADIUS,0);
+            var bottom=v.add(0,-w.radius,0);
             if(len<1||clip(p,v,bottom)<0)continue;
             var h=w.world.clip(new ClipContext(v,bottom,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
             if(h.getType()!=HitResult.Type.BLOCK||h.getDirection()!=net.minecraft.core.Direction.UP||h.isInside())continue;
             double z=h.getLocation().subtract(w.origin).dot(w.aim);
             if(z>=0&&z<=len)ground.add(new Net.Ground(h.getLocation(),Vec3.atLowerCornerOf(h.getDirection().getNormal())));
         }
-        Net.near(w.world,w.origin,new Net.FxLightRelease(w.caster,w.id,w.origin,w.aim,w.range,len,(float)Shape.SPEED,ground));
+        Net.near(w.world,w.origin,new Net.FxLightRelease(w.caster,w.id,w.origin,w.aim,w.range,len,(float)w.radius,(float)Shape.SPEED,w.duration,w.stage,ground));
+        Motions.release(p,Math.max(1,(int)Math.min(60,now-w.start)),w.yaw,w.pitch);
+        sound(p,SoundEvents.BEACON_POWER_SELECT,1.6f+w.stage*.2f,.85f-w.stage*.05f);
+        sound(p,SoundEvents.GENERIC_EXPLODE,.75f+w.stage*.18f,1.35f-w.stage*.12f);
+        sound(p,SoundEvents.LIGHTNING_BOLT_THUNDER,.45f+w.stage*.25f,1.45f-w.stage*.15f);
     }
     private static void cancelFx(Wave w){
         if(w!=null)Net.near(w.world,w.origin,new Net.FxLightCancel(w.caster,w.id));
@@ -128,19 +178,28 @@ public final class Magic {
     @SubscribeEvent public static void tick(TickEvent.ServerTickEvent e){
         if(e.phase!=TickEvent.Phase.END)return;Motions.tick();long n=e.getServer().overworld().getGameTime();guards.entrySet().removeIf(x->{var p=e.getServer().getPlayerList().getPlayer(x.getKey());return !x.getValue().active(p,n);});
         for(var id:List.copyOf(waves.keySet())){var w=waves.get(id);var p=e.getServer().getPlayerList().getPlayer(id);long age=n-w.start;
-            if(p==null||p.level()!=w.world||!p.isAlive()||age<=w.charge&&(p.getInventory().selected!=w.slot||p.getMainHandItem()!=w.blade||!Saber.holding(p))){cancelFx(waves.remove(id));if(p!=null)Motions.cancelLight(p);continue;}
-            if(age<w.charge)continue;
-            double from=(age-w.charge)*Shape.SPEED,to=Math.min(w.range,from+Shape.SPEED);if(from>=w.range){waves.remove(id);continue;}
-            if(from==0){release(p,w);Motions.release(p,w.charge,w.yaw,w.pitch);
-                sound(p,SoundEvents.BEACON_POWER_SELECT,1.6f,.85f);
-                sound(p,SoundEvents.GENERIC_EXPLODE,.75f,1.35f);
-                sound(p,SoundEvents.LIGHTNING_BOLT_THUNDER,.45f,1.5f);}
-            var box=new AABB(w.origin.add(w.aim.scale(from)),w.origin.add(w.aim.scale(to))).inflate(3.1);
+            if(p==null||p.level()!=w.world||!p.isAlive()||!w.released&&(p.getInventory().selected!=w.slot||p.getMainHandItem()!=w.blade||!Saber.holding(p))){cancelFx(waves.remove(id));if(p!=null)Motions.cancelLight(p);continue;}
+            if(!w.released){
+                w.track(p);
+                if(age==STAGE_TICKS)sound(p,SoundEvents.EXPERIENCE_ORB_PICKUP,.75f,1.15f);
+                else if(age==STAGE_TICKS*2)sound(p,SoundEvents.EXPERIENCE_ORB_PICKUP,.85f,1.45f);
+                else if(age>=MAX_CHARGE_TICKS){
+                    sound(p,SoundEvents.EXPERIENCE_ORB_PICKUP,1.0f,1.85f);
+                    triggerRelease(p,w,n);
+                }
+                if(!w.released)continue;
+            }
+            long elapsed=n-w.releaseTick;
+            long travelTicks=(long)Math.ceil(w.range/Shape.SPEED);
+            long totalActive=travelTicks+w.duration;
+            if(elapsed>=totalActive){waves.remove(id);continue;}
+            double reach=Math.min(w.range,(elapsed+1)*Shape.SPEED);
+            var box=new AABB(w.origin,w.origin.add(w.aim.scale(reach))).inflate(w.radius+.1);
             for(var enemy:w.world.getEntitiesOfClass(LivingEntity.class,box,v->BattleAccess.target(p,v)&&!w.hit.contains(v.getUUID()))){
                 var c=enemy.getBoundingBox().getCenter();var d=c.subtract(w.origin);double u=d.dot(w.aim),v2=d.subtract(w.aim.scale(u)).lengthSqr();
-                if(Shape.wave(u,v2,from,to)&&lane(p,w,c,u)){w.hit.add(enemy.getUUID());if(BattleAccess.damage(p,enemy,Config.CDMG.get().floatValue()))Net.near(w.world,c,new Net.FxHit(p.getId(),c,2));}
+                if(Shape.wave(u,v2,0,reach,w.radius)&&lane(p,w,c,u)){w.hit.add(enemy.getUUID());if(BattleAccess.damage(p,enemy,Config.CDMG.get().floatValue()))Net.near(w.world,c,new Net.FxHit(p.getId(),c,2));}
             }
-            if(to>=w.range)waves.remove(id);
+            if(elapsed+1>=totalActive)waves.remove(id);
         }
     }
     static void cancel(ServerPlayer p){Motions.cancel(p);guards.remove(p.getUUID());cancelFx(waves.remove(p.getUUID()));}

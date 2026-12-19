@@ -11,7 +11,7 @@
   ],
   "bonusGroups": [
     {
-      "_comment": "金箱 100% 必刷 1~2 把不重复带技能武器/法杖",
+      "_comment": "金箱 100% 必刷 1~2 把不重复带技能武器/法杖/连弩（7 把等权）",
       "chance": 1.0,
       "minRolls": 1,
       "maxRolls": 2,
@@ -19,31 +19,43 @@
       "entries": [
         {
           "item": "swordmagic:lan_dao",
-          "weight": 25,
+          "weight": 20,
           "minCount": 1,
           "maxCount": 1
         },
         {
           "item": "alexweapon:alex_axe",
-          "weight": 25,
+          "weight": 20,
+          "minCount": 1,
+          "maxCount": 1
+        },
+        {
+          "item": "excalibur:excalibur",
+          "weight": 20,
           "minCount": 1,
           "maxCount": 1
         },
         {
           "item": "thegaze:gaze_staff",
-          "weight": 25,
+          "weight": 20,
           "minCount": 1,
           "maxCount": 1
         },
         {
           "item": "lumenstaff:piercer",
-          "weight": 25,
+          "weight": 20,
+          "minCount": 1,
+          "maxCount": 1
+        },
+        {
+          "item": "eastaff:ea",
+          "weight": 20,
           "minCount": 1,
           "maxCount": 1
         },
         {
           "item": "starbolt:starbolt_crossbow",
-          "weight": 25,
+          "weight": 20,
           "minCount": 1,
           "maxCount": 1
         }

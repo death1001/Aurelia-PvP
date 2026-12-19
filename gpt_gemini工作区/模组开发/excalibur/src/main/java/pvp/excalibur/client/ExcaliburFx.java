@@ -19,7 +19,6 @@ final class ExcaliburFx {
     static final ResourceLocation SHEATH=new ResourceLocation("excalibur","effect/avalon_scabbard");
     private static final Vec3 UP=new Vec3(0,1,0), EAST=new Vec3(1,0,0);
     private static final double TAU=Math.PI*2;
-    private static final double BEAM_AFTERGLOW=20.0; // 1.0s epic afterglow
     private static final int WHITE=0xFFFFFF, GOLD=0xFFD866, DEEP_GOLD=0xFFB830,
         CYAN=0x6BF2FF, ICE=0xD8FFFF, AZURE=0x4AA8FF;
 
@@ -54,7 +53,7 @@ final class ExcaliburFx {
         }
         if(fx instanceof FxLightCharge c){
             cues.removeIf(q->q.fx instanceof FxLightCharge old&&old.casterId()==c.casterId());
-            life=c.chargeTicks();
+            life=c.maxChargeTicks()+4;
         }
         if(fx instanceof FxLightCancel c){
             cues.removeIf(q->q.fx instanceof FxLightCharge old&&old.waveId()==c.waveId());
@@ -62,7 +61,7 @@ final class ExcaliburFx {
         }
         if(fx instanceof FxLightRelease r){
             cues.removeIf(q->q.fx instanceof FxLightCharge old&&old.waveId()==r.waveId());
-            life=r.length()/r.speed()+BEAM_AFTERGLOW;
+            life=r.length()/r.speed()+Math.max(1,r.duration());
         }
         if(cues.size()>=64)cues.remove(0);
         cues.add(new Cue(fx,clock,life));
@@ -389,115 +388,132 @@ final class ExcaliburFx {
         }
     }
 
-    // ==================== C-1: EXCALIBUR CHARGE (Ground Royal Circle + Solar Core + Inward Streams) ====================
+    // ==================== C-1: EXCALIBUR 3-STAGE CHARGE (Live Aim + Stage Pulse + Expanding Corridor) ====================
     private void charge(FxLightCharge c,double age){
-        double t=sat(age/Math.max(1,c.chargeTicks())), len=c.previewLength();
-        var axis=c.aim(); var a=side(axis); var b=axis.cross(a);
+        double maxT=Math.max(1,c.maxChargeTicks());
+        double t=sat(age/maxT);
+        int stage=Math.min(3,(int)(age/20.0));
+        double curRadius=c.baseRadius()+3.0*stage; // 6 / 9 / 12 / 15
+        double curLen=Math.min(60.0,c.baseRange()*(1.0+0.5*stage));
+
+        var entity=world.getEntity(c.casterId());
+        Vec3 origin=entity!=null?entity.getEyePosition(partial):c.origin();
+        Vec3 axis=entity!=null?entity.getViewVector(partial).normalize():c.aim();
+        Vec3 feet=entity!=null?entity.getPosition(partial):origin.add(0,-1.55,0);
+        var a=side(axis); var b=axis.cross(a);
         boolean selfFirst=firstPerson&&c.casterId()==localId;
 
-        // 1. Caster's Ground Royal Crown Circle
-        var entity=world.getEntity(c.casterId());
-        Vec3 feet=entity!=null?entity.getPosition(partial):c.origin().add(0,-1.55,0);
-        double groundR=3.35*(.55+.45*smooth(t));
+        // 1. Caster's Ground Royal Crown Circle (expands with charge stage!)
+        double groundR=(3.2+stage*1.15)*(.65+.35*smooth(t));
         tile("fx_corona_glyph",false,feet.add(0,.05,0),EAST,UP.cross(EAST),groundR,age*.14,GOLD,.75*(.5+.5*t),0);
-        tile("fx_corona_glyph",true, feet.add(0,.07,0),EAST,UP.cross(EAST),groundR*1.04,-age*.20,GOLD,.85*(.4+.6*t),0);
-        tile("fx_holy_ring",true,feet.add(0,.09,0),EAST,UP.cross(EAST),2.25*(1.25-.35*t),age*.26,WHITE,.72*(.4+.6*t),0);
+        tile("fx_corona_glyph",true, feet.add(0,.07,0),EAST,UP.cross(EAST),groundR*1.05,-age*.22,stage>=2?WHITE:GOLD,.88*(.45+.55*t),0);
+        tile("fx_holy_ring",true,feet.add(0,.09,0),EAST,UP.cross(EAST),groundR*.72*(1.2-.25*t),age*.28,WHITE,.78*(.45+.55*t),0);
 
         // 2. Blazing Solar Core & Tightening Crown Ring in front of sword
-        var tip=c.origin().add(axis.scale(Math.min(1.85,Math.max(.6,len))));
-        double pulse=1.0+.14*Math.sin(age*1.4);
-        double coreSize=(.42+1.05*smooth(t))*pulse;
-        tile("fx_corona_glyph",true,tip,a,b,2.15-1.35*t,age*.28,GOLD,(.55+.45*t)*(selfFirst?.45:1.0),1.0);
-        tile("fx_holy_ring",true,tip,a,b,1.55-.85*t,-age*.34,WHITE,(.45+.55*t)*(selfFirst?.40:1.0),1.0);
-        spark("fx_holy_orb",true,tip,coreSize,age*.22,GOLD,(.65+.35*t)*(selfFirst?.35:.95));
+        var tip=origin.add(axis.scale(2.15));
+        double pulse=1.0+(.12+stage*.05)*Math.sin(age*(1.1+stage*.3));
+        double coreSize=(.55+1.65*smooth(t)+stage*.25)*pulse;
+        tile("fx_corona_glyph",true,tip,a,b,2.8-1.1*t+stage*.3,age*(.24+stage*.08),GOLD,(.55+.45*t)*(selfFirst?.42:1.0),1.2);
+        tile("fx_holy_ring",true,tip,a,b,2.1-.6*t+stage*.25,-age*(.30+stage*.08),WHITE,(.50+.50*t)*(selfFirst?.38:1.0),1.2);
+        spark("fx_holy_orb",true,tip,coreSize,age*.22,stage>=2?WHITE:GOLD,(.65+.35*t)*(selfFirst?.32:.95));
 
-        // 3. Violent Inward-Sucking Anime Energy Streams
-        int streams=low?8:16;
+        // Stage-up burst ring whenever crossing 1s / 2s / 3s!
+        if(stage>=1){
+            double sinceStage=age-stage*20.0;
+            if(sinceStage>=0&&sinceStage<8.0){
+                double st=sinceStage/8.0;
+                tile("fx_holy_ring",true,tip,a,b,1.2+(2.5+stage*1.2)*smooth(st),age*.3,WHITE,(1-st)*.95*(selfFirst?.5:1.0),1.2);
+            }
+        }
+
+        // 3. Violent Inward-Sucking Anime Energy Streams (intensifies per stage)
+        int streams=low?10:(14+stage*4);
         for(int i=0;i<streams;i++){
-            double phase=(t*1.35+(i*.618))%1.0;
-            double rad=(1-phase)*(3.15+(i%3)*.45);
-            double ang=i*2.399+age*.28;
-            var outer=tip.add(radial(a,b,ang).scale(rad)).add(axis.scale(Math.sin(i*1.7)*.9*(1-phase)));
-            var inner=tip.add(radial(a,b,ang).scale(Math.max(.1,rad-.85))).add(axis.scale(Math.sin(i*1.7)*.5*(1-phase)));
-            ribbon("fx_beam_core",true,outer,inner,.065*(.5+.5*phase),GOLD,(1-Math.abs(phase-.5)*1.8)*.88*(selfFirst?.45:1.0),1.0);
-            spark("star_splinter",true,outer,.22*(1-phase*.4),age*.5+i,WHITE,.9*(selfFirst?.5:1.0));
+            double phase=(age*.065*(1+stage*.22)+(i*.618))%1.0;
+            double rad=(1-phase)*(4.2+stage*1.4+(i%3)*.55);
+            double ang=i*2.399+age*(.22+stage*.06);
+            var outer=tip.add(radial(a,b,ang).scale(rad)).add(axis.scale(Math.sin(i*1.7)*1.2*(1-phase)));
+            var inner=tip.add(radial(a,b,ang).scale(Math.max(.1,rad-1.35))).add(axis.scale(Math.sin(i*1.7)*.6*(1-phase)));
+            ribbon("fx_beam_core",true,outer,inner,(.08+stage*.02)*(.5+.5*phase),stage>=2?WHITE:GOLD,(1-Math.abs(phase-.5)*1.8)*.88*(selfFirst?.42:1.0),1.2);
+            spark("star_splinter",true,outer,.26+.06*stage,age*.5+i,WHITE,.9*(selfFirst?.48:1.0));
         }
 
-        // 4. Crisp 3-Block Corridor Warning Boundary (readable for both teams)
-        if(len>.4){
-            if(len>2.5){
-                var endPos=c.origin().add(axis.scale(len-.05));
-                tile("fx_holy_ring",true,endPos,a,b,Shape.RADIUS,-age*.12,GOLD,.55+.25*t,1.0);
-                tile("fx_corona_glyph",false,endPos,a,b,Shape.RADIUS*.95,age*.09,GOLD,.42+.2*t,1.0);
-            }
-            var out=glow("fx_beam_core");
-            for(int i=0;i<6;i++){
-                double ang=i*TAU/6+age*.04;
-                var dir=radial(a,b,ang);
-                var p=c.origin().add(dir.scale(Shape.RADIUS-.05));
-                var half=radial(a,b,ang+Math.PI/2).scale(.085);
-                for(double z=0;z<len;z+=4){
-                    double next=Math.min(z+4,len);
-                    Vec3 s0=p.add(axis.scale(z)), s1=p.add(axis.scale(next));
-                    quad(out,s0.subtract(half),s0.add(half),s1.add(half),s1.subtract(half),
-                        0,z/6,1,next/6,GOLD,.34+.26*t,1.25);
-                }
+        // 4. Crisp Live Corridor Warning Boundary (shows current stage radius: 6 / 9 / 12 / 15)
+        var out=glow("fx_beam_core");
+        int wires=low?6:8;
+        for(int i=0;i<wires;i++){
+            double ang=i*TAU/wires+age*.05;
+            var dir=radial(a,b,ang);
+            var p=origin.add(dir.scale(curRadius-.08));
+            var half=radial(a,b,ang+Math.PI/2).scale(.14+stage*.03);
+            for(double z=0;z<curLen;z+=6){
+                double next=Math.min(z+6,curLen);
+                Vec3 s0=p.add(axis.scale(z)), s1=p.add(axis.scale(next));
+                quad(out,s0.subtract(half),s0.add(half),s1.add(half),s1.subtract(half),
+                    0,z/10,1,next/10,stage>=2?WHITE:GOLD,.30+.24*t,1.6);
             }
         }
+        var midRing=origin.add(axis.scale(Math.min(18.0,curLen*.5)));
+        tile("fx_holy_ring",true,midRing,a,b,curRadius,-age*.12,GOLD,.42+.22*t,1.5);
     }
 
-    // ==================== C-2: EXCALIBUR RELEASE (7-Layer Anime Solar Beam + 1.0s Afterglow) ====================
+    // ==================== C-2: EXCALIBUR RELEASE (7-Layer Anime Solar Beam + Dynamic Stage Radius & Duration) ====================
     private void beam(FxLightRelease r,double age){
         double len=Math.min(r.length(),age*r.speed());
         if(len<=.1)return;
         var axis=r.aim(); var a=side(axis); var b=axis.cross(a);
         double travel=r.length()/r.speed();
-        double tAfter=sat((age-travel)/BEAM_AFTERGLOW);
-        // Peak Roar for first 30% of afterglow (6 ticks), then sweeping epic dissipation over remaining 70% (14 ticks)
-        double peakHold=1-smooth((tAfter-.26)/.74);
-        double coreFade=1-smooth((tAfter-.32)/.68);
-        double outerFade=1-smooth((tAfter-.15)/.85);
-        double coreWidthScale=tAfter<.26?(1.0+.10*Math.sin(age*1.3)):Math.max(.08,1.0-smooth((tAfter-.26)/.74)*.92);
-        double outerRadiusScale=tAfter<.26?(1.0+.03*Math.sin(age*.9)):(1.0+.08*smooth((tAfter-.26)/.74));
-        double coreRadius=1.18*coreWidthScale;
-        double mantleRadius=2.55*(tAfter<.26?1.0:(1.0-.15*tAfter));
-        double helixRadius=Shape.RADIUS*Math.min(1.0,outerRadiusScale); // strictly <= 3.0 outer boundary!
+        double afterglow=Math.max(1.0,r.duration());
+        double tAfter=sat((age-travel)/afterglow);
+        double R=r.radius(); // 6 / 9 / 12 / 15 blocks!
+        double rScale=R/3.0; // 2x / 3x / 4x / 5x!
 
-        // Local near-eye fade ONLY (1.35 blocks around camera) — NEVER dims the distant 42-block beam!
-        double nearFade=1.35;
+        // Roar at full blazing power for first 52% of afterglow, then majestic anime dissipation over remaining 48%
+        double peakHold=1-smooth((tAfter-.50)/.50);
+        double coreFade=1-smooth((tAfter-.55)/.45);
+        double outerFade=1-smooth((tAfter-.42)/.58);
+        double coreWidthScale=tAfter<.50?(1.0+.09*Math.sin(age*1.1)):Math.max(.06,1.0-smooth((tAfter-.50)/.50)*.94);
+        double outerRadiusScale=tAfter<.50?(1.0+.025*Math.sin(age*.85)):(1.0+.06*smooth((tAfter-.50)/.50));
+        double coreRadius=1.12*rScale*coreWidthScale;
+        double mantleRadius=2.55*rScale*(tAfter<.50?1.0:(1.0-.14*tAfter));
+        double helixRadius=R*Math.min(1.0,outerRadiusScale); // strictly <= R!
+
+        double nearFade=1.85+r.stage()*.35;
         boolean selfFirst=firstPerson&&r.casterId()==localId;
+        double stepOuter=Math.max(3.0,len/22.0);
+        double stepCore=Math.max(2.5,len/26.0);
 
         // 1. Ground Royal Circle beneath caster during blast
         var entity=world.getEntity(r.casterId());
         Vec3 feet=entity!=null?entity.getPosition(partial):r.origin().add(0,-1.55,0);
-        if(peakHold>.02){
-            tile("fx_corona_glyph",false,feet.add(0,.05,0),EAST,UP.cross(EAST),3.6*(1+.1*tAfter),age*.18,GOLD,.68*outerFade,0);
-            tile("fx_holy_ring",true,feet.add(0,.07,0),EAST,UP.cross(EAST),3.9*(1+.15*tAfter),-age*.22,GOLD,.75*outerFade,0);
+        if(outerFade>.02){
+            tile("fx_corona_glyph",false,feet.add(0,.05,0),EAST,UP.cross(EAST),(2.4+R*.45)*(1+.08*tAfter),age*.18,GOLD,.68*outerFade,0);
+            tile("fx_holy_ring",true,feet.add(0,.07,0),EAST,UP.cross(EAST),(2.7+R*.50)*(1+.12*tAfter),-age*.22,GOLD,.75*outerFade,0);
         }
 
-        // 2. Triple Muzzle Shockwave Rings + Muzzle Solar Flare (0..15 tick)
-        if(age<15){
+        // 2. Triple Muzzle Shockwave Rings + Muzzle Solar Flare
+        if(age<24){
             for(int k=0;k<3;k++){
-                double mt=sat((age-k*1.6)/11.0);
+                double mt=sat((age-k*2.2)/17.0);
                 if(mt<=0||mt>=1)continue;
-                var mp=r.origin().add(axis.scale(1.55+k*.95+mt*2.8));
-                double mr=1.35+2.65*smooth(mt);
-                tile("fx_holy_ring",true,mp,a,b,mr,age*.24*(k%2==0?1:-1),k==0?WHITE:GOLD,(1-mt)*.92*(selfFirst?.48:1.0),1.3);
+                var mp=r.origin().add(axis.scale(2.0+k*1.5+mt*4.8));
+                double mr=rScale*(1.20+2.15*smooth(mt));
+                tile("fx_holy_ring",true,mp,a,b,mr,age*.22*(k%2==0?1:-1),k==0?WHITE:GOLD,(1-mt)*.92*(selfFirst?.42:1.0),nearFade);
             }
-            if(age<9){
-                double mf=1-sat(age/9.0);
-                spark("fx_holy_orb",true,r.origin().add(axis.scale(1.75)),2.45*mf,age*.25,WHITE,mf*(selfFirst?.32:.95));
+            if(age<14){
+                double mf=1-sat(age/14.0);
+                spark("fx_holy_orb",true,r.origin().add(axis.scale(2.4)),2.0*rScale*mf,age*.25,WHITE,mf*(selfFirst?.26:.95));
             }
         }
 
         // 3. Volumetric Golden Mantle Cylinder (Body pass first for rich daylight saturation)
-        int mantleSegs=low?14:24;
+        int mantleSegs=low?16:28;
         var mantleBody=body("fx_beam_mantle");
         double vScroll=-age*.22;
-        for(double z=0;z<len;z+=2.5){
-            double next=Math.min(z+2.5,len);
+        for(double z=0;z<len;z+=stepOuter){
+            double next=Math.min(z+stepOuter,len);
             var o0=r.origin().add(axis.scale(z)); var o1=r.origin().add(axis.scale(next));
-            double v0=z/8.0+vScroll, v1=next/8.0+vScroll;
+            double v0=z/14.0+vScroll, v1=next/14.0+vScroll;
             for(int i=0;i<mantleSegs;i++){
                 double u0=i/(double)mantleSegs, u1=(i+1.0)/mantleSegs;
                 var p0=radial(a,b,TAU*u0).scale(mantleRadius);
@@ -507,16 +523,16 @@ final class ExcaliburFx {
         }
 
         // 4. Blazing Cylindrical Inner Core (Solid-look from EVERY angle — Body + Additive Glow)
-        int coreSegs=low?10:16;
+        int coreSegs=low?12:20;
         for(int pass=0;pass<2;pass++){
             var out=pick("fx_beam_core",pass==1);
             double rad=pass==0?coreRadius*.92:coreRadius*1.12;
             int col=pass==0?GOLD:WHITE;
             double al=pass==0?.82*coreFade:.95*coreFade;
-            for(double z=0;z<len;z+=2.0){
-                double next=Math.min(z+2.0,len);
+            for(double z=0;z<len;z+=stepCore){
+                double next=Math.min(z+stepCore,len);
                 var o0=r.origin().add(axis.scale(z)); var o1=r.origin().add(axis.scale(next));
-                double v0=z/6.0-age*.32, v1=next/6.0-age*.32;
+                double v0=z/11.0-age*.32, v1=next/11.0-age*.32;
                 for(int i=0;i<coreSegs;i++){
                     double u0=i/(double)coreSegs, u1=(i+1.0)/coreSegs;
                     var p0=radial(a,b,TAU*u0).scale(rad);
@@ -529,27 +545,28 @@ final class ExcaliburFx {
         // 5. Rotating Twin Cross-Blades inside core (Additive blazing anime shine)
         var coreCross=glow("fx_beam_core");
         double rot=age*.24;
-        var ca=radial(a,b,rot).scale(1.95*coreWidthScale);
-        var cb=radial(a,b,rot+Math.PI/2).scale(1.95*coreWidthScale);
+        var ca=radial(a,b,rot).scale(1.80*rScale*coreWidthScale);
+        var cb=radial(a,b,rot+Math.PI/2).scale(1.80*rScale*coreWidthScale);
         for(var half:new Vec3[]{ca,cb}){
-            for(double z=0;z<len;z+=2.0){
-                double next=Math.min(z+2.0,len);
+            for(double z=0;z<len;z+=stepCore){
+                double next=Math.min(z+stepCore,len);
                 var p=r.origin().add(axis.scale(z)); var q=r.origin().add(axis.scale(next));
-                quad(coreCross,p.subtract(half),p.add(half),q.add(half),q.subtract(half),0,z/6.0-age*.35,1,next/6.0-age*.35,WHITE,.92*coreFade,nearFade);
+                quad(coreCross,p.subtract(half),p.add(half),q.add(half),q.subtract(half),0,z/11.0-age*.35,1,next/11.0-age*.35,WHITE,.92*coreFade,nearFade);
             }
         }
 
-        // 6. Twin Double-Helix Golden Energy Shell (Exact 3.0-block outer radius — Body + Additive!)
+        // 6. Twin Double-Helix Golden Energy Shell (Exact R outer radius — Body + Additive!)
         int helixSegs=low?20:40;
+        double helixPitch=11.0*Math.sqrt(rScale);
         for(int pass=0;pass<2;pass++){
             var shell=pick("fx_beam_helix",pass==1);
             int col=pass==0?DEEP_GOLD:GOLD;
             double al=pass==0?.62*outerFade:.92*outerFade;
             double rShell=pass==0?helixRadius:helixRadius*.985;
-            for(double z=0;z<len;z+=3.0){
-                double next=Math.min(z+3.0,len);
+            for(double z=0;z<len;z+=stepOuter){
+                double next=Math.min(z+stepOuter,len);
                 var o0=r.origin().add(axis.scale(z)); var o1=r.origin().add(axis.scale(next));
-                double v0=z/11.0-age*.24, v1=next/11.0-age*.24;
+                double v0=z/helixPitch-age*.24, v1=next/helixPitch-age*.24;
                 for(int i=0;i<helixSegs;i++){
                     double u0=i/(double)helixSegs, u1=(i+1.0)/helixSegs;
                     var p0=radial(a,b,TAU*u0).scale(rShell);
@@ -560,48 +577,48 @@ final class ExcaliburFx {
         }
 
         // 7. Surging Longitudinal Energy Shockwave Rings riding down the beam!
-        int ringCount=low?3:6;
+        int ringCount=low?4:(6+r.stage()*2);
         for(int i=0;i<ringCount;i++){
-            double prog=((age*.14+i/(double)ringCount)%1.0);
+            double prog=((age*.11+i/(double)ringCount)%1.0);
             double z=prog*len;
-            if(z<1.8)continue;
+            if(z<2.2)continue;
             double rFade=Math.sin(Math.PI*prog)*outerFade;
             var rp=r.origin().add(axis.scale(z));
-            tile("fx_holy_ring",true,rp,a,b,Shape.RADIUS*(.92+.08*Math.sin(age+i)),age*.25+i,GOLD,.82*rFade,1.4);
+            tile("fx_holy_ring",true,rp,a,b,R*(.94+.06*Math.sin(age+i)),age*.25+i,GOLD,.84*rFade,nearFade);
         }
 
         // 8. Endpoint / Wall-Impact Blazing Solar Dome & Expanding Impact Ring
         if(len>=r.length()-.5){
             var tip=r.origin().add(axis.scale(len));
             double impAge=Math.max(0,age-travel);
-            double impPulse=1.0+.18*Math.sin(impAge*.9);
-            spark("fx_holy_orb",true,tip,3.2*impPulse*peakHold,age*.2,GOLD,.95*peakHold);
-            spark("fx_holy_orb",true,tip,1.8*peakHold,-age*.3,WHITE,.95*coreFade);
-            tile("fx_holy_ring",true,tip.subtract(axis.scale(.1)),a,b,(2.2+1.6*smooth(impAge/6.0)),age*.22,GOLD,.88*outerFade,1.2);
+            double impPulse=1.0+.16*Math.sin(impAge*.8);
+            spark("fx_holy_orb",true,tip,2.8*rScale*impPulse*peakHold,age*.2,GOLD,.95*peakHold);
+            spark("fx_holy_orb",true,tip,1.6*rScale*peakHold,-age*.3,WHITE,.95*coreFade);
+            tile("fx_holy_ring",true,tip.subtract(axis.scale(.15)),a,b,rScale*(2.1+1.5*smooth(impAge/8.0)),age*.22,GOLD,.88*outerFade,nearFade);
         }
 
-        // 9. Spiraling Golden Shards & Rising Afterglow Embers (strictly inside 3-block section during beam, rising gracefully on dissipation)
-        int embers=low?10:22;
+        // 9. Spiraling Golden Shards & Rising Afterglow Embers (strictly inside R!)
+        int embers=low?14:(28+r.stage()*6);
         for(int i=0;i<embers;i++){
-            double frac=(i*.618033+age*.095)%1.0;
+            double frac=(i*.618033+age*.075)%1.0;
             double z=len*frac;
-            double rad=(2.65-.24*(i%5))*(1-tAfter*.25);
-            double ang=i*2.4+age*.18;
-            double lift=tAfter*tAfter*(1.2+(i%4)*.45);
+            double rad=(R*.90-(R*.07)*(i%5))*(1-tAfter*.22);
+            double ang=i*2.4+age*.16;
+            double lift=tAfter*tAfter*(2.0+r.stage()*.8+(i%4)*.65);
             var p=r.origin().add(axis.scale(z)).add(radial(a,b,ang).scale(rad)).add(0,lift,0);
-            double ea=(1-smooth((tAfter-.45)/.55));
-            spark(i%3==0?"star_splinter":"avalon_shard",true,p,(.28+.10*(i%3))*ea,age*.35+i,i%3==0?WHITE:GOLD,.92*ea);
+            double ea=(1-smooth((tAfter-.55)/.45));
+            spark(i%3==0?"star_splinter":"avalon_shard",true,p,(.38+.14*(i%3))*(1+r.stage()*.2)*ea,age*.35+i,i%3==0?WHITE:GOLD,.92*ea);
         }
 
         // 10. Server-Confirmed Ground Scorch Echoes (ZERO fake ground in mid-air!)
         for(var g:r.ground()){
             double z=g.pos().subtract(r.origin()).dot(axis);
             if(z<=len){
-                double grow=smooth((len-z)/4.0);
+                double grow=smooth((len-z)/4.5);
                 var gp=g.pos().add(g.normal().scale(.04));
                 Vec3 gx=EAST, gy=g.normal().cross(EAST);
-                tile("fx_ground_echo",false,gp,gx,gy,3.2*grow,age*.08,GOLD,.72*outerFade,0);
-                tile("fx_ground_echo",true,gp.add(g.normal().scale(.02)),gx,gy,3.4*grow,-age*.12,GOLD,.82*outerFade,0);
+                tile("fx_ground_echo",false,gp,gx,gy,2.8*rScale*grow,age*.08,GOLD,.74*outerFade,0);
+                tile("fx_ground_echo",true,gp.add(g.normal().scale(.02)),gx,gy,3.0*rScale*grow,-age*.12,GOLD,.84*outerFade,0);
             }
         }
     }
