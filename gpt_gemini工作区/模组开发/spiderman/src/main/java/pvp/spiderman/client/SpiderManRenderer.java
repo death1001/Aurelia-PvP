@@ -8,8 +8,10 @@ import pvp.spiderman.entity.SpiderManModel;
 public class SpiderManRenderer extends GeoEntityRenderer<SpiderManEntity> {
     public SpiderManRenderer(EntityRendererProvider.Context context) {
         super(context, new SpiderManModel());
-        // geo.json 用方块坐标（总高 32 格），Geckolib 1 单位 = 1 方块。
-        // 史蒂夫 32 像素 = 1.8 格 => 缩放 0.05625；水平略放大体现“胖”。
-        this.withScale(0.068f, 0.05625f);
+        // Geckolib 会把 geo.json 的像素坐标自动 /16（16 像素 = 1 格），
+        // 所以这里只能给「相对倍数」，不能再用 1/16 量级的缩放，否则会双重缩小。
+        // 模型 baked 后约 1.44 格宽 × 2.0 格高，碰撞箱为 1.2 宽 × 1.9 高：
+        // 垂直 0.95 精确贴合碰撞箱，水平保持 1.0 略宽于碰撞箱以体现胖体型。
+        this.withScale(1.0f, 0.95f);
     }
 }

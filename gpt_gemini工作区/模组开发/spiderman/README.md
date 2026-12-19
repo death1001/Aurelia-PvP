@@ -13,8 +13,9 @@
 7. **友伤过滤**：`AllyCheck` 接入 scoreboard / `al_t1~t4` 队伍标签 / FTB Teams，蛛丝不误伤主人与队友。
 8. **生命周期清理**：`LifecycleCleanup` 在死亡/切维度/退出/对局重置时清理变身状态与影子实体。
 9. **测试**：`RuleChecks`（17 项纯 Java 规则校验）+ `WorldChecks`（GameTest：招募/回血/逃跑/友伤/清理），`./gradlew check` 与 `runGameTestServer` 可跑。
+10. **体积修复**：Geckolib 已把 geo 像素坐标自动 `/16`（16 像素 = 1 格），渲染器却又乘了 `1/16` 量级的系数，造成双重缩小（蜘蛛侠仅 0.11 格高、蛛丝仅 0.03 格）。改为相对倍数：`SpiderManRenderer.withScale(1.0f, 0.95f)` → 约 1.44 宽 × 1.9 高，贴合 `sized(1.2f, 1.9f)` 碰撞箱；`WebProjectileRenderer.withScale(0.8f)` → 约 0.5 格，贴合 `sized(0.5f, 0.5f)`。NPC、变身影子、蛛丝弹射物共用这两个渲染器，一并生效。
 
-> 编译：`./gradlew clean build gameTestClasses`（JDK17）。`ruleChecks` 17 项通过。
+> 编译：`./gradlew clean build gameTestClasses`（JDK17）。`ruleChecks` 17 项通过，`runGameTestServer` 2/2 通过。
 
 ## 这是什么
 
