@@ -72,3 +72,12 @@ shaderpacks/
 !/arcanegrapple/src/main/resources/assets/arcanegrapple/models/
 !/arcanegrapple/src/main/resources/assets/arcanegrapple/textures/
 !/arcanegrapple/src/main/resources/assets/arcanegrapple/textures/**/*.png
+
+# Standalone Spider-Man source project
+!/spiderman/
+!/spiderman/src/main/resources/assets/spiderman/geo/
+!/spiderman/src/main/resources/assets/spiderman/geo/**/*.json
+!/spiderman/src/main/resources/assets/spiderman/animations/
+!/spiderman/src/main/resources/assets/spiderman/animations/**/*.json
+!/spiderman/src/main/resources/assets/spiderman/textures/
+!/spiderman/src/main/resources/assets/spiderman/textures/**/*.png

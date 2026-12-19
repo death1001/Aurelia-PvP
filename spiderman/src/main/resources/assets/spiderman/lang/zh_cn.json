@@ -1,0 +1,14 @@
+{
+  "entity.spiderman.spiderman": "方块胖蜘蛛侠",
+  "entity.spiderman.web": "蛛丝",
+  "item.spiderman.spawn_egg": "方块蜘蛛侠 刷怪蛋",
+  "item.spiderman.transform_item": "蜘蛛侠面具",
+  "item.spiderman.transform_item.desc": "右键变身/解除：扮演方块蜘蛛侠，解锁蛛丝摆荡/爬墙/超级跳",
+  "item.spiderman.latiao": "滚木辣条",
+  "item.spiderman.latiao.desc": "手持时蜘蛛侠会顶你讨食；右键未招募蜘蛛侠可招募，右键自己的蜘蛛侠回血12点",
+  "command.spiderman.usage": "用法: /spiderman <taunt|victory|angry|confused|webshoot|reset>（webshoot 会发射蛛丝）",
+  "subtitle.spiderman.taunt": "蜘蛛侠：拍肚子",
+  "key.spiderman.grapple": "蛛丝摆荡（按住收绳/松开甩出）",
+  "key.spiderman.superjump": "超级跳",
+  "key.categories.spiderman": "蜘蛛侠能力"
+}

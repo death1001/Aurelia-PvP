@@ -1,0 +1,125 @@
+# 方块胖蜘蛛侠 · Geckolib 模组（全面升级版 v1.1）
+
+> 本地缓存工作区，未提交远端。目标整合包：Aurelia PvP（MC 1.20.1 / Forge 47.4.10 / Geckolib 4.8.6 已装）。
+
+## 这是什么
+
+把 `spiderman-voxel` 的方块蜘蛛侠做成真正的生物实体 + 完整行为逻辑，不再是纯皮肤替身：
+
+- **动态 NPC**：会 idle/走路/近战/受击，还会因为肚子撞人、定期抽风表演滑稽动作（拍肚子/跳舞/生气/挠头/发丝手势）
+- **战斗策略**：近战 +「肚子撞人」冲锋重击（蓄力→猛冲→命中击退+拍肚子）
+- **玩家可扮演**：右键面具变身，解锁真实能力——蛛丝摆荡、爬墙、超级跳（不再是纯视觉皮肤）
+
+## v1.1 本次升级
+
+### 1. 修复骨架硬伤
+- `geo.json` 7 个骨骼补 `parent`（body 为根，其余挂 body）。此前平级导致 victory 转身只有躯干转、头/四肢散架。
+- 近战命中时把 `DATA_STATE` 设 2，真正播放 attack 动画（此前留了状态位但没接回调）。
+- 重新导出资源后已用 `tools_add_anims.py` 补回 webshoot/angry/confused 三条动画（保持 9 条）。
+
+### 2. 玩家能力系统（`ability/` + `network/` + 按键）
+变身后作用在**玩家本体**（影子实体只做视觉跟随）：
+
+| 能力 | 按键 | 实现 |
+|------|------|------|
+| 蛛丝摆荡 | G（按住收绳/松开甩出） | 绳长约束 + 重力切向投影 = 真钟摆；瞄准方块发射，最长 30 格；松手保留切向速度增益甩出；白色粒子画蛛丝 |
+| 爬墙 | 贴墙移动自动触发 | 检测 `horizontalCollision` + 水平移动意图，抵消下滑并缓慢上爬 |
+| 超级跳 | R | 起跳纵向速度 0.95（原版 ~0.42）+ 水平 1.3 倍，带云粒子 |
+| 滑稽动作 | H/J/K/L | 拍肚子/跳舞/生气/挠头，走网络包让影子实体播放 |
+
+- 网络包：`GrapplePacket`/`SuperJumpPacket`/`EmotePacket`（C→S）+ `AbilityStatePacket`（S→C 同步变身状态）。
+- 变身状态由 `SpiderAbilities` 服务端维护，退出登录自动清理；`TransformItem` 变身/解除时同步状态。
+
+### 3. NPC 行为 AI（`entity/goal/`）
+- `BellyBashGoal`：锁定目标 2.5~10 格 → 蓄力 0.6s（生气动作）→ 冲锋 → 命中造成 9 点伤害+击退+拍肚子，冷却 5~9s。
+- `FunnyEmoteGoal`：空闲且无目标时随机播放滑稽动作，附近有玩家时优先朝其表演；发现敌人可中断。
+
+## v1.2 本次新增（滚木辣条 / 招募 / 蛛丝）
+
+### 物品：滚木辣条 `spiderman:latiao`
+- 16×16 像素风辣条图标（`textures/item/latiao.png`）。
+- **讨食**：手持辣条时，未招募的蜘蛛侠会被吸引过来，用大肚子顶你（伴随拍肚子动画与轻推）。
+- **招募**：手持辣条右键未招募蜘蛛侠 → 消耗 1 个，招募成功。
+- **回血**：手持辣条右键"自己的"蜘蛛侠 → 消耗 1 个，恢复 12 点血量（满血时不消耗）。
+
+### 招募行为（像狗一样）
+- `FollowOwnerGoal`：寻路跟随主人，太远会自动传送回身边，主人潜行(蹲下)时原地待命。
+- `FleeOwnerGoal`：**血量低于 20%** 时挣脱归属（取消跟随）并逃离玩家，持续约 10 秒，期间无法再被招募。
+- 归属/状态写入 NBT，重进游戏保持。
+
+### 蛛丝投射物 `spiderman:web`（建模 + 动作 + 逻辑）
+- Geckolib 建模：`geo/entity/web.json`（丝团 core + 6 条放射丝线 strands）。
+- 动画：`animations/entity/web.json` —— `fly`（飞行旋转）与 `impact`（命中铺开）。
+- 逻辑：蜘蛛侠 `webshoot` 动作时朝前方发射；命中实体施加 10 秒缓慢 I，命中方块粘住消失。
+
+### 刷怪蛋
+- `spiderman:spawn_egg` 保留，放出未招募的蜘蛛侠，可直接用辣条招募。
+
+**游戏内流程**：
+```
+/give @s spiderman:spawn_egg   → 放出蜘蛛侠
+/give @s spiderman:latiao      → 拿辣条，蜘蛛侠会顶你
+手持辣条右键蜘蛛侠            → 招募（像狗跟随）
+受伤后右键自己的蜘蛛侠        → 回血
+血低于 20%                    → 自动脱离并逃跑
+/spiderman webshoot            → 让附近影子蜘蛛侠发射蛛丝（或用变身后的动作）
+```
+
+## 目录结构
+
+```
+src/main/java/pvp/spiderman/
+├── SpidermanMod.java            # 注册实体/物品/刷怪蛋 + 网络包
+├── SpidermanCommands.java       # /spiderman 指令
+├── ability/
+│   ├── SpiderAbilities.java     # 能力核心 + 每 tick 物理 + 网络响应
+│   └── GrappleState.java        # 单个玩家摆荡状态
+├── network/
+│   ├── ModPackets.java          # SimpleChannel 注册
+│   ├── GrapplePacket.java / SuperJumpPacket.java / EmotePacket.java  (C→S)
+│   └── AbilityStatePacket.java  (S→C)
+├── entity/
+│   ├── SpiderManEntity.java     # 实体 + AI + 动画状态机 + 影子实体
+│   ├── SpiderManModel.java      # GeoModel 资源路径
+│   └── goal/
+│       ├── BellyBashGoal.java   # 肚子撞人冲锋
+│       └── FunnyEmoteGoal.java  # 闲时滑稽表演
+├── client/
+│   ├── KeyBindings.java         # G/R/H/J/K/L 按键 + 射线瞄准
+│   ├── ClientAbilityState.java  # 客户端变身状态缓存
+│   ├── SpiderManRenderer.java / ClientSetup.java
+└── item/TransformItem.java      # 变身面具
+
+src/main/resources/assets/spiderman/
+├── geo/entity/spiderman.json        # 72 方块 / 7 骨骼（含 parent 层级）
+├── animations/entity/spiderman.json # 9 条动画
+├── textures/entity/spiderman.png    # 192x32 调色板
+└── lang/{zh_cn,en_us}.json
+```
+
+## 编译与安装
+
+```bash
+# 本机特殊环境（C 盘满）
+export JAVA_HOME=D:/workbuddy/jdk-17.0.2
+export GRADLE_USER_HOME=D:/workbuddy/gradle-home
+./gradlew build --offline          # 产物 build/libs/spiderman-1.0.0.jar
+```
+把 jar 放入整合包 `mods/`（mods.toml 已声明 geckolib 为 AFTER 依赖）。
+
+游戏内：
+1. `/give @s spiderman:spawn_egg` 放出 NPC 蜘蛛侠（会自己战斗、肚子撞人、抽风表演）
+2. `/give @s spiderman:transform_item` 右键面具变身
+3. 变身后：G 蛛丝摆荡、R 超级跳、贴墙自动爬、H/J/K/L 滑稽动作
+4. `/spiderman taunt|victory|angry|confused|webshoot|reset` 指令版动作；再右键面具解除
+
+## 校验状态
+- 编译：BUILD SUCCESSFUL（19 class + 全部资源）。
+- 动作预览器：`../../spiderman-anim.html`（单文件，内嵌 three.js），9 个动作按钮可切换，已同步含 parent 层级的新 geo.json。
+
+## 已知限制 / 进阶 TODO
+1. **第一人称手部**：玩家隐身后看不到自己的蜘蛛侠手（需 RenderArmEvent 或图层渲染补全）。
+2. **影子实体代发攻击**：玩家攻击仍是原身结算；若要蜘蛛侠模型代发攻击，需拦截 LivingHurtEvent 改来源。
+3. **爬墙手感**：目前用 horizontalCollision 判定，特殊方块/斜角可能需微调阈值。
+4. **数值平衡**：血量/伤害/速度在 `createAttributes()`，摆荡/跳跃参数在 `SpiderAbilities` 顶部常量，按整合包调整。
+5. **资源改动**：改 `../gen.py` 方块定义后重跑 `python tools_export_model.py` 再 `python ../../tools_add_anims.py` 补回 3 条动画。
