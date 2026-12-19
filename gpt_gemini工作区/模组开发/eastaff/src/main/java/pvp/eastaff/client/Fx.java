@@ -22,6 +22,7 @@ public final class Fx {
     static ClientLevel world;
     static final Map<Long,Scene> scenes=new LinkedHashMap<>();
     static final Map<Integer,Link> links=new LinkedHashMap<>();
+    static final Map<Integer,Net.Motion> motions=new HashMap<>();
     static final List<Net.Rift> rifts=new ArrayList<>();
     record Link(long start,Net.Bind b){}
     static final class Scene{
@@ -30,16 +31,18 @@ public final class Fx {
     }
     static float phase(net.minecraft.world.entity.LivingEntity wielder){
         if(wielder==null||world==null)return 0;long t=world.getGameTime();
-        for(var r:rifts)if(r.caster()==wielder.getId()&&t>=r.start()&&t-r.start()<8)return (float)(((t-r.start())%3)*.1+.001);
+        for(var r:rifts)if(r.caster()==wielder.getId()&&t>=r.start()&&t-r.start()<26)return (float)(((t-r.start())%3)*.1+.001);
         return 0;
     }
-    static void clear(){world=null;scenes.clear();links.clear();rifts.clear();}
+    static void clear(){world=null;motions.clear();scenes.clear();links.clear();rifts.clear();}
     static void tick(){var w=Minecraft.getInstance().level;if(world!=w){clear();world=w;}if(w==null)return;long t=w.getGameTime();
+        motions.values().removeIf(m->t-m.start()>32);
         scenes.values().removeIf(s->t>s.c.start()+(s.c.waves()-1)*s.c.period()+s.c.warning()+6);
-        links.values().removeIf(l->t>=l.start+40);rifts.removeIf(r->t>r.start()+8);
+        links.values().removeIf(l->t>=l.start+40);rifts.removeIf(r->t>r.start()+26);
     }
     static void receive(Object msg){tick();if(world==null)return;
-        if(msg instanceof Net.Rift r)rifts.add(r);
+        if(msg instanceof Net.Motion m)motions.put(m.caster(),m);
+        else if(msg instanceof Net.Rift r)rifts.add(r);
         else if(msg instanceof Net.Chains c)for(var b:c.list())links.put(b.entity(),new Link(c.start(),b));
         else if(msg instanceof Net.Crown c)scenes.computeIfAbsent(c.id(),id->new Scene(c));
         else if(msg instanceof Net.Wave v){var s=scenes.get(v.id());if(s!=null)s.waves.put(v.n(),v);}
@@ -63,11 +66,39 @@ public final class Fx {
         var eye=e.getCamera().getPosition();double t=world.getGameTime()+e.getPartialTick();boolean low=Minecraft.getInstance().options.particles().get()==net.minecraft.client.ParticleStatus.MINIMAL;
         for(int m=0;m<MAT.length;m++){
             var d=new Draw(batch.getBuffer(MAT[m]),e.getPoseStack().last(),eye);
+            if(m==0){
+                for(var link:links.values()){
+                    double age=t-link.start;
+                    Vec3 p=link.b.at().add(0,.055,0);
+                    if(age<0||age>=40||eye.distanceToSqr(p)>80*80)continue;
+                    float alpha=(float)Math.min(1,(40-age)/6);
+                    d.ring(p,1.7-.46*Math.min(1,age/7),age*.055,0xffdb88,.92f*alpha);
+                    if(!low)d.ring(p.add(0,.035,0),.84,-age*.08,0xff8862,.74f*alpha);
+                }
+                for(var r:rifts){
+                    double age=t-r.start();
+                    if(age<0||age>=26)continue;
+                    Vec3 v=r.direction(),side=v.cross(Y).normalize();
+                    if(side.lengthSqr()<.01)side=X;
+                    Vec3 up=side.cross(v);
+                    for(int k=0;k<(low?1:3);k++){
+                        double u=(age-k*3)/18;
+                        if(u<0||u>=1)continue;
+                        double a=age*.11*(k==1?-1:1),size=.6+3.7*u;
+                        Vec3 point=r.pos().add(v.scale(2+11*u));
+                        d.sprite(point,side.scale(Math.cos(a)*size).add(up.scale(Math.sin(a)*size)),
+                            up.scale(Math.cos(a)*size).subtract(side.scale(Math.sin(a)*size)),
+                            k==1?0xffdf96:0xff4852,(float)(.58*Math.sin(Math.PI*u)));
+                    }
+                }
+            }
             if(m<3)for(var s:scenes.values()){
                 var c=s.c;double age=t-c.start();if(age<0||Math.hypot(eye.x-c.pos().x,eye.z-c.pos().z)>192)continue;
                 if(m==0){
                     for(int i=0;i<c.count();i++){
-                        double f=Math.min(1,Math.max(0,(age-(i%3)*1.3+.25)/3));if(f==0)continue;
+                        double lead=i%c.waves()*c.period()-age;
+                        if(lead>20||lead< -c.warning()-6)continue;
+                        double f=Math.min(1,Math.min((age+1)/4,(20-lead)/5));if(f<=0)continue;
                         int wave=i%c.waves();double until=age-wave*c.period()-c.warning();if(until>6)continue;
                         float a=(float)(until>0?1-until/6:.85);
                         d.ring(s.tops[i],(low?1.20:1.50)*f,t*.018+i*.3,0xffdb8a,a);
@@ -93,13 +124,64 @@ public final class Fx {
                         }
                     }
                 }
-            }else if(m==3){for(var l:links.values()){
-                var p=l.b.at().add(0,.8,0);if(eye.distanceToSqr(p)>128*128)continue;double t0=t-l.start;
-                for(int j=0;j<4;j++){double a=j*Math.PI*.5+.6;Vec3 f=p.add(Math.cos(a)*1.45,.4+(j%2)*.65,Math.sin(a)*1.45);
-                    d.beam(f,p.add(Math.sin(a)*.22,.18*Math.cos(t0*.09+j),Math.cos(a)*.22),.10,0xffd877,.94f);}
-            }}else for(var r:rifts){double age=t-r.start();if(age<0||age>8)continue;Vec3 v=r.direction().normalize(),side=v.cross(Y).normalize();if(side.lengthSqr()<.01)side=X;float f=(float)(1-age/8);
-                for(int j=-4;j<=4;j++){double a=Math.toRadians(r.half()*j/4.0);Vec3 end=r.pos().add(v.scale(15*Math.cos(a))).add(side.scale(15*Math.sin(a)));
-                    d.beam(r.pos().add(v.scale(.8)),end,j==0?.25:.09,j==0?0xffcf73:0xe52a43,f);}
+            }else if(m==3){
+                for(var l:links.values()){
+                    var p=l.b.at().add(0,.86,0);
+                    double age=t-l.start,dist=eye.distanceToSqr(p);
+                    if(dist>128*128||age<0||age>=40)continue;
+                    float fade=(float)Math.min(1,(40-age)/6);
+                    double tighten=Math.min(1,age/7);
+                    for(int j=0;j<4;j++){
+                        double a=j*Math.PI*.5+.6+.35*tighten;
+                        Vec3 radial=new Vec3(Math.cos(a),0,Math.sin(a));
+                        Vec3 anchor=p.add(radial.scale(2.1-.55*tighten)).add(0,j%2==0?1.25:-.73,0);
+                        Vec3 lock=p.add(radial.scale(.24)).add(0,.12*Math.sin(age*.25+j),0);
+                        d.beam(anchor,lock,.135,0xffe093,fade);
+                        if(low||dist>48*48)continue;
+                        Vec3 spark=anchor.lerp(lock,(age*.09+j*.23)%1);
+                        d.beam(spark.add(0,-.19,0),spark.add(0,.19,0),.08,0xffffff,fade);
+                    }
+                    if(low||dist>48*48)continue;
+                    for(int k=0;k<2;k++){
+                        Vec3 prev=null;
+                        for(int i=0;i<=10;i++){
+                            double a=i*.77+k*Math.PI+age*.058;
+                            double radius=.84-.39*tighten+.045*Math.sin(age*.46);
+                            Vec3 next=p.add(radius*Math.cos(a),i*.13-.58,radius*Math.sin(a));
+                            if(prev!=null)d.beam(prev,next,.061,k==0?0xffedaf:0xffae54,fade);
+                            prev=next;
+                        }
+                    }
+                }
+            }else for(var r:rifts){
+                double age=t-r.start();
+                if(age<0||age>=26)continue;
+                Vec3 v=r.direction().normalize(),side=v.cross(Y).normalize();
+                if(side.lengthSqr()<.01)side=X;
+                Vec3 up=side.cross(v),origin=r.pos().add(v.scale(1.1));
+                float fade=(float)Math.min(1,(26-age)/13);
+                double half=Math.toRadians(r.half()),reach=15-.8*Math.exp(-age);
+                d.beam(origin,r.pos().add(v.scale(reach)),.52,0xff334b,.86f*fade);
+                d.beam(origin,r.pos().add(v.scale(reach)),.18,0xfff1ad,fade);
+                for(int j=-4;j<=4;j++){
+                    if(j==0)continue;
+                    double a=half*j/4;
+                    Vec3 ray=v.scale(Math.cos(a)).add(side.scale(Math.sin(a)));
+                    d.beam(origin,r.pos().add(ray.scale(reach)),.135,Math.abs(j)==4?0xffdb86:0xff4057,fade);
+                }
+                if(low)continue;
+                for(int k=0;k<3;k++){
+                    double u=(age-3*k)/19;
+                    if(u<0||u>1)continue;
+                    Vec3 prev=null;
+                    for(int i=0;i<=24;i++){
+                        double a=half*(i/12.0-1),radius=2+13*(1-Math.pow(1-u,2));
+                        Vec3 next=r.pos().add(v.scale(Math.cos(a)*radius)).add(side.scale(Math.sin(a)*radius))
+                            .add(up.scale(.24*Math.sin(i*.84+age*.44)+.5*(k-1)));
+                        if(prev!=null)d.beam(prev,next,.115,k==1?0xffedaa:0xff3049,(float)Math.sin(Math.PI*u));
+                        prev=next;
+                    }
+                }
             }
             // Sky gate ink is emissive: ordinary camera fog would extinguish every rune
             // on a four-chunk client. Keep depth testing for terrain and restore fog immediately.

@@ -1,0 +1,8 @@
+{
+  "item.geminiitems.pill": "药丸",
+  "tooltip.geminiitems.pill.header": "服用后随机触发以下效果：",
+  "tooltip.geminiitems.pill.gain": "• 50%：生命上限 +1 颗心（并回复 1 颗心血量）",
+  "tooltip.geminiitems.pill.lose": "• 49%：生命上限 -1 颗心（无保底，扣穿直接死亡）",
+  "tooltip.geminiitems.pill.death": "• 1%：当场暴毙（无视不死图腾）",
+  "tooltip.geminiitems.pill.reset": "生命上限变化在死亡复活或新对局开始后清零"
+}
