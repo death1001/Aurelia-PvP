@@ -49,8 +49,8 @@ public final class WorldChecks {
         sp.moveTo(at.x + 2, at.y, at.z, 0, 0);
         level.addFreshEntity(sp);
         try {
-            // 手持辣条右键招募
-            owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SpidermanMod.LATIAO.get()));
+            // 手持辣条右键招募（给 3 个：招募消耗 1 个，回血消耗 1 个，避免招募后手为空）
+            owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SpidermanMod.LATIAO.get(), 3));
             var result = sp.mobInteract(owner, InteractionHand.MAIN_HAND);
             g.assertTrue(result.consumesAction(), "right-click with latiao tames");
             g.assertTrue(sp.isTamed(), "spider-man is tamed");
