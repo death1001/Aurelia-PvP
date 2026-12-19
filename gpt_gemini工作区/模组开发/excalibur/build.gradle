@@ -1,6 +1,6 @@
 plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
 group = 'pvp.excalibur'
-version = '1.0.0'
+version = '1.1.0'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 sourceSets { gameTest { compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output; runtimeClasspath += sourceSets.main.runtimeClasspath } }
 minecraft {
@@ -15,3 +15,14 @@ tasks.withType(JavaCompile).configureEach { options.encoding='UTF-8' }
 jar.finalizedBy 'reobfJar'
 tasks.register('ruleChecks', JavaExec) { dependsOn testClasses; classpath=sourceSets.test.runtimeClasspath; mainClass='pvp.excalibur.RuleChecks' }
 check.dependsOn ruleChecks, gameTestClasses
+
+// Compile-only: this mod remains installable on Forge without Epic Fight.
+repositories {
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+dependencies {
+    compileOnly fg.deobf('maven.modrinth:epic-fight:KEBfkBat')
+}

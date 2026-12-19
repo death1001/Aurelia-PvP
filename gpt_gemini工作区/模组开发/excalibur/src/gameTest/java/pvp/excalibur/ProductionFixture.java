@@ -15,7 +15,7 @@ public final class ProductionFixture {
         if(!Boolean.getBoolean("excalibur.qa")||e.phase!=TickEvent.Phase.END)return;
         var s=e.getServer();long now=s.getTickCount();
         try{
-            if(!started&&now>6){started=true;WorldChecks.spells(new WorldChecks.Fixture(){
+            if(!started&&now>6){started=true;s.getWorldData().overworldData().setGameTime(Math.max(48000,s.overworld().getGameTime()));WorldChecks.spells(new WorldChecks.Fixture(){
                 public ServerLevel getLevel(){return s.overworld();}public BlockPos absolutePos(BlockPos p){return p;}
                 public void runAfterDelay(long n,Runnable r){jobs.put(now+n,r);}
                 public void succeed(){LogUtils.getLogger().info("SABER QA COMPLETE");s.halt(false);}
