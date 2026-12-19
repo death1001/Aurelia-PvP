@@ -1,9 +1,7 @@
-# 美术交接：誓约胜利之剑
-不含原作提取素材，不依赖光影、外部音频或额外美术包。
-- 武器 ID：excalibur:excalibur。assets/excalibur/models/item/excalibur.json 当前使用原版 handheld 持握变换，32×32 透明像素剑，左下握柄、右上剑尖。可替换为原版元素 JSON，留足第一人称视野；带显式 elements 的模型不要继承 generated 或 handheld，另设 display 和左右手变换。
-- assets/excalibur/textures/item/excalibur.png：银白刃、金护手、深蓝缠柄。tools/placeholder_art.py（Pillow）可重新生成全部四枚原创 PNG。
-- textures/gui/{wind,avalon,light}.png：32×32 RGBA，风弧、盾形剑鞘、纵向光流三种轮廓。HUD 根据真实绑定键和服务端冷却覆盖，不将文字烘入贴图。
-- 当前特效由服务端使用原版 dust / sound，入口为 Magic.sweep、guard、paint，没有另行注册的粒子图集。后续批量客户端渲染可替换视觉层，不能让材质扩大或遮挡命中边界。X 的震屏只发给被反击玩家，不晃全场；局部相机 roll 不改变瞄准输入。
-- C 的预警轨迹与光波共享起点、方向与三格半径；施法时已在 5 格内可见地表绘出边界点；美术可强化这段地面投影但不能拿地面位置代替三维命中。低特效客户端应保留预警。
+# 王冠初光 · 1.2.0
 
-见 [动作编辑与导出说明](art/ANIMATION.md)。本次骨骼动作可与同一物品 ID 的独立美术资源包组合。
+内置 55 部件剑体、24 部件剑鞘、图集、三个 HUD 图标与十张特效贴图。外部资源包可用 assets/excalibur 下的同名路径覆盖。剑鞘中心为 (8,13,8)，开口朝 +Y，按格换算时除以 16。
+
+Magic 通过 Net 在同维度 192 格内广播。Z 使用 25 条裁切射线，相邻端点取较短距离。X 准备阶段只有架势，格挡成功后按事件序号去重。C 光束使用冻结中轴，地面锚点由实际碰撞给出。局部遮挡下伤害仍逐目标走原有平行射线，单一中轴无法描绘每条侧向通道。
+
+ExcaliburFx 在 AFTER_PARTICLES 绘制，使用深度测试、只写颜色的半透明层。低画质保留半径，圆筒段数从 40 降至 20，同时最多 32 个效果。使用 python tools/check_jar.py 核对构建产物。

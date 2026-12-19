@@ -1,1 +1,4173 @@
-{"parent":"minecraft:item/handheld","textures":{"layer0":"excalibur:item/excalibur"}}
+{
+ "credit": "Argent Crown original game art",
+ "textures": {
+  "plate": "excalibur:item/regalia_atlas",
+  "particle": "excalibur:item/regalia_atlas"
+ },
+ "gui_light": "front",
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    0,
+    90,
+    0
+   ],
+   "translation": [
+    0,
+    1.5,
+    0
+   ],
+   "scale": [
+    0.88,
+    0.88,
+    0.88
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    0,
+    -90,
+    0
+   ],
+   "translation": [
+    0,
+    1.5,
+    0
+   ],
+   "scale": [
+    0.88,
+    0.88,
+    0.88
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    -12,
+    -18
+   ],
+   "translation": [
+    1,
+    -1.5,
+    -2.0
+   ],
+   "scale": [
+    0.74,
+    0.74,
+    0.74
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    0,
+    12,
+    18
+   ],
+   "translation": [
+    1,
+    -1.5,
+    -2.0
+   ],
+   "scale": [
+    0.74,
+    0.74,
+    0.74
+   ]
+  },
+  "gui": {
+   "rotation": [
+    0,
+    12,
+    -37
+   ],
+   "translation": [
+    -3.2,
+    -3.9,
+    0
+   ],
+   "scale": [
+    0.64,
+    0.64,
+    0.64
+   ]
+  },
+  "ground": {
+   "rotation": [
+    0,
+    0,
+    -25
+   ],
+   "translation": [
+    -1,
+    2,
+    0
+   ],
+   "scale": [
+    0.48,
+    0.48,
+    0.48
+   ]
+  },
+  "fixed": {
+   "rotation": [
+    0,
+    0,
+    -32
+   ],
+   "translation": [
+    -3,
+    -4,
+    0
+   ],
+   "scale": [
+    0.68,
+    0.68,
+    0.68
+   ]
+  },
+  "head": {
+   "rotation": [
+    0,
+    0,
+    25
+   ],
+   "translation": [
+    1,
+    4,
+    0
+   ],
+   "scale": [
+    0.6,
+    0.6,
+    0.6
+   ]
+  }
+ },
+ "elements": [
+  {
+   "name": "Pommel | seal",
+   "from": [
+    7.19,
+    4.095,
+    7.31
+   ],
+   "to": [
+    8.81,
+    5.645,
+    8.69
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     4.87,
+     8
+    ],
+    "axis": "z",
+    "angle": 45,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Pommel | blue enamel",
+   "from": [
+    7.5,
+    4.36,
+    7.27
+   ],
+   "to": [
+    8.5,
+    5.36,
+    8.73
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     4.86,
+     8
+    ],
+    "axis": "z",
+    "angle": 45,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Grip | midnight leather",
+   "from": [
+    7.34,
+    5.435,
+    7.31
+   ],
+   "to": [
+    8.66,
+    10.585,
+    8.69
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Grip | helical bind 0",
+   "from": [
+    7.29,
+    5.8,
+    7.265
+   ],
+   "to": [
+    8.71,
+    5.94,
+    8.735
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     5.87,
+     8
+    ],
+    "axis": "z",
+    "angle": 22.5,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Grip | helical bind 1",
+   "from": [
+    7.29,
+    6.46,
+    7.265
+   ],
+   "to": [
+    8.71,
+    6.6,
+    8.735
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     6.53,
+     8
+    ],
+    "axis": "z",
+    "angle": 22.5,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Grip | helical bind 2",
+   "from": [
+    7.29,
+    7.12,
+    7.265
+   ],
+   "to": [
+    8.71,
+    7.26,
+    8.735
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     7.19,
+     8
+    ],
+    "axis": "z",
+    "angle": 22.5,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Grip | helical bind 3",
+   "from": [
+    7.29,
+    7.78,
+    7.265
+   ],
+   "to": [
+    8.71,
+    7.92,
+    8.735
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     7.85,
+     8
+    ],
+    "axis": "z",
+    "angle": 22.5,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Grip | helical bind 4",
+   "from": [
+    7.29,
+    8.44,
+    7.265
+   ],
+   "to": [
+    8.71,
+    8.58,
+    8.735
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     8.51,
+     8
+    ],
+    "axis": "z",
+    "angle": 22.5,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Grip | helical bind 5",
+   "from": [
+    7.29,
+    9.1,
+    7.265
+   ],
+   "to": [
+    8.71,
+    9.24,
+    8.735
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     9.17,
+     8
+    ],
+    "axis": "z",
+    "angle": 22.5,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Grip | helical bind 6",
+   "from": [
+    7.29,
+    9.76,
+    7.265
+   ],
+   "to": [
+    8.71,
+    9.9,
+    8.735
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      12.1,
+      4.1,
+      15.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     9.83,
+     8
+    ],
+    "axis": "z",
+    "angle": 22.5,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Grip | brass ferrule",
+   "from": [
+    7.17,
+    5.43,
+    7.18
+   ],
+   "to": [
+    8.83,
+    5.81,
+    8.82
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Grip | brass ferrule",
+   "from": [
+    7.17,
+    10.18,
+    7.18
+   ],
+   "to": [
+    8.83,
+    10.56,
+    8.82
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Quillon | wing",
+   "from": [
+    3.745,
+    10.58,
+    7.425
+   ],
+   "to": [
+    7.695,
+    11.3,
+    8.575
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     5.720000000000001,
+     10.94,
+     8
+    ],
+    "axis": "z",
+    "angle": 22.5,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Quillon | highlight",
+   "from": [
+    3.96,
+    10.975,
+    7.4
+   ],
+   "to": [
+    7.54,
+    11.165,
+    8.6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     5.75,
+     11.07,
+     8
+    ],
+    "axis": "z",
+    "angle": 22.5,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Quillon | enamel ridge",
+   "from": [
+    4.3,
+    10.765,
+    7.38
+   ],
+   "to": [
+    7.14,
+    10.895,
+    8.62
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     5.720000000000001,
+     10.83,
+     8
+    ],
+    "axis": "z",
+    "angle": 22.5,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Quillon | finial",
+   "from": [
+    3.59,
+    9.85,
+    7.485
+   ],
+   "to": [
+    4.25,
+    10.67,
+    8.515
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     3.92,
+     10.26,
+     8
+    ],
+    "axis": "z",
+    "angle": -22.5,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Quillon | wing",
+   "from": [
+    8.305,
+    10.58,
+    7.425
+   ],
+   "to": [
+    12.255,
+    11.3,
+    8.575
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     10.28,
+     10.94,
+     8
+    ],
+    "axis": "z",
+    "angle": -22.5,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Quillon | highlight",
+   "from": [
+    8.46,
+    10.975,
+    7.4
+   ],
+   "to": [
+    12.04,
+    11.165,
+    8.6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     10.25,
+     11.07,
+     8
+    ],
+    "axis": "z",
+    "angle": -22.5,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Quillon | enamel ridge",
+   "from": [
+    8.86,
+    10.765,
+    7.38
+   ],
+   "to": [
+    11.7,
+    10.895,
+    8.62
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     10.28,
+     10.83,
+     8
+    ],
+    "axis": "z",
+    "angle": -22.5,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Quillon | finial",
+   "from": [
+    11.75,
+    9.85,
+    7.485
+   ],
+   "to": [
+    12.41,
+    10.67,
+    8.515
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     12.08,
+     10.26,
+     8
+    ],
+    "axis": "z",
+    "angle": 22.5,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Blade | ricasso",
+   "from": [
+    6.75,
+    10.945,
+    7.67
+   ],
+   "to": [
+    9.25,
+    13.495,
+    8.33
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      0.1,
+      3.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      0.1,
+      3.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      8.1,
+      0.1,
+      11.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | taper 0",
+   "from": [
+    6.86,
+    13.45,
+    7.785
+   ],
+   "to": [
+    9.14,
+    23.35,
+    8.215
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      0.1,
+      3.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      0.1,
+      3.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      8.1,
+      0.1,
+      11.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | sharpened bevel",
+   "from": [
+    6.869,
+    13.45,
+    7.774
+   ],
+   "to": [
+    7.234,
+    23.35,
+    8.226
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | sharpened bevel",
+   "from": [
+    8.766,
+    13.45,
+    7.774
+   ],
+   "to": [
+    9.131,
+    23.35,
+    8.226
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | fuller",
+   "from": [
+    7.783,
+    13.45,
+    7.765
+   ],
+   "to": [
+    8.217,
+    23.35,
+    8.235
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | taper 1",
+   "from": [
+    6.97,
+    23.35,
+    7.785
+   ],
+   "to": [
+    9.03,
+    25.0,
+    8.215
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      0.1,
+      3.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      0.1,
+      3.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      8.1,
+      0.1,
+      11.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | sharpened bevel",
+   "from": [
+    6.978,
+    23.35,
+    7.774
+   ],
+   "to": [
+    7.308,
+    25.0,
+    8.226
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | sharpened bevel",
+   "from": [
+    8.692,
+    23.35,
+    7.774
+   ],
+   "to": [
+    9.022,
+    25.0,
+    8.226
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | fuller",
+   "from": [
+    7.804,
+    23.35,
+    7.765
+   ],
+   "to": [
+    8.196,
+    25.0,
+    8.235
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | taper 2",
+   "from": [
+    7.145,
+    25.0,
+    7.785
+   ],
+   "to": [
+    8.855,
+    26.35,
+    8.215
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      0.1,
+      3.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      0.1,
+      3.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      8.1,
+      0.1,
+      11.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | sharpened bevel",
+   "from": [
+    7.152,
+    25.0,
+    7.774
+   ],
+   "to": [
+    7.425,
+    26.35,
+    8.226
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | sharpened bevel",
+   "from": [
+    8.575,
+    25.0,
+    7.774
+   ],
+   "to": [
+    8.848,
+    26.35,
+    8.226
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | fuller",
+   "from": [
+    7.838,
+    25.0,
+    7.765
+   ],
+   "to": [
+    8.162,
+    26.35,
+    8.235
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | taper 3",
+   "from": [
+    7.35,
+    26.35,
+    7.785
+   ],
+   "to": [
+    8.65,
+    27.48,
+    8.215
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      0.1,
+      3.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      0.1,
+      3.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      8.1,
+      0.1,
+      11.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | sharpened bevel",
+   "from": [
+    7.355,
+    26.35,
+    7.774
+   ],
+   "to": [
+    7.563,
+    27.48,
+    8.226
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | sharpened bevel",
+   "from": [
+    8.437,
+    26.35,
+    7.774
+   ],
+   "to": [
+    8.645,
+    27.48,
+    8.226
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | fuller",
+   "from": [
+    7.877,
+    26.35,
+    7.765
+   ],
+   "to": [
+    8.123,
+    27.48,
+    8.235
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | taper 4",
+   "from": [
+    7.54,
+    27.48,
+    7.785
+   ],
+   "to": [
+    8.46,
+    28.42,
+    8.215
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      0.1,
+      3.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      0.1,
+      3.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      8.1,
+      0.1,
+      11.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | sharpened bevel",
+   "from": [
+    7.544,
+    27.48,
+    7.774
+   ],
+   "to": [
+    7.691,
+    28.42,
+    8.226
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | sharpened bevel",
+   "from": [
+    8.309,
+    27.48,
+    7.774
+   ],
+   "to": [
+    8.456,
+    28.42,
+    8.226
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | fuller",
+   "from": [
+    7.913,
+    27.48,
+    7.765
+   ],
+   "to": [
+    8.087,
+    28.42,
+    8.235
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | taper 5",
+   "from": [
+    7.715,
+    28.42,
+    7.785
+   ],
+   "to": [
+    8.285,
+    29.1,
+    8.215
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      0.1,
+      3.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      0.1,
+      3.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      8.1,
+      0.1,
+      11.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | sharpened bevel",
+   "from": [
+    7.717,
+    28.42,
+    7.774
+   ],
+   "to": [
+    7.808,
+    29.1,
+    8.226
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | sharpened bevel",
+   "from": [
+    8.192,
+    28.42,
+    7.774
+   ],
+   "to": [
+    8.283,
+    29.1,
+    8.226
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | fuller",
+   "from": [
+    7.946,
+    28.42,
+    7.765
+   ],
+   "to": [
+    8.054,
+    29.1,
+    8.235
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | taper 6",
+   "from": [
+    7.88,
+    29.1,
+    7.785
+   ],
+   "to": [
+    8.12,
+    29.68,
+    8.215
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      0.1,
+      3.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      0.1,
+      3.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      8.1,
+      0.1,
+      11.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | sharpened bevel",
+   "from": [
+    7.881,
+    29.1,
+    7.774
+   ],
+   "to": [
+    7.919,
+    29.68,
+    8.226
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | sharpened bevel",
+   "from": [
+    8.081,
+    29.1,
+    7.774
+   ],
+   "to": [
+    8.119,
+    29.68,
+    8.226
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Blade | fuller",
+   "from": [
+    7.977,
+    29.1,
+    7.765
+   ],
+   "to": [
+    8.023,
+    29.68,
+    8.235
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      12.1,
+      7.9,
+      15.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Throat | gilt chevron",
+   "from": [
+    7.335,
+    11.49,
+    7.61
+   ],
+   "to": [
+    7.585,
+    13.91,
+    8.39
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     7.46,
+     12.7,
+     8
+    ],
+    "axis": "z",
+    "angle": 22.5,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Throat | gilt chevron",
+   "from": [
+    8.415,
+    11.49,
+    7.61
+   ],
+   "to": [
+    8.665,
+    13.91,
+    8.39
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8.54,
+     12.7,
+     8
+    ],
+    "axis": "z",
+    "angle": -22.5,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Hilt | lozenge",
+   "from": [
+    6.76,
+    9.91,
+    7.23
+   ],
+   "to": [
+    9.24,
+    12.39,
+    8.77
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     11.15,
+     8
+    ],
+    "axis": "z",
+    "angle": 45,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Hilt | inlaid navy",
+   "from": [
+    7.12,
+    10.27,
+    7.17
+   ],
+   "to": [
+    8.88,
+    12.03,
+    8.83
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      8.1,
+      3.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      8.1,
+      3.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      8.1,
+      3.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      8.1,
+      3.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      8.1,
+      3.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      8.1,
+      3.9,
+      11.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     11.15,
+     8
+    ],
+    "axis": "z",
+    "angle": 45,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Hilt | dawn gem",
+   "from": [
+    7.505,
+    10.655,
+    7.11
+   ],
+   "to": [
+    8.495,
+    11.645,
+    8.89
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      8.1,
+      7.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      8.1,
+      7.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      8.1,
+      7.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      8.1,
+      7.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      8.1,
+      7.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      8.1,
+      7.9,
+      11.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     11.15,
+     8
+    ],
+    "axis": "z",
+    "angle": 45,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Hilt | gem glint",
+   "from": [
+    7.75,
+    11.12,
+    7.095
+   ],
+   "to": [
+    8.07,
+    11.5,
+    8.905
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      0.1,
+      7.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     7.91,
+     11.31,
+     8
+    ],
+    "axis": "z",
+    "angle": 45,
+    "rescale": false
+   }
+  }
+ ]
+}

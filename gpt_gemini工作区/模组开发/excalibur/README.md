@@ -4,5 +4,7 @@ Minecraft Java 1.20.1 + Forge 47.4.10，JDK 17。服务端和客户端都安装�
 - **X 阿瓦隆**：按下即起 7 tick 格挡窗，空挡冷却 140 tick。挡住来自合法敌人的攻击时消去该次伤害、立即清零 X；再次触发须重新按键。6 格内反击 4 点魔法伤害、击退和仅攻击者可见的短震屏，远处可格挡但不反伤；不防摔落等环境伤害。反击不反弹。
 - **C 誓约光波**：起手锁定位置与方向，10 tick 蓄力期间切武器、死亡或换维度将中止；中止不返还冷却。圆柱光波半径 **3 格**，速度 8 格/tick，默认最大 42 格。每个目标以身体中心判定，最多一次 12 点魔法基础伤害；沿各自平行截面检测遮挡。冷却 360 tick。
 - 数值可在存档 serverconfig/excalibur-server.toml 调整。尊重 PVP 开关、队伍、旁观和创造保护。光波不改变地形。切换物品不重置冷却。
-- 构建：JDK 17 环境下 ./gradlew clean build；产物 build/libs/excalibur-1.1.0.jar；./gradlew runGameTestServer 运行世界测试。请勿将 QA 模板放入正式存档。美术交接见 ART.md。
+- 构建：JDK 17 环境下 ./gradlew clean build；产物 build/libs/excalibur-1.2.0.jar；./gradlew runGameTestServer 运行世界测试。请勿将 QA 模板放入正式存档。美术交接见 ART.md。
 - 1.1.0：20.14.17 史诗战斗可选骨骼兼容，包含原创 Z 横挥、X 架剑及成功反击、C 双手举剑接下劈。无 Epic Fight 则用原版挥手表现。详见 [动作编辑与导出说明](art/ANIMATION.md)；客户端与服务端均应安装相同版本。
+
+- 1.2.0 内置王冠初光模型与特效。网络协议为 3，双方同步升级。测试可加 -PtestEpic 加载 Epic Fight，生产包仍为可选依赖。

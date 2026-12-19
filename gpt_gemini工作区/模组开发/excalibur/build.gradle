@@ -1,13 +1,18 @@
 plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
 group = 'pvp.excalibur'
-version = '1.1.0'
+version = '1.2.0'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 sourceSets { gameTest { compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output; runtimeClasspath += sourceSets.main.runtimeClasspath } }
 minecraft {
     mappings channel:'official', version:'1.20.1'
     runs {
        client { workingDirectory project.file('run/client'); mods { excalibur { source sourceSets.main } } }
-       gameTestServer { workingDirectory project.file('run/gameTest'); property 'forge.enabledGameTestNamespaces','excalibur'; mods { excalibur { source sourceSets.main; source sourceSets.gameTest } } }
+       gameTestServer {
+           if (project.hasProperty('testEpic')) {
+               property 'mixin.env.remapRefMap', 'true'
+               property 'mixin.env.refMapRemappingFile', file('build/createSrgToMcp/output.srg').absolutePath
+           }
+           workingDirectory project.file('run/gameTest'); property 'forge.enabledGameTestNamespaces','excalibur'; mods { excalibur { source sourceSets.main; source sourceSets.gameTest } } }
     }
 }
 dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.4.10' }
@@ -24,5 +29,10 @@ repositories {
     }
 }
 dependencies {
-    compileOnly fg.deobf('maven.modrinth:epic-fight:KEBfkBat')
+    def localEpic = file('../../../mods/epic-fight-20.14.17-mc1.20.1-forge.jar')
+    if (localEpic.exists()) repositories.flatDir { dirs localEpic.parentFile }
+    def epic = localEpic.exists() ? 'local:epic-fight:20.14.17-mc1.20.1-forge' : 'maven.modrinth:epic-fight:KEBfkBat'
+    compileOnly fg.deobf(epic)
+    if (project.hasProperty('testEpic')) gameTestRuntimeOnly fg.deobf(epic)
 }
+

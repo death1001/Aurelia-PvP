@@ -12,7 +12,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import pvp.excalibur.client.Client;
 
 public final class Net {
-    private static final String V="2";
+    private static final String V="4";
     public static final SimpleChannel BUS=NetworkRegistry.newSimpleChannel(new ResourceLocation(Saber.ID,"spells"),()->V,V::equals,V::equals);
     public record Press(int slot){}
     /** Local-only server time, for HUD correction even after switching items. */
@@ -32,6 +32,7 @@ public final class Net {
         client(Motion.class,(m,b)->{
             b.writeVarInt(m.entityId());b.writeFloat(m.yaw());b.writeFloat(m.pitch());b.writeByte(m.charge());b.writeByte(m.phase());
         },b->new Motion(b.readVarInt(),b.readFloat(),b.readFloat(),b.readUnsignedByte(),b.readUnsignedByte()));
+        effects();
         client(Shake.class,(p,b)->b.writeByte(p.ticks()),b->new Shake(b.readUnsignedByte()));
     }
     static void to(ServerPlayer p,Object msg){if(p.connection!=null)BUS.send(PacketDistributor.PLAYER.with(()->p),msg);}
@@ -40,6 +41,89 @@ public final class Net {
     }
     static void near(ServerLevel w,Vec3 at,Object msg){
         BUS.send(PacketDistributor.NEAR.with(()->new PacketDistributor.TargetPoint(at.x,at.y,at.z,192,w.dimension())),msg);
+    }
+    public interface Fx { int casterId(); }
+    public record FxWind(int casterId,Vec3 origin,float yaw,float angle,float[] radii) implements Fx {}
+    public record FxGuard(int casterId,int windowTicks) implements Fx {}
+    public record FxRiposte(int casterId,long eventId,Vec3 pos,float yaw,boolean countered) implements Fx {}
+    public record FxHit(int casterId,Vec3 pos,int kind) implements Fx {}
+    public record FxLightCharge(int casterId,long waveId,Vec3 origin,Vec3 aim,int range,float previewLength,int chargeTicks) implements Fx {}
+    public record Ground(Vec3 pos,Vec3 normal){}
+    public record FxLightRelease(int casterId,long waveId,Vec3 origin,Vec3 aim,int range,float length,float speed,List<Ground> ground) implements Fx {}
+    public record FxLightCancel(int casterId,long waveId) implements Fx {}
+
+    private static float number(FriendlyByteBuf b,float min,float max){
+        float f=b.readFloat();
+        if(!Float.isFinite(f)||f<min||f>max) throw new IllegalArgumentException("FX scalar");
+        return f;
+    }
+    private static long serial(FriendlyByteBuf b){
+        long id=b.readVarLong();
+        if(id<=0) throw new IllegalArgumentException("FX serial");
+        return id;
+    }
+    private static Vec3 point(FriendlyByteBuf b){
+        Vec3 v=new Vec3(b.readDouble(),b.readDouble(),b.readDouble());
+        if(!(Math.abs(v.x)<=30000000 && Math.abs(v.z)<=30000000 && Math.abs(v.y)<=30000000))
+            throw new IllegalArgumentException("FX position");
+        return v;
+    }
+    private static Vec3 unit(FriendlyByteBuf b){
+        var v=point(b);
+        if(Math.abs(v.lengthSqr()-1)>.00001) throw new IllegalArgumentException("FX direction");
+        return v.normalize();
+    }
+    private static void put(FriendlyByteBuf b,Vec3 v){b.writeDouble(v.x).writeDouble(v.y).writeDouble(v.z);}
+    private static int range(FriendlyByteBuf b){
+        int r=capped(b,80);
+        if(r<6)throw new IllegalArgumentException("FX range");
+        return r;
+    }
+    private static int caster(FriendlyByteBuf b){return capped(b,Integer.MAX_VALUE);}
+    private static void effects(){
+        client(FxWind.class,(p,b)->{
+            b.writeVarInt(p.casterId);put(b,p.origin);b.writeFloat(p.yaw).writeFloat(p.angle);
+            for(float r:p.radii)b.writeFloat(r);
+        },b->{
+            int c=caster(b);var o=point(b);float y=number(b,-180,180),a=number(b,5,180);
+            float[] r=new float[25];
+            for(int i=0;i<r.length;i++)r[i]=number(b,0,15);
+            return new FxWind(c,o,y,a,r);
+        });
+        client(FxGuard.class,(p,b)->b.writeVarInt(p.casterId).writeByte(p.windowTicks),
+            b->{int c=caster(b),t=b.readUnsignedByte();if(t<1||t>60)throw new IllegalArgumentException("guard duration");return new FxGuard(c,t);});
+        client(FxRiposte.class,(p,b)->{
+            b.writeVarInt(p.casterId).writeVarLong(p.eventId);put(b,p.pos);b.writeFloat(p.yaw).writeBoolean(p.countered);
+        },b->new FxRiposte(caster(b),serial(b),point(b),number(b,-180,180),b.readBoolean()));
+        client(FxHit.class,(p,b)->{b.writeVarInt(p.casterId);put(b,p.pos);b.writeByte(p.kind);},
+            b->{int c=caster(b);var pos=point(b);int k=b.readUnsignedByte();if(k<1||k>2)throw new IllegalArgumentException("hit kind");return new FxHit(c,pos,k);});
+        client(FxLightCharge.class,(p,b)->{
+            b.writeVarInt(p.casterId).writeVarLong(p.waveId);put(b,p.origin);put(b,p.aim);
+            b.writeVarInt(p.range).writeFloat(p.previewLength).writeByte(p.chargeTicks);
+        },b->{
+            int c=caster(b);long id=serial(b);var o=point(b);var a=unit(b);int r=range(b);
+            float len=number(b,0,r);int t=b.readUnsignedByte();
+            if(t<1||t>60)throw new IllegalArgumentException("charge duration");
+            return new FxLightCharge(c,id,o,a,r,len,t);
+        });
+        client(FxLightRelease.class,(p,b)->{
+            b.writeVarInt(p.casterId).writeVarLong(p.waveId);put(b,p.origin);put(b,p.aim);
+            b.writeVarInt(p.range).writeFloat(p.length).writeFloat(p.speed);
+            b.writeVarInt(p.ground.size());
+            for(var g:p.ground){put(b,g.pos);put(b,g.normal);}
+        },b->{
+            int c=caster(b);long id=serial(b);var o=point(b);var a=unit(b);int r=range(b);
+            float len=number(b,0,r),speed=number(b,8,8);
+            var hits=new ArrayList<Ground>();
+            for(int i=capped(b,3);i>0;i--){
+                var v=point(b);var n=unit(b);var d=v.subtract(o);double z=d.dot(a);
+                if(n.y<.999||z<-.001||z>len+.001||d.lengthSqr()-z*z>9.001)throw new IllegalArgumentException("ground contact");
+                hits.add(new Ground(v,n));
+            }
+            return new FxLightRelease(c,id,o,a,r,len,speed,hits);
+        });
+        client(FxLightCancel.class,(p,b)->b.writeVarInt(p.casterId).writeVarLong(p.waveId),
+            b->new FxLightCancel(caster(b),serial(b)));
     }
     private Net(){}
 }

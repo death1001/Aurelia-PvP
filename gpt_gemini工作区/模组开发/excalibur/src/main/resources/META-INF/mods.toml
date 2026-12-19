@@ -3,9 +3,9 @@ loaderVersion="[47,48)"
 license="All Rights Reserved"
 [[mods]]
 modId="excalibur"
-version="1.1.0"
+version="1.2.0"
 displayName="Aurelia: 誓约胜利之剑"
-description='''A standalone knight sword with a wind sweep, timed counter and wave of light. Original placeholder artwork.'''
+description='''A standalone knight sword with a wind sweep, timed counter and wave of light. Argent Crown models and server-synchronized visual effects.'''
 [[dependencies.excalibur]]
 modId="forge"
 mandatory=true

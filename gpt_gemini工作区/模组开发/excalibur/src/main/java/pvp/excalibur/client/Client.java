@@ -33,6 +33,7 @@ public final class Client {
     }}
     @Mod.EventBusSubscriber(modid=Saber.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
     public static final class Reg{
+        @SubscribeEvent public static void models(ModelEvent.RegisterAdditional e){e.register(ExcaliburFx.SHEATH);}
         @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e){for(var k:KEYS)e.register(k);}
         @SubscribeEvent public static void hud(RegisterGuiOverlaysEvent e){e.registerAboveAll("saber_skills",(gui,g,pt,w,h)->draw(g,w,h));}
     }
@@ -42,20 +43,32 @@ public final class Client {
         }}
     @SubscribeEvent(priority=EventPriority.HIGHEST) public static void key(InputEvent.Key e){press(InputConstants.getKey(e.getKey(),e.getScanCode()),e.getAction());}
     @SubscribeEvent(priority=EventPriority.HIGHEST) public static void mouse(InputEvent.MouseButton.Pre e){if(e.getButton()>=0)press(InputConstants.Type.MOUSE.getOrCreate(e.getButton()),e.getAction());}
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){if(e.phase!=TickEvent.Phase.END)return;for(var k:KEYS)while(k.consumeClick()){} if(!Minecraft.getInstance().isPaused())for(int i=0;i<3;i++)if(cds[i]>0)cds[i]--;if(!Minecraft.getInstance().isPaused()&&shake>0)shake--;}
-    @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut e){java.util.Arrays.fill(cds,0);shake=0;}
+    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){if(e.phase==TickEvent.Phase.START){ExcaliburFx.tick();return;}for(var k:KEYS)while(k.consumeClick()){} if(!Minecraft.getInstance().isPaused())for(int i=0;i<3;i++)if(cds[i]>0)cds[i]--;if(!Minecraft.getInstance().isPaused()&&shake>0)shake--;}
+    @SubscribeEvent public static void departed(net.minecraftforge.event.entity.EntityLeaveLevelEvent e){
+        if(e.getLevel().isClientSide() && e.getEntity() instanceof net.minecraft.world.entity.player.Player)
+            ExcaliburFx.depart(e.getEntity().getId());
+    }
+    @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut e){ExcaliburFx.clear();java.util.Arrays.fill(cds,0);shake=0;}
     @SubscribeEvent public static void tip(ItemTooltipEvent e){if(e.getItemStack().is(Saber.SWORD.get()))for(int i=0;i<3;i++)e.getToolTip().add(Component.literal("§6[").append(KEYS[i].getTranslatedKeyMessage()).append("] §r").append(Component.translatable("key.excalibur."+NAMES[i])));}
-    public static void receive(Object p){if(p instanceof Net.Hud h){cds[0]=h.z();cds[1]=h.x();cds[2]=h.c();total[0]=h.za();total[1]=h.xa();total[2]=h.ca();}else if(p instanceof Net.Shake s)shake=Math.min(6,s.ticks());else if(p instanceof Net.Motion motion){
+    public static void receive(Object p){if(p instanceof Net.Fx fx){ExcaliburFx.receive(fx);
+        var me=Minecraft.getInstance().player;
+        if(me!=null&&fx.casterId()==me.getId()){
+            if(fx instanceof Net.FxLightRelease)kick(11,2.2f);
+            else if(fx instanceof Net.FxRiposte r&&r.countered())kick(5,1.0f);
+        }}else if(p instanceof Net.Hud h){cds[0]=h.z();cds[1]=h.x();cds[2]=h.c();total[0]=h.za();total[1]=h.xa();total[2]=h.ca();}else if(p instanceof Net.Shake s)kick(Math.min(6,s.ticks()),1.2f);else if(p instanceof Net.Motion motion){
         var level=Minecraft.getInstance().level;
         if(level!=null && level.getEntity(motion.entityId()) instanceof net.minecraft.world.entity.player.Player entity
-            && Float.isFinite(motion.yaw())&&Float.isFinite(motion.pitch())&&motion.charge()>=1
+            && Float.isFinite(motion.yaw())&&Math.abs(motion.yaw())<=1e9&&Float.isFinite(motion.pitch())&&Math.abs(motion.pitch())<=90&&motion.charge()>=1
             &&motion.charge()<=60&&motion.phase()<=2)Motions.receiveAim(entity,motion);
     }}
-    static int shake;
+    @SubscribeEvent public static void render(RenderLevelStageEvent e){ExcaliburFx.render(e);}
+    static int shake,shakeMax=6;
+    static float shakeAmp=1.2f;
+    static void kick(int ticks,float amp){shake=Math.max(shake,ticks);shakeMax=Math.max(1,shake);shakeAmp=Math.max(shakeAmp,amp);}
     @SubscribeEvent public static void camera(ViewportEvent.ComputeCameraAngles e){
-        if(shake<=0)return;
+        if(shake<=0){shakeAmp=1.2f;return;}
         float t=shake-(float)e.getPartialTick();
-        e.setRoll(e.getRoll()+(float)(1.2*Math.sin(t*2.8)*Math.max(0,t)/6));
+        e.setRoll(e.getRoll()+(float)(shakeAmp*Math.sin(t*2.9)*Math.max(0,t)/Math.max(1,shakeMax)));
     }
     private static void draw(GuiGraphics g,int w,int h){
         var m=Minecraft.getInstance();if(m.options.hideGui||m.screen!=null||!Saber.holding(m.player))return;

@@ -1,7 +1,7 @@
 """Draw original replaceable 32px icons; run from the project root."""
 from pathlib import Path
 from PIL import Image,ImageDraw
-root=Path('src/main/resources/assets/excalibur/textures')
+root=Path('build/legacy-placeholder/textures')
 for n in ['item/excalibur','gui/wind','gui/avalon','gui/light']:
  p=root/(n+'.png');p.parent.mkdir(parents=True,exist_ok=True)
  im=Image.new('RGBA',(32,32));d=ImageDraw.Draw(im)
@@ -17,3 +17,4 @@ for n in ['item/excalibur','gui/wind','gui/avalon','gui/light']:
  else:
   d.polygon([(1,28),(10,19),(27,3),(30,2),(25,11),(13,22)],fill='#f1b445');d.line([(4,27),(28,5)],fill='#ffffea',width=2)
  im.save(p)
+
