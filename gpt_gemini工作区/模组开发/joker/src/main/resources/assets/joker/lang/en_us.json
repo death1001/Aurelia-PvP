@@ -1,0 +1,21 @@
+{
+  "entity.joker.joker": "Blocky Joker",
+  "entity.joker.card": "Card",
+  "item.joker.spawn_egg": "Blocky Joker Spawn Egg",
+  "item.joker.transform_item": "Joker Mask",
+  "item.joker.transform_item.desc": "Right-click to transform: force-equips the full Joker armor set, unlocks Z/X/C skills and super jump",
+  "item.joker.candy": "Rolling Log Candy",
+  "item.joker.candy.desc": "Right-click to tame or heal your Joker; eat it for 3s of Candy Effect",
+  "item.joker.helmet": "Joker Mask",
+  "item.joker.chestplate": "Joker Suit",
+  "item.joker.leggings": "Joker Leggings",
+  "item.joker.boots": "Joker Boots",
+  "effect.joker.candy_effect": "Candy Effect",
+  "command.joker.usage": "Usage: /joker <taunt|victory|angry|confused|cardshoot|reset>",
+  "subtitle.joker.taunt": "Joker: belly pat",
+  "key.joker.cardslow": "Z Card Slow: fire a card that slows enemies",
+  "key.joker.cardpull": "X Card Pull: fire a card that pulls enemies in",
+  "key.joker.domain": "C Domain: colored circular barrier around the player for 30s",
+  "key.joker.superjump": "Super Jump (max 2 in air)",
+  "key.categories.joker": "Joker Abilities"
+}

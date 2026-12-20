@@ -1,0 +1,226 @@
+package pvp.joker.domain;
+
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.server.ServerLifecycleHooks;
+import org.joml.Vector3f;
+import pvp.joker.AllyCheck;
+import pvp.joker.JokerMod;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * C 技能「领域」：以施法者为中心的彩色圆形屏障，维持 30 秒。
+ *  - 施法者本人不受领域任何效果（不发糖果、不提示、不扣血）；
+ *  - 领域内其他玩家获得 16 个小丑糖果，并在屏幕上收到指定提示；
+ *  - 吃掉 1 个糖果获得 3 秒小丑糖果效果；拥有该效果在领域内不会受伤；
+ *  - 否则领域内每个生物每秒直接扣 1 颗心（2 点血，绕过护甲与无敌帧）；
+ *  - 施法者自己的随从（驯服宠物/小丑影子）与队友不受领域伤害。
+ */
+@Mod.EventBusSubscriber(modid = JokerMod.MODID)
+public final class DomainManager {
+
+    public static final int DURATION_TICKS = 30 * 20;   // 30 秒
+    public static final double RADIUS = 12.0D;          // 圆形屏障半径（扩大后）
+    public static final int LATIAO_GIVEN = 16;
+    public static final int EFFECT_TICKS = 3 * 20;      // 3 秒
+    public static final String HINT = "你必须吃掉这些糖果,不然小丑会陪你玩了";
+
+    private static final Map<UUID, Domain> ACTIVE = new LinkedHashMap<>();
+
+    private static final class Domain {
+        final UUID owner;
+        final ServerLevel level;
+        final Set<UUID> given = new HashSet<>();
+        int remaining = DURATION_TICKS;
+
+        Domain(UUID owner, ServerLevel level) {
+            this.owner = owner;
+            this.level = level;
+        }
+    }
+
+    private DomainManager() {}
+
+    public static boolean isActive(UUID owner) {
+        return ACTIVE.containsKey(owner);
+    }
+
+    public static void activate(ServerPlayer p) {
+        if (!(p.level() instanceof ServerLevel level)) return;
+        if (ACTIVE.containsKey(p.getUUID())) {
+            p.displayClientMessage(Component.literal("§c领域仍在维持中。"), true);
+            return;
+        }
+        Domain d = new Domain(p.getUUID(), level);
+        ACTIVE.put(p.getUUID(), d);
+        p.sendSystemMessage(Component.literal("§b领域展开！维持 30 秒。"));
+        grantAndHint(d);
+    }
+
+    public static void remove(UUID owner) {
+        ACTIVE.remove(owner);
+    }
+
+    public static void clearAll() {
+        ACTIVE.clear();
+    }
+
+    /** 领域内玩家一次性获得 16 个糖果 + 屏幕提示（进入领域时也会触发）。 */
+    private static void grantAndHint(Domain d) {
+        ServerLevel level = d.level;
+        ServerPlayer owner = level.getServer().getPlayerList().getPlayer(d.owner);
+        if (owner == null || owner.level() != level) return;
+        Vec3 center = owner.position();
+        for (ServerPlayer p : playersInside(d, center)) {
+            if (d.given.add(p.getUUID())) {
+                ItemStack stack = new ItemStack(JokerMod.LATIAO.get(), LATIAO_GIVEN);
+                if (!p.getInventory().add(stack)) p.drop(stack, false);
+                // 首次进入：动作栏 + 聊天栏都发一次，确保看得见
+                p.sendSystemMessage(Component.literal("§c" + HINT));
+            }
+            // 持续刷新动作栏提示（不刷聊天）
+            p.displayClientMessage(Component.literal("§c" + HINT), true);
+        }
+    }
+
+    private static List<ServerPlayer> playersInside(Domain d, Vec3 center) {
+        List<ServerPlayer> out = new ArrayList<>();
+        for (ServerPlayer p : d.level.getServer().getPlayerList().getPlayers()) {
+            if (p.getUUID().equals(d.owner)) continue; // 施法者本人不受领域效果
+            if (p.level() == d.level && horizontalDist(p.position(), center) <= RADIUS
+                    && Math.abs(p.getY() - center.y) <= 4.0D) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    private static double horizontalDist(Vec3 a, Vec3 b) {
+        double dx = a.x - b.x, dz = a.z - b.z;
+        return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    private static boolean insideDomain(LivingEntity e) {
+        for (Domain d : ACTIVE.values()) {
+            if (e.level() != d.level) continue;
+            ServerPlayer owner = d.level.getServer().getPlayerList().getPlayer(d.owner);
+            if (owner == null) continue;
+            Vec3 c = owner.position();
+            if (horizontalDist(e.position(), c) <= RADIUS && Math.abs(e.getY() - c.y) <= 4.0D) return true;
+        }
+        return false;
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        if (ServerLifecycleHooks.getCurrentServer() == null) return;
+        if (ACTIVE.isEmpty()) return;
+
+        long tick = ServerLifecycleHooks.getCurrentServer().getTickCount();
+        Iterator<Map.Entry<UUID, Domain>> it = ACTIVE.entrySet().iterator();
+        while (it.hasNext()) {
+            Domain d = it.next().getValue();
+            d.remaining--;
+            if (d.remaining <= 0) {
+                ServerPlayer owner = d.level.getServer().getPlayerList().getPlayer(d.owner);
+                if (owner != null) owner.sendSystemMessage(Component.literal("§b领域已消散。"));
+                it.remove();
+                continue;
+            }
+            ServerPlayer owner = d.level.getServer().getPlayerList().getPlayer(d.owner);
+            if (owner == null || owner.level() != d.level || owner.isRemoved()) {
+                it.remove();
+                continue;
+            }
+            Vec3 center = owner.position();
+            if (tick % 3 == 0) drawBarrier(d.level, center, d.remaining);
+            if (tick % 5 == 0) grantAndHint(d);
+            if (tick % 20 == 0) applyDomainDamage(d.level, center, owner);
+        }
+    }
+
+    /** 彩色圆形屏障：红/蓝/青三色尘粒子构成竖直圆筒（粒子数随半径扩大）。 */
+    private static void drawBarrier(ServerLevel level, Vec3 c, int remaining) {
+        DustParticleOptions blue = new DustParticleOptions(new Vector3f(0.20f, 0.55f, 1.0f), 1.4f);
+        DustParticleOptions red = new DustParticleOptions(new Vector3f(1.0f, 0.18f, 0.25f), 1.4f);
+        DustParticleOptions cyan = new DustParticleOptions(new Vector3f(0.45f, 0.95f, 1.0f), 1.4f);
+        DustParticleOptions[] colors = {blue, red, cyan};
+        int points = 64;
+        for (int i = 0; i < points; i++) {
+            double ang = 2 * Math.PI * i / (double) points;
+            double x = c.x + Math.cos(ang) * RADIUS;
+            double z = c.z + Math.sin(ang) * RADIUS;
+            for (int h = 0; h < 5; h++) {
+                level.sendParticles(colors[(i / 12 + h) % colors.length],
+                        x, c.y + 0.2D + h * 0.8D, z, 1, 0, 0, 0, 0);
+            }
+        }
+    }
+
+    /**
+     * 领域每秒结算：施法者本人、自己的随从（驯服宠物/小丑影子）与队友不受影响；
+     * 其余领域内未持小丑糖果效果的生物每跳直接扣 1 颗心（2 点），绕过护甲与无敌帧。
+     */
+    public static void applyDomainDamage(ServerLevel level, Vec3 center, ServerPlayer caster) {
+        AABB box = new AABB(center.x - RADIUS, center.y - 2, center.z - RADIUS,
+                center.x + RADIUS, center.y + 5, center.z + RADIUS);
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box)) {
+            if (e.isRemoved() || !e.isAlive()) continue;
+            if (e.getUUID().equals(caster.getUUID())) continue; // 施法者本人不受效果
+            if (AllyCheck.isFriendly(caster, e)) continue;      // 自己的随从/队友不受伤害
+            if (e instanceof OwnableEntity ownable && caster.getUUID().equals(ownable.getOwnerUUID())) continue;
+            if (horizontalDist(e.position(), center) > RADIUS) continue;
+            if (e.hasEffect(JokerMod.LATIAO_EFFECT.get())) continue; // 有效果：领域内不受伤
+            float health = e.getHealth();
+            e.setHealth(Math.max(0.0F, health - 2.0F));
+            if (health - 2.0F <= 0.0F) {
+                // 触发正常死亡流程（genericKill 绕过护甲/无敌帧）
+                e.hurt(level.damageSources().genericKill(), Float.MAX_VALUE);
+            } else if (e instanceof ServerPlayer p) {
+                p.displayClientMessage(Component.literal("§c没有小丑糖果效果，每秒失去 1 颗心！"), true);
+            }
+        }
+    }
+
+    /** 拥有小丑糖果效果且身处领域内时，完全免伤。 */
+    @SubscribeEvent
+    public static void onLivingHurt(LivingHurtEvent event) {
+        LivingEntity e = event.getEntity();
+        if (e.level().isClientSide) return;
+        if (e.hasEffect(JokerMod.LATIAO_EFFECT.get()) && insideDomain(e)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) remove(sp.getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) remove(sp.getUUID());
+    }
+}
