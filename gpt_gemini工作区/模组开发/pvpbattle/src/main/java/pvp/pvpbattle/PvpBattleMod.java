@@ -202,7 +202,7 @@ public final class PvpBattleMod {
     @SubscribeEvent
     public void onServerStopping(ServerStoppingEvent event) {
         if (BattleManager.isRunning()) {
-            BattleManager.stopMatch(event.getServer(), false);
+            BattleManager.stopMatch(event.getServer(), false, false);
         }
     }
 
@@ -296,8 +296,8 @@ public final class PvpBattleMod {
                 .then(Commands.literal("stop")
                     .requires(src -> src.hasPermission(2))
                     .executes(ctx -> {
-                        BattleManager.stopMatch(ctx.getSource().getServer(), false);
-                        ctx.getSource().sendSuccess(() -> Component.literal("§e大逃杀已停止，侧边栏已恢复为白昼圣殿集结态。"), true);
+                        BattleManager.stopMatch(ctx.getSource().getServer(), false, true);
+                        ctx.getSource().sendSuccess(() -> Component.literal("§e大逃杀已停止，侧边栏已恢复为白昼圣殿集结态，全员技能树已重置。"), true);
                         return 1;
                     })
                 )

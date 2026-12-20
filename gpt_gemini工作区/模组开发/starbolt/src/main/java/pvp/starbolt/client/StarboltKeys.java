@@ -13,6 +13,7 @@ import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.settings.IKeyConflictContext;
+import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -42,7 +43,7 @@ public final class StarboltKeys {
 
         @Override
         public boolean conflicts(IKeyConflictContext other) {
-            return other == this;
+            return other == this || other == KeyConflictContext.IN_GAME;
         }
     };
 

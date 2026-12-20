@@ -1,9 +1,9 @@
 {
   "unlocked_by_default": true,
   "starting_points": 1,
-  "erase_on_death": true,
+  "erase_on_death": false,
   "title": "弓箭手",
-  "description": "远程拉扯职业：专精弓箭伤害、投射物初速和移动，用距离换取输出空间。转职后锁定其他职业；死亡清空职业和技能点，返还 1 点初始转职点。",
+  "description": "远程拉扯职业：专精弓箭伤害、投射物初速和移动，用距离换取输出空间。转职后锁定其他职业；死亡保留职业与已加技能点；每局游戏结束时自动重置天赋树并返还 1 点初始转职点。",
   "icon": {
     "type": "item",
     "data": {

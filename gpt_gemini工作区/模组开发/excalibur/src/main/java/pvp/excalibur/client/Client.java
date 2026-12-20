@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.*;
 import net.minecraftforge.client.event.*;
 import net.minecraftforge.client.settings.IKeyConflictContext;
+import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.*;
@@ -28,7 +29,7 @@ public final class Client {
     static boolean usable(){var m=Minecraft.getInstance();return m.screen==null&&Saber.holding(m.player);}
     private static final IKeyConflictContext CTX=new IKeyConflictContext(){
         public boolean isActive(){return usable();}
-        public boolean conflicts(IKeyConflictContext o){return o==this;}
+        public boolean conflicts(IKeyConflictContext o){return o==this||o==KeyConflictContext.IN_GAME;}
     };
     static final KeyMapping[] KEYS=new KeyMapping[3];
     static final ResourceLocation[] ICONS=new ResourceLocation[3];

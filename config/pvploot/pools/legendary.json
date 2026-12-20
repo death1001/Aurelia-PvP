@@ -175,6 +175,12 @@
           "weight": 12,
           "minCount": 2,
           "maxCount": 3
+        },
+        {
+          "item": "spiderman:latiao",
+          "weight": 8,
+          "minCount": 2,
+          "maxCount": 4
         }
       ]
     },

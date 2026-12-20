@@ -1,9 +1,9 @@
 {
   "unlocked_by_default": true,
   "starting_points": 1,
-  "erase_on_death": true,
+  "erase_on_death": false,
   "title": "法师",
-  "description": "法术控场职业：专精法杖伤害、魔法抗性与走位，利用闪烁、引力与星弹组织输出。转职后锁定其他职业；死亡清空职业和技能点，返还 1 点初始转职点。",
+  "description": "法术控场职业：专精法杖伤害、魔法抗性与走位，利用闪烁、引力与星弹组织输出。转职后锁定其他职业；死亡保留职业与已加技能点；每局游戏结束时自动重置天赋树并返还 1 点初始转职点。",
   "icon": {
     "type": "item",
     "data": {

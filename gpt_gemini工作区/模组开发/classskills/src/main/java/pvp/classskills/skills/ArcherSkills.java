@@ -85,6 +85,7 @@ public final class ArcherSkills implements SkillModule {
     public static final String VFX_ARROW_RAIN = "archer_arrow_rain";
 
     private static final UUID HAWK_SPEED_UUID = UUID.fromString("c330c0de-3333-4000-8000-000000000301");
+    private static final UUID SKIRMISHER_SPEED_UUID = UUID.fromString("c330c0de-3333-4000-8000-000000000302");
 
     private static final class FrostTrap {
         final UUID casterUuid;
@@ -118,6 +119,11 @@ public final class ArcherSkills implements SkillModule {
     private static final Map<UUID, HawkMark> HAWK_MARKS = new HashMap<>();
     private static final Map<UUID, HawkSpeedBuff> HAWK_SPEED_BUFFS = new HashMap<>();
     private static final List<ArrowRainZone> ARROW_RAINS = new ArrayList<>();
+
+    public static boolean clearHawkMark(LivingEntity target) {
+        if (target == null) return false;
+        return HAWK_MARKS.remove(target.getUUID()) != null;
+    }
 
     @Override
     public void registerSkills(ClassSkillRegistry registry) {
@@ -170,6 +176,9 @@ public final class ArcherSkills implements SkillModule {
         PvpCombatUtil.grantFallImmunity(caster, WIND_LEAP_FALL_IMMUNE_TICKS);
         caster.setDeltaMovement(backward.x * WIND_LEAP_BACK_SPEED, WIND_LEAP_UP_SPEED, backward.z * WIND_LEAP_BACK_SPEED);
         caster.hurtMarked = true;
+        if (caster.getTags().contains(PassiveMechanics.TAG_ARCHER_SKIRMISHER)) {
+            PvpCombatUtil.grantTempSpeed(caster, SKIRMISHER_SPEED_UUID, "pvp_archer_skirmisher_haste", 0.20, 60);
+        }
 
         // 2. 在起跳点前方扇形布置 3 枚霜棘陷阱
         long expire = PvpCombatUtil.overworldTime(caster.server) + TRAP_DURATION_TICKS;

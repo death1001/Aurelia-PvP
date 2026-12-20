@@ -79,16 +79,19 @@ public final class MageSkills implements SkillModule {
     public static final String VFX_STAR_BARRAGE = "mage_star_barrage";
 
     private static final UUID OVERLOAD_CRIT_UUID = UUID.fromString("b220c0de-2222-4000-8000-000000000201");
+    private static final UUID ASTRAL_SPEED_UUID = UUID.fromString("b220c0de-2222-4000-8000-000000000202");
 
     private static final class GravityWell {
         final UUID casterUuid;
         final ResourceLocation dim;
         final Vec3 center;
+        final int maxTicks;
         int ageTicks;
-        GravityWell(UUID casterUuid, ResourceLocation dim, Vec3 center) {
+        GravityWell(UUID casterUuid, ResourceLocation dim, Vec3 center, int maxTicks) {
             this.casterUuid = casterUuid;
             this.dim = dim;
             this.center = center;
+            this.maxTicks = maxTicks;
         }
     }
 
@@ -178,13 +181,18 @@ public final class MageSkills implements SkillModule {
             PvpCombatUtil.isValidEnemy(caster, e) && e.distanceToSqr(origin) <= BLINK_NOVA_RADIUS * BLINK_NOVA_RADIUS
         );
 
+        int slowTicks = BLINK_SLOW_TICKS + (caster.getTags().contains(PassiveMechanics.TAG_MAGE_SINGULARITY) ? 10 : 0);
         int[] hitIds = new int[enemies.size()];
         for (int i = 0; i < enemies.size(); i++) {
             LivingEntity enemy = enemies.get(i);
             hitIds[i] = enemy.getId();
             PvpCombatUtil.dealCategoryDamage(caster, enemy, caster.damageSources().indirectMagic(caster, caster), BLINK_NOVA_DAMAGE, "staves");
-            enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, BLINK_SLOW_TICKS, 2, false, true, true));
+            enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slowTicks, 2, false, true, true));
             enemy.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, BLINK_BLIND_TICKS, 0, false, true, true));
+        }
+
+        if (caster.getTags().contains(PassiveMechanics.TAG_MAGE_ASTRAL)) {
+            PvpCombatUtil.grantTempSpeed(caster, ASTRAL_SPEED_UUID, "pvp_mage_astral_haste", 0.25, 60);
         }
 
         level.playSound(null, BlockPos.containing(origin), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.9f, 1.25f);
@@ -210,7 +218,8 @@ public final class MageSkills implements SkillModule {
     private boolean castGravityWell(ServerPlayer caster) {
         ServerLevel level = caster.serverLevel();
         Vec3 targetPos = PvpCombatUtil.raycastTargetPoint(caster, GRAVITY_CAST_RANGE);
-        GRAVITY_WELLS.add(new GravityWell(caster.getUUID(), level.dimension().location(), targetPos));
+        int dur = GRAVITY_DURATION_TICKS + (caster.getTags().contains(PassiveMechanics.TAG_MAGE_SINGULARITY) ? 10 : 0);
+        GRAVITY_WELLS.add(new GravityWell(caster.getUUID(), level.dimension().location(), targetPos, dur));
 
         level.playSound(null, BlockPos.containing(targetPos), SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.PLAYERS, 1.0f, 0.7f);
         level.playSound(null, caster.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.85f, 0.85f);
@@ -219,7 +228,7 @@ public final class MageSkills implements SkillModule {
             VFX_GRAVITY_WELL,
             caster.getX(), caster.getY(), caster.getZ(),
             targetPos.x, targetPos.y, targetPos.z,
-            (float) GRAVITY_RADIUS, GRAVITY_DURATION_TICKS,
+            (float) GRAVITY_RADIUS, dur,
             caster.getId(), caster.getId(), new int[0]
         ));
 
@@ -365,7 +374,7 @@ public final class MageSkills implements SkillModule {
             while (it.hasNext()) {
                 GravityWell well = it.next();
                 well.ageTicks++;
-                if (well.ageTicks > GRAVITY_DURATION_TICKS) {
+                if (well.ageTicks > well.maxTicks) {
                     it.remove();
                     continue;
                 }

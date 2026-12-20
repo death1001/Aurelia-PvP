@@ -30,6 +30,11 @@ public final class SpiderArmorItem extends ArmorItem implements GeoItem {
     }
 
     @Override
+    public boolean onDroppedByPlayer(ItemStack stack, net.minecraft.world.entity.player.Player player) {
+        return false;
+    }
+
+    @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
         consumer.accept(new IClientItemExtensions() {
             private SpiderArmorRenderer renderer;

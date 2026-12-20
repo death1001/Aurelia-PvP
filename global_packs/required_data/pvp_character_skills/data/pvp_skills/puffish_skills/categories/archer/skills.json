@@ -100,5 +100,17 @@
     "x": 0,
     "y": -84,
     "root": false
+  },
+  "archer_keystone_sniper": {
+    "definition": "archer_keystone_sniper",
+    "x": -68,
+    "y": -156,
+    "root": false
+  },
+  "archer_keystone_skirmisher": {
+    "definition": "archer_keystone_skirmisher",
+    "x": 68,
+    "y": -156,
+    "root": false
   }
 }

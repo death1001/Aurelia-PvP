@@ -117,7 +117,7 @@
   },
   "mage_mres_1": {
     "title": "奥术屏障",
-    "description": "魔法抗性 +12%。",
+    "description": "魔法抗性 +12%；【奥术迅捷】所有职业主动技能冷却 -10%。",
     "icon": {
       "type": "texture",
       "data": {
@@ -132,6 +132,12 @@
           "attribute": "puffish_attributes:magic_resistance",
           "value": 0.12,
           "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_cdr_10_mage"
         }
       }
     ]
@@ -321,6 +327,58 @@
         "type": "puffish_skills:tag",
         "data": {
           "tag": "pvp_skill_mage_signature"
+        }
+      }
+    ]
+  },
+  "mage_keystone_singularity": {
+    "title": "终极基石：大法术核（二选一）",
+    "description": "【互斥基石 · 选定后锁定灵动星术】所有【分类：法杖】全伤害额外 +12%，虚空引力阱与折跃冰爆控制时长 +0.5 秒。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:dragon_breath"
+      }
+    },
+    "size": 1.2,
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_keystone_mage_singularity"
+        }
+      },
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_staves_12_ks"
+        }
+      }
+    ]
+  },
+  "mage_keystone_astral": {
+    "title": "终极基石：灵动星术（二选一）",
+    "description": "【互斥基石 · 选定后锁定大法术核】职业主动技能冷却 -15%，释放【折跃幻影】后获得 3 秒移速 +25%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:elytra"
+      }
+    },
+    "size": 1.2,
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_keystone_mage_astral"
+        }
+      },
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_cdr_15_mage_ks"
         }
       }
     ]

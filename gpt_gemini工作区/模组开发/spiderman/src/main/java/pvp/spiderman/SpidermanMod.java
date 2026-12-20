@@ -105,14 +105,10 @@ public final class SpidermanMod {
         // 不再注册空的 FORGE 总线监听器（此前无任何 @SubscribeEvent 方法会抛异常）
     }
 
-    /** 把所有自研物品加入原版创造模式物品栏，创造模式可直接取用（不再只能靠 /give）。 */
+    /** 把自研物品加入原版创造模式物品栏（战甲为绑定装备，仅暴露变身器）。 */
     private void buildCreativeTabs(final BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             event.accept(TRANSFORM_ITEM);
-            event.accept(HELMET);
-            event.accept(CHESTPLATE);
-            event.accept(LEGGINGS);
-            event.accept(BOOTS);
         } else if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
             event.accept(LATIAO);
         } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {

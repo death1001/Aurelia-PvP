@@ -80,6 +80,14 @@
       [
         "root_support",
         "support_active_4"
+      ],
+      [
+        "support_signature",
+        "support_keystone_sanctuary"
+      ],
+      [
+        "support_signature",
+        "support_keystone_commander"
       ]
     ]
   }

@@ -73,28 +73,6 @@ public final class ClassSkillsClient {
 
     private ClassSkillsClient() {}
 
-    // 变身蜘蛛侠时让出职业技能键(V/B/R)与职业技能栏 UI（反射软依赖，未装 spiderman 时始终 false）
-    private static boolean spiderChecked = false;
-    private static java.lang.reflect.Method spiderTransformedMethod = null;
-
-    private static boolean isSpiderTransformed() {
-        if (!spiderChecked) {
-            spiderChecked = true;
-            try {
-                Class<?> cls = Class.forName("pvp.spiderman.client.ClientAbilityState");
-                spiderTransformedMethod = cls.getMethod("localTransformed");
-            } catch (Throwable ignored) {
-                spiderTransformedMethod = null;
-            }
-        }
-        if (spiderTransformedMethod == null) return false;
-        try {
-            return Boolean.TRUE.equals(spiderTransformedMethod.invoke(null));
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
     @SubscribeEvent
     public static void onRegisterKeys(RegisterKeyMappingsEvent event) {
         event.register(KEY_SLOT_1);
@@ -196,7 +174,6 @@ public final class ClassSkillsClient {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || player.isSpectator() || mc.options.hideGui) return;
-        if (isSpiderTransformed()) return;
         if (clientClassId == null || clientClassId.isEmpty()) return;
 
         Font font = mc.font;
@@ -382,7 +359,7 @@ public final class ClassSkillsClient {
                 }
             }
 
-            if (mc.screen != null || mc.isPaused() || isSpiderTransformed()) {
+            if (mc.screen != null || mc.isPaused()) {
                 if (selectingSlot >= 0) closeSelector();
                 for (int i = 0; i < ClassSkillsMod.MAX_SLOTS; i++) {
                     prevKeyDown[i] = KEY_SLOTS[i].isDown();

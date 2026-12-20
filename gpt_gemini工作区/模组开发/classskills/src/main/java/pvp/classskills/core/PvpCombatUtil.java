@@ -12,9 +12,11 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
@@ -49,10 +51,14 @@ public final class PvpCombatUtil {
     ) {}
 
     private record FallImmuneState(long expireTick) {}
+    private record CcImmuneState(long expireTick) {}
+    private record TimedSpeedState(UUID modUuid, long expireTick) {}
 
     private static final Map<UUID, RootState> ROOTED_ENTITIES = new HashMap<>();
     private static final Map<UUID, TimedShield> ACTIVE_SHIELDS = new HashMap<>();
     private static final Map<UUID, FallImmuneState> FALL_IMMUNE = new HashMap<>();
+    private static final Map<UUID, CcImmuneState> CC_IMMUNE = new HashMap<>();
+    private static final Map<UUID, TimedSpeedState> TIMED_SPEEDS = new HashMap<>();
 
     private PvpCombatUtil() {}
 
@@ -61,14 +67,33 @@ public final class PvpCombatUtil {
     }
 
     // =========================================================================
-    // 1. 统一友军判定（FTB Teams + 原版队伍 + 召唤物归属）
+    // 1. 统一友军判定（AlbaHall 小队标签 + FTB Teams + 原版队伍 + 召唤物/投射物归属）
     // =========================================================================
+    private static final String[] ALBA_TEAM_TAGS = { "al_t1", "al_t2", "al_t3", "al_t4" };
+
     public static Entity resolveOwner(Entity e) {
         if (e instanceof OwnableEntity ownable) {
             LivingEntity owner = ownable.getOwner();
             if (owner != null) return owner;
         }
+        if (e instanceof TraceableEntity traceable) {
+            Entity owner = traceable.getOwner();
+            if (owner != null) return owner;
+        }
         return e;
+    }
+
+    private static boolean hasSameAlbaTeamTag(Entity a, Entity b) {
+        if (a == null || b == null) return false;
+        Set<String> tagsA = a.getTags();
+        Set<String> tagsB = b.getTags();
+        if (tagsA.isEmpty() || tagsB.isEmpty()) return false;
+        for (String tag : ALBA_TEAM_TAGS) {
+            if (tagsA.contains(tag) && tagsB.contains(tag)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static boolean areAllies(Entity a, Entity b) {
@@ -76,6 +101,7 @@ public final class PvpCombatUtil {
         Entity oa = resolveOwner(a);
         Entity ob = resolveOwner(b);
         if (oa.getUUID().equals(ob.getUUID())) return true;
+        if (hasSameAlbaTeamTag(oa, ob)) return true;
         if (oa instanceof Player pa && ob instanceof Player pb) {
             if (ModList.get().isLoaded("ftbteams")) {
                 try {
@@ -228,6 +254,7 @@ public final class PvpCombatUtil {
     // =========================================================================
     public static void applyRoot(LivingEntity target, MinecraftServer server, int durationTicks) {
         if (target == null || !target.isAlive() || durationTicks <= 0) return;
+        if (isCcImmune(target, server)) return;
         long expire = overworldTime(server) + durationTicks;
         target.setDeltaMovement(0.0, Math.min(0.0, target.getDeltaMovement().y), 0.0);
         target.hurtMarked = true;
@@ -237,6 +264,36 @@ public final class PvpCombatUtil {
             target.getUUID(),
             new RootState(target.level().dimension().location(), target.getX(), target.getZ(), expire)
         );
+    }
+
+    public static boolean clearRoot(LivingEntity target) {
+        if (target == null) return false;
+        boolean had = ROOTED_ENTITIES.remove(target.getUUID()) != null;
+        target.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        target.removeEffect(MobEffects.JUMP);
+        return had;
+    }
+
+    public static void grantCcImmunity(ServerPlayer player, int durationTicks) {
+        if (player == null || durationTicks <= 0) return;
+        long expire = overworldTime(player.server) + durationTicks;
+        CC_IMMUNE.put(player.getUUID(), new CcImmuneState(expire));
+    }
+
+    public static boolean isCcImmune(LivingEntity entity, MinecraftServer server) {
+        if (entity == null || server == null) return false;
+        CcImmuneState st = CC_IMMUNE.get(entity.getUUID());
+        return st != null && overworldTime(server) < st.expireTick();
+    }
+
+    public static void grantTempSpeed(ServerPlayer player, UUID modUuid, String name, double mult, int durationTicks) {
+        if (player == null || durationTicks <= 0) return;
+        TimedSpeedState prev = TIMED_SPEEDS.get(player.getUUID());
+        if (prev != null && !prev.modUuid().equals(modUuid)) {
+            removeAttributeModifier(player, Attributes.MOVEMENT_SPEED, prev.modUuid());
+        }
+        applyTransientAttribute(player, Attributes.MOVEMENT_SPEED, modUuid, name, mult, AttributeModifier.Operation.MULTIPLY_BASE);
+        TIMED_SPEEDS.put(player.getUUID(), new TimedSpeedState(modUuid, overworldTime(player.server) + durationTicks));
     }
 
     public static void grantTimedShield(
@@ -383,6 +440,36 @@ public final class PvpCombatUtil {
             }
         }
 
+        // 2B. 免控与临时移速到期清理
+        if (!CC_IMMUNE.isEmpty()) {
+            Iterator<Map.Entry<UUID, CcImmuneState>> it = CC_IMMUNE.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<UUID, CcImmuneState> en = it.next();
+                ServerPlayer p = server.getPlayerList().getPlayer(en.getKey());
+                if (p == null || !p.isAlive() || now >= en.getValue().expireTick()) {
+                    it.remove();
+                    continue;
+                }
+                // 免控期间持续清除新施加的减速/失明/黑暗
+                p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+                p.removeEffect(MobEffects.BLINDNESS);
+                p.removeEffect(MobEffects.DARKNESS);
+            }
+        }
+        if (!TIMED_SPEEDS.isEmpty()) {
+            Iterator<Map.Entry<UUID, TimedSpeedState>> it = TIMED_SPEEDS.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<UUID, TimedSpeedState> en = it.next();
+                if (now >= en.getValue().expireTick()) {
+                    ServerPlayer p = server.getPlayerList().getPlayer(en.getKey());
+                    if (p != null) {
+                        removeAttributeModifier(p, Attributes.MOVEMENT_SPEED, en.getValue().modUuid());
+                    }
+                    it.remove();
+                }
+            }
+        }
+
         // 3. 强力真定身锁定
         if (!ROOTED_ENTITIES.isEmpty()) {
             Iterator<Map.Entry<UUID, RootState>> it = ROOTED_ENTITIES.entrySet().iterator();
@@ -429,6 +516,11 @@ public final class PvpCombatUtil {
         }
         ROOTED_ENTITIES.remove(id);
         FALL_IMMUNE.remove(id);
+        CC_IMMUNE.remove(id);
+        TimedSpeedState sp = TIMED_SPEEDS.remove(id);
+        if (sp != null) {
+            removeAttributeModifier(player, Attributes.MOVEMENT_SPEED, sp.modUuid());
+        }
         clearTempClassWeaponBonus(player, "weapons");
         clearTempClassWeaponBonus(player, "staves");
         clearTempClassWeaponBonus(player, "bows");

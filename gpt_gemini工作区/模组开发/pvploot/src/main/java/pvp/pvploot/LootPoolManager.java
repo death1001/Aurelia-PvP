@@ -301,7 +301,8 @@ public final class LootPoolManager {
                         {"item": "farmersdelight:barbecue_stick", "weight": 14, "minCount": 3, "maxCount": 5},
                         {"item": "farmersdelight:apple_pie_slice", "weight": 12, "minCount": 3, "maxCount": 6},
                         {"item": "farmersdelight:sweet_berry_cheesecake_slice", "weight": 12, "minCount": 3, "maxCount": 6},
-                        {"item": "farmersdelight:melon_juice", "weight": 10, "minCount": 1, "maxCount": 2}
+                        {"item": "farmersdelight:melon_juice", "weight": 10, "minCount": 1, "maxCount": 2},
+                        {"item": "spiderman:latiao", "weight": 8, "minCount": 1, "maxCount": 2}
                       ]
                     },
                     {
@@ -321,7 +322,8 @@ public final class LootPoolManager {
                         {"item": "minecraft:iron_boots", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:feather_falling\\",lvl:2s}]}"},
                         {"item": "minecraft:diamond_helmet", "weight": 4, "minCount": 1, "maxCount": 1},
                         {"item": "minecraft:diamond_boots", "weight": 4, "minCount": 1, "maxCount": 1},
-                        {"item": "qinggong:eagle_chestplate", "weight": 3, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:1s}]}"}
+                        {"item": "qinggong:eagle_chestplate", "weight": 3, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:1s}]}"},
+                        {"item": "spiderman:transform_item", "weight": 3, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {
@@ -443,7 +445,8 @@ public final class LootPoolManager {
                         {"item": "farmersdelight:grilled_salmon", "weight": 12, "minCount": 2, "maxCount": 3},
                         {"item": "farmersdelight:apple_cider", "weight": 14, "minCount": 1, "maxCount": 2},
                         {"item": "farmersdelight:melon_juice", "weight": 12, "minCount": 2, "maxCount": 3},
-                        {"item": "farmersdelight:chocolate_pie_slice", "weight": 12, "minCount": 3, "maxCount": 6}
+                        {"item": "farmersdelight:chocolate_pie_slice", "weight": 12, "minCount": 3, "maxCount": 6},
+                        {"item": "spiderman:latiao", "weight": 8, "minCount": 1, "maxCount": 3}
                       ]
                     },
                     {
@@ -465,7 +468,8 @@ public final class LootPoolManager {
                         {"item": "minecraft:netherite_boots", "weight": 4, "minCount": 1, "maxCount": 1},
                         {"item": "minecraft:netherite_helmet", "weight": 4, "minCount": 1, "maxCount": 1},
                         {"item": "qinggong:eagle_chestplate", "weight": 8, "minCount": 1, "maxCount": 1},
-                        {"item": "qinggong:eagle_chestplate", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s}]}"}
+                        {"item": "qinggong:eagle_chestplate", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s}]}"},
+                        {"item": "spiderman:transform_item", "weight": 8, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {
@@ -585,7 +589,8 @@ public final class LootPoolManager {
                         {"item": "farmersdelight:shepherds_pie", "weight": 14, "minCount": 2, "maxCount": 4},
                         {"item": "farmersdelight:steak_and_potatoes", "weight": 14, "minCount": 3, "maxCount": 4},
                         {"item": "farmersdelight:apple_cider", "weight": 16, "minCount": 2, "maxCount": 3},
-                        {"item": "farmersdelight:bone_broth", "weight": 12, "minCount": 2, "maxCount": 3}
+                        {"item": "farmersdelight:bone_broth", "weight": 12, "minCount": 2, "maxCount": 3},
+                        {"item": "spiderman:latiao", "weight": 8, "minCount": 2, "maxCount": 4}
                       ]
                     },
                     {
@@ -606,7 +611,8 @@ public final class LootPoolManager {
                         {"item": "minecraft:diamond_chestplate", "weight": 8, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:3s}]}"},
                         {"item": "minecraft:diamond_leggings", "weight": 8, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:3s}]}"},
                         {"item": "qinggong:eagle_chestplate", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:3s}]}"},
-                        {"item": "qinggong:eagle_chestplate", "weight": 6, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:thorns\\",lvl:1s}]}"}
+                        {"item": "qinggong:eagle_chestplate", "weight": 6, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:thorns\\",lvl:1s}]}"},
+                        {"item": "spiderman:transform_item", "weight": 10, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {

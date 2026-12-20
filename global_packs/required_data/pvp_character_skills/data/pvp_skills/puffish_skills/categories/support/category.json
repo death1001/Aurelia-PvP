@@ -1,9 +1,9 @@
 {
   "unlocked_by_default": true,
   "starting_points": 1,
-  "erase_on_death": true,
+  "erase_on_death": false,
   "title": "辅助",
-  "description": "保护与续航职业：靠护盾、治疗、增益支援队友；自保与自施增益也支持单排。转职后锁定其他职业；死亡清空职业和技能点，返还 1 点初始转职点。",
+  "description": "保护与续航职业：靠护盾、治疗、增益支援队友；自保与自施增益也支持单排。转职后锁定其他职业；死亡保留职业与已加技能点；每局游戏结束时自动重置天赋树并返还 1 点初始转职点。",
   "icon": {
     "type": "item",
     "data": {

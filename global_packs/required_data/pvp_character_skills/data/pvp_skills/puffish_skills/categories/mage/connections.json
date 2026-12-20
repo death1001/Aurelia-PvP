@@ -72,6 +72,14 @@
       [
         "root_mage",
         "mage_active_4"
+      ],
+      [
+        "mage_signature",
+        "mage_keystone_singularity"
+      ],
+      [
+        "mage_signature",
+        "mage_keystone_astral"
       ]
     ]
   }

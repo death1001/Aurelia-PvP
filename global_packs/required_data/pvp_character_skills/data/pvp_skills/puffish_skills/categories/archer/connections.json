@@ -76,6 +76,14 @@
       [
         "root_archer",
         "archer_active_4"
+      ],
+      [
+        "archer_signature",
+        "archer_keystone_sniper"
+      ],
+      [
+        "archer_signature",
+        "archer_keystone_skirmisher"
       ]
     ]
   }

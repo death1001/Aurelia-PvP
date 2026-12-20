@@ -76,6 +76,14 @@
       [
         "root_warrior",
         "warrior_active_4"
+      ],
+      [
+        "warrior_signature",
+        "warrior_keystone_bastion"
+      ],
+      [
+        "warrior_signature",
+        "warrior_keystone_rampage"
       ]
     ]
   }

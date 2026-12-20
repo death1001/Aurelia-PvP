@@ -106,5 +106,17 @@
     "x": 0,
     "y": -84,
     "root": false
+  },
+  "support_keystone_sanctuary": {
+    "definition": "support_keystone_sanctuary",
+    "x": -68,
+    "y": -156,
+    "root": false
+  },
+  "support_keystone_commander": {
+    "definition": "support_keystone_commander",
+    "x": 68,
+    "y": -156,
+    "root": false
   }
 }

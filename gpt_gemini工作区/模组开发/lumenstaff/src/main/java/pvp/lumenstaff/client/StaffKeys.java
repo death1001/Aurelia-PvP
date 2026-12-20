@@ -11,6 +11,7 @@ import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.settings.IKeyConflictContext;
+import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -30,7 +31,7 @@ public final class StaffKeys {
     }
     private static final IKeyConflictContext CONTEXT=new IKeyConflictContext(){
         public boolean isActive(){return active();}
-        public boolean conflicts(IKeyConflictContext other){return other==this;}
+        public boolean conflicts(IKeyConflictContext other){return other==this||other==KeyConflictContext.IN_GAME;}
     };
     static KeyMapping key(int i,int code){return new KeyMapping("key.lumenstaff."+NAMES[i],CONTEXT,InputConstants.Type.KEYSYM,code,CAT);}
     static final KeyMapping[] KEYS={key(0,GLFW.GLFW_KEY_Z),key(1,GLFW.GLFW_KEY_X),key(2,GLFW.GLFW_KEY_C)};

@@ -127,7 +127,7 @@ public final class RuleChecks {
                 && mod.contains("CreativeModeTabs.COMBAT")
                 && mod.contains("CreativeModeTabs.FOOD_AND_DRINKS")
                 && mod.contains("CreativeModeTabs.SPAWN_EGGS"), "creative tab event handles combat/food/spawn-eggs");
-        for (String item : new String[]{"TRANSFORM_ITEM", "HELMET", "CHESTPLATE", "LEGGINGS", "BOOTS", "LATIAO", "SPAWN_EGG"}) {
+        for (String item : new String[]{"TRANSFORM_ITEM", "LATIAO", "SPAWN_EGG"}) {
             check(mod.contains("event.accept(" + item + ")"), "creative tab includes item: " + item);
         }
 
@@ -145,18 +145,27 @@ public final class RuleChecks {
         // ---- 变身穿甲 face 朝向：逐面 UV 旋转 180° ----
         check(armorGeo.contains("\"uv_size\""), "armor geo uses per-face UV rotated to face -Z");
 
-        // ---- 按键冲突清理 + 跳跃上限（V/B/R 替换职业技能，空格替换超级跳） ----
+        // ---- 按键冲突清理 + ClassSkillsAPI 接管 + TOKEN 防刷锁死 ----
         String keys = src("client/KeyBindings.java");
-        check(keys != null && keys.contains("InputConstants.KEY_V") && keys.contains("InputConstants.KEY_B")
-                && keys.contains("InputConstants.KEY_R") && keys.contains("mc.options.keyJump"),
-                "V/B/R skills and jump key super-jump bound");
+        check(keys != null && keys.contains("mc.options.keyJump"),
+                "jump key super-jump bound");
         check(!keys.contains("KEY_Z") && !keys.contains("KEY_X") && !keys.contains("KEY_C")
                 && !keys.contains("KEY_H") && !keys.contains("KEY_J") && !keys.contains("KEY_K")
                 && !keys.contains("KEY_L") && !keys.contains("InputConstants.KEY_G"),
                 "conflicting Z/X/C/G/H/J/K/L keys removed");
         String abilities = src("ability/SpiderAbilities.java");
         check(abilities != null && abilities.contains("MAX_JUMPS = 2")
-                && abilities.contains("if (p.onGround()) JUMPS.remove"), "super jump capped at 2, resets on land");
+                && abilities.contains("if (p.onGround()) JUMPS.remove")
+                && abilities.contains("ClassSkillsAPI.setOverride")
+                && abilities.contains("ClassSkillsAPI.clearOverride"),
+                "super jump capped at 2 and ClassSkillsAPI override wired");
+        String armor = src("item/SpiderArmor.java");
+        check(armor != null && armor.contains("spiderman_session") && armor.contains("spiderman_locked_morpher")
+                && armor.contains("ClassSkillsAPI.hasOverride") && armor.contains("freeSlots < wornArmor"),
+                "TOKEN lock, bag space check, and ClassSkillsAPI valid check present");
+        check(src("mixin/MenuMixin.java") != null && src("mixin/CreativeMixin.java") != null
+                && src("mixin/InventoryHandlerMixin.java") != null,
+                "3 anti-dupe/anti-remove Mixins present");
 
         // ---- 技能冷却 Z 5s / X 10s / C 5min ----
         String cd = src("ability/SkillCooldowns.java");

@@ -98,7 +98,7 @@
   },
   "warrior_lifesteal": {
     "title": "嗜血狂战",
-    "description": "攻击附带 +6% 生命偷取。",
+    "description": "攻击附带 +6% 生命偷取；【追猎机制】击杀敌方玩家后获得 3.5 秒移速 +25%。",
     "icon": {
       "type": "texture",
       "data": {
@@ -113,6 +113,12 @@
           "attribute": "puffish_attributes:life_steal",
           "value": 0.06,
           "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_mech_kill_haste"
         }
       }
     ]
@@ -392,6 +398,54 @@
         "type": "puffish_skills:tag",
         "data": {
           "tag": "pvp_skill_warrior_signature"
+        }
+      }
+    ]
+  },
+  "warrior_keystone_bastion": {
+    "title": "终极基石：不屈壁垒（二选一）",
+    "description": "【互斥基石 · 选定后锁定狂怒破阵】生命值 ≤50% 时额外获得 +15% 全免伤，且每秒自动回复 1 点生命。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:totem_of_undying"
+      }
+    },
+    "size": 1.2,
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_keystone_warrior_bastion"
+        }
+      }
+    ]
+  },
+  "warrior_keystone_rampage": {
+    "title": "终极基石：狂怒破阵（二选一）",
+    "description": "【互斥基石 · 选定后锁定不屈壁垒】基础移速 +12%；击杀敌方玩家获得 4 秒移速 +25% 并缩减 25% 职业技能冷却。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:netherite_sword"
+      }
+    },
+    "size": 1.2,
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_keystone_warrior_rampage"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.movement_speed",
+          "value": 0.12,
+          "operation": "multiply_base"
         }
       }
     ]

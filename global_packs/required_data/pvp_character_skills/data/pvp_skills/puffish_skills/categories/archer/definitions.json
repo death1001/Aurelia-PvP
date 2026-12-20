@@ -201,7 +201,7 @@
   },
   "archer_speed_1": {
     "title": "林间游侠",
-    "description": "基础移动速度 +12%。",
+    "description": "基础移动速度 +12%；【游侠休整】连续 5 秒脱战后每秒自动回复 1 点生命。",
     "icon": {
       "type": "texture",
       "data": {
@@ -216,6 +216,12 @@
           "attribute": "minecraft:generic.movement_speed",
           "value": 0.12,
           "operation": "multiply_base"
+        }
+      },
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_mech_outcombat_regen"
         }
       }
     ]
@@ -342,6 +348,52 @@
         "type": "puffish_skills:tag",
         "data": {
           "tag": "pvp_skill_archer_signature"
+        }
+      }
+    ]
+  },
+  "archer_keystone_sniper": {
+    "title": "终极基石：远距狙神（二选一）",
+    "description": "【互斥基石 · 选定后锁定疾风游侠】距离 ≥18 格命中敌方时，造成的所有伤害额外 +25%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:spyglass"
+      }
+    },
+    "size": 1.2,
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_keystone_archer_sniper"
+        }
+      }
+    ]
+  },
+  "archer_keystone_skirmisher": {
+    "title": "终极基石：疾风游侠（二选一）",
+    "description": "【互斥基石 · 选定后锁定远距狙神】职业主动技能冷却 -15%，释放【疾风翻跃】后获得 3 秒移速 +20%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:feather"
+      }
+    },
+    "size": 1.2,
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_keystone_archer_skirmisher"
+        }
+      },
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_cdr_15_archer_ks"
         }
       }
     ]

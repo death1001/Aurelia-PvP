@@ -100,5 +100,17 @@
     "x": 0,
     "y": -84,
     "root": false
+  },
+  "warrior_keystone_bastion": {
+    "definition": "warrior_keystone_bastion",
+    "x": -68,
+    "y": -156,
+    "root": false
+  },
+  "warrior_keystone_rampage": {
+    "definition": "warrior_keystone_rampage",
+    "x": 68,
+    "y": -156,
+    "root": false
   }
 }
