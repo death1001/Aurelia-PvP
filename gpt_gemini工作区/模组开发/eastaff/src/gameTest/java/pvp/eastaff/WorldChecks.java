@@ -43,6 +43,11 @@ public final class WorldChecks {
     static Enemy mob(ServerLevel w,Vec3 a){var e=new Enemy(w,a);w.addFreshEntity(e);return e;}
     static void check(GameTestHelper g,boolean ok,String msg){g.assertTrue(ok,msg);LogUtils.getLogger().info("EA WORLD PASS: {}",msg);}
     private static long count(ServerLevel w){long n=0;for(var e:w.getAllEntities())n++;return n;}
+    private static boolean trigger(ServerPlayer p,int slot){
+        if(!Magic.cast(p,slot))return false;
+        Magic.resolveCast(p);
+        return true;
+    }
     @GameTest(template="empty",timeoutTicks=320)
     public static void allSkills(GameTestHelper g){
         var w=g.getLevel();w.getServer().setPvpAllowed(true);
@@ -56,18 +61,18 @@ public final class WorldChecks {
         var behind=mob(w,o.add(0,h,-4));var side=mob(w,o.add(4,h,0));
         var cover=mob(w,o.add(2,h,8));w.setBlockAndUpdate(BlockPos.containing(o.x+1,p.getEyeY(),o.z+4),Blocks.STONE.defaultBlockState());
         p.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Ea.STAFF.get()));
-        check(g,!Magic.cast(p,1),"offhand cannot cast");p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Ea.STAFF.get()));
+        check(g,!trigger(p,1),"offhand cannot cast");p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Ea.STAFF.get()));
         p.getPersistentData().putInt("pvp_skill_damage_cat",9);
-        check(g,Magic.cast(p,1)&&!Magic.cast(p,1),"Z first accepted and same-tick duplicate rejected");
+        check(g,trigger(p,1)&&!trigger(p,1),"Z first accepted and same-tick duplicate rejected");
         LogUtils.getLogger().info("EA FIXTURE Z pos={} eye={} aim={} target={} allowed={} dist={} hp={} hits={} wall={} hitSource={} category={}",p.position(),p.getEyePosition(),p.getLookAngle(),in.position(),BattleAccess.target(p,in),p.getEyePosition().distanceTo(in.getBoundingBox().getCenter()),in.getHealth(),in.hits,w.clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(),in.getBoundingBox().getCenter(),net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p)).getType(),in.credited,in.staff);
         check(g,in.hits==1&&in.credited&&in.staff&&in.getHealth()<in.getMaxHealth(),"Z inside 15m: one actual credited magic damage (staves)");
         check(g,out.hits==0&&behind.hits==0&&side.hits==0,"Z outside 15m, rear, or outside cone: no hit");
         check(g,cover.hits==0&&p.getPersistentData().getInt("pvp_skill_damage_cat")==9,"Z wall and restored category");
         var front=mob(w,o.add(0,0,3));Vec3 pinned=behind.position();
-        check(g,Magic.cast(p,2)&&Magic.locked()==5,"X acquires four monsters plus hostile player in every direction, not ally/player outside");
-        check(g,!Magic.cast(p,2)&&Magic.locked()==5,"X input repeat cannot renew lock or stack");
+        check(g,trigger(p,2)&&Magic.locked()==5,"X acquires four monsters plus hostile player in every direction, not ally/player outside");
+        check(g,!trigger(p,2)&&Magic.locked()==5,"X input repeat cannot renew lock or stack");
         var helper=actor(w,o.add(-2,0,0));helper.addTag("al_t1");
-        check(g,Magic.cast(helper,2)&&Magic.locked()==5,"second caster does not refresh already locked enemies");
+        check(g,trigger(helper,2)&&Magic.locked()==5,"second caster does not refresh already locked enemies");
         Vec3 foeAnchor=foe.position();g.runAfterDelay(4,()->{foe.setYRot(115);foe.setXRot(-13);foe.teleportTo(w,foeAnchor.x+2,foeAnchor.y+1,foeAnchor.z,115,-13);behind.setDeltaMovement(.4,.25,.4);behind.moveTo(pinned.add(1,1,1));});
         g.runAfterDelay(7,()->check(g,behind.position().distanceToSqr(pinned)<1e-6,"X undoes walking/jump displacement without changing look"));
         g.runAfterDelay(8,()->check(g,foe.position().distanceToSqr(foeAnchor)<.0001&&Math.abs(foe.getYRot()-115)<.05,"X anchors hostile ServerPlayer but preserves turning"));
@@ -76,7 +81,7 @@ public final class WorldChecks {
             check(g,Magic.locked()==0&&behind.hits==4&&front.hits==4,"X releases after exactly 40 ticks with four pulses");
             check(g,Math.abs(behind.requested-8f)<.01&&Math.abs(behind.getHealth()-12f)<.01&&behind.credited,"X actually applies eight points of magic over 2 seconds");
             var third=actor(w,o.add(2,0,-1));third.addTag("al_t1");
-            check(g,Magic.cast(third,2)&&Magic.locked()==0,"20-tick grace prevents chaining a fresh 2-second root immediately after expiry");
+            check(g,trigger(third,2)&&Magic.locked()==0,"20-tick grace prevents chaining a fresh 2-second root immediately after expiry");
             w.getServer().getPlayerList().remove(third);w.getServer().getPlayerList().remove(foe);
             behind.moveTo(pinned.add(1,0,0));
         });
@@ -92,10 +97,10 @@ public final class WorldChecks {
             check(g,dummy.getHealth()<hp,"main hand attack removes health");
             dummy.discard();
             TickProbe probe=new TickProbe();net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(probe);
-            long entities=count(w),before=System.nanoTime();check(g,Magic.cast(p,3)&&!Magic.cast(p,3),"C cast accepted once");
-            Net.Crown c=Magic.active(Magic.lastId());check(g,c!=null&&c.count()==3200&&c.waves()==50&&c.period()==4&&c.warning()==6&&c.radius()==48,"3200 gates; 50 distinct waves with advance warnings");
-            Vec3 center=c.pos(),g0=Magic.gate(c,0),g8=Magic.gate(c,50),g16=Magic.gate(c,100),g24=Magic.gate(c,150);
-            check(g,g0.y-center.y>120&&g0.y-center.y<136&&Pattern.top(318,128,3,320)==319.75,"~128m overhead, capped at build ceiling");
+            long entities=count(w),before=System.nanoTime();check(g,trigger(p,3)&&!trigger(p,3),"C cast accepted once");
+            Net.Crown c=Magic.active(Magic.lastId());check(g,c!=null&&c.count()==3200&&c.waves()==20&&c.period()==10&&c.warning()==10&&c.radius()==48,"3200 gates; 20 distinct waves with advance warnings");
+            Vec3 center=c.pos(),g0=Magic.gate(c,0),g8=Magic.gate(c,80),g16=Magic.gate(c,160),g24=Magic.gate(c,240);
+            check(g,g0.y-center.y>42&&g0.y-center.y<54&&Pattern.top(318,128,3,320)==319.75,"~48m overhead, capped at build ceiling");
             check(g,Double.isNaN(Magic.hitFloor(w,new Vec3(22000000,220,22000000),p)),"unloaded distant chunk is not force-loaded");
             var hit=mob(w,new Vec3(g0.x,center.y,g0.z));var roof=mob(w,new Vec3(g8.x,center.y,g8.z));
             var exit=mob(w,new Vec3(g16.x,center.y,g16.z));var remain=mob(w,new Vec3(g24.x,center.y,g24.z));
@@ -105,7 +110,7 @@ public final class WorldChecks {
             check(g,c.pos().equals(center),"C remains fixed after caster moves");
             // No-gate-entity invariant compares synchronous cast. Only four explicit QA enemies have been added.
             check(g,count(w)==entities+4,"3200 portals added zero gameplay entities");
-            check(g,Magic.cast(helper,3),"two players can overlap ultimates without sharing cooldown");
+            check(g,trigger(helper,3),"two players can overlap ultimates without sharing cooldown");
             LogUtils.getLogger().info("EA BENCH two-cast setup INCLUDING QA terrain edits {} ms; world entities {}",(System.nanoTime()-before)*1e-6,count(w));
             g.runAfterDelay(2,()->check(g,hit.hits==0&&remain.hits==0,"warnings precede damage"));
             g.runAfterDelay(c.warning()+1,()->{
@@ -118,7 +123,21 @@ public final class WorldChecks {
                 check(g,Magic.active(c.id())==null&&Magic.active(c.id()+1)==null,"both storms retired after final volley");
                 check(g,exit.hits==0,"untargeted escape stayed safe for all twenty waves");
                 probe.report();net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(probe);for(var m:List.of(hit,roof,exit,remain))m.discard();var players=w.getServer().getPlayerList();
-                for(var player:List.of(p,ally,helper))players.remove(player);g.succeed();
+                var target=mob(w,p.position().add(0,0,3));
+                p.setXRot(0);p.setYRot(0);
+                check(g,Magic.cast(p,1)&&!Magic.cast(p,3),"real windup reserves the caster");
+                g.runAfterDelay(10,()->check(g,target.hits==0,"no melee spell damage before swing"));
+                g.runAfterDelay(16,()->{
+                    check(g,target.hits==1,"rift damage lands on release");
+                    check(g,Magic.cast(helper,1),"second player starts independent windup");
+                    helper.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+                    g.runAfterDelay(2,()->{
+                        check(g,!Magic.windingUp(helper),"switching item interrupts pending spell");
+                        target.discard();
+                        for(var player:List.of(p,ally,helper))players.remove(player);
+                        g.succeed();
+                    });
+                });
             });
         });
     }

@@ -60,6 +60,8 @@ skyportal/
 
           Transit.java
 
+          Wayfinder.java
+
       resources/
 
         assets/
@@ -496,12 +498,14 @@ class Glow extends RenderType {
   RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA,GlStateManager.DestFactor.ONE);
  },()->{RenderSystem.defaultBlendFunc();RenderSystem.disableBlend();});
  static RenderType texture(String key){
-  return create("skyportal_"+key,DefaultVertexFormat.NEW_ENTITY,VertexFormat.Mode.QUADS,4096,false,false,
+  return texture(key,false);}
+ static RenderType texture(String key,boolean through){
+  return create("skyportal_"+key+through,DefaultVertexFormat.NEW_ENTITY,VertexFormat.Mode.QUADS,4096,false,false,
    CompositeState.builder().setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
    .setTextureState(new TextureStateShard(new ResourceLocation("skyportal","textures/fx/"+key+".png"),true,false))
-   .setTransparencyState(ADD).setCullState(NO_CULL).setWriteMaskState(COLOR_WRITE).setOverlayState(OVERLAY).createCompositeState(false));
+   .setDepthTestState(through?NO_DEPTH_TEST:LEQUAL_DEPTH_TEST).setTransparencyState(ADD).setCullState(NO_CULL).setWriteMaskState(COLOR_WRITE).setOverlayState(OVERLAY).createCompositeState(false));
  }
- static final RenderType OUT=texture("array_outer"),IN=texture("array_inner"),BEAM=texture("beam_gradient"),STAR=texture("star");
+ static final RenderType TRACE=texture("array_outer",true),OUT=texture("array_outer"),IN=texture("array_inner"),BEAM=texture("beam_gradient"),STAR=texture("star");
 }
 
 ```
@@ -631,7 +635,8 @@ public class Node extends BlockEntity {
  UUID id=UUID.randomUUID(),pair;
  public Node(BlockPos p,BlockState s){super(Sky.NODE.get(),p,s);}
  public AABB getRenderBoundingBox(){return new AABB(worldPosition).inflate(3,4,3);}
- public void onLoad(){super.onLoad();if(level instanceof ServerLevel w)Index.of(w).put(this);}
+ static final Set<Node> nearby=Collections.newSetFromMap(new WeakHashMap<>());
+ public void onLoad(){if(level.isClientSide)nearby.add(this);super.onLoad();if(level instanceof ServerLevel w)Index.of(w).put(this);}
  protected void saveAdditional(CompoundTag t){
   super.saveAdditional(t);t.putString("Name",name);t.putString("Destination",dest);
   t.putBoolean("Violet",violet);t.putUUID("Identity",id);
@@ -883,6 +888,53 @@ public class Transit {
 
 ```
 
+### src/main/java/sky/Wayfinder.java
+
+```java
+
+package sky;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(modid="skyportal", value=Dist.CLIENT)
+public class Wayfinder {
+ @SubscribeEvent public static void draw(RenderLevelStageEvent e){
+  if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES)return;
+  Minecraft mc=Minecraft.getInstance();
+  if(mc.level==null||mc.player==null||mc.options.hideGui)return;
+  var s=e.getPoseStack();var cam=e.getCamera();var eye=cam.getPosition();
+  var buffers=mc.renderBuffers().bufferSource();boolean drawn=false;
+  for(Node n:Node.nearby){
+   if(n.isRemoved()||n.getLevel()!=mc.level)continue;
+   Vec3 center=Vec3.atBottomCenterOf(n.getBlockPos());
+   double dist=center.distanceTo(eye);
+   if(dist>32||dist<2)continue;
+   boolean hidden=mc.level.clip(new ClipContext(eye,center.add(0,.22,0),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,mc.player)).getType()==HitResult.Type.BLOCK;
+   int tint=n.target==null?0xcad2de:n.violet?0xc389ff:0x38e8ff;
+   float fade=(float)Math.min(1,(32-dist)/5);
+   if(fade<.09)continue;
+   Vec3 v=center.subtract(eye);s.pushPose();s.translate(v.x,v.y,v.z);
+   if(hidden)Effects.ring(s,buffers,Glow.TRACE,.06f,2f,-(mc.level.getGameTime()%3600+e.getPartialTick())*.01f,tint,.68f*fade);
+   s.translate(0,3.12,0);s.mulPose(cam.rotation());
+   float scale=(float)Math.max(.024,dist*.0018);s.scale(-scale,-scale,scale);
+   String text=(hidden||dist>21)?"◆ "+n.name+" → "+(n.target==null?"未链接":n.dest):"◆";
+   mc.font.drawInBatch(text,-mc.font.width(text)/2f,-5,(int)(235*fade)<<24|tint,false,s.last().pose(),buffers,Font.DisplayMode.SEE_THROUGH,hidden?0x80071423:0,LightTexture.FULL_BRIGHT);
+   s.popPose();drawn=true;
+  }
+  if(drawn)buffers.endBatch();
+ }
+}
+
+```
+
 ## 5. 打包和搭建
 
 ### build-skyportal.bat
@@ -952,3 +1004,6 @@ Windows PowerShell 可改用 `.\gradlew.bat build`。Linux 解压后如有必要
 ## 回滚
 
 退出世界。若尚无后续建设，可从版本目录 Rampart/SkyPortalInstall/backup 恢复对应四个 region 文件，并移出新增的 saves/Aurelia/data/skyportal_index.dat。level.dat 仅作留底。若已有后续建设，优先在游戏中创造拆除六个核心，避免覆盖后续改动。卸载模组前应先清理方块并备份存档。
+## 直达阵和透视更新
+
+另有两组青金直达阵，共十个端点。圣所山麓 (13827,120,-2855) ↔ 圣所天阶 (13827,545,-2855)，树城林谷 (14859,88,-2796) ↔ 树城云台 (14859,673,-2796)。每处均设双面发光路标。路标是本存档的实体装饰，手动改名、换绑或拆阵后请同步调整路牌。客户端 32 格内可看到穿墙标记，遮挡时增加透视阵纹，F1 可隐藏引导。旧版说明中的六端现为十端。本次更新前备份位于 Rampart/Sky2/backup。

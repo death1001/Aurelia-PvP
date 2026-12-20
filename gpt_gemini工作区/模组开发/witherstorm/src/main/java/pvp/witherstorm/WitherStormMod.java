@@ -59,6 +59,11 @@ public final class WitherStormMod {
         }
         @Override public void appendHoverText(ItemStack s,Level l,List<Component> lines,TooltipFlag f) {
             lines.add(Component.translatable("tooltip.witherstorm.morpher"));
+            lines.add(Component.literal("§b套装属性：§f总护甲 20 §7(头3/胸8/腿6/脚3) §f· 韧性 12 · 击退抗性 40% §7(下界合金级/全套绑定)"));
+            lines.add(Component.literal("§e职业技能替换（V / B / R）："));
+            lines.add(Component.literal("  §d[V] 重力立场 §7(20s CD) §f— 半径16格，2s预警后造成5点伤害+缓慢III+飘浮I(5s)"));
+            lines.add(Component.literal("  §d[B] 凋零炸弹 §7(5发充能/每5s回1发) §f— 半径4格爆炸造成10点伤害并小幅击飞"));
+            lines.add(Component.literal("  §d[R] 风暴 §7(35s CD/持续6s) §f— 锁定26格内最多2名敌人发射射线，每次11点伤害+凋零II(3s)"));
         }
     }
 }

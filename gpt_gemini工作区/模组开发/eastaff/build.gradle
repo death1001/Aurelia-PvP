@@ -1,6 +1,6 @@
 plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
 group = 'pvp.eastaff'
-version = '1.1.0'
+version = '2.0.0'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 sourceSets { gameTest { compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output; runtimeClasspath += sourceSets.main.runtimeClasspath } }
 minecraft {

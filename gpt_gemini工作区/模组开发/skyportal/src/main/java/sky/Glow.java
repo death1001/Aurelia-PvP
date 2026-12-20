@@ -13,10 +13,12 @@ class Glow extends RenderType {
   RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA,GlStateManager.DestFactor.ONE);
  },()->{RenderSystem.defaultBlendFunc();RenderSystem.disableBlend();});
  static RenderType texture(String key){
-  return create("skyportal_"+key,DefaultVertexFormat.NEW_ENTITY,VertexFormat.Mode.QUADS,4096,false,false,
+  return texture(key,false);}
+ static RenderType texture(String key,boolean through){
+  return create("skyportal_"+key+through,DefaultVertexFormat.NEW_ENTITY,VertexFormat.Mode.QUADS,4096,false,false,
    CompositeState.builder().setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
    .setTextureState(new TextureStateShard(new ResourceLocation("skyportal","textures/fx/"+key+".png"),true,false))
-   .setTransparencyState(ADD).setCullState(NO_CULL).setWriteMaskState(COLOR_WRITE).setOverlayState(OVERLAY).createCompositeState(false));
+   .setDepthTestState(through?NO_DEPTH_TEST:LEQUAL_DEPTH_TEST).setTransparencyState(ADD).setCullState(NO_CULL).setWriteMaskState(COLOR_WRITE).setOverlayState(OVERLAY).createCompositeState(false));
  }
- static final RenderType OUT=texture("array_outer"),IN=texture("array_inner"),BEAM=texture("beam_gradient"),STAR=texture("star");
+ static final RenderType TRACE=texture("array_outer",true),OUT=texture("array_outer"),IN=texture("array_inner"),BEAM=texture("beam_gradient"),STAR=texture("star");
 }

@@ -14,3 +14,4 @@ __pycache__/
 !src/main/resources/assets/eastaff/sounds/*.ogg
 !src/gameTest/resources/data/eastaff/structures/*.nbt
 !.gitignore
+!src/main/resources/assets/eastaff/item_skins/

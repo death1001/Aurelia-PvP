@@ -2,7 +2,7 @@ package pvp.infinitygauntlet;
 
 import java.util.*;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
+
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -79,25 +79,29 @@ public final class Effects {
         var g=new Gate(Owner.of(p,Settings.GATE_TICKS.get()),a,b,new HashSet<>());
         for(var t:p.serverLevel().players())if(near(t,a)||near(t,b))g.inside().add(t.getUUID());
         GATES.put(p.getUUID(),g);
-        gateFx(p.serverLevel(),g);Fx.sound(p.serverLevel(),a,SoundEvents.BEACON_ACTIVATE,1.45f);
+        gateFx(p.serverLevel(),g,Settings.GATE_TICKS.get(),true);
         Snap.msg(p,"gate");return true;
     }
     private static boolean near(ServerPlayer p,Vec3 g){
         double dx=p.getX()-g.x,dz=p.getZ()-g.z;return dx*dx+dz*dz<.95*.95 && Math.abs(p.getY()-g.y)<1.35;
     }
-    private static void gateFx(ServerLevel w,Gate g){
-        for(Vec3 at:List.of(g.a,g.b))Fx.ring(w,at.add(0,1.05,0),Stone.SPACE,.96,14,true);
+    private static void gateFx(ServerLevel w,Gate g,long left,boolean opening){
+        Vec3 axis=g.b.subtract(g.a);
+        Fx.gate(w,g.a,axis,left,opening);
+        Fx.gate(w,g.b,axis,left,opening);
     }
     private static void updateGate(ServerPlayer owner,Gate g,long now){
-        if(now%8==0)gateFx(owner.serverLevel(),g);
+        long left=g.owner.until-now;
+        if(left%3==1 && left!=Settings.GATE_TICKS.get())gateFx(owner.serverLevel(),g,left,false);
         var current=new HashSet<UUID>();
         for(var p:owner.serverLevel().players()){
             if(!Snap.candidatesMatch(owner,p,g.owner.scope)||p.isPassenger()||p.isSleeping())continue;
             boolean a=near(p,g.a),b=near(p,g.b);UUID id=p.getUUID();if(!a&&!b)continue;current.add(id);
             if(Rules.enter(true,g.inside.contains(id),now,GATE_LOCKS.getOrDefault(id,0L))){
-                Vec3 dest=a?g.b:g.a;
+                Vec3 from=p.position(),dest=a?g.b:g.a;
                 if(Places.move(p,dest)){
-                    GATE_LOCKS.put(id,now+12);Fx.sound(owner.serverLevel(),dest,SoundEvents.ENDERMAN_TELEPORT,1.3f);
+                    GATE_LOCKS.put(id,now+12);
+                    Fx.transit(owner.serverLevel(),from);Fx.transit(owner.serverLevel(),p.position());
                 }else Snap.msg(p,"blocked");
             }
         }
@@ -107,41 +111,43 @@ public final class Effects {
         var id=p.getUUID();var a=MARKS.get(id);
         if(a!=null){
             if(a.owner.get(p.server)!=p){MARKS.remove(id);cooldown(p,Stone.TIME);return Snap.deny(p,"expired");}
+            Vec3 from=p.position();
             if(!Places.move(p,a.pos))return Snap.deny(p,"blocked");
-            MARKS.remove(id);Fx.spark(p.serverLevel(),p.position().add(0,.8,0),Stone.TIME,20,.38);
+            MARKS.remove(id);Fx.recall(p.serverLevel(),from,p.position());
             Fx.sound(p.serverLevel(),p.position(),SoundEvents.AMETHYST_BLOCK_CHIME,.8f);Snap.msg(p,"recalled");return true;
         }
         if(!Places.safe(p,p.position(),true))return Snap.deny(p,"mark_unsafe");
         MARKS.put(id,new Mark(Owner.of(p,Settings.TIME_TICKS.get()),p.position()));
-        Fx.ring(p.serverLevel(),p.position().add(0,.12,0),Stone.TIME,.7,13,false);
+        Fx.clock(p.serverLevel(),p.position(),Settings.TIME_TICKS.get());
+        Fx.sound(p.serverLevel(),p.position(),SoundEvents.BEACON_AMBIENT,1.6f);
         Fx.sound(p.serverLevel(),p.position(),SoundEvents.AMETHYST_BLOCK_CHIME,1.5f); Snap.msg(p,"marked");return true;
     }
+    static final double CONE_COS=.72;
     private static boolean power(ServerPlayer p){
         Vec3 aim=p.getLookAngle().normalize();long now=Snap.now(p);int delay=Settings.POWER_DELAY.get();
         WAVES.put(p.getUUID(),new Wave(Owner.of(p,delay+3),p.getEyePosition(),aim,now+delay));
-        for(int i=1;i<=4;i++)Fx.point(p.serverLevel(),p.getEyePosition().add(aim.scale(i*.75)),Stone.POWER,1.3f);
+        Fx.power(p.serverLevel(),p.getEyePosition(),aim,delay);
+        Fx.sound(p.serverLevel(),p.position(),SoundEvents.RESPAWN_ANCHOR_CHARGE,.62f);
         Fx.sound(p.serverLevel(),p.position(),SoundEvents.BEACON_POWER_SELECT,.7f);
         return true;
     }
     private static void impact(ServerPlayer p,Wave q){
-        var w=p.serverLevel();var range=Settings.POWER_RANGE.get(); Vec3 horizontal=q.aim.multiply(1,0,1).normalize();
-        if(horizontal.lengthSqr()<.01)horizontal=new Vec3(0,0,1);
-        var side=new Vec3(-horizontal.z,0,horizontal.x);
-        for(int i=1;i<=5;i++)for(int k=-2;k<=2;k++){
-            Vec3 pt=q.origin.add(q.aim.scale(range*i/5.0)).add(side.scale(k*i*.19)); Fx.point(w,pt,Stone.POWER,1.5f);
-        }
+        var w=p.serverLevel();var range=Settings.POWER_RANGE.get();
+        Fx.power(w,q.origin,q.aim,0);
         for(var foe:w.getEntitiesOfClass(LivingEntity.class,new AABB(q.origin,q.origin).inflate(range),e->Teams.enemy(p,e))){
             Vec3 delta=foe.getBoundingBox().getCenter().subtract(q.origin);
-            if(!Rules.cone(delta.x,delta.y,delta.z,q.aim.x,q.aim.y,q.aim.z,range,.72))continue;
+            if(!Rules.cone(delta.x,delta.y,delta.z,q.aim.x,q.aim.y,q.aim.z,range,CONE_COS))continue;
             var to=foe.getBoundingBox().getCenter();
             if(!Places.loadedRay(w,q.origin,to)||w.clip(new net.minecraft.world.level.ClipContext(q.origin,to,
                    net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p)).getType()!=HitResult.Type.MISS)continue;
             if(foe instanceof ServerPlayer sp && sp.isBlocking()&&delta.lengthSqr()<=9){
                 var shield=sp.getUseItem().getItem();sp.stopUsingItem();sp.getCooldowns().addCooldown(shield,35);
                 sp.level().broadcastEntityEvent(sp,(byte)30);
+                Fx.hit(w,sp.getEyePosition().add(sp.getLookAngle().scale(.45)).add(0,-.4,0),true);
             }
             if(foe.hurt(p.damageSources().playerAttack(p),Settings.POWER_DAMAGE.get().floatValue())){
                 foe.knockback(Settings.POWER_PUSH.get(),-delta.x,-delta.z);foe.hurtMarked=true;
+                Fx.hit(w,to,false);
             }
         }
         Fx.sound(w,q.origin,SoundEvents.GENERIC_EXPLODE,.85f);
@@ -160,9 +166,12 @@ public final class Effects {
     }
     @SubscribeEvent(priority=EventPriority.HIGH)
     public void projectile(ProjectileImpactEvent e){
-        if(e.getRayTraceResult() instanceof EntityHitResult hit && hit.getEntity() instanceof RealityWall){
+        if(e.getRayTraceResult() instanceof EntityHitResult hit && hit.getEntity() instanceof RealityWall wall){
             e.setImpactResult(ProjectileImpactEvent.ImpactResult.STOP_AT_CURRENT_NO_DAMAGE);
-            if(!e.getProjectile().level().isClientSide)e.getProjectile().discard();
+            if(e.getProjectile().level() instanceof ServerLevel w){
+                Fx.block(w,wall,hit.getLocation());
+                e.getProjectile().discard();
+            }
         }
     }
     private static boolean ward(ServerPlayer p){
@@ -170,7 +179,7 @@ public final class Effects {
         if(!(hit instanceof ServerPlayer ally)||!Teams.ally(p,ally))return Snap.deny(p,"no_ally");
         if(WARDS.containsKey(ally.getUUID()))return Snap.deny(p,"already_warded");
         WARDS.put(ally.getUUID(),new Target(Owner.of(p,Settings.SOUL_TICKS.get()),ally.getUUID()));
-        Fx.spark(p.serverLevel(),ally.position().add(0,1,0),Stone.SOUL,18,.35);
+        Fx.bind(p,ally);
         Snap.msg(ally,"warded");return true;
     }
     /** Final damage after mitigation. A ward does not counter generic-kill/snap or override a death after the fact. */
@@ -183,14 +192,14 @@ public final class Effects {
         WARDS.remove(p.getUUID());
         if(p.getHealth()<1)p.setHealth(1);
         e.setAmount(Math.max(0,p.getHealth()-1));
-        Fx.spark(p.serverLevel(),p.position().add(0,1,0),Stone.SOUL,30,.48);Snap.msg(p,"ward_saved");
+        Fx.rescue(p);Snap.msg(p,"ward_saved");
     }
     private static boolean mind(ServerPlayer p){
         // The nearest visible body intercepts the aim even when that body is not a valid enemy.
         var target=Places.entityAim(p,Settings.TARGET_RANGE.get(),e->true);
         if(target==null||!Teams.enemy(p,target))return Snap.deny(p,"no_enemy");
         TRACES.put(p.getUUID(),new Trace(Owner.of(p,Settings.MIND_TICKS.get()),target));
-        showTrace(p,target,Vec3.ZERO);Fx.sound(p.serverLevel(),p.position(),SoundEvents.AMETHYST_BLOCK_CHIME,1.75f);return true;
+        showTrace(p,target,Vec3.ZERO);Fx.mind(p,target,Settings.MIND_TICKS.get(),true);return true;
     }
     private static void showTrace(ServerPlayer caster,LivingEntity target,Vec3 motion){
         for(var viewer:caster.serverLevel().players())if(Teams.ally(caster,viewer)){
@@ -209,7 +218,8 @@ public final class Effects {
         MARKS.entrySet().removeIf(entry->{
             var m=entry.getValue();var p=m.owner.get(srv);
             if(p==null){var online=srv.getPlayerList().getPlayer(entry.getKey());if(online!=null)cooldown(online,Stone.TIME);return true;}
-            if(now%8==0){Fx.ring(p.serverLevel(),m.pos.add(0,.11,0),Stone.TIME,.65,10,false);Fx.spark(p.serverLevel(),m.pos.add(0,1,0),Stone.TIME,4,.22);}
+            long left=m.owner.until-now;
+            if(left%3==1 && left!=Settings.TIME_TICKS.get())Fx.clock(p.serverLevel(),m.pos,left);
             return false;
         });
         for(var en:new ArrayList<>(GATES.entrySet())){var g=en.getValue();var p=g.owner.get(srv);
@@ -217,12 +227,17 @@ public final class Effects {
         for(var key:new ArrayList<>(WAVES.keySet())){
             var q=WAVES.get(key);if(q==null)continue;var p=q.owner.get(srv);
             if(p==null || now>=q.impact){WAVES.remove(key);if(p!=null)impact(p,q);}
+            else if(q.impact-now<Settings.POWER_DELAY.get() && (q.impact-now)%2==1)
+                Fx.power(p.serverLevel(),q.origin,q.aim,q.impact-now);
         }
         WARDS.entrySet().removeIf(entry->{var m=entry.getValue();var p=m.owner.get(srv);var target=srv.getPlayerList().getPlayer(m.target);
             if(p==null || target==null || !Teams.ally(p,target))return true;
-            if(now%12==0)Fx.spark(p.serverLevel(),target.position().add(0,1.3,0),Stone.SOUL,3,.2);return false;});
+            if((m.owner.until-now)%4==1)Fx.ward(target,m.owner.until-now);
+            return false;});
         TRACES.entrySet().removeIf(entry->{var m=entry.getValue();var p=m.owner.get(srv);
             if(p==null||!(p.serverLevel().getEntity(m.target) instanceof LivingEntity target)||!Teams.enemy(p,target))return true;
+            long left=m.owner.until-now;
+            if(left%5==0 && left!=Settings.MIND_TICKS.get())Fx.mind(p,target,left,false);
             if(now%10==0){Vec3 pos=target.position();showTrace(p,target,pos.subtract(m.previous));m.previous=pos;}return false;});
         GATE_LOCKS.values().removeIf(t->t<=now); LAST_CAST.values().removeIf(t->t<now-2);Snap.RECENT.values().removeIf(t->t<now-2);
     }
