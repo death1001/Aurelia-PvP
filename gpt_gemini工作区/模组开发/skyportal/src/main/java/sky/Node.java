@@ -15,7 +15,8 @@ public class Node extends BlockEntity {
  UUID id=UUID.randomUUID(),pair;
  public Node(BlockPos p,BlockState s){super(Sky.NODE.get(),p,s);}
  public AABB getRenderBoundingBox(){return new AABB(worldPosition).inflate(3,4,3);}
- public void onLoad(){super.onLoad();if(level instanceof ServerLevel w)Index.of(w).put(this);}
+ static final Set<Node> nearby=Collections.newSetFromMap(new WeakHashMap<>());
+ public void onLoad(){if(level.isClientSide)nearby.add(this);super.onLoad();if(level instanceof ServerLevel w)Index.of(w).put(this);}
  protected void saveAdditional(CompoundTag t){
   super.saveAdditional(t);t.putString("Name",name);t.putString("Destination",dest);
   t.putBoolean("Violet",violet);t.putUUID("Identity",id);

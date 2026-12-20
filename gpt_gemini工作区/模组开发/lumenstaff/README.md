@@ -1,10 +1,10 @@
-# Aurelia: 贯穿（Lumen Staff）1.1.1
+# Aurelia: 贯穿（Lumen Staff）1.3.0
 
-Minecraft Java **1.20.1 / Forge 47.4.10 / Java 17**。物品 ID 保持 `lumenstaff:piercer`。现在不依赖 PvP Battle、Epic Fight、澜刀或 Alex，单装可用；安装史诗战斗时不需要切换模式或修改其他武器。
+Minecraft Java **1.20.1 / Forge 47.4.10 / Java 17**。物品 ID 保持 `lumenstaff:piercer`。客户端需要 GeckoLib 4.8.6，PvP Battle、Epic Fight、澜刀和 Alex 均为可选；安装史诗战斗时不需要切换模式或修改其他武器。
 
 ## 安装和操作
 
-关闭游戏和服务端；双方用相同的 `lumenstaff-1.1.1.jar` **替换**旧法杖 JAR，不要保留两份。协议从 1 升至 2，1.0.0 客户端不能混连。原物品、服务器配置继续有效，不替换其他模组。完整重启，在创造栏“战斗”或用 `/give @s lumenstaff:piercer` 取得法杖。
+关闭游戏和服务端；双方用相同的 `lumenstaff-1.3.0.jar` **替换**旧法杖 JAR，不要保留两份。协议 3 携带施法者实体编号与服务端起始刻，与 1.2.0 沿用相同协议。原物品、服务器配置继续有效，不替换其他模组。完整重启，在创造栏“战斗”或用 `/give @s lumenstaff:piercer` 取得法杖。
 
 **主手持杖**（与两把参照武器一致）。长按攻击键，默认鼠标左键，发射连续光束，松开停止；**右键不发射**，保留通常的交互。Z/X/C 可在「选项 → 控制 → 按键绑定 → Aurelia · 贯穿」调整，只在持杖、未打开界面时触发，不占职业 V/B/R。右下三格显示原创技能图标、实际键位、冷却遮罩及秒数；切离法杖或按 F1 隐藏。两个史诗战斗模式使用相同输入，默认 N 切换。手柄不在本次适配范围。
 
@@ -23,11 +23,26 @@ Minecraft Java **1.20.1 / Forge 47.4.10 / Java 17**。物品 ID 保持 `lumensta
 
 模板来自整合包 swordmagic 1.3.0（澜刀）和 alexweapon 1.0.0：主手分派 Z/X/C、右下三槽、键名从绑定读取。本品采用澜刀布局（原点宽度−92、高度−68，槽间距 29）。冷却由服务端回报施法者，不以按键当作施法成功。
 
+## 曙光之龙 1.3
+
+使用 Blockbench 的 Bedrock 模型格式打开 `src/main/resources/assets/lumenstaff/geo/dawn.geo.json`，导入 `textures/entity/dawn.png`。模型朝向负 Z，十节脊柱依次为 link0 到 link9，每节跨度 16 个单位。程序化生成源在 `tools/dawn.py`，运行脚本会重写这两个文件，保留手工调整前请另存副本。
+
+GeckoLib 加载模型并提供骨骼。DawnDragon 根据服务端脊柱插值计算弯曲和侧倾，翅膀三段依次振动，下颚、前后肢和爪子独立运动。关节由 Java 动态控制，无需额外动画文件。仅绘制客户端外观，不增加世界实体或更改攻击判定。两侧翼膜单独半透明绘制，固定方块的旋转只在模型载入后首次使用时计算。
+
+按相机到龙头距离切换。16 格内完整装饰粒子；16 至 32 格隔节显示；32 至 64 格省略脊柱细节、爪尖和翼缘小件；64 格外沿用程序化光龙，在原有可见范围内显示。资源未就绪时回退光龙。测试工程 visual.gradle 仅供独立 Lab 世界使用，测试代码会修改测试世界和角色，不能部署。
+
+## 长杖与动画维护
+
+- 运行 `python tools/build_longstaff.py` 从尺寸表生成静态物品和 models/rig 下的 rod、vein、heart、fin、halo。单位为 1/16 格，手持主握点在模型 (8,8,8)。Rig.java 复用三片冠翼和两层环，晶体尖端距握点 17.41 个模型单位，出光点共用晶体浮动位移。调整晶长时同步修改 Rig.tip()。运行 `python tools/solar.py` 可重绘金色星盘。
+- Motion.java 的 CLIPS 每行依次记录游戏刻、抬肩、横扫、躯干前倾、引导手。普通人物用 HumanoidHook，史诗战斗用 EpicHook 和 EpicBridge 写入独立关节副本。原版手臂是单段，史诗战斗可单独调整肩、臂、手和工具。第一人称单独绘制玩家皮肤和袖子。
+- LightRenderer.java 负责近远投影衔接、星轮、分支雷击和程序化龙骨。服务器决定光束终点，客户端按观察视角解算起点。光龙的肩肘、翼尖、角、下颚和尾鳍由十段脊柱驱动，不需要额外模型加载器。
+- visual.gradle 仅用于隔离客户端，测试代码在 tools/probe，进入单人世界后将自动生成平台、传送测试角色并触发技能。仅在全新测试世界使用。正式发布用默认 build.gradle，不能安装含 Probe 的构建。
+
 ## 美术资源与可替换位置
 
 - `src/main/resources/assets/lumenstaff/models/item/piercer.json`：立体杖身、晶棱和金属框，原版模型格式；同目录树的 `textures/item/piercer_atlas.png` 是像素纹理图集。
 - `textures/effect/beam.png`：横向 U 周期连续的光束；`orb.png`：中心辉光；`rune.png`：同心刻印；`wing.png`：单翼，贴根为 U=0。保留文件名和透明通道即可做资源包替换。程序化龙身、角、头、描边和电弧由客户端按服务器轨迹绘制，无需外部着色器或粒子框架。
-- 一帧可合并多条法术更新；龙与球做插值，远处/过期效果剔除，换世界清空。场景里只画局部发光效果，不调用全屏闪白。超高或超低处也能看到脚下的法阵提示。
+- 一帧可合并多条法术更新；龙与球做插值，远处/过期效果剔除，换世界清空。场景里只画局部发光效果，不调用全屏闪白。仅在法阵上方 100 格的有效高度内提供脚下提示。
 - `textures/gui/{orbs,seal,dragon}.png`：三个 48×48 原创技能图标，可用 `tools/build_hud_icons.py` 重生成。
 - `tools/build_prism_art.py` 和 `tools/build_prism_effects.py` 为可选的美术生成器，需要 Python/Pillow，**运行游戏和编译都不需要 Python**。如要重生成，在临时资源目录运行下面命令；生成器另给出一些可选粒子草图，不必打进 JAR。
 
@@ -43,6 +58,6 @@ python tools/build_prism_effects.py generated_resources
     gradle build
     gradle runGameTestServer
 
-`check` 包含几何、规则、输入生命周期三组断言并编译游戏测试；发布物是 `build/libs/lumenstaff-1.1.1.jar`（reobf）。独立 Forge GameTest 在无 PvP Battle 世界，检查 PvP/PvE、友军、光束释放/超时、法阵延迟、八球、光龙、冷却等。测试模拟玩家不等于真人联机；测试类及结构不进入正式 JAR。
+`check` 包含几何、规则、输入生命周期三组断言并编译游戏测试；发布物是 `build/libs/lumenstaff-1.3.0.jar`（reobf）。独立 Forge GameTest 在无 PvP Battle 世界，检查 PvP/PvE、友军、光束释放/超时、法阵延迟、八球、光龙、冷却等。测试模拟玩家不等于真人联机；测试类及结构不进入正式 JAR。
 
 整合包手测：在存档副本普通地点，不开赛；普通模式和史诗战斗模式均用主手持杖，长按及松开攻击键，右键不发射，检查没有额外普通劈砍、挖掉方块。依次换持澜刀/Alex/贯穿并按 Z/X/C，检查只触发当前武器；对准半砖按 X、对天空按 X（不扣冷却）。观察 HUD 冷却与剩余秒、改键标签、F1/界面与换武器隐藏，实测多人联机、光影和帧率。

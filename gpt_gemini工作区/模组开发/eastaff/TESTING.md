@@ -1,3 +1,5 @@
+> 2.0 使用 JDK 17 执行 clean build、runGameTestServer 和 tools/check_assets.py。31,900 个门位检查与 37 项游戏断言通过，包括双人剑雨、挥剑生效帧及换武器中断。以下保留 1.x 的历史测试记录。
+
 # 验收记录｜JDK 17 / Forge 47.4.10 / MC 1.20.1
 
 ## 构建与资源

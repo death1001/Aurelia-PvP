@@ -21,6 +21,15 @@ public final class InputCases {
         b.reset();eq(b.sample(true,true,15),0,"world-change latch");
         eq(b.sample(true,false,16),0,"release after world change");
         eq(b.sample(true,true,17),1,"press after world change");
+        var bytes=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        try {
+            for(int kind=1;kind<=10;kind++){
+                var packet=new FxPacket(kind,73,java.util.List.of(new net.minecraft.world.phys.Vec3(1,2,3)),8,2407,5000000000L);
+                FxPacket.encode(packet,bytes);
+                eq(packet.equals(FxPacket.decode(bytes))?1:0,1,"frame round trip");
+            }
+            eq(bytes.readableBytes(),0,"no trailing data");
+        } finally { bytes.release(); }
         System.out.println("InputCases: "+n+" checks passed");
     }
 }

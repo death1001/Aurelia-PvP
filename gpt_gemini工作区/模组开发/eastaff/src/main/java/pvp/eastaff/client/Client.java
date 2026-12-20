@@ -34,8 +34,6 @@ public final class Client {
     }}
     @Mod.EventBusSubscriber(modid=Ea.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
     public static final class Reg{
-        @SubscribeEvent public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e){if(net.minecraftforge.fml.ModList.get().isLoaded("epicfight")) EpicMotion.install();
-            e.enqueueWork(()->net.minecraft.client.renderer.item.ItemProperties.register(Ea.STAFF.get(),new ResourceLocation(Ea.ID,"phase"),(stack,world,entity,seed)->Fx.phase(entity)));}
         @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e){for(var k:KEYS)e.register(k);}
         @SubscribeEvent public static void hud(RegisterGuiOverlaysEvent e){e.registerAboveAll("ea_skills",(gui,g,pt,w,h)->draw(g,w,h));}
     }

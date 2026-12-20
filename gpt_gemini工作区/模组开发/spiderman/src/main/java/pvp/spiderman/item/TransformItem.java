@@ -32,13 +32,13 @@ public class TransformItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("§6右键使用：§f变身 / 解除方块胖蜘蛛侠"));
-        tooltip.add(Component.literal("§7· 强制穿戴全套绑定蜘蛛侠战甲（需足够背包空位收纳原护甲，解除/死亡/对局结束自动卸下）"));
-        tooltip.add(Component.literal("§e· 变身期间接入职业技能栏（ClassSkillsAPI）替换 V / B / R 与 UI："));
-        tooltip.add(Component.literal("  §b[V] §f蛛丝减速 §7(5s CD) — 命中施加缓慢 II"));
-        tooltip.add(Component.literal("  §b[B] §f蛛丝拉扯 §7(10s CD) — 将命中敌人拉向自身"));
-        tooltip.add(Component.literal("  §b[R] §f展开领域 §7(5min CD) — 半径12格持续30秒，未吃辣条每秒扣1心"));
-        tooltip.add(Component.literal("§a· 机动被动：§f普通跳跃(空格)替换为超级跳（空中最多2段，免疫摔落），贴墙自动爬墙"));
+        tooltip.add(Component.literal("§6右键使用：§f变身 / 解除方块胖蜘蛛侠（原护甲自动收入背包）"));
+        tooltip.add(Component.literal("§b套装属性：§f总护甲 20 §7(头3/胸8/腿6/脚3) §f· 韧性 0 · 击退抗性 0% §7(全套绑定)"));
+        tooltip.add(Component.literal("§e职业技能替换（V / B / R）："));
+        tooltip.add(Component.literal("  §b[V] 蛛丝减速 §7(5s CD) §f— 发射蛛丝，命中施加 3s 缓慢 II"));
+        tooltip.add(Component.literal("  §b[B] 蛛丝拉扯 §7(10s CD) §f— 发射蛛丝，命中将敌人拉向自身"));
+        tooltip.add(Component.literal("  §b[R] 辣条领域 §7(5min CD) §f— 半径12格持续30s，敌方未吃辣条每秒受1心魔法伤害"));
+        tooltip.add(Component.literal("§a机动被动：§f空格替换为二段超级跳 · 免疫摔落伤害 · 贴墙自动爬墙"));
     }
 
     @Override

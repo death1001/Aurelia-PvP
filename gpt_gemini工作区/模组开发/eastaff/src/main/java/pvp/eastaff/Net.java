@@ -12,7 +12,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import pvp.eastaff.client.Client;
 
 public final class Net {
-    private static final String V="2";
+    private static final String V="3";
     public static final SimpleChannel BUS=NetworkRegistry.newSimpleChannel(new ResourceLocation(Ea.ID,"spells"),()->V,V::equals,V::equals);
     public record Motion(int caster,int slot,long start){}
     public record Press(int slot){}

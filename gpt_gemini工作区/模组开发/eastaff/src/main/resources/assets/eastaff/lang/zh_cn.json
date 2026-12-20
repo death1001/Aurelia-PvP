@@ -17,5 +17,5 @@
   "tooltip.eastaff.crown.head": "§6[%s] §6王之财宝 §8· 冷却 %s秒",
   "tooltip.eastaff.crown.desc1": "  §7脚下 §f%s格 §7半径、§f%s格 §7高空展开 §f%s §7道法阵",
   "tooltip.eastaff.crown.desc2": "  §7连续 §f%s波 §7高速剑雨倾泻（约 §f%s秒§7），单波至多 §e%s §7魔法伤害",
-  "tooltip.eastaff.crown.desc3": "  §8固定区域可撤离，实体屋顶可挡剑"
+  "tooltip.eastaff.crown.desc3": "  §8屋顶可挡剑，末波后剑冢保留5秒，无额外伤害"
 }

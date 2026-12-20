@@ -21,6 +21,8 @@ public final class Magic {
     private static final Map<UUID,Bond> bonds=new HashMap<>();
     private static final Map<Long,Storm> storms=new LinkedHashMap<>();
     private static long next;
+    private record Cast(ServerLevel level,int slot,long fire){}
+    private static final Map<UUID,Cast> casts=new HashMap<>();
     private static final String TIMES="eastaff_next";
     private static long[] deadlines(ServerPlayer p){long[] a=p.getPersistentData().getLongArray(TIMES);return a.length==3?a:new long[3];}
     private static int left(long t,long now){return (int)Math.max(0,Math.min(12000,t-now));}
@@ -30,17 +32,26 @@ public final class Magic {
     @SubscribeEvent public static void respawn(PlayerEvent.PlayerRespawnEvent e){if(e.getEntity() instanceof ServerPlayer p)hud(p);}
     @SubscribeEvent public static void dim(PlayerEvent.PlayerChangedDimensionEvent e){if(e.getEntity() instanceof ServerPlayer p){cancel(p);hud(p);}}
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){if(e.getEntity() instanceof ServerPlayer p)cancel(p);}
-    private static void cancel(ServerPlayer p){grace.remove(p.getUUID());bonds.values().removeIf(x->x.owner.equals(p.getUUID())||x.victim.equals(p.getUUID()));storms.values().removeIf(s->{if(!s.owner.equals(p.getUUID()))return false;broadcast(s,new Net.End(s.crown.id()));return true;});}
-    @SubscribeEvent public static void clear(ServerStoppedEvent e){bonds.clear();grace.clear();storms.clear();next=0;}
+    private static void cancel(ServerPlayer p){casts.remove(p.getUUID());grace.remove(p.getUUID());bonds.values().removeIf(x->x.owner.equals(p.getUUID())||x.victim.equals(p.getUUID()));storms.values().removeIf(s->{if(!s.owner.equals(p.getUUID()))return false;broadcast(s,new Net.End(s.crown.id()));return true;});}
+    @SubscribeEvent public static void clear(ServerStoppedEvent e){casts.clear();bonds.clear();grace.clear();storms.clear();next=0;}
     static void play(ServerLevel w,Vec3 p,SoundEvent s,float vol,float pitch){w.playSound(null,p.x,p.y,p.z,s,SoundSource.PLAYERS,vol,pitch);}
     public static boolean cast(ServerPlayer p,int slot){
-        if(slot<1||slot>3||!BattleAccess.canCast(p)||!Ea.holding(p))return false;
+        if(casts.containsKey(p.getUUID())||slot<1||slot>3||!BattleAccess.canCast(p)||!Ea.holding(p))return false;
         long now=p.server.overworld().getGameTime();long[] cds=deadlines(p);if(cds[slot-1]>now)return false;
         // Deduct first: two inputs received in the same server tick cannot duplicate a spell.
         cds[slot-1]=now+Config.cooldown(slot);p.getPersistentData().putLongArray(TIMES,cds);
         Net.near(p.serverLevel(),p.position(),new Net.Motion(p.getId(),slot,p.level().getGameTime()));
-        switch(slot){case 1 -> rift(p);case 2 -> chains(p);case 3 -> storm(p);}
+        if(net.minecraftforge.fml.ModList.get().isLoaded("epicfight"))EpicArts.play(p,slot);
+        casts.put(p.getUUID(),new Cast(p.serverLevel(),slot,p.level().getGameTime()+(slot==1?14:slot==2?17:52)));
         hud(p);return true;
+    }
+    static boolean windingUp(ServerPlayer player){return casts.containsKey(player.getUUID());}
+    private static void release(ServerPlayer p,int slot){
+        switch(slot){case 1 -> rift(p);case 2 -> chains(p);case 3 -> storm(p);}
+    }
+    static void resolveCast(ServerPlayer p){
+        var cast=casts.remove(p.getUUID());
+        if(cast!=null)release(p,cast.slot);
     }
     private static void rift(ServerPlayer p){
         var w=p.serverLevel();Vec3 o=p.getEyePosition(),dir=p.getLookAngle().normalize();double angle=Config.HALFANGLE.get(),cos=Math.cos(Math.toRadians(angle));
@@ -138,6 +149,15 @@ public final class Magic {
     }
     @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event){
         if(event.phase!=TickEvent.Phase.END)return;var srv=event.getServer();
+        for(var id:List.copyOf(casts.keySet())){
+            var cast=casts.get(id);
+            var player=srv.getPlayerList().getPlayer(id);
+            if(cast==null)continue;
+            if(player==null||player.level()!=cast.level||!Ea.holding(player)||player.hurtTime>0){
+                casts.remove(id);
+                if(player!=null)Net.near(cast.level,player.position(),new Net.Motion(player.getId(),0,0));
+            }else if(cast.level.getGameTime()>=cast.fire)resolveCast(player);
+        }
         grace.values().removeIf(v->v.w.getGameTime()>=v.until);
         for(var it=bonds.values().iterator();it.hasNext();){
             var b=it.next();var p=srv.getPlayerList().getPlayer(b.owner);

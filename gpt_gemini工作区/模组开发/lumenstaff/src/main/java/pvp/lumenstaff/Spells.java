@@ -70,7 +70,7 @@ public final class Spells {
         l.playSound(null,at.x,at.y,at.z,s,SoundSource.PLAYERS,volume,pitch);
     }
     private static void send(ServerLevel l,ServerPlayer owner,int kind,int id,int life,List<Vec3> points){
-        var msg=new FxPacket(kind,id,points,life);
+        var msg=new FxPacket(kind,id,points,life,owner.getId(),l.getGameTime());
         for(var viewer:l.players()){
             boolean visible=viewer==owner||kind==7;
             if(!visible&&!points.isEmpty()){
@@ -114,9 +114,9 @@ public final class Spells {
         if(start)s.beamId=id();
         boolean pulse=t-s.clock.lastPulse>=Tuning.BEAM_PERIOD.get();
         if(!start&&!pulse&&(t&1)!=0)return;
-        Vec3 from=p.getEyePosition(), dir=p.getLookAngle(), hand=from.add(dir.scale(.55)).add(0,-.16,0);
+        Vec3 from=p.getEyePosition(), dir=p.getLookAngle();
         var hit=SpellGeometry.trace(l,p,from,dir,Tuning.BEAM_RANGE.get());
-        if(start||(t&1)==0)send(l,p,1,s.beamId,8,List.of(hand,hit.point()));
+        if(start||(t&1)==0)send(l,p,1,s.beamId,8,List.of(from,hit.point()));
         if(!pulse)return;
         s.clock.lastPulse=t; // bound damage frequency across release/re-press, without an item cooldown
         for(var foe:l.getEntitiesOfClass(LivingEntity.class,new AABB(from,hit.point()).inflate(StaffRules.BEAM_RADIUS+.01))){
@@ -164,6 +164,7 @@ public final class Spells {
             send(l,p,6,s.wyrm.id,8,s.wyrm.spine);
             sound(l,p.position(),SoundEvents.BEACON_ACTIVATE,.5f,1.35f);
         }
+        send(l,p,7+k,id(),24,List.of(p.getEyePosition()));
         s.clock.readyAt[k]=t+Tuning.skillCooldown(k);sync(p);
     }
     static StaffNet.Hud snapshot(ServerPlayer p){
@@ -266,7 +267,8 @@ public final class Spells {
                 hit=SpellGeometry.capsule(d.spine.get(i-1),d.spine.get(i),box,.68-.036*i);
             if(hit){
                 d.nextHit.put(uid,t+Tuning.DRAGON_PERIOD.get());
-                BattleAccess.damage(p,e,Tuning.DRAGON_DMG.get().floatValue());
+                if(BattleAccess.damage(p,e,Tuning.DRAGON_DMG.get().floatValue()))
+                    send(l,p,3,id(),7,List.of(e.getBoundingBox().getCenter(),new Vec3(.95,0,0)));
             }
         }
         if((age&1)==0)send(l,p,6,d.id,8,d.spine);
