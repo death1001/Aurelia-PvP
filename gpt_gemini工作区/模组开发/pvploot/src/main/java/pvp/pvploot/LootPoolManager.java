@@ -633,6 +633,7 @@ public final class LootPoolManager {
                     }
                   ],
                   "entries": [
+                    {"item": "witherstorm:wither_storm_morpher", "weight": 3, "minCount": 1, "maxCount": 1},
                     {"item": "minecraft:netherite_sword", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:sharpness\\",lvl:3s}]}"},
                     {"item": "minecraft:netherite_axe", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:sharpness\\",lvl:3s}]}"},
                     {"item": "minecraft:bow", "weight": 11, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:power\\",lvl:3s},{id:\\"minecraft:punch\\",lvl:1s}]}"},

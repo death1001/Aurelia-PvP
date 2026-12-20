@@ -1,0 +1,10 @@
+{
+  "tooltip.witherstorm.bound": "§5变身专用 · 解除时消散",
+  "tooltip.witherstorm.morpher": "§d右键变身或解除 · 原护甲收入背包",
+  "message.witherstorm.full": "§c背包空间不足，请为原护甲腾出空位",
+  "item.witherstorm.wither_storm_morpher": "凋零风暴变身器",
+  "item.witherstorm.wither_storm_helmet": "凋零风暴头盔",
+  "item.witherstorm.wither_storm_chestplate": "凋零风暴胸甲",
+  "item.witherstorm.wither_storm_leggings": "凋零风暴护腿",
+  "item.witherstorm.wither_storm_boots": "凋零风暴靴子"
+}

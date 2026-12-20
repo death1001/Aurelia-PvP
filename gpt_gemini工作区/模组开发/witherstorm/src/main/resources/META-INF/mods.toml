@@ -1,0 +1,14 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+[[mods]]
+modId="witherstorm"
+version="1.0.0"
+displayName="Wither Storm"
+description="凋零风暴套装与变身器"
+[[dependencies.witherstorm]]
+modId="classskills"
+mandatory=true
+versionRange="[1.0.0,)"
+ordering="AFTER"
+side="BOTH"

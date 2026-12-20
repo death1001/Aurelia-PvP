@@ -8,6 +8,42 @@ import net.minecraft.server.level.ServerPlayer;
 public final class ClassSkillsAPI {
     private ClassSkillsAPI() {}
 
+    public record OverrideSlot(String skillId, String displayName, String iconItemId,
+                               int cooldownRemain, int cooldownTotal) {}
+
+    @FunctionalInterface
+    public interface OverrideCastHandler {
+        void cast(ServerPlayer player, int slot);
+    }
+
+    public record OverrideLoadout(String overrideClassId, java.util.List<OverrideSlot> slots,
+                                  OverrideCastHandler handler) {
+        public OverrideLoadout {
+            slots = java.util.List.copyOf(slots);
+            if (slots.size() != ClassSkillsMod.MAX_SLOTS || overrideClassId.isBlank())
+                throw new IllegalArgumentException("Expected class id and three slots");
+            java.util.Objects.requireNonNull(handler);
+        }
+    }
+
+    // Server thread only. The underlying equipped skills remain untouched.
+    public static void setOverride(ServerPlayer player, OverrideLoadout loadout) {
+        ClassSkillsMod.OVERRIDES.put(player.getUUID(), new ClassSkillsMod.TimedOverride(loadout, player.level().getGameTime()));
+        syncToClient(player);
+    }
+
+    public static boolean hasOverride(ServerPlayer player, String id) {
+        var current = ClassSkillsMod.OVERRIDES.get(player.getUUID());
+        return current != null && current.loadout().overrideClassId().equals(id);
+    }
+
+    public static void clearOverride(ServerPlayer player, String id) {
+        if (hasOverride(player, id)) {
+            ClassSkillsMod.OVERRIDES.remove(player.getUUID());
+            syncToClient(player);
+        }
+    }
+
     public static void clearSlots(ServerPlayer player) {
         if (player == null) return;
         ClassSkillsMod.clearPlayerSlots(player);

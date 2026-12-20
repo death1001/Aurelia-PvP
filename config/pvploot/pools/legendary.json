@@ -379,6 +379,7 @@
     }
   ],
   "entries": [
+    {"item": "witherstorm:wither_storm_morpher", "weight": 3, "minCount": 1, "maxCount": 1},
     {
       "item": "minecraft:netherite_sword",
       "weight": 12,
