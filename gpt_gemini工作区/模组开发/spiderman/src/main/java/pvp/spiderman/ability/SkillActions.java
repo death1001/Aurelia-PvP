@@ -46,7 +46,7 @@ public final class SkillActions {
     private static void fireWeb(ServerPlayer p, int mode) {
         Vec3 look = p.getViewVector(1.0F);
         Vec3 from = p.getEyePosition().add(look.scale(0.6D));
-        Vec3 velocity = look.scale(1.6D);
+        Vec3 velocity = look.scale(60.0D);
         WebProjectile web = new WebProjectile(p.level(), from, velocity, p, mode);
         p.level().addFreshEntity(web);
     }

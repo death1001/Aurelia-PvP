@@ -5,6 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,33 +16,40 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import pvp.joker.AllyCheck;
 import pvp.joker.JokerMod;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import javax.annotation.Nullable;
 
 /**
- * 飞牌投射物：命中后 Z 模式给目标缓慢、X 模式把目标拉向发射者；命中方块则粘住并消散。
- * 视觉改为白色粒子飞牌（不再使用 Geckolib 几何模型）：客户端每 tick 沿飞行轨迹
- * 铺白色尘粒子线，粘住后再散落少量白点，避免模型渲染造成的卡顿感。
+ * 飞牌投射物（Geckolib 立体扑克牌模型 + 自转动画）：
+ *  - 极高速（60 格/秒），无重力、无空气阻力，50 米内几乎笔直不下坠；
+ *  - 命中实体造成伤害 + 击退（技能2）；排除发射者/友方。
  */
-public class CardProjectile extends Projectile {
+public class CardProjectile extends Projectile implements GeoEntity {
 
     private static final EntityDataAccessor<Boolean> DATA_STUCK =
             SynchedEntityData.defineId(CardProjectile.class, EntityDataSerializers.BOOLEAN);
 
-    /** 0 = 缓慢飞牌（Z / 原版飞牌），1 = 拉取飞牌（X）。 */
-    public static final int MODE_SLOW = 0;
+    /** 飞行速度（格/秒）：60，50 米内 ~0.83 秒到达，几乎无下坠。 */
+    public static final double SPEED = 60.0D;
+
+    public static final int MODE_DAMAGE = 2;   // 技能2：伤害卡牌
+    public static final int MODE_SLOW = 0;     // 兼容旧
     public static final int MODE_PULL = 1;
 
-    private static final DustParticleOptions CORE =
-            new DustParticleOptions(new Vector3f(1.0f, 1.0f, 1.0f), 1.0f);   // 纯白主线
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+
     private static final DustParticleOptions SPARK =
-            new DustParticleOptions(new Vector3f(0.92f, 0.95f, 1.0f), 0.6f); // 淡白碎点
+            new DustParticleOptions(new Vector3f(1.0f, 0.95f, 0.6f), 0.6f);
 
     @Nullable private Entity shooter;
-    private int life = 100;
-    private int mode = MODE_SLOW;
-    /** 客户端上一次铺粒子时的位置，用于把一 tick 的位移连成不断裂的白线。 */
-    @Nullable private Vec3 lastTrail;
+    private int life = 100;      // 5 秒
+    private int mode = MODE_DAMAGE;
 
     public CardProjectile(EntityType<? extends CardProjectile> type, Level level) {
         super(type, level);
@@ -50,7 +58,7 @@ public class CardProjectile extends Projectile {
 
     public CardProjectile(Level level, double x, double y, double z,
                          Vec3 velocity, @Nullable Entity shooter) {
-        this(level, new Vec3(x, y, z), velocity, shooter, MODE_SLOW);
+        this(level, new Vec3(x, y, z), velocity, shooter, MODE_DAMAGE);
     }
 
     public CardProjectile(Level level, Vec3 from, Vec3 velocity,
@@ -71,34 +79,39 @@ public class CardProjectile extends Projectile {
     public void tick() {
         super.tick();
         if (level().isClientSide) {
-            spawnWhiteTrail();
+            // 尾迹粒子
+            if (tickCount % 2 == 0) {
+                Vec3 p = position();
+                level().addParticle(SPARK, p.x, p.y, p.z, 0, 0, 0);
+            }
             return;
         }
-
         boolean stuck = this.entityData.get(DATA_STUCK);
         if (!stuck) {
-            // 轻微重力 + 空气阻力
+            // 无重力、无阻力：保持初速度方向笔直飞行
             Vec3 v = this.getDeltaMovement();
-            this.setDeltaMovement(v.x * 0.99D, v.y - 0.02D, v.z * 0.99D);
-            this.move(MoverType.SELF, this.getDeltaMovement());
+            this.setDeltaMovement(v);
+            this.move(MoverType.SELF, v);
 
-            // 命中实体：排除发射者本人、驯服主人与同队队友，避免误伤自己人
+            // 命中实体
             for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class,
-                    this.getBoundingBox().inflate(0.4))) {
+                    this.getBoundingBox().inflate(0.5))) {
                 if (target == shooter) continue;
                 if (shooter instanceof net.minecraft.server.level.ServerPlayer sp
                         && AllyCheck.isFriendly(sp, target)) continue;
-                if (mode == MODE_PULL) {
-                    // X：把命中的敌人朝发射者拉过来
-                    if (shooter != null) {
-                        Vec3 pull = shooter.position().add(0, shooter.getEyeHeight() * 0.5, 0)
-                                .subtract(target.position()).normalize().scale(1.4D);
-                        target.setDeltaMovement(pull.x, Math.max(0.32D, pull.y), pull.z);
-                        target.hurtMarked = true; // 同步速度到客户端
-                        target.hasImpulse = true;
-                    }
+                if (mode == MODE_DAMAGE) {
+                    DamageSource src = target.damageSources().thrown(this, shooter);
+                    target.hurt(src, 6.0F);
+                    // 击退
+                    Vec3 kb = this.getDeltaMovement().normalize().scale(0.8D);
+                    target.setDeltaMovement(kb.x, Math.max(0.3D, kb.y), kb.z);
+                    target.hurtMarked = true;
+                } else if (mode == MODE_PULL && shooter != null) {
+                    Vec3 pull = shooter.position().add(0, shooter.getEyeHeight() * 0.5, 0)
+                            .subtract(target.position()).normalize().scale(1.4D);
+                    target.setDeltaMovement(pull.x, Math.max(0.32D, pull.y), pull.z);
+                    target.hurtMarked = true;
                 } else {
-                    // Z：给敌人缓慢效果
                     target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                             net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
                 }
@@ -106,78 +119,49 @@ public class CardProjectile extends Projectile {
                 return;
             }
             // 命中方块
-            var pos = this.blockPosition();
-            if (level().getBlockState(pos).isSolid()) {
+            if (level().getBlockState(this.blockPosition()).isSolid()) {
                 stick();
                 return;
             }
         }
-
         if (--life <= 0) this.discard();
-    }
-
-    /** 客户端：沿上一帧到当前位置铺白色粒子飞牌；粘住后散落少量白点。 */
-    private void spawnWhiteTrail() {
-        Vec3 cur = position();
-        if (this.entityData.get(DATA_STUCK)) {
-            for (int i = 0; i < 2; i++) {
-                level().addParticle(SPARK,
-                        cur.x + (random.nextDouble() - 0.5D) * 0.35D,
-                        cur.y + (random.nextDouble() - 0.5D) * 0.35D,
-                        cur.z + (random.nextDouble() - 0.5D) * 0.35D,
-                        0.0D, 0.015D, 0.0D);
-            }
-            lastTrail = null;
-            return;
-        }
-
-        Vec3 prev = lastTrail;
-        if (prev == null || prev.distanceToSqr(cur) > 25.0D) {
-            prev = cur;
-        }
-        lastTrail = cur;
-
-        double dx = cur.x - prev.x;
-        double dy = cur.y - prev.y;
-        double dz = cur.z - prev.z;
-        double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        int steps = Math.max(3, (int) Math.ceil(dist / 0.12D));
-        if (steps > 48) steps = 48;
-        for (int i = 0; i < steps; i++) {
-            double t = i / (double) steps;
-            double jx = (random.nextDouble() - 0.5D) * 0.07D;
-            double jy = (random.nextDouble() - 0.5D) * 0.07D;
-            double jz = (random.nextDouble() - 0.5D) * 0.07D;
-            level().addParticle(i % 3 == 0 ? CORE : SPARK,
-                    prev.x + dx * t + jx,
-                    prev.y + dy * t + jy,
-                    prev.z + dz * t + jz,
-                    0.0D, 0.0D, 0.0D);
-        }
     }
 
     private void stick() {
         this.entityData.set(DATA_STUCK, true);
         this.setDeltaMovement(Vec3.ZERO);
-        life = 40; // 粘住后再显示一会儿粒子
+        life = 20;
     }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Life", life);
-        tag.putBoolean("Stuck", this.entityData.get(DATA_STUCK));
+        tag.putInt("Mode", mode);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Life")) life = tag.getInt("Life");
-        this.entityData.set(DATA_STUCK, tag.getBoolean("Stuck"));
+        if (tag.contains("Mode")) mode = tag.getInt("Mode");
     }
 
     @Override
     public boolean isPushedByFluid() {
         return false;
+    }
+
+    // ---------- Geckolib ----------
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar registrar) {
+        registrar.add(new AnimationController<>(this, "spin", 0, state ->
+                state.setAndContinue(software.bernie.geckolib.core.animation.RawAnimation.begin()
+                        .thenLoop("spin"))));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return cache;
     }
 }

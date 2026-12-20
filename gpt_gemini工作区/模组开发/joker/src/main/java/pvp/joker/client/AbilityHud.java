@@ -18,7 +18,7 @@ public final class AbilityHud {
             new ResourceLocation(JokerMod.MODID, "textures/gui/skill_x.png"),
             new ResourceLocation(JokerMod.MODID, "textures/gui/skill_c.png"),
     };
-    private static final String[] ACTIONS = {"slow", "pull", "domain"};
+    private static final String[] ACTIONS = {"dance", "card", "domain"};
     private static final String[] KEYS = {"Z", "X", "C"};
     private static final int ICON = 32;
     private static final int GAP = 6;

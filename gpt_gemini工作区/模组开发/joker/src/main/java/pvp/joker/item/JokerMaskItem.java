@@ -15,9 +15,9 @@ import pvp.joker.ability.JokerAbilities;
  * 变身期间战甲每 tick 锁定（无法脱下/替换），同时解锁飞牌摆荡/爬墙/超级跳；
  * 再次右键解除变身并卸下战甲。不再隐身，也不再生成影子实体。
  */
-public class TransformItem extends Item {
+public class JokerMaskItem extends Item {
 
-    public TransformItem() {
+    public JokerMaskItem() {
         super(new Item.Properties().stacksTo(1));
     }
 
@@ -37,7 +37,7 @@ public class TransformItem extends Item {
         } else {
             JokerAbilities.setTransformed(sp, true);
             sp.sendSystemMessage(Component.literal(
-                    "§a变身成功！已强制穿上全套小丑战甲；G 飞牌摆荡 / R 超级跳，再次右键面具解除。"));
+                    "§a变身成功！Z 转圈舞(30s) / X 飞牌(3s) / C 领域(5min) / R 超级跳，再次右键面具解除。"));
         }
         return InteractionResultHolder.success(stack);
     }

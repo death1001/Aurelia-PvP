@@ -20,9 +20,9 @@ import pvp.joker.network.SuperJumpPacket;
 public final class KeyBindings {
 
     public static final KeyMapping WEB_SLOW = new KeyMapping(
-            "key.joker.cardslow", InputConstants.KEY_Z, "key.categories.joker");
+            "key.joker.dance", InputConstants.KEY_Z, "key.categories.joker");
     public static final KeyMapping WEB_PULL = new KeyMapping(
-            "key.joker.cardpull", InputConstants.KEY_X, "key.categories.joker");
+            "key.joker.card", InputConstants.KEY_X, "key.categories.joker");
     public static final KeyMapping DOMAIN = new KeyMapping(
             "key.joker.domain", InputConstants.KEY_C, "key.categories.joker");
     public static final KeyMapping SUPER_JUMP = new KeyMapping(
@@ -47,9 +47,9 @@ public final class KeyBindings {
 
             int key = event.getKey();
             if (key == WEB_SLOW.getKey().getValue()) {
-                ModPackets.CHANNEL.sendToServer(new AbilityPacket("slow"));
+                ModPackets.CHANNEL.sendToServer(new AbilityPacket("dance"));
             } else if (key == WEB_PULL.getKey().getValue()) {
-                ModPackets.CHANNEL.sendToServer(new AbilityPacket("pull"));
+                ModPackets.CHANNEL.sendToServer(new AbilityPacket("card"));
             } else if (key == DOMAIN.getKey().getValue()) {
                 ModPackets.CHANNEL.sendToServer(new AbilityPacket("domain"));
             } else if (key == SUPER_JUMP.getKey().getValue()) {

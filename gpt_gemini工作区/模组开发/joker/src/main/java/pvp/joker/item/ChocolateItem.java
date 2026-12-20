@@ -15,13 +15,13 @@ import pvp.joker.JokerMod;
 import pvp.joker.domain.DomainManager;
 
 /**
- * 小丑糖果：
+ * 巧克力：
  *  - 右键小丑：未招募则招募（消耗 1 个），已招募且属于自己的则回血（消耗 1 个）；
- *  - 自己吃下（右键空气）：消耗 1 个，获得 3 秒「小丑糖果效果」，
+ *  - 自己吃下（右键空气）：消耗 1 个，获得 3 秒「巧克力效果」，
  *    领域内拥有此效果时不会受伤，否则每秒扣 1 颗心。
  */
-public class CandyItem extends Item {
-    public CandyItem() {
+public class ChocolateItem extends Item {
+    public ChocolateItem() {
         super(new Item.Properties().stacksTo(64));
     }
 
@@ -45,8 +45,8 @@ public class CandyItem extends Item {
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         if (!level.isClientSide && entity instanceof ServerPlayer sp) {
             sp.addEffect(new MobEffectInstance(
-                    JokerMod.LATIAO_EFFECT.get(), DomainManager.EFFECT_TICKS, 0));
-            sp.displayClientMessage(Component.literal("§a小丑糖果效果：3 秒"), true);
+                    JokerMod.CHOCOLATE_EFFECT.get(), DomainManager.EFFECT_TICKS, 0));
+            sp.displayClientMessage(Component.literal("§a巧克力效果：3 秒"), true);
         }
         if (!(entity instanceof Player p && p.getAbilities().instabuild)) stack.shrink(1);
         return stack;

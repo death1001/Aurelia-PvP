@@ -16,7 +16,7 @@ import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import pvp.joker.entity.JokerEntity;
-import pvp.joker.item.CandyItem;
+import pvp.joker.item.ChocolateItem;
 import pvp.joker.item.JokerArmor;
 
 import java.util.UUID;
@@ -53,17 +53,17 @@ public final class WorldChecks {
         level.addFreshEntity(sp);
         try {
             // 手持糖果右键招募（给 3 个：招募消耗 1 个，回血消耗 1 个，避免招募后手为空）
-            owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(JokerMod.LATIAO.get(), 3));
+            owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(JokerMod.CHOCOLATE.get(), 3));
             var result = sp.mobInteract(owner, InteractionHand.MAIN_HAND);
-            g.assertTrue(result.consumesAction(), "right-click with candy tames");
+            g.assertTrue(result.consumesAction(), "right-click with chocolate tames");
             g.assertTrue(sp.isTamed(), "spider-man is tamed");
 
             // 回血：先扣血再喂
             sp.setHealth(10F);
             int before = owner.getMainHandItem().getCount();
             sp.mobInteract(owner, InteractionHand.MAIN_HAND);
-            g.assertTrue(sp.getHealth() > 10F, "candy heals tamed spider-man");
-            g.assertTrue(owner.getMainHandItem().getCount() == before - 1, "heal consumes one candy");
+            g.assertTrue(sp.getHealth() > 10F, "chocolate heals tamed spider-man");
+            g.assertTrue(owner.getMainHandItem().getCount() == before - 1, "heal consumes one chocolate");
 
             // 低血逃跑：血量低于 20% 触发脱离
             sp.setHealth(2F);

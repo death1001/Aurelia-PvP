@@ -8,7 +8,7 @@ import pvp.joker.JokerMod;
 import pvp.joker.entity.JokerEntity;
 
 /**
- * 讨食行为：玩家手持小丑糖果时，未招募的小丑会被吸引，凑过来用大肚子“顶”玩家。
+ * 讨食行为：玩家手持巧克力时，未招募的小丑会被吸引，凑过来用大肚子“顶”玩家。
  * 顶的动作伴随拍肚子动画与轻微推力，作为招募前的互动提示。
  */
 public class NudgePlayerGoal extends Goal {
@@ -20,9 +20,9 @@ public class NudgePlayerGoal extends Goal {
         this.mob = mob;
     }
 
-    private static boolean holdingCandy(Player p) {
+    private static boolean holdingChocolate(Player p) {
         for (ItemStack s : new ItemStack[]{p.getMainHandItem(), p.getOffhandItem()}) {
-            if (s != null && s.getItem() == JokerMod.LATIAO.get()) return true;
+            if (s != null && s.getItem() == JokerMod.CHOCOLATE.get()) return true;
         }
         return false;
     }
@@ -33,7 +33,7 @@ public class NudgePlayerGoal extends Goal {
         if (mob.isPlayerControlled() || mob.isTamed() || cooldown > 0) return false;
         for (Player p : mob.level().getEntitiesOfClass(Player.class,
                 mob.getBoundingBox().inflate(10.0))) {
-            if (holdingCandy(p)) {
+            if (holdingChocolate(p)) {
                 this.player = p;
                 return true;
             }
@@ -44,7 +44,7 @@ public class NudgePlayerGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         return player != null && player.isAlive() && !mob.isTamed()
-                && mob.distanceTo(player) < 12.0 && holdingCandy(player);
+                && mob.distanceTo(player) < 12.0 && holdingChocolate(player);
     }
 
     @Override

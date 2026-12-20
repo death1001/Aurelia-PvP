@@ -83,7 +83,7 @@ public class JokerEntity extends PathfinderMob implements GeoEntity {
         // 近战优先于跟随：战斗时不会因为主人走远而被跟随 AI 拉走（与原版狼顺序一致）
         this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0D, true));
         this.goalSelector.addGoal(3, new FollowOwnerGoal(this, 1.1D, 2.5F, 12.0F)); // 像狗一样跟随
-        this.goalSelector.addGoal(4, new NudgePlayerGoal(this));    // 手持糖果时顶玩家讨食
+        this.goalSelector.addGoal(4, new NudgePlayerGoal(this));    // 手持巧克力时顶玩家讨食
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8D));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -243,13 +243,13 @@ public class JokerEntity extends PathfinderMob implements GeoEntity {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (stack.getItem() != JokerMod.LATIAO.get()) {
+        if (stack.getItem() != JokerMod.CHOCOLATE.get()) {
             return super.mobInteract(player, hand);
         }
         if (level().isClientSide) return InteractionResult.SUCCESS;
         if (isPlayerControlled() || isFleeing()) return InteractionResult.PASS;
 
-        // 未招募：消耗 1 个糖果招募
+        // 未招募：消耗 1 个巧克力招募
         if (!isTamed()) {
             if (player.getAbilities().instabuild) {
                 stack.shrink(0);
@@ -271,7 +271,7 @@ public class JokerEntity extends PathfinderMob implements GeoEntity {
             }
             if (!player.getAbilities().instabuild) stack.shrink(1);
             this.heal(12.0F);
-            player.sendSystemMessage(Component.literal("§a喂给小丑小丑糖果，恢复了 12 点血量！"));
+            player.sendSystemMessage(Component.literal("§a喂给小丑巧克力，恢复了 12 点血量！"));
             this.emote("taunt");
             return InteractionResult.CONSUME;
         }

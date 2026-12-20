@@ -51,33 +51,36 @@ public final class RuleChecks {
         eq(12, 12, "heal amount is 12");
 
         // ---- 资源合法性 ----
-        for (String item : new String[]{"candy", "transform_item", "spawn_egg"}) {
+        for (String item : new String[]{"chocolate", "joker_mask", "spawn_egg"}) {
             String model = res("assets/joker/models/item/" + item + ".json");
             check(model != null && model.contains("parent"), "item model exists: " + item);
         }
-        String candyModel = res("assets/joker/models/item/candy.json");
-        check(candyModel.contains("joker:item/candy"), "candy model references its texture");
-        String maskModel = res("assets/joker/models/item/transform_item.json");
-        check(maskModel.contains("joker:item/transform_item"), "mask model references its texture");
+        String chocolateModel = res("assets/joker/models/item/chocolate.json");
+        check(chocolateModel.contains("joker:item/chocolate"), "chocolate model references its texture");
+        String maskModel = res("assets/joker/models/item/joker_mask.json");
+        check(maskModel.contains("joker:item/joker_mask"), "mask model references its texture");
         String eggModel = res("assets/joker/models/item/spawn_egg.json");
         check(eggModel.contains("template_spawn_egg"), "spawn egg uses template_spawn_egg parent");
 
-        check(res("assets/joker/textures/item/candy.png") != null, "candy texture bundled");
-        check(res("assets/joker/textures/item/transform_item.png") != null, "mask texture bundled");
+        check(res("assets/joker/textures/item/chocolate.png") != null, "chocolate texture bundled");
+        check(res("assets/joker/textures/item/joker_mask.png") != null, "mask texture bundled");
 
-        // ---- 飞牌投射物：改为白色粒子特效（不再用 Geckolib 模型）----
+        // ---- 飞牌投射物：立体扑克牌 Geckolib 模型 + 高速无下坠 ----
         String card = src("entity/CardProjectile.java");
-        check(card != null && card.contains("DustParticleOptions") && card.contains("addParticle"),
-                "card projectile emits white dust particles");
-        check(card.contains("spawnWhiteTrail") && !card.contains("GeoEntity"),
-                "card projectile no longer uses Geckolib model");
+        check(card != null && card.contains("GeoEntity"), "card projectile is a GeoEntity");
+        check(card.contains("implements GeoEntity") && card.contains("registerControllers"),
+                "card has Geckolib animation controller");
+        check(card.contains("SPEED = 60.0D"), "card flies at 60 blocks/sec");
+        check(card.contains("MODE_DAMAGE"), "card deals damage");
         String cardRenderer = src("client/CardProjectileRenderer.java");
-        check(cardRenderer != null && !cardRenderer.contains("GeoEntityRenderer")
-                && cardRenderer.contains("public void render"), "card renderer is a no-op placeholder");
+        check(cardRenderer != null && cardRenderer.contains("GeoEntityRenderer"),
+                "card renderer uses Geckolib");
+        check(res("assets/joker/geo/entity/card.json") != null, "card geo bundled");
+        check(res("assets/joker/textures/entity/card.png") != null, "card texture bundled");
 
         // ---- 语言条目 ----
         String zh = res("assets/joker/lang/zh_cn.json");
-        check(zh != null && zh.contains("小丑糖果"), "zh_cn has candy name");
+        check(zh != null && zh.contains("巧克力"), "zh_cn has chocolate name");
         check(zh.contains("小丑面具"), "zh_cn has mask name");
         check(zh.contains("小丑头罩") && zh.contains("小丑战衣")
                 && zh.contains("小丑护腿") && zh.contains("小丑战靴"), "zh_cn has full armor set names");
@@ -95,7 +98,7 @@ public final class RuleChecks {
         for (String name : new String[]{"skill_z", "skill_x", "skill_c"}) {
             check(res("assets/joker/textures/gui/" + name + ".png") != null, "HUD icon bundled: " + name);
         }
-        for (String key : new String[]{"key.joker.cardslow", "key.joker.cardpull", "key.joker.domain"}) {
+        for (String key : new String[]{"key.joker.dance", "key.joker.card", "key.joker.domain"}) {
             check(zh.contains(key), "zh_cn has key: " + key);
         }
 
@@ -127,7 +130,7 @@ public final class RuleChecks {
                 && mod.contains("CreativeModeTabs.COMBAT")
                 && mod.contains("CreativeModeTabs.FOOD_AND_DRINKS")
                 && mod.contains("CreativeModeTabs.SPAWN_EGGS"), "creative tab event handles combat/food/spawn-eggs");
-        for (String item : new String[]{"TRANSFORM_ITEM", "HELMET", "CHESTPLATE", "LEGGINGS", "BOOTS", "LATIAO", "SPAWN_EGG"}) {
+        for (String item : new String[]{"TRANSFORM_ITEM", "HELMET", "CHESTPLATE", "LEGGINGS", "BOOTS", "CHOCOLATE", "SPAWN_EGG"}) {
             check(mod.contains("event.accept(" + item + ")"), "creative tab includes item: " + item);
         }
 
@@ -156,36 +159,41 @@ public final class RuleChecks {
         check(abilities != null && abilities.contains("MAX_JUMPS = 2")
                 && abilities.contains("if (p.onGround()) JUMPS.remove"), "super jump capped at 2, resets on land");
 
-        // ---- 技能冷却 Z 5s / X 10s / C 5min ----
+        // ---- 技能冷却 Z 30s / X 3s / C 5min ----
         String cd = src("ability/SkillCooldowns.java");
-        check(cd != null && cd.contains("SLOW_TICKS = 5 * 20") && cd.contains("PULL_TICKS = 10 * 20")
-                && cd.contains("DOMAIN_TICKS = 5 * 60 * 20"), "cooldowns 5s/10s/5min");
+        check(cd != null && cd.contains("DANCE_TICKS = 30 * 20") && cd.contains("CARD_TICKS = 3 * 20")
+                && cd.contains("DOMAIN_TICKS = 5 * 60 * 20"), "cooldowns 30s/3s/5min");
         check(src("network/CooldownPacket.java") != null && src("client/ClientCooldowns.java") != null,
                 "cooldown sync packet + client cache exist");
 
-        // ---- Z/X 飞牌两种模式 ----
-        check(card.contains("MODE_SLOW = 0") && card.contains("MODE_PULL = 1")
-                && card.contains("target.hurtMarked = true"), "card slow/pull modes implemented");
+        // ---- 技能1转圈舞 + 技能2卡牌伤害 ----
+        String actions = src("ability/SkillActions.java");
+        check(actions != null && actions.contains("doDance") && actions.contains("DANCE_EFFECT"),
+                "Z dance skill with dodge effect");
+        check(actions.contains("fireCard") && card.contains("MODE_DAMAGE"),
+                "X card damage skill implemented");
+        check(card.contains("target.hurtMarked = true"), "card knockback synced");
 
         // ---- C 领域与糖果机制 ----
         String domain = src("domain/DomainManager.java");
         check(domain != null && domain.contains("DURATION_TICKS = 30 * 20"), "domain lasts 30s");
-        check(domain.contains("LATIAO_GIVEN = 16"), "16 candy given inside domain");
-        check(domain.contains("EFFECT_TICKS = 3 * 20"), "candy effect lasts 3s");
-        check(domain.contains("你必须吃掉这些糖果,不然小丑会陪你玩了"), "exact screen hint present");
+        check(domain.contains("CHOCOLATE_GIVEN = 16") && domain.contains("fireChocolate"),
+                "16 chocolate fired into domain");
+        check(domain.contains("EFFECT_TICKS = 3 * 20"), "chocolate effect lasts 3s");
+        check(domain.contains("你必须吃完这些,不然小丑会配了你"), "exact screen hint present");
         check(domain.contains("health - 2.0F") && domain.contains("setHealth"), "direct health deduction (1 heart/s)");
-        check(domain.contains("event.setCanceled(true)"), "candy effect grants immunity in domain");
+        check(domain.contains("event.setCanceled(true)"), "chocolate effect grants immunity in domain");
         check(domain.contains("DustParticleOptions"), "colored barrier particles");
 
         // ---- 领域：施法者不受效果 / 范围扩大 / 不伤己方随从 ----
         check(domain.contains("RADIUS = 12.0D"), "domain radius enlarged to 12");
-        check(domain.contains("p.getUUID().equals(d.owner)) continue"), "caster gets no candy/hint in domain");
+        check(domain.contains("p.getUUID().equals(d.owner)) continue"), "caster gets no chocolate/hint in domain");
         check(domain.contains("e.getUUID().equals(caster.getUUID())) continue"), "caster takes no domain damage");
         check(domain.contains("AllyCheck.isFriendly(caster, e)"), "domain skips friendly teammates and pets");
         check(domain.contains("OwnableEntity"), "domain skips own tamed pets");
-        String candy = src("item/CandyItem.java");
-        check(candy != null && candy.contains("UseAnim.EAT") && candy.contains("LATIAO_EFFECT"),
-                "candy is edible and grants candy effect");
+        String chocolate = src("item/ChocolateItem.java");
+        check(chocolate != null && chocolate.contains("UseAnim.EAT") && chocolate.contains("CHOCOLATE_EFFECT"),
+                "chocolate is edible and grants chocolate effect");
 
         System.out.println("RuleChecks: " + checks + " checks passed");
     }
