@@ -70,7 +70,7 @@ public final class Magic {
     static void hud(ServerPlayer p){var t=times(p).clone();long n=now(p);for(int i=0;i<3;i++)t[i]=Math.min(12000,Math.max(0,t[i]-n));
         Net.to(p,new Net.Hud((int)t[0],(int)t[1],(int)t[2],Config.ZCD.get(),Config.XCD.get(),Config.CCD.get()));}
     static boolean cast(ServerPlayer p,int s){
-        if(s<1||s>3||!BattleAccess.canCast(p)||!Saber.holding(p)||p.isUsingItem()||times(p)[s-1]>now(p))return false;
+        if(s<1||s>3||!BattleAccess.canCast(p)||!Saber.holding(p)||times(p)[s-1]>now(p))return false;
         long n=now(p);UUID id=p.getUUID();
         if(s==3&&waves.containsKey(id)||s==2&&guards.containsKey(id)&&guards.get(id).active(p,n))return false;
         set(p,s,n+Config.cooldown(s));

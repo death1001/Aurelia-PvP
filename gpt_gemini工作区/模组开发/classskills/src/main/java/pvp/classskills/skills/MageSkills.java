@@ -129,28 +129,28 @@ public final class MageSkills implements SkillModule {
     public void registerSkills(ClassSkillRegistry registry) {
         registry.registerSkill(new SimpleClassSkill(
             "mage_active_1", "mage", "pvp_active_skill_mage_1",
-            "折跃幻影", "minecraft:ender_pearl", BLINK_COOLDOWN_TICKS,
+            "折跃幻影", "classskills:textures/gui/skills/mage_active_1.png", BLINK_COOLDOWN_TICKS,
             ActiveSkillSpec.TargetMode.INSTANT, VFX_BLINK_DECOY,
             ParticleTypes.PORTAL, SoundEvents.ENDERMAN_TELEPORT,
             (caster, target) -> castBlinkDecoy(caster)
         ));
         registry.registerSkill(new SimpleClassSkill(
             "mage_active_2", "mage", "pvp_active_skill_mage_2",
-            "虚空引力阱", "minecraft:ender_eye", GRAVITY_COOLDOWN_TICKS,
+            "虚空引力阱", "classskills:textures/gui/skills/mage_active_2.png", GRAVITY_COOLDOWN_TICKS,
             ActiveSkillSpec.TargetMode.INSTANT, VFX_GRAVITY_WELL,
             ParticleTypes.REVERSE_PORTAL, SoundEvents.BEACON_AMBIENT,
             (caster, target) -> castGravityWell(caster)
         ));
         registry.registerSkill(new SimpleClassSkill(
             "mage_active_3", "mage", "pvp_active_skill_mage_3",
-            "奥术过载", "minecraft:nether_star", OVERLOAD_COOLDOWN_TICKS,
+            "奥术过载", "classskills:textures/gui/skills/mage_active_3.png", OVERLOAD_COOLDOWN_TICKS,
             ActiveSkillSpec.TargetMode.INSTANT, VFX_ARCANE_OVERLOAD,
             ParticleTypes.ENCHANT, SoundEvents.BEACON_ACTIVATE,
             (caster, target) -> castArcaneOverload(caster)
         ));
         registry.registerSkill(new SimpleClassSkill(
             "mage_active_4", "mage", "pvp_active_skill_mage_4",
-            "秘法星弹幕", "minecraft:amethyst_shard", BARRAGE_COOLDOWN_TICKS,
+            "秘法星弹幕", "classskills:textures/gui/skills/mage_active_4.png", BARRAGE_COOLDOWN_TICKS,
             ActiveSkillSpec.TargetMode.INSTANT, VFX_STAR_BARRAGE,
             ParticleTypes.END_ROD, SoundEvents.AMETHYST_BLOCK_CHIME,
             (caster, target) -> castStarBarrage(caster)

@@ -123,28 +123,28 @@ public final class ArcherSkills implements SkillModule {
     public void registerSkills(ClassSkillRegistry registry) {
         registry.registerSkill(new SimpleClassSkill(
             "archer_active_1", "archer", "pvp_active_skill_archer_1",
-            "疾风翻跃", "minecraft:feather", WIND_LEAP_COOLDOWN_TICKS,
+            "疾风翻跃", "classskills:textures/gui/skills/archer_active_1.png", WIND_LEAP_COOLDOWN_TICKS,
             ActiveSkillSpec.TargetMode.INSTANT, VFX_WIND_LEAP,
             ParticleTypes.CLOUD, SoundEvents.PHANTOM_FLAP,
             (caster, target) -> castWindLeap(caster)
         ));
         registry.registerSkill(new SimpleClassSkill(
             "archer_active_2", "archer", "pvp_active_skill_archer_2",
-            "猎鹰之眼", "minecraft:spectral_arrow", HAWK_MARK_COOLDOWN_TICKS,
+            "猎鹰之眼", "classskills:textures/gui/skills/archer_active_2.png", HAWK_MARK_COOLDOWN_TICKS,
             ActiveSkillSpec.TargetMode.INSTANT, VFX_HAWK_MARK,
             ParticleTypes.GLOW, SoundEvents.EXPERIENCE_ORB_PICKUP,
             (caster, target) -> castHawkMark(caster)
         ));
         registry.registerSkill(new SimpleClassSkill(
             "archer_active_3", "archer", "pvp_active_skill_archer_3",
-            "穿云狙杀箭", "minecraft:crossbow", SNIPE_COOLDOWN_TICKS,
+            "穿云狙杀箭", "classskills:textures/gui/skills/archer_active_3.png", SNIPE_COOLDOWN_TICKS,
             ActiveSkillSpec.TargetMode.INSTANT, VFX_PIERCING_SNIPE,
             ParticleTypes.CRIT, SoundEvents.CROSSBOW_SHOOT,
             (caster, target) -> castPiercingSnipe(caster)
         ));
         registry.registerSkill(new SimpleClassSkill(
             "archer_active_4", "archer", "pvp_active_skill_archer_4",
-            "苍穹箭雨", "minecraft:arrow", ARROW_RAIN_COOLDOWN_TICKS,
+            "苍穹箭雨", "classskills:textures/gui/skills/archer_active_4.png", ARROW_RAIN_COOLDOWN_TICKS,
             ActiveSkillSpec.TargetMode.INSTANT, VFX_ARROW_RAIN,
             ParticleTypes.CLOUD, SoundEvents.ARROW_SHOOT,
             (caster, target) -> castArrowRain(caster)

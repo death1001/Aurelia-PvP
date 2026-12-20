@@ -55,6 +55,7 @@ public final class ClassSkillsClient {
     private static String clientClassId = "";
     private static final String[] clientSkillIds = new String[] { "", "", "" };
     private static final String[] clientDisplayNames = new String[] { "", "", "" };
+    private static final ResourceLocation[] clientTextures = new ResourceLocation[3];
     private static final ItemStack[] clientIcons = new ItemStack[] { ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY };
     private static final int[] clientTargetModes = new int[] { 0, 0, 0 };
     private static final int[] clientCooldownRemain = new int[] { 0, 0, 0 };
@@ -114,7 +115,9 @@ public final class ClassSkillsClient {
             clientTargetModes[i] = pkt.targetModes()[i];
             clientCooldownRemain[i] = Math.max(0, pkt.cooldownRemain()[i]);
             clientCooldownTotal[i] = Math.max(0, pkt.cooldownTotal()[i]);
-            clientIcons[i] = resolveIcon(pkt.iconItems()[i]);
+            String icon = pkt.iconItems()[i];
+            clientTextures[i] = icon != null && icon.endsWith(".png") ? ResourceLocation.tryParse(icon) : null;
+            clientIcons[i] = clientTextures[i] == null ? resolveIcon(icon) : ItemStack.EMPTY;
         }
         if (selectingSlot >= 0 && (clientClassId.isEmpty() || clientSkillIds[selectingSlot].isEmpty())) {
             closeSelector();
@@ -243,7 +246,9 @@ public final class ClassSkillsClient {
             gg.fill(x + slotSize - 1, y, x + slotSize, y + slotSize, border);
 
             if (occupied) {
-                if (!clientIcons[i].isEmpty()) {
+                if (clientTextures[i] != null) {
+                    gg.blit(clientTextures[i], x + 4, y + 4, 0, 0, 16, 16, 16, 16);
+                } else if (!clientIcons[i].isEmpty()) {
                     gg.renderFakeItem(clientIcons[i], x + 4, y + 4);
                 }
                 if (rem > 0) {
@@ -359,6 +364,7 @@ public final class ClassSkillsClient {
                 for (int i = 0; i < ClassSkillsMod.MAX_SLOTS; i++) {
                     clientSkillIds[i] = "";
                     clientDisplayNames[i] = "";
+                    clientTextures[i] = null;
                     clientIcons[i] = ItemStack.EMPTY;
                     clientTargetModes[i] = 0;
                     clientCooldownRemain[i] = 0;

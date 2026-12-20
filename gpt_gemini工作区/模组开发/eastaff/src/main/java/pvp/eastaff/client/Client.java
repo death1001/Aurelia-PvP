@@ -20,7 +20,7 @@ public final class Client {
     private Client(){}
     static final String[] NAMES={"rift","chain","crown"};
     static final int[] cds=new int[3],total=new int[3];
-    static boolean usable(){var m=Minecraft.getInstance();return m.level!=null&&m.screen==null&&m.isWindowActive()&&!m.isPaused()&&Ea.holding(m.player)&&!m.player.isUsingItem();}
+    static boolean usable(){var m=Minecraft.getInstance();return m.screen==null&&Ea.holding(m.player);}
     private static final IKeyConflictContext CTX=new IKeyConflictContext(){
         public boolean isActive(){return usable();}
         public boolean conflicts(IKeyConflictContext o){return o==this;}
@@ -38,13 +38,15 @@ public final class Client {
         @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e){for(var k:KEYS)e.register(k);}
         @SubscribeEvent public static void hud(RegisterGuiOverlaysEvent e){e.registerAboveAll("ea_skills",(gui,g,pt,w,h)->draw(g,w,h));}
     }
-    static void press(InputConstants.Key k,int action){if(action!=GLFW.GLFW_PRESS||!usable())return;
-        for(int i=0;i<3;i++)if(!KEYS[i].isUnbound()&&KEYS[i].getKey().equals(k)&&KEYS[i].getKeyModifier().isActive(CTX)){
-            Net.BUS.sendToServer(new Net.Press(i+1));break;
-        }}
-    @SubscribeEvent(priority=EventPriority.HIGHEST) public static void key(InputEvent.Key e){press(InputConstants.getKey(e.getKey(),e.getScanCode()),e.getAction());}
-    @SubscribeEvent(priority=EventPriority.HIGHEST) public static void mouse(InputEvent.MouseButton.Pre e){if(e.getButton()>=0)press(InputConstants.Type.MOUSE.getOrCreate(e.getButton()),e.getAction());}
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){if(e.phase!=TickEvent.Phase.END)return;for(var k:KEYS)while(k.consumeClick()){} if(!Minecraft.getInstance().isPaused())for(int i=0;i<3;i++)if(cds[i]>0)cds[i]--;Fx.tick();}
+    private static void pollSkills(){
+        boolean allowed=usable();
+        for(int i=0;i<KEYS.length;i++){
+            boolean pressed=false;
+            while(KEYS[i].consumeClick()) pressed=true;
+            if(pressed && allowed) Net.BUS.sendToServer(new Net.Press(i+1));
+        }
+    }
+    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){if(e.phase!=TickEvent.Phase.END)return;pollSkills(); if(!Minecraft.getInstance().isPaused())for(int i=0;i<3;i++)if(cds[i]>0)cds[i]--;Fx.tick();}
     @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut e){java.util.Arrays.fill(cds,0);Fx.clear();}
     private static String num(double v){return Math.abs(v-Math.rint(v))<1e-3?Long.toString(Math.round(v)):String.format(java.util.Locale.ROOT,"%.1f",v);}
     @SubscribeEvent public static void tip(ItemTooltipEvent e){

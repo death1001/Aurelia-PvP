@@ -3,9 +3,9 @@
     "title": "转职：弓箭手",
     "description": "消耗 1 点初始转职点成为【弓箭手】，激活弓箭手职业标签并立即锁定其余 3 棵职业技能树。后续加点需使用技能结晶。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:bow"
+        "texture": "classskills:textures/gui/skills/root_archer.png"
       }
     },
     "size": 1.25,
@@ -21,11 +21,11 @@
   },
   "archer_dmg_1": {
     "title": "穿云箭术 I",
-    "description": "【分类：弓箭】全伤害额外 +6%（本路线累计 +6%）。",
+    "description": "所有【分类：弓箭】全伤害 +12%。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:arrow"
+        "texture": "classskills:textures/gui/skills/archer_dmg_1.png"
       }
     },
     "cost": 1,
@@ -33,53 +33,98 @@
       {
         "type": "puffish_skills:tag",
         "data": {
-          "tag": "pvp_dmg_bows_10_t1"
+          "tag": "pvp_dmg_bows_12_t1"
         }
-      },
+      }
+    ]
+  },
+  "archer_dmg_2a": {
+    "title": "锐箭贯日 I",
+    "description": "所有【分类：弓箭】全伤害 +14%。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/archer_dmg_2a.png"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_bows_14_t2a"
+        }
+      }
+    ]
+  },
+  "archer_crit_1": {
+    "title": "鹰眼暴击 I",
+    "description": "全武器/技能暴击率 +4%。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/archer_crit_1.png"
+      }
+    },
+    "cost": 1,
+    "rewards": [
       {
         "type": "puffish_skills:attribute",
         "data": {
-          "attribute": "playerstats:bow_damage_bonus",
-          "value": -0.04,
+          "attribute": "playerstats:crit_chance",
+          "value": 0.04,
           "operation": "addition"
         }
       }
     ]
   },
-  "archer_dmg_2": {
-    "title": "穿云箭术 II",
-    "description": "【分类：弓箭】全伤害额外 +8%（本路线累计 +14%）。",
+  "archer_dmg_2b": {
+    "title": "锐箭贯日 II",
+    "description": "所有【分类：弓箭】全伤害 +14%。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:spectral_arrow"
+        "texture": "classskills:textures/gui/skills/archer_dmg_2b.png"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_bows_14_t2b"
+        }
+      }
+    ]
+  },
+  "archer_crit_2": {
+    "title": "鹰眼暴击 II",
+    "description": "全武器/技能暴击率 +6%（累计 +10% 暴击率）。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/archer_crit_2.png"
       }
     },
     "cost": 2,
     "rewards": [
       {
-        "type": "puffish_skills:tag",
-        "data": {
-          "tag": "pvp_dmg_bows_15_t2"
-        }
-      },
-      {
         "type": "puffish_skills:attribute",
         "data": {
-          "attribute": "playerstats:bow_damage_bonus",
-          "value": -0.07,
+          "attribute": "playerstats:crit_chance",
+          "value": 0.06,
           "operation": "addition"
         }
       }
     ]
   },
   "archer_dmg_3": {
-    "title": "穿云箭术 III",
-    "description": "【分类：弓箭】全伤害额外 +10%（本路线累计 +24%）。",
+    "title": "致命箭心",
+    "description": "【汇合节点】所有【分类：弓箭】全伤害 +30%（累计 +70%）。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:crossbow"
+        "texture": "classskills:textures/gui/skills/archer_dmg_3.png"
       }
     },
     "cost": 2,
@@ -87,14 +132,47 @@
       {
         "type": "puffish_skills:tag",
         "data": {
-          "tag": "pvp_dmg_bows_20_t3"
+          "tag": "pvp_dmg_bows_30_t3"
         }
-      },
+      }
+    ]
+  },
+  "archer_dmg_4": {
+    "title": "百步穿杨",
+    "description": "【终极核心】所有【分类：弓箭】全伤害 +30%（累计 +100% 弓箭伤）。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/archer_dmg_4.png"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_bows_30_t4"
+        }
+      }
+    ],
+    "size": 1.15
+  },
+  "archer_hp_1": {
+    "title": "游侠体魄 I",
+    "description": "最大生命值 +10（+5 颗心）。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/archer_hp_1.png"
+      }
+    },
+    "cost": 1,
+    "rewards": [
       {
         "type": "puffish_skills:attribute",
         "data": {
-          "attribute": "playerstats:bow_damage_bonus",
-          "value": -0.1,
+          "attribute": "minecraft:generic.max_health",
+          "value": 10,
           "operation": "addition"
         }
       }
@@ -102,11 +180,11 @@
   },
   "archer_vel_1": {
     "title": "疾风弦音",
-    "description": "弓箭投射物初速 +16%；不会提高职业射线技能的射程。",
+    "description": "弓箭投射物初速 +15%。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:string"
+        "texture": "classskills:textures/gui/skills/archer_vel_1.png"
       }
     },
     "cost": 1,
@@ -115,7 +193,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "puffish_attributes:bow_projectile_speed",
-          "value": 0.16,
+          "value": 0.15,
           "operation": "multiply_base"
         }
       }
@@ -123,11 +201,11 @@
   },
   "archer_speed_1": {
     "title": "林间游侠",
-    "description": "基础移动速度 +12%，有利于保持射击距离。",
+    "description": "基础移动速度 +12%。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:sugar"
+        "texture": "classskills:textures/gui/skills/archer_speed_1.png"
       }
     },
     "cost": 1,
@@ -142,17 +220,25 @@
       }
     ]
   },
-  "archer_sprint_1": {
-    "title": "极速追猎",
-    "description": "疾跑速度额外 +10%。",
+  "archer_hp_2": {
+    "title": "极速体魄",
+    "description": "【汇合大点】最大生命值 +10（累计 +20 血），疾跑速度 +10%。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:diamond_boots"
+        "texture": "classskills:textures/gui/skills/archer_hp_2.png"
       }
     },
-    "cost": 2,
+    "cost": 1,
     "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.max_health",
+          "value": 10,
+          "operation": "addition"
+        }
+      },
       {
         "type": "puffish_skills:attribute",
         "data": {
@@ -161,15 +247,16 @@
           "operation": "multiply_base"
         }
       }
-    ]
+    ],
+    "size": 1.15
   },
   "archer_active_1": {
     "title": "疾风翻跃",
     "description": "【弓手主动 · 瞬发 · 冷却 13s】高速向后斜跃脱离（附短暂免摔），同时在原位前方扇形布下 3 枚持续 6s 的霜棘陷阱：敌方踩中即受 6 点弓箭伤害与 1.8s 强力定身。最多可装配 3 个职业主动技能。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:feather"
+        "texture": "classskills:textures/gui/skills/archer_active_1.png"
       }
     },
     "cost": 1,
@@ -186,9 +273,9 @@
     "title": "猎鹰之眼",
     "description": "【弓手主动 · 瞬发 · 冷却 18s】36 格锥形侦测至多 3 名敌方，施加 8s 全队可见发光与「猎物易伤」（承受全源非友方伤害 +25%），同时自身获得 8s 移速 +20%。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:spectral_arrow"
+        "texture": "classskills:textures/gui/skills/archer_active_2.png"
       }
     },
     "cost": 1,
@@ -205,9 +292,9 @@
     "title": "穿云狙杀箭",
     "description": "【弓手主动 · 瞬发 · 冷却 16s】射出 48 格超高速穿透光矢（可穿透多敌），基础 12 点弓箭伤害且距离越远伤害越高（10 格起每格 +0.4，最高叠加至 24 基础伤，全额吃弓箭增伤与暴击）。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:crossbow"
+        "texture": "classskills:textures/gui/skills/archer_active_3.png"
       }
     },
     "cost": 1,
@@ -224,9 +311,9 @@
     "title": "苍穹箭雨",
     "description": "【弓手主动 · 瞬发 · 冷却 22s】在准星落点（最远 32 格）召唤 3 秒/半径 6m 的箭雨封锁区，降下 4 波疾风箭矢，每波造成 4.5 点弓箭伤害（全额吃弓箭增伤）并附加减速。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:arrow"
+        "texture": "classskills:textures/gui/skills/archer_active_4.png"
       }
     },
     "cost": 1,
@@ -243,9 +330,9 @@
     "title": "职业被动：定距",
     "description": "实体弓弩箭命中敌方玩家，发射点到命中点水平距离至少 16 格时，伤害提高 15%（最多 1.5 点），冷却 4 秒。职业狙击和箭雨不计；不占主动槽。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:spectral_arrow"
+        "texture": "classskills:textures/gui/skills/archer_signature.png"
       }
     },
     "size": 1.15,

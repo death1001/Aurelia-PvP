@@ -25,7 +25,7 @@ public final class Client {
     static int chargeTicks,chargeMax=60,chargeBaseRange=42,chargeBaseDuration=40;
     static float chargeBaseRadius=6.0f;
 
-    static boolean usable(){var m=Minecraft.getInstance();return m.level!=null&&m.screen==null&&m.isWindowActive()&&!m.isPaused()&&Saber.holding(m.player)&&!m.player.isUsingItem();}
+    static boolean usable(){var m=Minecraft.getInstance();return m.screen==null&&Saber.holding(m.player);}
     private static final IKeyConflictContext CTX=new IKeyConflictContext(){
         public boolean isActive(){return usable();}
         public boolean conflicts(IKeyConflictContext o){return o==this;}
@@ -42,30 +42,23 @@ public final class Client {
         @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e){for(var k:KEYS)e.register(k);}
         @SubscribeEvent public static void hud(RegisterGuiOverlaysEvent e){e.registerAboveAll("saber_skills",(gui,g,pt,w,h)->draw(g,pt,w,h));}
     }
-    static void press(InputConstants.Key k,int action){
-        if(action==GLFW.GLFW_RELEASE){
-            if(charging&&!KEYS[2].isUnbound()&&KEYS[2].getKey().equals(k)){
-                charging=false;
-                Net.BUS.sendToServer(new Net.Release(3));
-            }
-            return;
-        }
-        if(action!=GLFW.GLFW_PRESS||!usable())return;
-        for(int i=0;i<3;i++)if(!KEYS[i].isUnbound()&&KEYS[i].getKey().equals(k)&&KEYS[i].getKeyModifier().isActive(CTX)){
-            Net.BUS.sendToServer(new Net.Press(i+1));break;
+    private static void pollSkills(){
+        boolean allowed=usable();
+        for(int i=0;i<KEYS.length;i++){
+            boolean pressed=false;
+            while(KEYS[i].consumeClick()) pressed=true;
+            if(pressed && allowed) Net.BUS.sendToServer(new Net.Press(i+1));
         }
     }
-    @SubscribeEvent(priority=EventPriority.HIGHEST) public static void key(InputEvent.Key e){press(InputConstants.getKey(e.getKey(),e.getScanCode()),e.getAction());}
-    @SubscribeEvent(priority=EventPriority.HIGHEST) public static void mouse(InputEvent.MouseButton.Pre e){if(e.getButton()>=0)press(InputConstants.Type.MOUSE.getOrCreate(e.getButton()),e.getAction());}
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
         if(e.phase==TickEvent.Phase.START){ExcaliburFx.tick();return;}
-        for(var k:KEYS)while(k.consumeClick()){}
+        pollSkills();
         var mc=Minecraft.getInstance();
         if(!mc.isPaused()){
             for(int i=0;i<3;i++)if(cds[i]>0)cds[i]--;
             if(shake>0)shake--;
             if(charging){
-                if(mc.player==null||!Saber.holding(mc.player)||mc.screen!=null){
+                if(mc.player==null||!Saber.holding(mc.player)||mc.screen!=null||!KEYS[2].isDown()){
                     charging=false;
                     Net.BUS.sendToServer(new Net.Release(3));
                 }else if(chargeTicks<chargeMax){

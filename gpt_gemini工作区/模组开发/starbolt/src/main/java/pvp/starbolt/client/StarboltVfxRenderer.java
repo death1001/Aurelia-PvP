@@ -18,10 +18,20 @@ import static pvp.starbolt.client.StarboltDraw.*;
 public final class StarboltVfxRenderer {
     private static final List<Effect> active=new ArrayList<>();
 
+    static final java.util.function.BooleanSupplier SHADERS=shaderCheck();
+    private static java.util.function.BooleanSupplier shaderCheck(){
+        try {
+            Class<?> api=Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+            Object iris=api.getMethod("getInstance").invoke(null);
+            var enabled=api.getMethod("isShaderPackInUse");
+            return ()->{try{return (boolean)enabled.invoke(iris);}catch(ReflectiveOperationException ignored){return false;}};
+        } catch(ReflectiveOperationException | LinkageError absent){ return ()->false; }
+    }
     private static final class Effect {
         final S2CVfxPacket packet;
         final Vec3 origin,axis;
         final Path path=new Path();
+        final int ammoBefore=StarboltHud.rounds();
         int age;
         Effect(S2CVfxPacket p){
             packet=p;
@@ -32,12 +42,14 @@ public final class StarboltVfxRenderer {
         Entity caster(){ return Minecraft.getInstance().level.getEntity(packet.casterId()); }
     }
     public static void onPacket(S2CVfxPacket p){
+        Motion.event(p);
         if(p.type()==VFX_SKILL_TETHER)
             active.removeIf(e->e.packet.type()==p.type() && e.packet.casterId()==p.casterId());
         if(active.size()>=96) active.remove(0);
         active.add(new Effect(p));
     }
     public static void tick(){
+        Motion.tick();
         StarboltArrowRenderer.tick();
         active.removeIf(e->++e.age>=e.packet.durationTicks());
         for(Effect e:active){
@@ -46,19 +58,24 @@ public final class StarboltVfxRenderer {
         }
     }
     public static void clear(){
+        Motion.clear();
         active.clear();
         StarboltArrowRenderer.clear();
     }
 
     @SubscribeEvent
     public static void onRenderWorld(RenderLevelStageEvent event){
-        if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        boolean shaderPass=event.getStage()==RenderLevelStageEvent.Stage.AFTER_ENTITIES;
+        if(!shaderPass && event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        if(shaderPass!=SHADERS.getAsBoolean())return;
         Minecraft mc=Minecraft.getInstance();
         if(mc.level==null || mc.player==null) return;
         float pt=event.getPartialTick();
         var cam=event.getCamera();
-        StarboltDraw d=new StarboltDraw(event.getPoseStack(),cam.getPosition(),new Vec3(cam.getLookVector()));
+        var view=event.getPoseStack();
+        StarboltDraw d=new StarboltDraw(view,cam.getPosition(),new Vec3(cam.getLookVector()));
         StarboltArrowRenderer.draw(d,pt);
+        Stardust.begin();
         for(Effect e:active){
             S2CVfxPacket v=e.packet;
             double age=e.age+pt, p=Math.min(1,age/Math.max(1,v.durationTicks()));
@@ -69,6 +86,15 @@ public final class StarboltVfxRenderer {
             if(center.distanceToSqr(d.eye)>192*192) continue;
             d.opacity=d.first && (v.casterId()==mc.player.getId() || center.distanceToSqr(d.eye)<3.24 ||
                 o.distanceToSqr(d.eye)<3.24) ? .2 : 1;
+            if(v.type()==VFX_MUZZLE_LIGHT || v.type()==VFX_MUZZLE_HEAVY){
+                Vec3 tip=Rig.muzzle(v.casterId());
+                if(tip!=null && tip.distanceToSqr(o)<1.44 && !(d.first && e.caster()==mc.player)){
+                    Vec3 emission=tip.lerp(o,Math.min(1,age/3));
+                    d.beam(emission,o,.052,Motion.anchor(v)?LILAC:WHITE,.74*fade,0);
+                    o=emission;
+                }
+            }
+            Stardust.draw(d,v,o,center,e.axis,e.caster(),age,p,r);
             switch(v.type()){
                 case VFX_MUZZLE_LIGHT -> {
                     d.disc(Layer.RING,o,e.axis,r*(.15+.52*fade),spin,JADE,fade);
@@ -76,7 +102,7 @@ public final class StarboltVfxRenderer {
                 }
                 case VFX_MUZZLE_HEAVY -> {
                     for(int i=0;i<2;i++)
-                        d.disc(Layer.RING,o.add(e.axis.scale(.5*i+p)),e.axis,r*(.28+.55*p-.16*i),spin*(1-2*i),GOLD,fade);
+                        d.disc(Layer.RING,o.add(e.axis.scale(.5*i+p)),e.axis,r*(.28+.55*p-.16*i),spin*(1-2*i),Motion.anchor(v)?(i==0?LILAC:JADE):GOLD,fade);
                     d.disc(Layer.BURST,o,e.axis,r*.8,spin,WHITE,fade*fade);
                 }
                 case VFX_HIT_LIGHT,VFX_HIT_HEAVY -> {
@@ -104,6 +130,14 @@ public final class StarboltVfxRenderer {
                     Vec3 start=o.add(0,.68,0);
                     d.disc(Layer.WING,start,e.axis,r,.18,JADE,fade*fade);
                     d.disc(Layer.RING,start,e.axis,r*(.28+.48*p),spin,JADE,fade*fade);
+                    if(e.caster()==mc.player){
+                        int count=Math.max(0,StarboltHud.rounds()-e.ammoBefore);
+                        for(int i=0;i<count;i++){
+                            double u=Math.min(1,Math.max(0,(age-3-i)/8));
+                            Vec3 spark=o.add(radial(UP,i*2.1).scale(.7)).lerp(center.add(0,1.25,0).add(mc.player.getLookAngle().scale(.47)),u);
+                            d.disc(Layer.BURST,spark.add(0,.5*Math.sin(u*Math.PI),0),d.look,.22,u,JADE,Math.sin(u*Math.PI));
+                        }
+                    }
                     for(int s:new int[]{-1,1}){
                         Vec3 offset=side(e.axis).scale(.34*s).add(0,.18,0);
                         e.path.render(d,center,offset,.23,JADE,fade,pt);
@@ -143,3 +177,11 @@ public final class StarboltVfxRenderer {
         d.finish();
     }
 }
+
+
+
+
+
+
+
+

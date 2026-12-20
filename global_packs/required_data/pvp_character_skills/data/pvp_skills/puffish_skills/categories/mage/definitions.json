@@ -3,9 +3,9 @@
     "title": "转职：法师",
     "description": "消耗 1 点初始转职点成为【法师】，激活法师职业标签并立即锁定其余 3 棵职业技能树。后续加点需使用技能结晶。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:amethyst_shard"
+        "texture": "classskills:textures/gui/skills/root_mage.png"
       }
     },
     "size": 1.25,
@@ -21,11 +21,11 @@
   },
   "mage_dmg_1": {
     "title": "法杖共鸣 I",
-    "description": "【分类：法杖】全伤害额外 +7%（本路线累计 +7%）。",
+    "description": "所有【分类：法杖】全伤害 +10%。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:blaze_rod"
+        "texture": "classskills:textures/gui/skills/mage_dmg_1.png"
       }
     },
     "cost": 1,
@@ -35,51 +35,54 @@
         "data": {
           "tag": "pvp_dmg_staves_10_t1"
         }
-      },
-      {
-        "type": "puffish_skills:attribute",
-        "data": {
-          "attribute": "playerstats:staff_damage_bonus",
-          "value": -0.03,
-          "operation": "addition"
-        }
       }
     ]
   },
-  "mage_dmg_2": {
-    "title": "法杖共鸣 II",
-    "description": "【分类：法杖】全伤害额外 +8%（本路线累计 +15%）。",
+  "mage_dmg_2a": {
+    "title": "奥术洪流",
+    "description": "所有【分类：法杖】全伤害 +12%。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:ender_eye"
+        "texture": "classskills:textures/gui/skills/mage_dmg_2a.png"
       }
     },
-    "cost": 2,
+    "cost": 1,
     "rewards": [
       {
         "type": "puffish_skills:tag",
         "data": {
-          "tag": "pvp_dmg_staves_15_t2"
+          "tag": "pvp_dmg_staves_12_t2a"
         }
-      },
+      }
+    ]
+  },
+  "mage_dmg_2b": {
+    "title": "元素增幅",
+    "description": "所有【分类：法杖】全伤害 +12%。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/mage_dmg_2b.png"
+      }
+    },
+    "cost": 1,
+    "rewards": [
       {
-        "type": "puffish_skills:attribute",
+        "type": "puffish_skills:tag",
         "data": {
-          "attribute": "playerstats:staff_damage_bonus",
-          "value": -0.07,
-          "operation": "addition"
+          "tag": "pvp_dmg_staves_12_t2b"
         }
       }
     ]
   },
   "mage_dmg_3": {
-    "title": "法杖共鸣 III",
-    "description": "【分类：法杖】全伤害额外 +10%（本路线累计 +25%）。",
+    "title": "秘法专注",
+    "description": "【汇合节点】所有【分类：法杖】全伤害 +16%（累计 +50%）。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:nether_star"
+        "texture": "classskills:textures/gui/skills/mage_dmg_3.png"
       }
     },
     "cost": 2,
@@ -87,26 +90,59 @@
       {
         "type": "puffish_skills:tag",
         "data": {
-          "tag": "pvp_dmg_staves_20_t3"
+          "tag": "pvp_dmg_staves_16_t3"
         }
-      },
+      }
+    ]
+  },
+  "mage_dmg_4": {
+    "title": "星穹终极共鸣",
+    "description": "【终极核心】所有【分类：法杖】全伤害 +25%（累计 +75% 法杖伤）。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/mage_dmg_4.png"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_staves_25_t4"
+        }
+      }
+    ],
+    "size": 1.15
+  },
+  "mage_mres_1": {
+    "title": "奥术屏障",
+    "description": "魔法抗性 +12%。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/mage_mres_1.png"
+      }
+    },
+    "cost": 2,
+    "rewards": [
       {
         "type": "puffish_skills:attribute",
         "data": {
-          "attribute": "playerstats:staff_damage_bonus",
-          "value": -0.1,
+          "attribute": "puffish_attributes:magic_resistance",
+          "value": 0.12,
           "operation": "addition"
         }
       }
     ]
   },
-  "mage_mres_1": {
-    "title": "奥术屏障",
-    "description": "魔法抗性 +14%，不减免所有以法杖归类的物理打击。",
+  "mage_hp_1": {
+    "title": "秘法生机 I",
+    "description": "最大生命值 +6（+3 颗心）。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:lapis_lazuli"
+        "texture": "classskills:textures/gui/skills/mage_hp_1.png"
       }
     },
     "cost": 1,
@@ -114,29 +150,29 @@
       {
         "type": "puffish_skills:attribute",
         "data": {
-          "attribute": "puffish_attributes:magic_resistance",
-          "value": 0.14,
-          "operation": "multiply_base"
+          "attribute": "minecraft:generic.max_health",
+          "value": 6,
+          "operation": "addition"
         }
       }
     ]
   },
-  "mage_hp_1": {
-    "title": "秘法生机",
-    "description": "最大生命值 +4（+2 颗心）。",
+  "mage_hp_2": {
+    "title": "秘法生机 II",
+    "description": "最大生命值 +6（+3 颗心）。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:golden_apple"
+        "texture": "classskills:textures/gui/skills/mage_hp_2.png"
       }
     },
-    "cost": 2,
+    "cost": 1,
     "rewards": [
       {
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 4,
+          "value": 6,
           "operation": "addition"
         }
       }
@@ -144,11 +180,11 @@
   },
   "mage_speed_1": {
     "title": "灵动步法",
-    "description": "基础移动速度 +8%。",
+    "description": "基础移动速度 +10%。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:sugar"
+        "texture": "classskills:textures/gui/skills/mage_speed_1.png"
       }
     },
     "cost": 1,
@@ -157,19 +193,49 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.movement_speed",
-          "value": 0.08,
+          "value": 0.1,
           "operation": "multiply_base"
         }
       }
     ]
   },
+  "mage_hp_3": {
+    "title": "星辉护体",
+    "description": "【汇合大点】最大生命值 +8（累计 +20 血），基础移速额外 +5%。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/mage_hp_3.png"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.max_health",
+          "value": 8,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.movement_speed",
+          "value": 0.05,
+          "operation": "multiply_base"
+        }
+      }
+    ],
+    "size": 1.15
+  },
   "mage_active_1": {
     "title": "折跃幻影",
     "description": "【法师主动 · 瞬发 · 冷却 14s】沿准星方向安全闪烁最多 11 格，并在起跳原点引爆 4.5m 冰晶残影：造成 7 点法杖魔法伤害、3s 强力减速与 1s 失明。最多可装配 3 个职业主动技能。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:ender_pearl"
+        "texture": "classskills:textures/gui/skills/mage_active_1.png"
       }
     },
     "cost": 1,
@@ -186,9 +252,9 @@
     "title": "虚空引力阱",
     "description": "【法师主动 · 瞬发 · 冷却 20s】在准星落点（最远 22 格）展开持续 3.5s、半径 6m 的重力奇点，持续将范围内敌方牵引聚拢至中心并每秒造成 3.5 点法杖魔法伤害。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:ender_eye"
+        "texture": "classskills:textures/gui/skills/mage_active_2.png"
       }
     },
     "cost": 1,
@@ -205,9 +271,9 @@
     "title": "奥术过载",
     "description": "【法师主动 · 瞬发 · 冷却 22s】开启 7 秒过载态：法杖全伤害 +35%（含凝视延时降罚）、暴击率 +20%，获得自身最大生命 20% 奥术护盾（护盾击破时反震周围 4m 敌方并强力击退）。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:nether_star"
+        "texture": "classskills:textures/gui/skills/mage_active_3.png"
       }
     },
     "cost": 1,
@@ -224,9 +290,9 @@
     "title": "秘法星弹幕",
     "description": "【法师主动 · 瞬发 · 冷却 16s】0.8 秒内连续发射 5 枚自动锁敌追踪星弹（24 格内自动规避队友），每枚造成 4.5 点法杖魔法伤害并附加 2s 发光显形。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:amethyst_shard"
+        "texture": "classskills:textures/gui/skills/mage_active_4.png"
       }
     },
     "cost": 1,
@@ -243,9 +309,9 @@
     "title": "职业被动：错拍共鸣",
     "description": "职业主动术式命中敌方玩家后蓄能。4 秒后至 10 秒窗口结束前，下一次职业术式命中增伤 20%（最多 2 点），随后冷却 10 秒。普攻敲击不计，多段只有一击能获得强化；不占主动槽。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:amethyst_cluster"
+        "texture": "classskills:textures/gui/skills/mage_signature.png"
       }
     },
     "size": 1.15,

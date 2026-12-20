@@ -13,20 +13,36 @@ final class StarboltDraw {
     static final int JADE=0x4df7d4, GOLD=0xffe066, LILAC=0xa573ff, WHITE=0xffffff;
     static final Vec3 UP=new Vec3(0,1,0), X=new Vec3(1,0,0);
     static final ResourceLocation BOLT=new ResourceLocation(StarboltMod.ID,"textures/entity/starbolt_arrow.png");
+    private static final class Surface extends RenderType {
+        private Surface(){
+            super("starbolt_radiance",DefaultVertexFormat.NEW_ENTITY,VertexFormat.Mode.QUADS,256,false,false,()->{},()->{});
+        }
+        static RenderType translucent(ResourceLocation texture){
+            return create("starbolt_radiance",DefaultVertexFormat.NEW_ENTITY,VertexFormat.Mode.QUADS,16384,false,false,
+                CompositeState.builder().setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
+                    .setTextureState(new TextureStateShard(texture,true,false))
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .setWriteMaskState(COLOR_WRITE).setCullState(NO_CULL)
+                    .setLightmapState(LIGHTMAP).setOverlayState(OVERLAY).createCompositeState(false));
+        }
+    }
     enum Layer {
-        RING,TETHER,BURST,SHARD,TRAIL,WING,ARROW;
-        final RenderType type;
+        HALO,PLUME,NOVA0,NOVA1,NOVA2,NOVA3,NOVA4,NOVA5,RING,TETHER,BURST,SHARD,TRAIL,WING,ARROW;
+        final RenderType type,shaderType;
         final BufferBuilder builder=new BufferBuilder(8192);
         final MultiBufferSource.BufferSource batch=MultiBufferSource.immediate(builder);
         Layer(){
-            type=RenderType.entityTranslucentEmissive(name().equals("ARROW") ? BOLT :
-                new ResourceLocation(StarboltMod.ID,"textures/effect/"+name().toLowerCase(java.util.Locale.ROOT)+".png"),false);
+            ResourceLocation tex=name().equals("ARROW") ? BOLT :
+                new ResourceLocation(StarboltMod.ID,"textures/effect/"+name().toLowerCase(java.util.Locale.ROOT)+".png");
+            type=Surface.translucent(tex);
+            shaderType=RenderType.entityTranslucent(tex,false);
         }
     }
     final Vec3 eye,look;
     final Matrix4f matrix;
     final boolean first;
     double opacity=1;
+    final boolean shaders=StarboltVfxRenderer.SHADERS.getAsBoolean();
     StarboltDraw(PoseStack pose,Vec3 camera,Vec3 direction){
         matrix=pose.last().pose();
         eye=camera;
@@ -37,13 +53,17 @@ final class StarboltDraw {
         for(Layer layer:Layer.values()) layer.batch.endBatch();
     }
     void vertex(VertexConsumer v,Vec3 p,float u,float t,int color,double alpha){
+        if(shaders) {
+            double k=.32+.48*Math.max(0,Math.min(1,alpha*opacity));
+            color=((int)((color>>16)*k)<<16)|((int)(((color>>8)&255)*k)<<8)|(int)((color&255)*k);
+        }
         v.vertex(matrix,(float)(p.x-eye.x),(float)(p.y-eye.y),(float)(p.z-eye.z))
             .color(color>>16,(color>>8)&255,color&255,(int)(255*Math.min(1,Math.max(0,alpha))*opacity))
             .uv(u,t).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0,1,0).endVertex();
     }
     void quad(Layer layer,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int color,double start,double end){
         if(Math.max(start,end)<=0) return;
-        VertexConsumer out=layer.batch.getBuffer(layer.type);
+        VertexConsumer out=layer.batch.getBuffer(shaders?layer.shaderType:layer.type);
         vertex(out,a,0,0,color,start);
         vertex(out,b,1,0,color,end);
         vertex(out,c,1,1,color,end);
@@ -76,7 +96,7 @@ final class StarboltDraw {
         Vec3 top=p.add(axis.scale(length)), bottom=p.subtract(axis.scale(length));
         Vec3 a=radial(axis,spin).scale(radius),b=axis.cross(a);
         for(int i=0;i<4;i++){
-            VertexConsumer face=Layer.TRAIL.batch.getBuffer(Layer.TRAIL.type);
+            VertexConsumer face=Layer.TRAIL.batch.getBuffer(shaders?Layer.TRAIL.shaderType:Layer.TRAIL.type);
             int tint=i%2==0?color:((color>>1)&0x7f7f7f);
             vertex(face,top,0,.5f,WHITE,alpha);
             vertex(face,p.add(a),1,.5f,tint,alpha);
@@ -113,4 +133,8 @@ final class StarboltDraw {
         }
     }
 }
+
+
+
+
 

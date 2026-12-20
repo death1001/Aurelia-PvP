@@ -66,28 +66,28 @@ public final class SupportSkills {
             public void registerSkills(ClassSkillRegistry registry) {
                 registry.registerSkill(new SimpleClassSkill(
                     "support_active_1", "support", "pvp_active_skill_support_1",
-                    "圣辉庇护", "minecraft:golden_apple", SHIELD_COOLDOWN_TICKS,
+                    "圣辉庇护", "classskills:textures/gui/skills/support_active_1.png", SHIELD_COOLDOWN_TICKS,
                     ActiveSkillSpec.TargetMode.INSTANT, VFX_SHIELD,
                     ParticleTypes.END_ROD, SoundEvents.BEACON_ACTIVATE,
                     (caster, target) -> castShield(caster)
                 ));
                 registry.registerSkill(new SimpleClassSkill(
                     "support_active_2", "support", "pvp_active_skill_support_2",
-                    "星途援护", "minecraft:ender_pearl", RESCUE_COOLDOWN_TICKS,
+                    "星途援护", "classskills:textures/gui/skills/support_active_2.png", RESCUE_COOLDOWN_TICKS,
                     ActiveSkillSpec.TargetMode.ALLY_ONLY, VFX_BLINK_RESCUE,
                     ParticleTypes.TOTEM_OF_UNDYING, SoundEvents.ENDERMAN_TELEPORT,
                     SupportSkills::castBlinkRescue
                 ));
                 registry.registerSkill(new SimpleClassSkill(
                     "support_active_3", "support", "pvp_active_skill_support_3",
-                    "战意狂暴", "minecraft:blaze_powder", BERSERK_COOLDOWN_TICKS,
+                    "战意狂暴", "classskills:textures/gui/skills/support_active_3.png", BERSERK_COOLDOWN_TICKS,
                     ActiveSkillSpec.TargetMode.ALLY_OR_SELF, VFX_BERSERK,
                     ParticleTypes.FLAME, SoundEvents.RAVAGER_ROAR,
                     SupportSkills::castBerserk
                 ));
                 registry.registerSkill(new SimpleClassSkill(
                     "support_active_4", "support", "pvp_active_skill_support_4",
-                    "辅助主动·预留槽位(空)", "minecraft:structure_void", 40,
+                    "辅助主动·预留槽位(空)", "classskills:textures/gui/skills/support_active_4.png", 40,
                     ActiveSkillSpec.TargetMode.INSTANT, "",
                     ParticleTypes.END_ROD, SoundEvents.UI_BUTTON_CLICK.value(),
                     (caster, target) -> {

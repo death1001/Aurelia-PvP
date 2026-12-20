@@ -34,7 +34,7 @@ public final class Magic {
     @SubscribeEvent public static void clear(ServerStoppedEvent e){bonds.clear();grace.clear();storms.clear();next=0;}
     static void play(ServerLevel w,Vec3 p,SoundEvent s,float vol,float pitch){w.playSound(null,p.x,p.y,p.z,s,SoundSource.PLAYERS,vol,pitch);}
     public static boolean cast(ServerPlayer p,int slot){
-        if(slot<1||slot>3||!BattleAccess.canCast(p)||!Ea.holding(p)||p.isUsingItem())return false;
+        if(slot<1||slot>3||!BattleAccess.canCast(p)||!Ea.holding(p))return false;
         long now=p.server.overworld().getGameTime();long[] cds=deadlines(p);if(cds[slot-1]>now)return false;
         // Deduct first: two inputs received in the same server tick cannot duplicate a spell.
         cds[slot-1]=now+Config.cooldown(slot);p.getPersistentData().putLongArray(TIMES,cds);

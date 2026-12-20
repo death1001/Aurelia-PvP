@@ -27,6 +27,8 @@ public final class StarboltHud {
     private static int overdriveTotal = 90;
 
     private StarboltHud() {}
+    static boolean gold(){return overdriveRem>0;}
+    static int rounds(){return ammo;}
 
     @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid=StarboltMod.ID, value=net.minecraftforge.api.distmarker.Dist.CLIENT,
         bus=net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD)
@@ -151,4 +153,5 @@ public final class StarboltHud {
         }
     }
 }
+
 

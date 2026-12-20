@@ -7,23 +7,59 @@
       ],
       [
         "archer_dmg_1",
-        "archer_dmg_2"
+        "archer_dmg_2a"
       ],
       [
-        "archer_dmg_2",
+        "archer_dmg_1",
+        "archer_crit_1"
+      ],
+      [
+        "archer_dmg_2a",
+        "archer_dmg_2b"
+      ],
+      [
+        "archer_crit_1",
+        "archer_crit_2"
+      ],
+      [
+        "archer_dmg_2b",
         "archer_dmg_3"
       ],
       [
+        "archer_crit_2",
+        "archer_dmg_3"
+      ],
+      [
+        "archer_dmg_3",
+        "archer_dmg_4"
+      ],
+      [
         "root_archer",
+        "archer_hp_1"
+      ],
+      [
+        "archer_hp_1",
         "archer_vel_1"
       ],
       [
-        "archer_vel_1",
+        "archer_hp_1",
         "archer_speed_1"
       ],
       [
+        "archer_vel_1",
+        "archer_hp_2"
+      ],
+      [
         "archer_speed_1",
-        "archer_sprint_1"
+        "archer_hp_2"
+      ],
+      [
+        "archer_dmg_1",
+        "archer_signature"
+      ],
+      [
+        "archer_hp_1",
+        "archer_signature"
       ],
       [
         "root_archer",
@@ -40,10 +76,6 @@
       [
         "root_archer",
         "archer_active_4"
-      ],
-      [
-        "archer_vel_1",
-        "archer_signature"
       ]
     ]
   }

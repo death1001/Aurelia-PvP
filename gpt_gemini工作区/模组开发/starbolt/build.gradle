@@ -59,3 +59,4 @@ tasks.register('homingTests', JavaExec) {
 }
 
 check.dependsOn 'homingTests', 'gameTestClasses'
+jar { manifest.attributes('MixinConfigs': 'starbolt.mixins.json') }

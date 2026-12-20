@@ -34,6 +34,15 @@ public final class StarboltArrowRenderer extends EntityRenderer<StarboltArrowEnt
         if(event.getLevel().isClientSide && event.getEntity() instanceof StarboltArrowEntity arrow)
             tracks.computeIfPresent(arrow.getId(),(id,t)->t.arrow==arrow?null:t);
     }
+    static boolean nearbyAnchor(pvp.starbolt.StarboltNet.S2CVfxPacket v){
+        if(v.durationTicks()==8 && v.radius()==1f) return false;
+        for(Track t:tracks.values()){
+            var a=t.arrow;
+            if(a.tickCount<=1 && a.getKind()==StarboltArrowEntity.KIND_TETHER && a.getOwner()!=null
+               && a.getOwner().getId()==v.casterId() && a.getPosition(0).distanceToSqr(v.x(),v.y(),v.z())<1.44) return true;
+        }
+        return false;
+    }
     static void clear(){ tracks.clear(); }
     static void tick(){
         tracks.values().removeIf(t->t.arrow.isRemoved() || t.arrow.level()!=net.minecraft.client.Minecraft.getInstance().level);
@@ -54,6 +63,26 @@ public final class StarboltArrowRenderer extends EntityRenderer<StarboltArrowEnt
             d.opacity=d.first && (p.distanceToSqr(d.eye)<3.24 || arrow.getOwner()==net.minecraft.client.Minecraft.getInstance().player)?.2:1;
             track.path.render(d,p,Vec3.ZERO,w*1.65,color,.91,pt);
             track.path.render(d,p,Vec3.ZERO,w*.46,WHITE,.85,pt);
+            if((anchor || over) && p.distanceToSqr(d.eye)<2304){
+                Vec3 prev=p;
+                double distance=0;
+                for(Vec3 next:track.path.points){
+                    double length=prev.distanceTo(next);
+                    int steps=Math.min(22,(int)Math.ceil(length/.29));
+                    for(int j=0;j<steps && distance<9;j++){
+                        Vec3 a=prev.lerp(next,j/(double)steps), b=prev.lerp(next,(j+1d)/steps);
+                        double step=length/steps, radius=w*(1.2+distance*.04);
+                        for(int s=0;s<(anchor?2:1);s++){
+                            double theta=spin+distance*2.32+s*Math.PI;
+                            d.beam(a.add(radial(dir,theta).scale(radius)),b.add(radial(dir,theta+step*2.32).scale(radius)),
+                                .059,anchor?(s==0?JADE:LILAC):GOLD,1-distance/9,1-(distance+step)/9);
+                        }
+                        distance+=step;
+                    }
+                    prev=next;
+                    if(distance>=9) break;
+                }
+            }
             if(over){
                 track.path.render(d,p,Vec3.ZERO,w*2.9,GOLD,.45,pt);
                 d.disc(Layer.BURST,tail,d.look,w*3,spin,GOLD,.95);
@@ -80,3 +109,5 @@ public final class StarboltArrowRenderer extends EntityRenderer<StarboltArrowEnt
         }
     }
 }
+
+

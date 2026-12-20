@@ -7,23 +7,55 @@
       ],
       [
         "mage_dmg_1",
-        "mage_dmg_2"
+        "mage_dmg_2a"
       ],
       [
-        "mage_dmg_2",
+        "mage_dmg_1",
+        "mage_dmg_2b"
+      ],
+      [
+        "mage_dmg_2a",
         "mage_dmg_3"
       ],
       [
-        "root_mage",
+        "mage_dmg_2b",
+        "mage_dmg_3"
+      ],
+      [
+        "mage_dmg_3",
+        "mage_dmg_4"
+      ],
+      [
+        "mage_dmg_2a",
         "mage_mres_1"
       ],
       [
-        "mage_mres_1",
+        "root_mage",
         "mage_hp_1"
       ],
       [
         "mage_hp_1",
+        "mage_hp_2"
+      ],
+      [
+        "mage_hp_1",
         "mage_speed_1"
+      ],
+      [
+        "mage_hp_2",
+        "mage_hp_3"
+      ],
+      [
+        "mage_speed_1",
+        "mage_hp_3"
+      ],
+      [
+        "mage_dmg_1",
+        "mage_signature"
+      ],
+      [
+        "mage_hp_1",
+        "mage_signature"
       ],
       [
         "root_mage",
@@ -40,10 +72,6 @@
       [
         "root_mage",
         "mage_active_4"
-      ],
-      [
-        "mage_active_2",
-        "mage_signature"
       ]
     ]
   }

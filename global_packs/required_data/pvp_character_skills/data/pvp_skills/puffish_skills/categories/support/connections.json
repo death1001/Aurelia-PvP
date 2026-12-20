@@ -10,16 +10,60 @@
         "support_hp_2"
       ],
       [
+        "support_hp_1",
+        "support_dmg_1"
+      ],
+      [
+        "support_hp_2",
+        "support_hp_3"
+      ],
+      [
+        "support_dmg_1",
+        "support_dmg_2"
+      ],
+      [
+        "support_hp_3",
+        "support_hp_4"
+      ],
+      [
+        "support_dmg_2",
+        "support_hp_4"
+      ],
+      [
         "root_support",
+        "support_res_1"
+      ],
+      [
+        "support_res_1",
+        "support_mit_1"
+      ],
+      [
+        "support_res_1",
+        "support_res_2"
+      ],
+      [
+        "support_mit_1",
+        "support_mit_2"
+      ],
+      [
+        "support_res_2",
         "support_speed_1"
       ],
       [
-        "support_speed_1",
-        "support_regen_1"
+        "support_mit_2",
+        "support_aegis"
       ],
       [
-        "support_regen_1",
-        "support_res_1"
+        "support_speed_1",
+        "support_aegis"
+      ],
+      [
+        "support_hp_1",
+        "support_signature"
+      ],
+      [
+        "support_res_1",
+        "support_signature"
       ],
       [
         "root_support",
@@ -36,10 +80,6 @@
       [
         "root_support",
         "support_active_4"
-      ],
-      [
-        "support_hp_1",
-        "support_signature"
       ]
     ]
   }

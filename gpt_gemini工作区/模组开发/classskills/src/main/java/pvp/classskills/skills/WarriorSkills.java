@@ -108,28 +108,28 @@ public final class WarriorSkills implements SkillModule {
     public void registerSkills(ClassSkillRegistry registry) {
         registry.registerSkill(new SimpleClassSkill(
             "warrior_active_1", "warrior", "pvp_active_skill_warrior_1",
-            "铁壁霸体", "minecraft:shield", IRON_WILL_COOLDOWN_TICKS,
+            "铁壁霸体", "classskills:textures/gui/skills/warrior_active_1.png", IRON_WILL_COOLDOWN_TICKS,
             ActiveSkillSpec.TargetMode.INSTANT, VFX_IRON_WILL,
             ParticleTypes.END_ROD, SoundEvents.TOTEM_USE,
             (caster, target) -> castIronWill(caster)
         ));
         registry.registerSkill(new SimpleClassSkill(
             "warrior_active_2", "warrior", "pvp_active_skill_warrior_2",
-            "震岳裂波", "minecraft:netherite_axe", EARTHSHATTER_COOLDOWN_TICKS,
+            "震岳裂波", "classskills:textures/gui/skills/warrior_active_2.png", EARTHSHATTER_COOLDOWN_TICKS,
             ActiveSkillSpec.TargetMode.INSTANT, VFX_EARTHSHATTER,
             ParticleTypes.EXPLOSION, SoundEvents.GENERIC_EXPLODE,
             (caster, target) -> castEarthshatter(caster)
         ));
         registry.registerSkill(new SimpleClassSkill(
             "warrior_active_3", "warrior", "pvp_active_skill_warrior_3",
-            "破阵冲撞", "minecraft:netherite_sword", CHARGE_COOLDOWN_TICKS,
+            "破阵冲撞", "classskills:textures/gui/skills/warrior_active_3.png", CHARGE_COOLDOWN_TICKS,
             ActiveSkillSpec.TargetMode.INSTANT, VFX_CHARGE,
             ParticleTypes.SWEEP_ATTACK, SoundEvents.RAVAGER_ROAR,
             (caster, target) -> castCharge(caster)
         ));
         registry.registerSkill(new SimpleClassSkill(
             "warrior_active_4", "warrior", "pvp_active_skill_warrior_4",
-            "血怒处决", "minecraft:blaze_powder", BLOOD_EXECUTE_COOLDOWN_TICKS,
+            "血怒处决", "classskills:textures/gui/skills/warrior_active_4.png", BLOOD_EXECUTE_COOLDOWN_TICKS,
             ActiveSkillSpec.TargetMode.INSTANT, VFX_BLOOD_EXECUTE,
             ParticleTypes.CRIMSON_SPORE, SoundEvents.WITHER_SPAWN,
             (caster, target) -> castBloodExecute(caster)
