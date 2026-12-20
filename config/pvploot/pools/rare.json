@@ -11,7 +11,7 @@
   ],
   "bonusGroups": [
     {
-      "_comment": "紫箱 100% 必刷 1 把随机带技能武器/法杖",
+      "_comment": "紫箱 100% 必刷 1 把随机带技能武器/法杖/连弩（7 把等权）",
       "chance": 1.0,
       "minRolls": 1,
       "maxRolls": 1,
@@ -19,32 +19,50 @@
       "entries": [
         {
           "item": "swordmagic:lan_dao",
-          "weight": 25,
+          "weight": 20,
           "minCount": 1,
           "maxCount": 1
         },
         {
           "item": "alexweapon:alex_axe",
-          "weight": 25,
+          "weight": 20,
+          "minCount": 1,
+          "maxCount": 1
+        },
+        {
+          "item": "excalibur:excalibur",
+          "weight": 20,
           "minCount": 1,
           "maxCount": 1
         },
         {
           "item": "thegaze:gaze_staff",
-          "weight": 25,
+          "weight": 20,
           "minCount": 1,
           "maxCount": 1
         },
         {
           "item": "lumenstaff:piercer",
-          "weight": 25,
+          "weight": 20,
+          "minCount": 1,
+          "maxCount": 1
+        },
+        {
+          "item": "eastaff:ea",
+          "weight": 20,
+          "minCount": 1,
+          "maxCount": 1
+        },
+        {
+          "item": "starbolt:starbolt_crossbow",
+          "weight": 20,
           "minCount": 1,
           "maxCount": 1
         }
       ]
     },
     {
-      "_comment": "紫箱 70% 概率额外刷出 1 张随机战术卷轴（不含复活卷轴）",
+      "_comment": "紫箱 70% 概率额外刷出 1 件随机战术卷轴/道具（含药丸，不含复活卷轴）",
       "chance": 0.7,
       "minRolls": 1,
       "maxRolls": 1,
@@ -52,19 +70,25 @@
       "entries": [
         {
           "item": "pvpbattle:teleport_scroll",
-          "weight": 35,
+          "weight": 26,
           "minCount": 1,
           "maxCount": 1
         },
         {
           "item": "pvpbattle:binding_scroll",
-          "weight": 35,
+          "weight": 26,
           "minCount": 1,
           "maxCount": 1
         },
         {
           "item": "pvpbattle:demon_scroll",
-          "weight": 30,
+          "weight": 23,
+          "minCount": 1,
+          "maxCount": 1
+        },
+        {
+          "item": "geminiitems:pill",
+          "weight": 25,
           "minCount": 1,
           "maxCount": 1
         }
@@ -163,6 +187,12 @@
           "weight": 12,
           "minCount": 3,
           "maxCount": 6
+        },
+        {
+          "item": "spiderman:latiao",
+          "weight": 8,
+          "minCount": 1,
+          "maxCount": 3
         }
       ]
     },
@@ -241,6 +271,25 @@
         {
           "item": "minecraft:netherite_helmet",
           "weight": 4,
+          "minCount": 1,
+          "maxCount": 1
+        },
+        {
+          "item": "qinggong:eagle_chestplate",
+          "weight": 8,
+          "minCount": 1,
+          "maxCount": 1
+        },
+        {
+          "item": "qinggong:eagle_chestplate",
+          "weight": 10,
+          "minCount": 1,
+          "maxCount": 1,
+          "nbt": "{Enchantments:[{id:\"minecraft:protection\",lvl:2s}]}"
+        },
+        {
+          "item": "spiderman:transform_item",
+          "weight": 8,
           "minCount": 1,
           "maxCount": 1
         }
@@ -449,19 +498,25 @@
     },
     {
       "item": "pvpbattle:teleport_scroll",
-      "weight": 11,
+      "weight": 8,
       "minCount": 1,
       "maxCount": 1
     },
     {
       "item": "pvpbattle:binding_scroll",
-      "weight": 11,
+      "weight": 8,
       "minCount": 1,
       "maxCount": 1
     },
     {
       "item": "pvpbattle:demon_scroll",
-      "weight": 10,
+      "weight": 8,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "item": "geminiitems:pill",
+      "weight": 8,
       "minCount": 1,
       "maxCount": 1
     },

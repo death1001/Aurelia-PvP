@@ -374,6 +374,10 @@ public final class BattleManager {
     private static boolean stopping = false;
 
     public static void stopMatch(MinecraftServer server, boolean returnToHall) {
+        stopMatch(server, returnToHall, true);
+    }
+
+    public static void stopMatch(MinecraftServer server, boolean returnToHall, boolean resetSkills) {
         if (stopping) return;
         stopping = true;
         try {
@@ -399,6 +403,11 @@ public final class BattleManager {
 
             // 恢复原版 AlbaHall 集结侧边栏
             runSilent(server, "scoreboard objectives setdisplay sidebar al_hud");
+
+            // 单局结束先重置全员技能树与属性上限，再统一传送回圣殿并回满生命值
+            if (resetSkills) {
+                runSilent(server, "resetskillsall");
+            }
 
             ServerLevel overworld = server.overworld();
             for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
@@ -602,7 +611,7 @@ public final class BattleManager {
 
         if (!snapped && isRespawnAllowed()) {
             PENDING_SAFE_RESPAWN.add(victim.getUUID());
-            victim.sendSystemMessage(Component.literal("§e你已阵亡（职业与技能点已清零），当前处于前 " + (PvpBattleConfig.RESPAWN_CUTOFF_PHASE.get() - 1) + " 圈复活期内，点击重生即可安全返场！"));
+            victim.sendSystemMessage(Component.literal("§e你已阵亡（职业与已加技能点已保留），当前处于前 " + (PvpBattleConfig.RESPAWN_CUTOFF_PHASE.get() - 1) + " 圈复活期内，点击重生即可安全返场！"));
             if (victim.server != null) {
                 syncAll(victim.server);
             }

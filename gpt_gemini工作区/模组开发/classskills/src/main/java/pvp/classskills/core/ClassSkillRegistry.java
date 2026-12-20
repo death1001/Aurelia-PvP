@@ -8,6 +8,7 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import pvp.classskills.SupportSkills;
 import pvp.classskills.skills.ArcherSkills;
 import pvp.classskills.skills.MageSkills;
+import pvp.classskills.skills.PassiveMechanics;
 import pvp.classskills.skills.WarriorSkills;
 
 import java.util.*;
@@ -38,6 +39,7 @@ public final class ClassSkillRegistry {
         registerModule(new MageSkills());
         registerModule(new ArcherSkills());
         registerModule(SupportSkills.asModule());
+        registerModule(new PassiveMechanics());
     }
 
     public void registerModule(SkillModule module) {

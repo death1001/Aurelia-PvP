@@ -11,10 +11,16 @@
     "y": 0,
     "root": false
   },
-  "mage_dmg_2": {
-    "definition": "mage_dmg_2",
+  "mage_dmg_2a": {
+    "definition": "mage_dmg_2a",
     "x": -144,
-    "y": 0,
+    "y": -48,
+    "root": false
+  },
+  "mage_dmg_2b": {
+    "definition": "mage_dmg_2b",
+    "x": -144,
+    "y": 48,
     "root": false
   },
   "mage_dmg_3": {
@@ -23,20 +29,38 @@
     "y": 0,
     "root": false
   },
+  "mage_dmg_4": {
+    "definition": "mage_dmg_4",
+    "x": -288,
+    "y": 0,
+    "root": false
+  },
   "mage_mres_1": {
     "definition": "mage_mres_1",
-    "x": 72,
-    "y": 0,
+    "x": -144,
+    "y": -120,
     "root": false
   },
   "mage_hp_1": {
     "definition": "mage_hp_1",
-    "x": 144,
+    "x": 72,
     "y": 0,
+    "root": false
+  },
+  "mage_hp_2": {
+    "definition": "mage_hp_2",
+    "x": 144,
+    "y": -48,
     "root": false
   },
   "mage_speed_1": {
     "definition": "mage_speed_1",
+    "x": 144,
+    "y": 48,
+    "root": false
+  },
+  "mage_hp_3": {
+    "definition": "mage_hp_3",
     "x": 216,
     "y": 0,
     "root": false
@@ -44,31 +68,43 @@
   "mage_active_1": {
     "definition": "mage_active_1",
     "x": -108,
-    "y": 72,
+    "y": 108,
     "root": false
   },
   "mage_active_2": {
     "definition": "mage_active_2",
     "x": -36,
-    "y": 72,
+    "y": 108,
     "root": false
   },
   "mage_active_3": {
     "definition": "mage_active_3",
     "x": 36,
-    "y": 72,
+    "y": 108,
     "root": false
   },
   "mage_active_4": {
     "definition": "mage_active_4",
     "x": 108,
-    "y": 72,
+    "y": 108,
     "root": false
   },
   "mage_signature": {
     "definition": "mage_signature",
-    "x": -36,
-    "y": 136,
+    "x": 0,
+    "y": -84,
+    "root": false
+  },
+  "mage_keystone_singularity": {
+    "definition": "mage_keystone_singularity",
+    "x": -68,
+    "y": -156,
+    "root": false
+  },
+  "mage_keystone_astral": {
+    "definition": "mage_keystone_astral",
+    "x": 68,
+    "y": -156,
     "root": false
   }
 }

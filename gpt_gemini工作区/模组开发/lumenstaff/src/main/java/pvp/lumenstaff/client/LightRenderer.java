@@ -18,6 +18,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import pvp.lumenstaff.FxPacket;
+import pvp.lumenstaff.SpellGeometry;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,6 +31,7 @@ public final class LightRenderer {
     private static final RenderType BEAM = layer("beam");
     private static final RenderType ORB = layer("orb");
     private static final RenderType RUNE = layer("rune");
+    private static final RenderType SOLAR = layer("solar");
     private static final RenderType WING = layer("wing");
     private static final MultiBufferSource.BufferSource BATCH =
         MultiBufferSource.immediate(new BufferBuilder(16384));
@@ -40,7 +42,7 @@ public final class LightRenderer {
     private static final int PEARL = 0xf2ffff, CYAN = 0x83edff, BLUE = 0x4a9eff,
         VIOLET = 0xb879ff, GOLD = 0xffce6b, CREAM = 0xfff4c4;
 
-    private record Effect(int kind, List<Vec3> previous, List<Vec3> points,
+    record Effect(int owner,int kind, List<Vec3> previous, List<Vec3> points,
                           long created, long updated, long expires) {
         Vec3 position(int i, double time) {
             return previous.get(i).lerp(points.get(i), clamp((time - updated) * .5, 0, 1));
@@ -56,7 +58,7 @@ public final class LightRenderer {
     private static void syncLevel() {
         ClientLevel current = Minecraft.getInstance().level;
         if (current != level) {
-            effects.clear();
+            effects.clear();Motion.clear();join=null;
             level = current;
             tick = 0;
         }
@@ -64,7 +66,7 @@ public final class LightRenderer {
 
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
-        effects.clear();
+        effects.clear();Motion.clear();join=null;
         level = null;
         tick = 0;
     }
@@ -74,7 +76,7 @@ public final class LightRenderer {
         if (event.phase != TickEvent.Phase.END) return;
         syncLevel();
         if (level != null && !Minecraft.getInstance().isPaused()) {
-            tick++;
+            tick++;Motion.tick();
             effects.values().removeIf(e -> e.expires <= tick);
         }
     }
@@ -82,7 +84,13 @@ public final class LightRenderer {
     public static void receive(FxPacket packet) {
         syncLevel();
         if (level == null) return;
+        Motion.receive(packet);
         int kind = packet.kind(), id = packet.id();
+        if(kind==7 && effects.containsKey(id) && effects.get(id).kind==6){
+            Effect oldDragon=effects.get(id);
+            effects.put(id,new Effect(oldDragon.owner,11,oldDragon.points,oldDragon.points,tick,tick,tick+10));
+            return;
+        }
         if (kind == 7) {
             effects.remove(id);
             return;
@@ -105,7 +113,7 @@ public final class LightRenderer {
         }
         if (old == null && effects.size() >= MAX_EFFECTS)
             effects.remove(effects.keySet().iterator().next());
-        effects.put(id, new Effect(kind, previous, points, continuing ? old.created : tick, tick,
+        effects.put(id, new Effect(packet.owner(),kind, previous, points, continuing ? old.created : tick, tick,
                                    tick + Math.min(packet.life(), 240)));
     }
 
@@ -113,16 +121,23 @@ public final class LightRenderer {
     public static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
         syncLevel();
+        join=null;
         if (effects.isEmpty()) return;
         double t = tick + event.getPartialTick();
         PoseStack stack = event.getPoseStack();
         Vec3 eye = event.getCamera().getPosition();
         // Submit camera-relative vertices to preserve precision far from world origin.
         PoseStack.Pose pose = stack.last();
-        for (RenderType type : List.of(BEAM, ORB, RUNE, WING)) {
+        java.util.Set<Integer> wheels=new java.util.HashSet<>();
+        for(var e:effects.values()){
+            if(e.kind==6 && e.expires>t && DawnDragon.near(e,eye))DawnDragon.render(stack,e,t,eye);
+        }
+        DawnDragon.finish();
+        for (RenderType type : List.of(BEAM, ORB, RUNE, WING, SOLAR)) {
             Draw d = new Draw(pose, BATCH.getBuffer(type), eye);
             for (Effect e : effects.values()) {
                 if (e.expires <= t) continue;
+                if(e.kind==6 && DawnDragon.near(e,eye) && type!=ORB)continue;
                 Vec3 origin = e.points.get(0);
                 boolean column = e.kind == 4 || e.kind == 5;
                 double dx = origin.x - eye.x, dz = origin.z - eye.z;
@@ -131,10 +146,92 @@ public final class LightRenderer {
                 double age = t - e.created;
                 double fadeTicks = e.kind == 1 || e.kind == 2 || e.kind == 6 ? 2 : 3;
                 float fade = (float)clamp((e.expires - t) / fadeTicks, 0, 1);
-                if (type == BEAM) {
+                boolean closeOrbit=e.kind==2 && eye.distanceToSqr(p)<14;
+                if(closeOrbit)fade*=.36f;
+                if(e.kind==11){
+                    if(type==ORB && detail(p))for(int i=0;i<e.points.size();i++){
+                        double u=age-(e.points.size()-1-i)*.54;
+                        if(u>0 && u<5)sparks(d,e.points.get(i).add(0,u*.08,0),u,.3+u*.21,10,(float)(1-u/5));
+                    }
+                    continue;
+                }
+                if(type==SOLAR && e.kind==2 && level.getEntity(e.owner) instanceof net.minecraft.world.entity.player.Player caster){
+                    var look=pvp.lumenstaff.StaffRules.flatForward(caster.getLookAngle(),caster.getYRot());
+                    Vec3 hub=caster.getEyePosition(event.getPartialTick()).subtract(look.scale(1.65)).add(0,.4,0);
+                    Vec3 side=axis(look);
+                    if(!closeOrbit && p.distanceToSqr(hub)<3.2 && wheels.add(e.owner)){
+                        double a=t*.024;
+                        d.sprite(hub,side.scale(Math.cos(a)*1.92).add(UP.scale(Math.sin(a)*1.31)),
+                            side.scale(-Math.sin(a)*1.92).add(UP.scale(Math.cos(a)*1.31)),CREAM,.82f*fade);
+                    }
+                    if(!closeOrbit)d.billboard(p,.42,CREAM,fade,t*.08);
+                }else if(type==SOLAR && e.kind==3){
+                    d.billboard(p,radius(e,2.5)*(.38+age*.11),CREAM,fade,t*.03);
+                }else if(type==ORB && e.kind==1){
+                    Vec3 tip=Rig.muzzle(e.owner);
+                    if(tip!=null)d.billboard(tip,.23,PEARL,fade,t*.17);
+                    Vec3 end=e.points.get(1);
+                    if(detail(end) && end.distanceToSqr(p)<4000){
+                        d.billboard(end,.42,PEARL,fade,t*.3);
+                        sparks(d,end,t,.68,12,fade);
+                    }
+                }else if(type==SOLAR && e.kind==1){
+                    Vec3 tip=Rig.muzzle(e.owner);
+                    if(tip!=null)d.billboard(tip,.38,CYAN,fade,t*.12);
+                }else if(type==ORB && e.kind==6 && detail(p) && p.distanceToSqr(eye)<1024){
+                    for(int i=0;i<e.points.size();i+=p.distanceToSqr(eye)<256?1:2){
+                        Vec3 node=e.position(i,t);
+                        d.billboard(node.add(0,.6,0),.12,CREAM,fade,t*.19+i);
+                        sparks(d,node,t+i,.64,2,fade);
+                    }
+                }else if(type==ORB && (e.kind==4||e.kind==5) && detail(p)){
+                    double r=radius(e,7);
+                    for(int i=0;i<48;i++){
+                        double u=(t*.082+i*.618)%1,a=i*2.39996+t*.041;
+                        double b=e.kind==4?r*(1-u):r*age/10;
+                        d.billboard(p.add(Math.cos(a)*b,.1+u*u*(e.kind==4?.7:3.4),Math.sin(a)*b),
+                            .08+.13*(1-u),i%3==0?CREAM:VIOLET,fade,t*.17);
+                    }
+                }else if (type == BEAM) {
                     switch (e.kind) {
-                        case 1 -> laser(d, p, e.points.get(1), t, fade);
-                        case 5 -> lightning(d, p, radius(e, 2), t, fade);
+                        case 1 -> {
+                            Vec3 end=e.points.get(1);
+                            var mc=Minecraft.getInstance();
+                            if(mc.player!=null && mc.player.getId()==e.owner && mc.options.getCameraType().isFirstPerson()
+                                    && !mc.options.hideGui && Motion.active(mc.player)){
+                                Vec3 seam=eye.lerp(end,Math.min(1,3.5/Math.max(.001,end.distanceTo(eye))));
+                                join=event.getProjectionMatrix().mul(pose.pose(),new org.joml.Matrix4f())
+                                    .transform(new org.joml.Vector4f((float)(seam.x-eye.x),(float)(seam.y-eye.y),(float)(seam.z-eye.z),1));
+                                if(seam.distanceToSqr(end)>.001) laser(d,seam,end,t,fade);
+                            }else{
+                                Vec3 tip=Rig.muzzle(e.owner);
+                                if(tip!=null)laser(d,tip,end,t,fade);
+                                else if(level.getEntity(e.owner) instanceof net.minecraft.world.entity.player.Player actor)
+                                    laser(d,actor.getEyePosition(event.getPartialTick()).add(actor.getLookAngle().scale(1.2)),end,t,fade);
+                            }
+                        }
+                        case 4,5 -> {
+                            double r=radius(e,7);
+                            if(e.kind==5)lightning(d,p,r,t,fade);
+                            if(detail(p)){
+                                Vec3 last=null;
+                                for(int i=0;i<=48;i++){
+                                    double a=i*Math.PI/24;
+                                    Vec3 q=p.add(Math.cos(a)*r,.085,Math.sin(a)*r);
+                                    if(last!=null)d.cross(last,q,.058,.058,PEARL,fade);
+                                    if(i%4==0){
+                                        Vec3 b=q.add(0,e.kind==4?.6+age*.074:1.9,0);
+                                        d.cross(q,b,.12,.01,VIOLET,fade);
+                                        d.cross(q,p.add(0,.11,0),.043,.025,CYAN,.54f*fade);
+                                    }
+                                    last=q;
+                                }
+                            }
+                        }
+                        case 2 -> {
+                            Vec3 prev=e.previous.get(0);
+                            if(p.distanceToSqr(prev)>.06)d.cross(prev,p,.025,.18,GOLD,fade);
+                        }
                         case 6 -> dragon(d, e, t, fade, false);
                         default -> {}
                     }
@@ -160,12 +257,13 @@ public final class LightRenderer {
                 } else if (type == RUNE && (e.kind == 4 || e.kind == 5)) {
                     double r = radius(e, e.kind == 4 ? 3 : 2);
                     int color = e.kind == 4 ? CYAN : VIOLET;
-                    d.floor(p.add(0, .035, 0), r, t * .025, color, fade);
+                    d.floor(p.add(0,.035,0),r*1.16,t*.025,color,fade);
+                    if(e.kind==5)d.floor(p.add(0,.16,0),r*(.16+age*.1),t*.07,PEARL,fade);
                     d.floor(p.add(0, .048, 0), r * .72, -t * .037, PEARL, fade * .56f);
                     // The seal hits by X/Z. Echo its footprint at the viewer's altitude
                     // so a floor between the viewer and the ground seal cannot hide the warning.
                     double echoY = event.getCamera().getEntity().getY() + .035;
-                    if (Math.abs(echoY - p.y) > 1.25) {
+                    if (echoY > p.y + 1.25 && echoY < p.y + SpellGeometry.SEAL_HEIGHT) {
                         Vec3 echo = new Vec3(p.x, echoY, p.z);
                         d.floor(echo, r, t * .025, color, fade * .64f);
                     }
@@ -177,8 +275,44 @@ public final class LightRenderer {
         }
     }
 
+    private static void sparks(Draw d,Vec3 point,double t,double size,int n,float fade){
+        for(int i=0;i<n;i++){
+            double u=(t*.11+i*.618)%1,a=i*2.4+t*.04;
+            Vec3 q=point.add(Math.cos(a)*size*u,size*u*(1.4-u),Math.sin(a)*size*u);
+            d.billboard(q,.024+.095*(1-u),i%2==0?GOLD:CYAN,(float)(1-u)*fade,a);
+        }
+    }
+
+    private static boolean detail(Vec3 p){
+        var mc=Minecraft.getInstance();
+        return effects.size()<65 && mc.options.particles().get()!=net.minecraft.client.ParticleStatus.MINIMAL
+            && mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(p)<48*48;
+    }
+
     private static double radius(Effect e, double fallback) {
         return e.points.size() > 1 ? clamp(Math.abs(e.points.get(1).x), .25, 16) : fallback;
+    }
+
+    // Carry the seam in clip space between the world and hand projections.
+    private static org.joml.Vector4f join;
+    static void hand(org.joml.Vector3f tip,float t){
+        if(join==null||join.w<.001)return;
+        var v=new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix()).invert()
+            .transform(new org.joml.Vector4f(join));
+        if(!v.isFinite()||Math.abs(v.w)<1e-6)return;
+        Vec3 start=new Vec3(tip.x,tip.y,tip.z),end=new Vec3(v.x/v.w,v.y/v.w,v.z/v.w);
+        var pose=new PoseStack().last();
+        var d=new Draw(pose,BATCH.getBuffer(BEAM),Vec3.ZERO);
+        d.cross(start,end,.068,.24,CYAN,.84f);
+        d.cross(start,end,.028,.09,PEARL,1);
+        BATCH.endBatch(BEAM);
+        d=new Draw(pose,BATCH.getBuffer(RUNE),Vec3.ZERO);
+        d.billboard(start,.135,CREAM,.92f,t*.17);
+        d.billboard(start,.19,CYAN,.56f,-t*.08);
+        BATCH.endBatch(RUNE);
+        d=new Draw(pose,BATCH.getBuffer(ORB),Vec3.ZERO);
+        d.billboard(start,.092,PEARL,1,t*.13);
+        BATCH.endBatch(ORB);
     }
 
     private static void laser(Draw d, Vec3 start, Vec3 end, double t, float f) {
@@ -187,6 +321,19 @@ public final class LightRenderer {
         d.cross(start, end, .085, .065, PEARL, f);
         Vec3 forward = end.subtract(start);
         Vec3 side = axis(forward.normalize());
+        if(detail(start)){
+            Vec3 up=side.cross(forward.normalize());
+            int n=Math.min(56,4+(int)(forward.length()*2));
+            for(int sign:new int[]{1,-1}){
+                Vec3 prev=start;
+                for(int i=1;i<=n;i++){
+                    double u=(double)i/n, a=sign*Math.PI+t*.39+u*n*.48;
+                    double r=.13*Math.min(1,Math.min(i,n-i)*.5);
+                    Vec3 q=start.add(forward.scale(u)).add(side.scale(Math.cos(a)*r)).add(up.scale(Math.sin(a)*r));
+                    d.cross(prev,q,.024,.017,sign>0?GOLD:PEARL,f*.91f);prev=q;
+                }
+            }
+        }
         for (int i = 0; i < 3; i++) {
             double k = .1 + .79 * ((t * .14 + i * .33) % 1);
             Vec3 a = start.add(forward.scale(k)).add(side.scale((i % 2 == 0 ? 1 : -1) * .28));
@@ -195,19 +342,25 @@ public final class LightRenderer {
     }
 
     private static void lightning(Draw d, Vec3 center, double r, double t, float f) {
-        // Render a locally visible slice of the unbounded damage column even when its
-        // actual rune is well above or below the camera. Never draw a screen-space flash.
-        center = new Vec3(center.x, d.eye.y - 18, center.z);
-        double height = 36;
+        double height = SpellGeometry.SEAL_HEIGHT;
+        if(detail(center))for(int i=0;i<8;i++){
+            double a=i*Math.PI*.25+Math.floor(t*.6)*.51;
+            Vec3 last=center.add(0,7+i,0);
+            for(int j=1;j<=6;j++){
+                double u=j/6d,theta=a+.23*Math.sin(i+j*7+t);
+                Vec3 q=center.add(Math.cos(theta)*r*u,(1-u)*(7+i),Math.sin(theta)*r*u);
+                d.cross(last,q,.135,.078,i%2==0?VIOLET:PEARL,f);last=q;
+            }
+        }
         Vec3 summit = center.add(0, height, 0);
         d.cross(center, summit, .39, .34, VIOLET, f * .42f);
         d.cross(center, summit, .15, .11, PEARL, f);
         for (int strand = 0; strand < 4; strand++) {
             Vec3 a = center;
-            for (int j = 1; j <= 8; j++) {
+            for (int j = 1; j <= 24; j++) {
                 double phi = j * 2.61 + Math.floor(t * 1.45) * .89 + strand * 1.571;
-                double offset = Math.sin(j * Math.PI / 8) * (.64 + .11 * r);
-                Vec3 b = center.add(Math.cos(phi)*offset, height*j/8, Math.sin(phi)*offset);
+                double offset = Math.sin(j * Math.PI / 24) * (.64 + .11 * r);
+                Vec3 b = center.add(Math.cos(phi)*offset, height*j/24, Math.sin(phi)*offset);
                 d.cross(a,b,.09,.05,strand == 0 ? PEARL : VIOLET, f * .91f);
                 a = b;
             }
@@ -220,41 +373,66 @@ public final class LightRenderer {
         if (forward.lengthSqr() < .01) forward = new Vec3(0,0,1);
         Vec3 right = axis(forward);
         Vec3 up = right.cross(forward).normalize();
+        // Bank the shoulder frame into a turn. The authoritative spine stays unchanged.
+        if(e.points.size()>2){
+            Vec3 rear=neck.subtract(e.position(2,time)).normalize();
+            double bank=clamp(rear.dot(right)*1.25,-.55,.55);
+            right=right.scale(Math.cos(bank)).add(up.scale(Math.sin(bank)));
+            up=right.cross(forward).normalize();
+        }
         Vec3 chest = e.position(Math.min(2,e.points.size()-1),time);
         {
             double flap = .48 + .6 * Math.sin(time * .39);
+            double distal=.48+.76*Math.sin(time*.39-.72);
             for (int sign : new int[]{-1,1}) {
                 Vec3 side = right.scale(sign);
                 Vec3 root = chest.add(up.scale(.17));
                 Vec3 elbow = root.add(side.scale(1.6)).add(up.scale(.67 + flap)).add(forward.scale(.44));
-                Vec3 tip = root.add(side.scale(3.9)).add(up.scale(.34 + flap*2.4)).subtract(forward.scale(.38));
+                Vec3 tip = root.add(side.scale(3.9)).add(up.scale(.34 + distal*2.4)).subtract(forward.scale(.38));
                 // Solid leading edge joins the chest even when the membrane is edge-on.
                 if (!wings) {
                     d.tube(chest, elbow, .125, .085, GOLD, f);
                     d.tube(elbow, tip, .085, .018, PEARL, f);
+                    for(int n=1;n<=4;n++){
+                        Vec3 base=elbow.lerp(tip,n*.19);
+                        Vec3 plume=base.subtract(forward.scale(2.45-n*.35)).subtract(up.scale(.52));
+                        d.cross(base,plume,.14,.013,n%2==0?GOLD:CYAN,f);
+                    }
                     continue;
                 }
                 // The painted shoulder is at (0.03, 0.67), the tip at (0.88, 0.07).
                 Vec3 chord = forward.scale(2.95).add(up.scale(.72));
                 Vec3 leading = chest.add(chord.scale(.67)).subtract(side.scale(.13));
                 Vec3 end = tip.add(chord.scale(.07)).add(side.scale(.48));
-                d.quad(leading, end, end.subtract(chord), leading.subtract(chord),
-                       0,0,1,0,1,1,0,1, PEARL, .96f*f);
+                Vec3 bend=elbow.add(chord.scale(.32));
+                d.quad(leading,bend,bend.subtract(chord),leading.subtract(chord),
+                       0,0,.42f,0,.42f,1,0,1,PEARL,.96f*f);
+                d.quad(bend,end,end.subtract(chord),bend.subtract(chord),
+                       .42f,0,1,0,1,1,.42f,1,PEARL,.96f*f);
             }
             if (wings) return;
         }
         for (int i = 0; i < e.points.size()-1; i++) {
+            if(e.position(i,time).distanceToSqr(d.eye)<1.8)continue;
             Vec3 a = e.position(i,time), b = e.position(i+1,time);
             double r = .51 * Math.pow(1 - (double)i/(e.points.size()-1), .67) + .035;
+            for(int sign:new int[]{-1,1}){
+                Vec3 edge=right.scale(sign*r);
+                d.cross(a.add(edge),b.add(edge.scale(.84)),.054,.032,GOLD,f);
+                if(i%2==0)d.cross(a.add(edge),b.add(edge.scale(1.45)).add(up.scale(.32)),.17,.012,PEARL,f);
+                if(i==e.points.size()-2)d.cross(a,b.add(right.scale(sign*.66)).add(up.scale(.14)),.22,.01,GOLD,f);
+            }
             d.tube(a,b,r, i == e.points.size()-2 ? .015 : r*.87,CYAN,f*.95f);
             d.cross(a.add(up.scale(r*.73)), b.add(up.scale(r*.67)), .08,.045,PEARL,f);
             if (i > 0) d.cross(a.add(up.scale(r*.62)), a.add(up.scale(r+.23)).subtract(forward.scale(.25)),
                                r*.27,.014,BLUE,f);
         }
         Vec3 snout = head.add(forward.scale(.7)).subtract(up.scale(.12));
+        Vec3 chin=snout.subtract(up.scale(.25+.09*Math.sin(time*.44)));
+        d.tube(head.subtract(up.scale(.24)),chin,.25,.113,BLUE,f);
         d.tube(neck.lerp(head,.68), head.add(forward.scale(.34)), .51,.36, CYAN, f);
         d.tube(head, snout, .37,.22, PEARL, f);
-        d.cross(head.subtract(up.scale(.27)), snout.subtract(up.scale(.16)), .15,.07,BLUE,f);
+        d.cross(head.subtract(up.scale(.27)), snout.subtract(up.scale(.23+.085*Math.sin(time*.44))), .15,.07,BLUE,f);
         for (int sign : new int[]{-1,1}) {
             Vec3 side = right.scale(sign);
             Vec3 base = head.add(side.scale(.3)).add(up.scale(.26));
@@ -262,6 +440,9 @@ public final class LightRenderer {
             Vec3 tip = mid.add(up.scale(.31)).subtract(forward.scale(.46));
             d.tube(base, mid,.119,.071,GOLD,f);
             d.tube(mid, tip,.071,.008,CREAM,f);
+            Vec3 brow=base.add(forward.scale(.26)).add(side.scale(.08));
+            d.tube(brow,mid.add(side.scale(.29)),.102,.009,CREAM,f);
+            d.cross(brow,snout.add(side.scale(.46)).subtract(up.scale(.13)),.098,.019,GOLD,f);
             Vec3 eye = head.add(side.scale(.365)).add(up.scale(.12)).add(forward.scale(.22));
             d.cross(eye, eye.add(forward.scale(.26)).subtract(up.scale(.055)),.093,.041,GOLD,f);
         }

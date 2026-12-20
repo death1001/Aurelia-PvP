@@ -14,13 +14,18 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import pvp.classskills.ClassSkillsAPI;
+import pvp.classskills.ClassSkillsAPI.OverrideLoadout;
+import pvp.classskills.ClassSkillsAPI.OverrideSlot;
 import pvp.spiderman.SpidermanMod;
+import pvp.spiderman.domain.DomainManager;
 import pvp.spiderman.item.SpiderArmor;
 import pvp.spiderman.network.AbilityStatePacket;
 import pvp.spiderman.network.ModPackets;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -36,10 +41,15 @@ import java.util.UUID;
 public final class SpiderAbilities {
 
     private static final Set<UUID> TRANSFORMED = new HashSet<>();
+    private static final Map<UUID, UUID> SESSIONS = new HashMap<>();
     private static final Map<UUID, GrappleState> GRAPPLES = new HashMap<>();
     /** 空中超级跳已用次数：最多 2 下（含起跳那一下），落地清零。 */
     private static final Map<UUID, Integer> JUMPS = new HashMap<>();
     public static final int MAX_JUMPS = 2;
+
+    private static final String CD_SLOW = "spiderman_cd_slow";
+    private static final String CD_PULL = "spiderman_cd_pull";
+    private static final String CD_DOMAIN = "spiderman_cd_domain";
 
     private static final double MAX_ROPE = 30.0;
     private static final double GRAVITY = 0.08;
@@ -48,20 +58,83 @@ public final class SpiderAbilities {
 
     private SpiderAbilities() {}
 
-    // ---------- 变身状态 ----------
-    public static void setTransformed(ServerPlayer p, boolean on) {
-        if (on) {
-            TRANSFORMED.add(p.getUUID());
-            SpiderArmor.equipFull(p); // 变身 = 强制穿上全套蜘蛛侠盔甲
-        } else {
-            TRANSFORMED.remove(p.getUUID());
-            GRAPPLES.remove(p.getUUID());
-            JUMPS.remove(p.getUUID());
-            SpiderArmor.removeAll(p); // 解除变身：卸下战甲
-        }
+    // ---------- 变身状态（接入 ClassSkillsAPI 标准覆盖）----------
+    public static void activateTransformed(ServerPlayer p, UUID token) {
+        TRANSFORMED.add(p.getUUID());
+        SESSIONS.put(p.getUUID(), token);
+        syncClassSkills(p);
         ModPackets.CHANNEL.send(
                 net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
-                new AbilityStatePacket(p.getUUID(), on));
+                new AbilityStatePacket(p.getUUID(), true));
+    }
+
+    public static void deactivateTransformed(ServerPlayer p) {
+        boolean had = TRANSFORMED.remove(p.getUUID());
+        SESSIONS.remove(p.getUUID());
+        GRAPPLES.remove(p.getUUID());
+        JUMPS.remove(p.getUUID());
+        DomainManager.remove(p.getUUID());
+        if (had) {
+            ClassSkillsAPI.clearOverride(p, SpidermanMod.MODID);
+            ModPackets.CHANNEL.send(
+                    net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
+                    new AbilityStatePacket(p.getUUID(), false));
+        }
+    }
+
+    public static UUID getSessionToken(Player p) {
+        return SESSIONS.get(p.getUUID());
+    }
+
+    public static void syncClassSkills(ServerPlayer p) {
+        long now = p.serverLevel().getGameTime();
+        int remSlow = (int) Math.max(0, p.getPersistentData().getLong(CD_SLOW) - now);
+        int remPull = (int) Math.max(0, p.getPersistentData().getLong(CD_PULL) - now);
+        int remDomain = (int) Math.max(0, p.getPersistentData().getLong(CD_DOMAIN) - now);
+        ClassSkillsAPI.setOverride(p, new OverrideLoadout(SpidermanMod.MODID, List.of(
+                new OverrideSlot("spiderman:web_slow", "蛛丝减速", "minecraft:cobweb", remSlow, SkillCooldowns.SLOW_TICKS),
+                new OverrideSlot("spiderman:web_pull", "蛛丝拉扯", "minecraft:lead", remPull, SkillCooldowns.PULL_TICKS),
+                new OverrideSlot("spiderman:domain", "辣条领域", "spiderman:latiao", remDomain, SkillCooldowns.DOMAIN_TICKS)
+        ), SpiderAbilities::castSlot));
+    }
+
+    private static void castSlot(ServerPlayer p, int slot) {
+        UUID token = SESSIONS.get(p.getUUID());
+        if (!SpiderArmor.valid(p, token)) {
+            SpiderArmor.stop(p);
+            return;
+        }
+        long now = p.serverLevel().getGameTime();
+        switch (slot) {
+            case 0 -> {
+                if (p.getPersistentData().getLong(CD_SLOW) > now) return;
+                p.getPersistentData().putLong(CD_SLOW, now + SkillCooldowns.SLOW_TICKS);
+                SkillActions.execute(p, "slow");
+            }
+            case 1 -> {
+                if (p.getPersistentData().getLong(CD_PULL) > now) return;
+                p.getPersistentData().putLong(CD_PULL, now + SkillCooldowns.PULL_TICKS);
+                SkillActions.execute(p, "pull");
+            }
+            case 2 -> {
+                if (p.getPersistentData().getLong(CD_DOMAIN) > now) return;
+                p.getPersistentData().putLong(CD_DOMAIN, now + SkillCooldowns.DOMAIN_TICKS);
+                SkillActions.execute(p, "domain");
+            }
+        }
+        syncClassSkills(p);
+    }
+
+    /** 兼容旧调用（如 GameTest / LifecycleCleanup）。 */
+    public static void setTransformed(ServerPlayer p, boolean on) {
+        if (on) {
+            UUID token = UUID.randomUUID();
+            SESSIONS.put(p.getUUID(), token);
+            SpiderArmor.equipFull(p);
+            activateTransformed(p, token);
+        } else {
+            SpiderArmor.stop(p);
+        }
     }
 
     public static boolean isTransformed(Player p) {
@@ -109,6 +182,16 @@ public final class SpiderAbilities {
         drawBurst(p);
     }
 
+    // ---------- 变身期间免疫摔落伤害（配合超级跳/爬墙）----------
+    @SubscribeEvent
+    public static void onLivingFall(net.minecraftforge.event.entity.living.LivingFallEvent evt) {
+        if (!(evt.getEntity() instanceof Player p)) return;
+        if (p.level().isClientSide || !isTransformed(p)) return;
+        evt.setDistance(0.0F);
+        evt.setDamageMultiplier(0.0F);
+        evt.setCanceled(true);
+    }
+
     // ---------- 每 tick 物理 ----------
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent evt) {
@@ -116,7 +199,11 @@ public final class SpiderAbilities {
         Player p = evt.player;
         if (p.level().isClientSide || !isTransformed(p)) return;
         ServerPlayer sp = (ServerPlayer) p;
-        SpiderArmor.enforce(sp); // 战甲锁死：被脱下/替换的下一 tick 立即强制补回
+        UUID token = SESSIONS.get(sp.getUUID());
+        if (!SpiderArmor.valid(sp, token)) {
+            SpiderArmor.stop(sp);
+            return;
+        }
         if (p.onGround()) JUMPS.remove(p.getUUID()); // 落地重置跳跃次数
 
         GrappleState g = GRAPPLES.get(p.getUUID());

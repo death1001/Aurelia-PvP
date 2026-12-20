@@ -1,0 +1,62 @@
+plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
+
+group = 'pvp.starbolt'
+version = '1.0.0'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    runs {
+        client {
+            workingDirectory project.file('run/client')
+            mods { starbolt { source sourceSets.main } }
+        }
+        server {
+            workingDirectory project.file('run/server')
+            args '--nogui'
+            mods { starbolt { source sourceSets.main } }
+        }
+    }
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+jar.finalizedBy 'reobfJar'
+
+sourceSets {
+    gameTest {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+
+minecraft {
+    runs {
+        gameTestServer {
+            workingDirectory project.file('run/gameTest')
+            property 'forge.enabledGameTestNamespaces', 'starbolt'
+            mods {
+                starbolt {
+                    source sourceSets.main
+                    source sourceSets.gameTest
+                }
+            }
+        }
+    }
+}
+
+tasks.register('homingTests', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'pvp.starbolt.StarboltUnitTests'
+}
+
+check.dependsOn 'homingTests', 'gameTestClasses'
+jar { manifest.attributes('MixinConfigs': 'starbolt.mixins.json') }

@@ -7,6 +7,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -17,6 +19,8 @@ import pvp.classskills.core.ClassSkillRegistry;
 import pvp.classskills.core.PvpCombatUtil;
 import pvp.classskills.core.SimpleClassSkill;
 import pvp.classskills.core.SkillModule;
+import pvp.classskills.skills.ArcherSkills;
+import pvp.classskills.skills.PassiveMechanics;
 
 import java.util.*;
 
@@ -44,10 +48,16 @@ public final class SupportSkills {
     public static final double BERSERK_SPEED_MULT = 0.30;    // +30% 移速
     public static final int BERSERK_COOLDOWN_TICKS = 480;    // 24s
 
-    // VFX ID 常量（SupportVfxRenderer 直接引用）
+    // 四技能：圣光净化（群体解控 + 1.5s 免控）
+    public static final double PURIFY_RADIUS = 8.0;
+    public static final int PURIFY_IMMUNE_TICKS = 30;        // 1.5s 免控
+    public static final int PURIFY_COOLDOWN_TICKS = 400;     // 20s
+
+    // VFX ID 常量（SupportVfxRenderer 直接引用前三个）
     public static final String VFX_SHIELD = "support_shield";
     public static final String VFX_BLINK_RESCUE = "support_blink_rescue";
     public static final String VFX_BERSERK = "support_berserk";
+    public static final String VFX_PURIFY = "support_purify";
 
     private static final UUID BERSERK_LIFESTEAL_UUID = UUID.fromString("9d2c4a10-6b8e-4c7f-a1b2-3e4f5a6b7c01");
     private static final UUID BERSERK_SPEED_UUID = UUID.fromString("9d2c4a10-6b8e-4c7f-a1b2-3e4f5a6b7c02");
@@ -66,34 +76,31 @@ public final class SupportSkills {
             public void registerSkills(ClassSkillRegistry registry) {
                 registry.registerSkill(new SimpleClassSkill(
                     "support_active_1", "support", "pvp_active_skill_support_1",
-                    "圣辉庇护", "minecraft:golden_apple", SHIELD_COOLDOWN_TICKS,
+                    "圣辉庇护", "classskills:textures/gui/skills/support_active_1.png", SHIELD_COOLDOWN_TICKS,
                     ActiveSkillSpec.TargetMode.INSTANT, VFX_SHIELD,
                     ParticleTypes.END_ROD, SoundEvents.BEACON_ACTIVATE,
                     (caster, target) -> castShield(caster)
                 ));
                 registry.registerSkill(new SimpleClassSkill(
                     "support_active_2", "support", "pvp_active_skill_support_2",
-                    "星途援护", "minecraft:ender_pearl", RESCUE_COOLDOWN_TICKS,
+                    "星途援护", "classskills:textures/gui/skills/support_active_2.png", RESCUE_COOLDOWN_TICKS,
                     ActiveSkillSpec.TargetMode.ALLY_ONLY, VFX_BLINK_RESCUE,
                     ParticleTypes.TOTEM_OF_UNDYING, SoundEvents.ENDERMAN_TELEPORT,
                     SupportSkills::castBlinkRescue
                 ));
                 registry.registerSkill(new SimpleClassSkill(
                     "support_active_3", "support", "pvp_active_skill_support_3",
-                    "战意狂暴", "minecraft:blaze_powder", BERSERK_COOLDOWN_TICKS,
+                    "战意狂暴", "classskills:textures/gui/skills/support_active_3.png", BERSERK_COOLDOWN_TICKS,
                     ActiveSkillSpec.TargetMode.ALLY_OR_SELF, VFX_BERSERK,
                     ParticleTypes.FLAME, SoundEvents.RAVAGER_ROAR,
                     SupportSkills::castBerserk
                 ));
                 registry.registerSkill(new SimpleClassSkill(
                     "support_active_4", "support", "pvp_active_skill_support_4",
-                    "辅助主动·预留槽位(空)", "minecraft:structure_void", 40,
-                    ActiveSkillSpec.TargetMode.INSTANT, "",
-                    ParticleTypes.END_ROD, SoundEvents.UI_BUTTON_CLICK.value(),
-                    (caster, target) -> {
-                        caster.displayClientMessage(Component.literal("§7辅助四技能暂为空位（预留待设计），未消耗冷却。"), true);
-                        return false;
-                    }
+                    "圣光净化", "classskills:textures/gui/skills/support_active_4.png", PURIFY_COOLDOWN_TICKS,
+                    ActiveSkillSpec.TargetMode.INSTANT, VFX_PURIFY,
+                    ParticleTypes.END_ROD, SoundEvents.BEACON_POWER_SELECT,
+                    (caster, target) -> castPurify(caster)
                 ));
             }
 
@@ -126,10 +133,7 @@ public final class SupportSkills {
             case "support_active_1" -> castShield(caster);
             case "support_active_2" -> castBlinkRescue(caster, targetUuid);
             case "support_active_3" -> castBerserk(caster, targetUuid);
-            case "support_active_4" -> {
-                caster.displayClientMessage(Component.literal("§7辅助四技能暂为空位（预留待设计），未消耗冷却。"), true);
-                yield false;
-            }
+            case "support_active_4" -> castPurify(caster);
             default -> false;
         };
     }
@@ -139,7 +143,8 @@ public final class SupportSkills {
     // -------------------------------------------------------------------------
     private static boolean castShield(ServerPlayer caster) {
         ServerLevel level = caster.serverLevel();
-        float shieldVal = Math.max(1.0f, caster.getMaxHealth() * SHIELD_HP_RATIO);
+        float mult = caster.getTags().contains(PassiveMechanics.TAG_SUPPORT_SANCTUARY) ? 1.25f : 1.0f;
+        float shieldVal = Math.max(1.0f, caster.getMaxHealth() * SHIELD_HP_RATIO * mult);
 
         List<ServerPlayer> allies = new ArrayList<>();
         allies.add(caster);
@@ -201,7 +206,8 @@ public final class SupportSkills {
         caster.teleportTo(level, tx, ty, tz, caster.getYRot(), caster.getXRot());
         caster.hurtMarked = true;
 
-        float healAmount = ally.getMaxHealth() * RESCUE_HEAL_RATIO;
+        float healMult = caster.getTags().contains(PassiveMechanics.TAG_SUPPORT_SANCTUARY) ? 1.15f : 1.0f;
+        float healAmount = ally.getMaxHealth() * RESCUE_HEAL_RATIO * healMult;
         ally.heal(healAmount);
         ally.displayClientMessage(Component.literal(
             String.format("§a【星途援护】%s 瞬移抵达并为你回复 %.1f 点生命（50%%）！", caster.getScoreboardName(), healAmount)
@@ -258,7 +264,8 @@ public final class SupportSkills {
         }
 
         ServerLevel level = target.serverLevel();
-        long expire = PvpCombatUtil.overworldTime(caster.server) + BERSERK_DURATION_TICKS;
+        int dur = BERSERK_DURATION_TICKS + (caster.getTags().contains(PassiveMechanics.TAG_SUPPORT_COMMANDER) ? 40 : 0);
+        long expire = PvpCombatUtil.overworldTime(caster.server) + dur;
 
         PvpCombatUtil.applyTransientAttributeById(
             target, "puffish_attributes:life_steal", BERSERK_LIFESTEAL_UUID,
@@ -295,6 +302,74 @@ public final class SupportSkills {
             caster.displayClientMessage(Component.literal("§c【战意狂暴】已为队友 " + target.getScoreboardName() + " 施加狂暴：" + buffDesc), true);
             target.displayClientMessage(Component.literal("§c【战意狂暴】" + caster.getScoreboardName() + " 为你注入狂暴：" + buffDesc), true);
         }
+        return true;
+    }
+
+    // -------------------------------------------------------------------------
+    // 四技能：圣光净化 — 驱散 8m 内友方定身/减速/失明/易伤等负面效果并赋予 1.5s 免控
+    // -------------------------------------------------------------------------
+    private static final MobEffect[] PURIFY_EFFECTS = new MobEffect[] {
+        MobEffects.MOVEMENT_SLOWDOWN,
+        MobEffects.BLINDNESS,
+        MobEffects.DARKNESS,
+        MobEffects.WEAKNESS,
+        MobEffects.POISON,
+        MobEffects.WITHER,
+        MobEffects.GLOWING,
+        MobEffects.DIG_SLOWDOWN,
+        MobEffects.LEVITATION
+    };
+
+    private static boolean castPurify(ServerPlayer caster) {
+        ServerLevel level = caster.serverLevel();
+        double cx = caster.getX(), cy = caster.getY(), cz = caster.getZ();
+
+        List<ServerPlayer> allies = new ArrayList<>();
+        allies.add(caster);
+        for (ServerPlayer other : level.players()) {
+            if (other == caster || !other.isAlive() || other.isSpectator()) continue;
+            if (PvpCombatUtil.areAllies(caster, other) && other.distanceToSqr(cx, cy, cz) <= PURIFY_RADIUS * PURIFY_RADIUS) {
+                allies.add(other);
+            }
+        }
+
+        int[] allyIds = new int[allies.size()];
+        for (int i = 0; i < allies.size(); i++) {
+            ServerPlayer ally = allies.get(i);
+            allyIds[i] = ally.getId();
+            PvpCombatUtil.clearRoot(ally);
+            ArcherSkills.clearHawkMark(ally);
+            for (MobEffect eff : PURIFY_EFFECTS) {
+                ally.removeEffect(eff);
+            }
+            PvpCombatUtil.grantCcImmunity(ally, PURIFY_IMMUNE_TICKS);
+            level.sendParticles(ParticleTypes.END_ROD, ally.getX(), ally.getY() + 1.0, ally.getZ(), 16, 0.45, 0.65, 0.45, 0.08);
+            level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, ally.getX(), ally.getY() + 1.0, ally.getZ(), 12, 0.4, 0.5, 0.4, 0.12);
+            if (ally != caster) {
+                ally.displayClientMessage(Component.literal(
+                    "§e【圣光净化】" + caster.getScoreboardName() + " 已为你解除全部负面控制并赋予 1.5s 免控！"
+                ), true);
+            }
+        }
+
+        for (int i = 0; i < 40; i++) {
+            double ang = i * Math.PI * 2.0 / 40.0;
+            level.sendParticles(ParticleTypes.END_ROD, cx + Math.cos(ang) * PURIFY_RADIUS, cy + 0.3, cz + Math.sin(ang) * PURIFY_RADIUS, 1, 0, 0.08, 0, 0.04);
+        }
+
+        level.playSound(null, caster.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0f, 1.45f);
+        level.playSound(null, caster.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.35f);
+
+        PvpCombatUtil.broadcastVfx(level, cx, cy, cz, new ClassSkillsMod.S2CSkillVfxPacket(
+            VFX_PURIFY,
+            cx, cy, cz, cx, cy, cz,
+            (float) PURIFY_RADIUS, PURIFY_IMMUNE_TICKS,
+            caster.getId(), caster.getId(), allyIds
+        ));
+
+        caster.displayClientMessage(Component.literal(
+            String.format("§e【圣光净化】已净化 %d 名友方的全部控制与易伤效果，并赋予 1.5s 免控！", allies.size())
+        ), true);
         return true;
     }
 

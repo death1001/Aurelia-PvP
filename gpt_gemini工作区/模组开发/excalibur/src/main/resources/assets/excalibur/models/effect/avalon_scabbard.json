@@ -1,0 +1,1805 @@
+{
+ "credit": "Crown at First Light, optional client effect mesh",
+ "textures": {
+  "plate": "excalibur:item/regalia_atlas",
+  "particle": "excalibur:item/regalia_atlas"
+ },
+ "elements": [
+  {
+   "name": "Scabbard | lapis body",
+   "from": [
+    6.79,
+    6.4,
+    7.52
+   ],
+   "to": [
+    9.21,
+    20.1,
+    8.48
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      8.1,
+      4.1,
+      11.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Scabbard | deep navy panel",
+   "from": [
+    7.04,
+    7.1,
+    7.5
+   ],
+   "to": [
+    8.96,
+    19.9,
+    8.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      8.1,
+      3.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      8.1,
+      3.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      8.1,
+      3.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      8.1,
+      3.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      8.1,
+      3.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      8.1,
+      3.9,
+      11.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Scabbard | long gold seam",
+   "from": [
+    6.805,
+    6.595,
+    7.48
+   ],
+   "to": [
+    6.995,
+    19.845,
+    8.52
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Mouth | wing",
+   "from": [
+    6.965,
+    19.27,
+    7.4
+   ],
+   "to": [
+    7.355,
+    21.47,
+    8.6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     7.16,
+     20.37,
+     8
+    ],
+    "axis": "z",
+    "angle": 22.5,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Scabbard | long gold seam",
+   "from": [
+    9.005,
+    6.595,
+    7.48
+   ],
+   "to": [
+    9.195,
+    19.845,
+    8.52
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Mouth | wing",
+   "from": [
+    8.645,
+    19.27,
+    7.4
+   ],
+   "to": [
+    9.035,
+    21.47,
+    8.6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8.84,
+     20.37,
+     8
+    ],
+    "axis": "z",
+    "angle": -22.5,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Mouth | collar",
+   "from": [
+    6.545,
+    19.82,
+    7.36
+   ],
+   "to": [
+    9.455,
+    20.42,
+    8.64
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Filigree | band",
+   "from": [
+    6.745,
+    7.315,
+    7.44
+   ],
+   "to": [
+    9.255,
+    7.485,
+    8.56
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Filigree | band",
+   "from": [
+    6.745,
+    8.915,
+    7.44
+   ],
+   "to": [
+    9.255,
+    9.085,
+    8.56
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Filigree | band",
+   "from": [
+    6.745,
+    14.015,
+    7.44
+   ],
+   "to": [
+    9.255,
+    14.185,
+    8.56
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Filigree | band",
+   "from": [
+    6.745,
+    17.715,
+    7.44
+   ],
+   "to": [
+    9.255,
+    17.885,
+    8.56
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Filigree | band",
+   "from": [
+    6.745,
+    19.585,
+    7.44
+   ],
+   "to": [
+    9.255,
+    19.755,
+    8.56
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "Filigree | broken coronet",
+   "from": [
+    7.545,
+    9.45,
+    7.465
+   ],
+   "to": [
+    7.675,
+    10.55,
+    8.535
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     7.61,
+     10.0,
+     8
+    ],
+    "axis": "z",
+    "angle": 45,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Filigree | broken coronet",
+   "from": [
+    8.325,
+    9.45,
+    7.465
+   ],
+   "to": [
+    8.455,
+    10.55,
+    8.535
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8.39,
+     10.0,
+     8
+    ],
+    "axis": "z",
+    "angle": -45,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Filigree | broken coronet",
+   "from": [
+    7.545,
+    11.45,
+    7.465
+   ],
+   "to": [
+    7.675,
+    12.55,
+    8.535
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     7.61,
+     12.0,
+     8
+    ],
+    "axis": "z",
+    "angle": 45,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Filigree | broken coronet",
+   "from": [
+    8.325,
+    11.45,
+    7.465
+   ],
+   "to": [
+    8.455,
+    12.55,
+    8.535
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8.39,
+     12.0,
+     8
+    ],
+    "axis": "z",
+    "angle": -45,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Filigree | broken coronet",
+   "from": [
+    7.545,
+    14.8,
+    7.465
+   ],
+   "to": [
+    7.675,
+    15.9,
+    8.535
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     7.61,
+     15.35,
+     8
+    ],
+    "axis": "z",
+    "angle": 45,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Filigree | broken coronet",
+   "from": [
+    8.325,
+    14.8,
+    7.465
+   ],
+   "to": [
+    8.455,
+    15.9,
+    8.535
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8.39,
+     15.35,
+     8
+    ],
+    "axis": "z",
+    "angle": -45,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Filigree | broken coronet",
+   "from": [
+    7.545,
+    16.0,
+    7.465
+   ],
+   "to": [
+    7.675,
+    17.1,
+    8.535
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     7.61,
+     16.55,
+     8
+    ],
+    "axis": "z",
+    "angle": 45,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Filigree | broken coronet",
+   "from": [
+    8.325,
+    16.0,
+    7.465
+   ],
+   "to": [
+    8.455,
+    17.1,
+    8.535
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8.39,
+     16.55,
+     8
+    ],
+    "axis": "z",
+    "angle": -45,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Filigree | broken coronet",
+   "from": [
+    7.545,
+    17.95,
+    7.465
+   ],
+   "to": [
+    7.675,
+    19.05,
+    8.535
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     7.61,
+     18.5,
+     8
+    ],
+    "axis": "z",
+    "angle": 45,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Filigree | broken coronet",
+   "from": [
+    8.325,
+    17.95,
+    7.465
+   ],
+   "to": [
+    8.455,
+    19.05,
+    8.535
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      0.1,
+      4.1,
+      3.9,
+      7.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8.39,
+     18.5,
+     8
+    ],
+    "axis": "z",
+    "angle": -45,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Chape | gold",
+   "from": [
+    7.175,
+    5.885,
+    7.42
+   ],
+   "to": [
+    8.825,
+    7.535,
+    8.58
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      12.1,
+      0.1,
+      15.9,
+      3.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     6.71,
+     8
+    ],
+    "axis": "z",
+    "angle": 45,
+    "rescale": false
+   }
+  },
+  {
+   "name": "Chape | sky quartz",
+   "from": [
+    7.65,
+    6.36,
+    7.4
+   ],
+   "to": [
+    8.35,
+    7.06,
+    8.6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.1,
+      8.1,
+      7.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "south": {
+     "uv": [
+      4.1,
+      8.1,
+      7.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "east": {
+     "uv": [
+      4.1,
+      8.1,
+      7.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "west": {
+     "uv": [
+      4.1,
+      8.1,
+      7.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "up": {
+     "uv": [
+      4.1,
+      8.1,
+      7.9,
+      11.9
+     ],
+     "texture": "#plate"
+    },
+    "down": {
+     "uv": [
+      4.1,
+      8.1,
+      7.9,
+      11.9
+     ],
+     "texture": "#plate"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     6.71,
+     8
+    ],
+    "axis": "z",
+    "angle": 45,
+    "rescale": false
+   }
+  }
+ ]
+}

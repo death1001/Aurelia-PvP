@@ -1,0 +1,29 @@
+{
+  "loader": "forge:separate_transforms",
+  "textures": {
+    "particle": "thegaze:item/gaze_staff_icon"
+  },
+  "base": {
+    "parent": "thegaze:item/gaze_staff_held"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "thegaze:item/gaze_staff_icon"
+      }
+    },
+    "ground": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "thegaze:item/gaze_staff_icon"
+      }
+    },
+    "fixed": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "thegaze:item/gaze_staff_icon"
+      }
+    }
+  }
+}

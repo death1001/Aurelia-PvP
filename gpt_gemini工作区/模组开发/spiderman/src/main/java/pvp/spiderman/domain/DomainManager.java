@@ -181,7 +181,8 @@ public final class DomainManager {
 
     /**
      * 领域每秒结算：施法者本人、自己的随从（驯服宠物/蜘蛛侠影子）与队友不受影响；
-     * 其余领域内未持滚木辣条效果的生物每跳直接扣 1 颗心（2 点），绕过护甲与无敌帧。
+     * 其余领域内未持滚木辣条效果的生物走标准伤害事件扣 1 颗心（2 点），对齐整合包 PvP 伤害统计与飘字体系。
+     * 拥有滚木辣条效果仅免疫领域本身伤害，不影响其他玩家的正常武器/技能伤害。
      */
     public static void applyDomainDamage(ServerLevel level, Vec3 center, ServerPlayer caster) {
         AABB box = new AABB(center.x - RADIUS, center.y - 2, center.z - RADIUS,
@@ -192,25 +193,11 @@ public final class DomainManager {
             if (AllyCheck.isFriendly(caster, e)) continue;      // 自己的随从/队友不受伤害
             if (e instanceof OwnableEntity ownable && caster.getUUID().equals(ownable.getOwnerUUID())) continue;
             if (horizontalDist(e.position(), center) > RADIUS) continue;
-            if (e.hasEffect(SpidermanMod.LATIAO_EFFECT.get())) continue; // 有效果：领域内不受伤
-            float health = e.getHealth();
-            e.setHealth(Math.max(0.0F, health - 2.0F));
-            if (health - 2.0F <= 0.0F) {
-                // 触发正常死亡流程（genericKill 绕过护甲/无敌帧）
-                e.hurt(level.damageSources().genericKill(), Float.MAX_VALUE);
-            } else if (e instanceof ServerPlayer p) {
+            if (e.hasEffect(SpidermanMod.LATIAO_EFFECT.get())) continue; // 有效果：仅免疫领域伤害
+            boolean hurt = e.hurt(level.damageSources().indirectMagic(caster, caster), 2.0F);
+            if (hurt && e instanceof ServerPlayer p && p.isAlive()) {
                 p.displayClientMessage(Component.literal("§c没有滚木辣条效果，每秒失去 1 颗心！"), true);
             }
-        }
-    }
-
-    /** 拥有滚木辣条效果且身处领域内时，完全免伤。 */
-    @SubscribeEvent
-    public static void onLivingHurt(LivingHurtEvent event) {
-        LivingEntity e = event.getEntity();
-        if (e.level().isClientSide) return;
-        if (e.hasEffect(SpidermanMod.LATIAO_EFFECT.get()) && insideDomain(e)) {
-            event.setCanceled(true);
         }
     }
 

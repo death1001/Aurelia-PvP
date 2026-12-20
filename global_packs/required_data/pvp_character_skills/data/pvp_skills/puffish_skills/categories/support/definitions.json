@@ -3,9 +3,9 @@
     "title": "转职：辅助",
     "description": "消耗 1 点初始转职点成为【辅助】，激活辅助职业标签并立即锁定其余 3 棵职业技能树。后续加点需使用技能结晶。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:totem_of_undying"
+        "texture": "classskills:textures/gui/skills/root_support.png"
       }
     },
     "size": 1.25,
@@ -21,11 +21,11 @@
   },
   "support_hp_1": {
     "title": "庇护生机 I",
-    "description": "最大生命值 +6（+3 颗心）。提高自身耐久，也提高圣辉庇护护盾值。",
+    "description": "最大生命值 +10（+5 颗心），同时提升圣辉庇护护盾量。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:apple"
+        "texture": "classskills:textures/gui/skills/support_hp_1.png"
       }
     },
     "cost": 1,
@@ -34,7 +34,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 6,
+          "value": 10,
           "operation": "addition"
         }
       }
@@ -42,11 +42,195 @@
   },
   "support_hp_2": {
     "title": "庇护生机 II",
-    "description": "最大生命值额外 +4（+2 颗心；本路线累计 +10）。",
+    "description": "最大生命值 +10（+5 颗心）。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:golden_apple"
+        "texture": "classskills:textures/gui/skills/support_hp_2.png"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.max_health",
+          "value": 10,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "support_dmg_1": {
+    "title": "圣光助战 I",
+    "description": "全武器（武器/法杖/弓箭）伤害 +15%。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/support_dmg_1.png"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_weapons_15_s1"
+        }
+      },
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_staves_15_s1"
+        }
+      },
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_bows_15_s1"
+        }
+      }
+    ]
+  },
+  "support_hp_3": {
+    "title": "庇护生机 III",
+    "description": "最大生命值 +10（+5 颗心）。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/support_hp_3.png"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.max_health",
+          "value": 10,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "support_dmg_2": {
+    "title": "圣光助战 II",
+    "description": "全武器（武器/法杖/弓箭）伤害 +15%（累计 +30%）。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/support_dmg_2.png"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_weapons_15_s2"
+        }
+      },
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_staves_15_s2"
+        }
+      },
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_dmg_bows_15_s2"
+        }
+      }
+    ]
+  },
+  "support_hp_4": {
+    "title": "圣辉体魄",
+    "description": "【汇合大点】最大生命值 +10（累计 +40 血）。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/support_hp_4.png"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.max_health",
+          "value": 10,
+          "operation": "addition"
+        }
+      }
+    ],
+    "size": 1.15
+  },
+  "support_res_1": {
+    "title": "守护双抗 I",
+    "description": "物理减免（武器/弓箭）+5%，魔法抗性 +5%。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/support_res_1.png"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:weapon_damage_reduction",
+          "value": 0.05,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:bow_damage_reduction",
+          "value": 0.05,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:magic_resistance",
+          "value": 0.05,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "support_mit_1": {
+    "title": "坚实免伤 I",
+    "description": "通用全免伤 +4%。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/support_mit_1.png"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:resistance",
+          "value": 0.04,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "support_res_2": {
+    "title": "守护双抗 II",
+    "description": "物理减免（武器/弓箭）+5%，魔法抗性 +5%。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/support_res_2.png"
       }
     },
     "cost": 2,
@@ -54,8 +238,45 @@
       {
         "type": "puffish_skills:attribute",
         "data": {
-          "attribute": "minecraft:generic.max_health",
-          "value": 4,
+          "attribute": "playerstats:weapon_damage_reduction",
+          "value": 0.05,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:bow_damage_reduction",
+          "value": 0.05,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:magic_resistance",
+          "value": 0.05,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "support_mit_2": {
+    "title": "坚实免伤 II",
+    "description": "通用全免伤 +6%（累计 +10% 免伤）。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/support_mit_2.png"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:resistance",
+          "value": 0.06,
           "operation": "addition"
         }
       }
@@ -63,11 +284,11 @@
   },
   "support_speed_1": {
     "title": "支援步伐",
-    "description": "基础移动速度 +10%。",
+    "description": "基础移速 +10%，自然回复 +25%；【战地统筹】职业主动技能冷却 -10%，脱战 5 秒后每秒回复 1 点生命。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:sugar"
+        "texture": "classskills:textures/gui/skills/support_speed_1.png"
       }
     },
     "cost": 1,
@@ -79,20 +300,7 @@
           "value": 0.1,
           "operation": "multiply_base"
         }
-      }
-    ]
-  },
-  "support_regen_1": {
-    "title": "持续愈合",
-    "description": "自然生命恢复效率 +25%；不放大主动技能治疗。",
-    "icon": {
-      "type": "item",
-      "data": {
-        "item": "minecraft:glistering_melon_slice"
-      }
-    },
-    "cost": 2,
-    "rewards": [
+      },
       {
         "type": "puffish_skills:attribute",
         "data": {
@@ -100,37 +308,66 @@
           "value": 0.25,
           "operation": "multiply_base"
         }
+      },
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_cdr_10_support"
+        }
+      },
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_mech_outcombat_regen"
+        }
       }
     ]
   },
-  "support_res_1": {
-    "title": "坚实守护",
-    "description": "来自常规伤害结算的通用减伤 +5%。",
+  "support_aegis": {
+    "title": "圣盾壁垒",
+    "description": "【汇合大点】物理减免 +5%，魔法抗性 +5%（累计 15% 双抗）。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:shield"
+        "texture": "classskills:textures/gui/skills/support_aegis.png"
       }
     },
-    "cost": 2,
+    "cost": 1,
     "rewards": [
       {
         "type": "puffish_skills:attribute",
         "data": {
-          "attribute": "puffish_attributes:resistance",
+          "attribute": "playerstats:weapon_damage_reduction",
           "value": 0.05,
-          "operation": "multiply_base"
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:bow_damage_reduction",
+          "value": 0.05,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:magic_resistance",
+          "value": 0.05,
+          "operation": "addition"
         }
       }
-    ]
+    ],
+    "size": 1.15
   },
   "support_active_1": {
     "title": "一技能 · 圣辉庇护",
     "description": "【辅助主动 · 瞬发】为同维度所有友方（含自身）赋予相当于自身最大生命值 30% 的护盾（持续 10s，冷却 18s）。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:golden_apple"
+        "texture": "classskills:textures/gui/skills/support_active_1.png"
       }
     },
     "cost": 1,
@@ -147,9 +384,9 @@
     "title": "二技能 · 星途援护",
     "description": "【辅助主动 · 按住滚轮选队友，松开释放】传送至指定队友身旁，为其回复 50% 最大生命值，并对周围 6.5 格敌人造成 8 点魔法伤害与 2.5s 强力定身（冷却 22s）。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:ender_pearl"
+        "texture": "classskills:textures/gui/skills/support_active_2.png"
       }
     },
     "cost": 1,
@@ -166,9 +403,9 @@
     "title": "三技能 · 战意狂暴",
     "description": "【辅助主动 · 按住滚轮选队友或自己，松开释放】注入 10s 狂暴增益：吸血 +20%、全武器（武器/法杖/弓箭）伤害 +30%、移动速度 +30%（冷却 24s）。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:blaze_powder"
+        "texture": "classskills:textures/gui/skills/support_active_3.png"
       }
     },
     "cost": 1,
@@ -182,12 +419,12 @@
     ]
   },
   "support_active_4": {
-    "title": "四技能 · 预留槽位（空）",
-    "description": "【预留占位】辅助第四个主动技能暂留空位（可用于验证满 3 个主动技能上限拦截）。",
+    "title": "四技能 · 圣光净化",
+    "description": "【辅助主动 · 瞬发 · 冷却 20s】立即驱散自身及 8 格内所有友方的真定身、猎鹰易伤标记及减速/失明/黑暗/虚弱/中毒/凋零等负面效果，并赋予 1.5s 免控。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:structure_void"
+        "texture": "classskills:textures/gui/skills/support_active_4.png"
       }
     },
     "cost": 1,
@@ -204,9 +441,9 @@
     "title": "职业被动：守望",
     "description": "替 6 格内受敌方玩家攻击的队友挡一次伤害，降低 20%（最多 2 点）；自己半血或以下受敌方玩家攻击时可自挡 10%（最多 1 点）。共用 12 秒冷却；优先队友，援护者取最近可用者，不叠加、不产生额外黄心，不占主动槽。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:shield"
+        "texture": "classskills:textures/gui/skills/support_signature.png"
       }
     },
     "size": 1.15,
@@ -216,6 +453,52 @@
         "type": "puffish_skills:tag",
         "data": {
           "tag": "pvp_skill_support_signature"
+        }
+      }
+    ]
+  },
+  "support_keystone_sanctuary": {
+    "title": "终极基石：圣盾保核（二选一）",
+    "description": "【互斥基石 · 选定后锁定战地指挥】【圣辉庇护】护盾量额外 +25%，【星途援护】治疗量额外 +15%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:beacon"
+      }
+    },
+    "size": 1.2,
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_keystone_support_sanctuary"
+        }
+      }
+    ]
+  },
+  "support_keystone_commander": {
+    "title": "终极基石：战地指挥（二选一）",
+    "description": "【互斥基石 · 选定后锁定圣盾保核】职业主动技能冷却 -15%，【战意狂暴】持续时间额外 +2 秒。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:blaze_rod"
+      }
+    },
+    "size": 1.2,
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_keystone_support_commander"
+        }
+      },
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_cdr_15_support_ks"
         }
       }
     ]

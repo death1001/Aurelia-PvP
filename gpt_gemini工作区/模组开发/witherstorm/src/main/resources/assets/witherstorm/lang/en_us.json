@@ -1,0 +1,10 @@
+{
+  "tooltip.witherstorm.bound": "Bound until transformation ends",
+  "tooltip.witherstorm.morpher": "Use to transform or revert. Armor moves to inventory.",
+  "message.witherstorm.full": "Make room for your equipped armor first.",
+  "item.witherstorm.wither_storm_morpher": "Wither Storm Morpher",
+  "item.witherstorm.wither_storm_helmet": "Wither Storm Helmet",
+  "item.witherstorm.wither_storm_chestplate": "Wither Storm Chestplate",
+  "item.witherstorm.wither_storm_leggings": "Wither Storm Leggings",
+  "item.witherstorm.wither_storm_boots": "Wither Storm Boots"
+}

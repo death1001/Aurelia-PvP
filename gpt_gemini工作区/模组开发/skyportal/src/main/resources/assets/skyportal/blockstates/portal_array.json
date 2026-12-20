@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "skyportal:block/portal_array"
+    }
+  }
+}

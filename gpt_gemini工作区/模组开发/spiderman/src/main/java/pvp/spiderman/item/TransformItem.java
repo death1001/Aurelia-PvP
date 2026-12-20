@@ -7,13 +7,17 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import pvp.spiderman.ability.SpiderAbilities;
 
+import javax.annotation.Nullable;
+import java.util.List;
+
 /**
  * 蜘蛛侠面具：右键变身 = 强制穿上全套蜘蛛侠战甲（头罩/战衣/护腿/战靴）。
- * 变身期间战甲每 tick 锁定（无法脱下/替换），同时解锁蛛丝摆荡/爬墙/超级跳；
- * 再次右键解除变身并卸下战甲。不再隐身，也不再生成影子实体。
+ * 变身期间战甲每 tick 锁定（无法脱下/替换），替换职业技能(V/B/R)与职业技能 UI，
+ * 普通跳跃（空格）替换为超级跳，贴墙自动爬墙；再次右键解除变身并卸下战甲。
  */
 public class TransformItem extends Item {
 
@@ -22,23 +26,27 @@ public class TransformItem extends Item {
     }
 
     @Override
+    public boolean onDroppedByPlayer(ItemStack stack, Player player) {
+        return !SpiderArmor.locked(stack);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.literal("§6右键使用：§f变身 / 解除方块胖蜘蛛侠（原护甲自动收入背包）"));
+        tooltip.add(Component.literal("§b套装属性：§f总护甲 20 §7(头3/胸8/腿6/脚3) §f· 韧性 0 · 击退抗性 0% §7(全套绑定)"));
+        tooltip.add(Component.literal("§e职业技能替换（V / B / R）："));
+        tooltip.add(Component.literal("  §b[V] 蛛丝减速 §7(5s CD) §f— 发射蛛丝，命中施加 3s 缓慢 II"));
+        tooltip.add(Component.literal("  §b[B] 蛛丝拉扯 §7(10s CD) §f— 发射蛛丝，命中将敌人拉向自身"));
+        tooltip.add(Component.literal("  §b[R] 辣条领域 §7(5min CD) §f— 半径12格持续30s，敌方未吃辣条每秒受1心魔法伤害"));
+        tooltip.add(Component.literal("§a机动被动：§f空格替换为二段超级跳 · 免疫摔落伤害 · 贴墙自动爬墙"));
+    }
+
+    @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (level.isClientSide) {
-            return InteractionResultHolder.success(stack);
+        if (player instanceof ServerPlayer sp) {
+            SpiderArmor.toggle(sp, stack);
         }
-        if (!(player instanceof ServerPlayer sp)) {
-            return InteractionResultHolder.fail(stack);
-        }
-
-        if (SpiderAbilities.isTransformed(sp)) {
-            SpiderAbilities.setTransformed(sp, false);
-            sp.sendSystemMessage(Component.literal("§e已解除蜘蛛侠变身，卸下蜘蛛侠战甲。"));
-        } else {
-            SpiderAbilities.setTransformed(sp, true);
-            sp.sendSystemMessage(Component.literal(
-                    "§a变身成功！已强制穿上全套蜘蛛侠战甲；G 蛛丝摆荡 / R 超级跳，再次右键面具解除。"));
-        }
-        return InteractionResultHolder.success(stack);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 }

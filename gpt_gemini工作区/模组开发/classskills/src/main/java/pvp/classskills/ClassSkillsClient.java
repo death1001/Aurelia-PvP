@@ -55,6 +55,7 @@ public final class ClassSkillsClient {
     private static String clientClassId = "";
     private static final String[] clientSkillIds = new String[] { "", "", "" };
     private static final String[] clientDisplayNames = new String[] { "", "", "" };
+    private static final ResourceLocation[] clientTextures = new ResourceLocation[3];
     private static final ItemStack[] clientIcons = new ItemStack[] { ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY };
     private static final int[] clientTargetModes = new int[] { 0, 0, 0 };
     private static final int[] clientCooldownRemain = new int[] { 0, 0, 0 };
@@ -92,7 +93,9 @@ public final class ClassSkillsClient {
             clientTargetModes[i] = pkt.targetModes()[i];
             clientCooldownRemain[i] = Math.max(0, pkt.cooldownRemain()[i]);
             clientCooldownTotal[i] = Math.max(0, pkt.cooldownTotal()[i]);
-            clientIcons[i] = resolveIcon(pkt.iconItems()[i]);
+            String icon = pkt.iconItems()[i];
+            clientTextures[i] = icon != null && icon.endsWith(".png") ? ResourceLocation.tryParse(icon) : null;
+            clientIcons[i] = clientTextures[i] == null ? resolveIcon(icon) : ItemStack.EMPTY;
         }
         if (selectingSlot >= 0 && (clientClassId.isEmpty() || clientSkillIds[selectingSlot].isEmpty())) {
             closeSelector();
@@ -139,6 +142,7 @@ public final class ClassSkillsClient {
 
     private static int classAccentColor(String cls) {
         return switch (cls) {
+            case "witherstorm" -> 0xFFD08AFF;
             case "warrior" -> 0xFFE59A2B;
             case "mage" -> 0xFFB86BFF;
             case "archer" -> 0xFF4BE08A;
@@ -149,6 +153,7 @@ public final class ClassSkillsClient {
 
     private static String classShortTitle(String cls) {
         return switch (cls) {
+            case "witherstorm" -> "凋零风暴";
             case "warrior" -> "战士技能";
             case "mage" -> "法师技能";
             case "archer" -> "弓手技能";
@@ -176,6 +181,7 @@ public final class ClassSkillsClient {
         int gap = 4;
         int step = slotSize + gap;
         int baseX = screenWidth / 2 + 98 + ClassSkillsConfig.HUD_OFFSET_X.get();
+        if ("witherstorm".equals(clientClassId)) baseX = Math.min(baseX, screenWidth - 3 * step);
         int baseY = screenHeight - 28 + ClassSkillsConfig.HUD_OFFSET_Y.get();
         int accent = classAccentColor(clientClassId);
 
@@ -199,6 +205,16 @@ public final class ClassSkillsClient {
             int tot = Math.max(1, clientCooldownTotal[i]);
 
             int bg = activeSelect ? 0xE0262216 : (occupied ? 0xC8141822 : 0x8012151C);
+            if ("witherstorm".equals(clientClassId)) {
+                bg = 0xEA190D25;
+                gg.pose().pushPose();
+                gg.pose().translate(x + slotSize / 2f, y - 18, 0);
+                gg.pose().scale(.6f, .6f, 1);
+                String[] label = clientDisplayNames[i].split(" ", 2);
+                gg.drawCenteredString(font, label[0], 0, 0, accent);
+                if (label.length == 2) gg.drawCenteredString(font, label[1], 0, -11, 0xFFF1CAFF);
+                gg.pose().popPose();
+            }
             int border = activeSelect ? 0xFFFFFFFF : (occupied ? accent : 0x996B7280);
             gg.fill(x, y, x + slotSize, y + slotSize, bg);
             gg.fill(x, y, x + slotSize, y + 1, border);
@@ -207,7 +223,9 @@ public final class ClassSkillsClient {
             gg.fill(x + slotSize - 1, y, x + slotSize, y + slotSize, border);
 
             if (occupied) {
-                if (!clientIcons[i].isEmpty()) {
+                if (clientTextures[i] != null) {
+                    gg.blit(clientTextures[i], x + 4, y + 4, 0, 0, 16, 16, 16, 16);
+                } else if (!clientIcons[i].isEmpty()) {
                     gg.renderFakeItem(clientIcons[i], x + 4, y + 4);
                 }
                 if (rem > 0) {
@@ -323,6 +341,7 @@ public final class ClassSkillsClient {
                 for (int i = 0; i < ClassSkillsMod.MAX_SLOTS; i++) {
                     clientSkillIds[i] = "";
                     clientDisplayNames[i] = "";
+                    clientTextures[i] = null;
                     clientIcons[i] = ItemStack.EMPTY;
                     clientTargetModes[i] = 0;
                     clientCooldownRemain[i] = 0;

@@ -1,0 +1,21 @@
+{
+  "item.eastaff.ea": "Ea · Staff of Severance",
+  "key.categories.eastaff": "Ea: staff skills",
+  "key.eastaff.rift": "Rift",
+  "key.eastaff.chain": "Chains of Heaven",
+  "key.eastaff.crown": "Gate of Babylon",
+  "subtitles.eastaff.rift": "Ea tears the air",
+  "subtitles.eastaff.chain": "Golden chains close",
+  "subtitles.eastaff.gate": "The vault opens",
+  "subtitles.eastaff.volley": "Light blades descend",
+  "tooltip.eastaff.tagline": "§4§oStar of Creation that Split Heaven and Earth · Main-hand",
+  "tooltip.eastaff.rift.head": "§6[%s] §cRift §8· CD %ss",
+  "tooltip.eastaff.rift.desc": "  §715m / %s° frontal cone dealing §e%s §7magic damage (blocked by walls)",
+  "tooltip.eastaff.chain.head": "§6[%s] §eChains of Heaven §8· CD %ss",
+  "tooltip.eastaff.chain.desc1": "  §7Anchors all foes within §f%sm §7for §f2s §7(360°, can still turn)",
+  "tooltip.eastaff.chain.desc2": "  §7Deals §e%s §7magic damage every 0.5s (4 pulses / §e%s §7total)",
+  "tooltip.eastaff.crown.head": "§6[%s] §6Gate of Babylon §8· CD %ss",
+  "tooltip.eastaff.crown.desc1": "  §7Fixed §f%1$sm §7zone; opens §f%3$s §7portals §f%2$sm §7overhead",
+  "tooltip.eastaff.crown.desc2": "  §7%s §7waves of rapid blade rain (~§f%ss§7), up to §e%s §7magic dmg/wave",
+  "tooltip.eastaff.crown.desc3": "  §8Area can be exited; solid roofs block blades"
+}

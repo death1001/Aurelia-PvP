@@ -7,6 +7,7 @@
 !*.py
 !*.ps1
 !*.js
+!*.cjs
 !*.json
 !*.mcmeta
 !*.mcfunction
@@ -46,6 +47,8 @@ poi/
 !/Aurelia-PvP.json
 !/Aurelia-PvP边界与坐标.md
 !/gpt_gemini工作区/
+!/docs/
+!/tools/
 !/Bazaar4/
 !/Rampart/
 !/Cathedral/
@@ -73,32 +76,14 @@ shaderpacks/
 !/arcanegrapple/src/main/resources/assets/arcanegrapple/textures/
 !/arcanegrapple/src/main/resources/assets/arcanegrapple/textures/**/*.png
 
-# Standalone Spider-Man source project (under 模组开发)
-!/gpt_gemini工作区/模组开发/spiderman/
-!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/geo/
-!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/geo/**/*.json
-!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/animations/
-!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/animations/**/*.json
-!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/models/
-!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/models/**/*.json
-!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/textures/
-!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/textures/**/*.png
-!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/textures/models/
-!/gpt_gemini工作区/模组开发/spiderman/src/main/resources/assets/spiderman/textures/models/**/*.png
-!/gpt_gemini工作区/模组开发/spiderman/src/gameTest/
-!/gpt_gemini工作区/模组开发/spiderman/src/gameTest/**/*.nbt
-
-# Standalone Joker source project (under 模组开发)
-!/gpt_gemini工作区/模组开发/joker/
-!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/geo/
-!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/geo/**/*.json
-!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/animations/
-!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/animations/**/*.json
-!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/models/
-!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/models/**/*.json
-!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/textures/
-!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/textures/**/*.png
-!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/textures/models/
-!/gpt_gemini工作区/模组开发/joker/src/main/resources/assets/joker/textures/models/**/*.png
-!/gpt_gemini工作区/模组开发/joker/src/gameTest/
-!/gpt_gemini工作区/模组开发/joker/src/gameTest/**/*.nbt
+# Custom mod source resources under gpt_gemini工作区/模组开发
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/geo/
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/geo/**/*.json
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/animations/
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/animations/**/*.json
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/models/
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/textures/
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/textures/models/
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/blockstates/
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/*.png
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/*.nbt

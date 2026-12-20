@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "pvploot:block/common_chest_front_opened",
+    "north": "pvploot:block/common_chest_front_opened",
+    "south": "pvploot:block/common_chest_side_opened",
+    "east": "pvploot:block/common_chest_side_opened",
+    "west": "pvploot:block/common_chest_side_opened",
+    "up": "pvploot:block/common_chest_top_opened",
+    "down": "pvploot:block/common_chest_bottom"
+  }
+}

@@ -85,6 +85,7 @@ public final class ArcherSkills implements SkillModule {
     public static final String VFX_ARROW_RAIN = "archer_arrow_rain";
 
     private static final UUID HAWK_SPEED_UUID = UUID.fromString("c330c0de-3333-4000-8000-000000000301");
+    private static final UUID SKIRMISHER_SPEED_UUID = UUID.fromString("c330c0de-3333-4000-8000-000000000302");
 
     private static final class FrostTrap {
         final UUID casterUuid;
@@ -119,32 +120,37 @@ public final class ArcherSkills implements SkillModule {
     private static final Map<UUID, HawkSpeedBuff> HAWK_SPEED_BUFFS = new HashMap<>();
     private static final List<ArrowRainZone> ARROW_RAINS = new ArrayList<>();
 
+    public static boolean clearHawkMark(LivingEntity target) {
+        if (target == null) return false;
+        return HAWK_MARKS.remove(target.getUUID()) != null;
+    }
+
     @Override
     public void registerSkills(ClassSkillRegistry registry) {
         registry.registerSkill(new SimpleClassSkill(
             "archer_active_1", "archer", "pvp_active_skill_archer_1",
-            "疾风翻跃", "minecraft:feather", WIND_LEAP_COOLDOWN_TICKS,
+            "疾风翻跃", "classskills:textures/gui/skills/archer_active_1.png", WIND_LEAP_COOLDOWN_TICKS,
             ActiveSkillSpec.TargetMode.INSTANT, VFX_WIND_LEAP,
             ParticleTypes.CLOUD, SoundEvents.PHANTOM_FLAP,
             (caster, target) -> castWindLeap(caster)
         ));
         registry.registerSkill(new SimpleClassSkill(
             "archer_active_2", "archer", "pvp_active_skill_archer_2",
-            "猎鹰之眼", "minecraft:spectral_arrow", HAWK_MARK_COOLDOWN_TICKS,
+            "猎鹰之眼", "classskills:textures/gui/skills/archer_active_2.png", HAWK_MARK_COOLDOWN_TICKS,
             ActiveSkillSpec.TargetMode.INSTANT, VFX_HAWK_MARK,
             ParticleTypes.GLOW, SoundEvents.EXPERIENCE_ORB_PICKUP,
             (caster, target) -> castHawkMark(caster)
         ));
         registry.registerSkill(new SimpleClassSkill(
             "archer_active_3", "archer", "pvp_active_skill_archer_3",
-            "穿云狙杀箭", "minecraft:crossbow", SNIPE_COOLDOWN_TICKS,
+            "穿云狙杀箭", "classskills:textures/gui/skills/archer_active_3.png", SNIPE_COOLDOWN_TICKS,
             ActiveSkillSpec.TargetMode.INSTANT, VFX_PIERCING_SNIPE,
             ParticleTypes.CRIT, SoundEvents.CROSSBOW_SHOOT,
             (caster, target) -> castPiercingSnipe(caster)
         ));
         registry.registerSkill(new SimpleClassSkill(
             "archer_active_4", "archer", "pvp_active_skill_archer_4",
-            "苍穹箭雨", "minecraft:arrow", ARROW_RAIN_COOLDOWN_TICKS,
+            "苍穹箭雨", "classskills:textures/gui/skills/archer_active_4.png", ARROW_RAIN_COOLDOWN_TICKS,
             ActiveSkillSpec.TargetMode.INSTANT, VFX_ARROW_RAIN,
             ParticleTypes.CLOUD, SoundEvents.ARROW_SHOOT,
             (caster, target) -> castArrowRain(caster)
@@ -170,6 +176,9 @@ public final class ArcherSkills implements SkillModule {
         PvpCombatUtil.grantFallImmunity(caster, WIND_LEAP_FALL_IMMUNE_TICKS);
         caster.setDeltaMovement(backward.x * WIND_LEAP_BACK_SPEED, WIND_LEAP_UP_SPEED, backward.z * WIND_LEAP_BACK_SPEED);
         caster.hurtMarked = true;
+        if (caster.getTags().contains(PassiveMechanics.TAG_ARCHER_SKIRMISHER)) {
+            PvpCombatUtil.grantTempSpeed(caster, SKIRMISHER_SPEED_UUID, "pvp_archer_skirmisher_haste", 0.20, 60);
+        }
 
         // 2. 在起跳点前方扇形布置 3 枚霜棘陷阱
         long expire = PvpCombatUtil.overworldTime(caster.server) + TRAP_DURATION_TICKS;

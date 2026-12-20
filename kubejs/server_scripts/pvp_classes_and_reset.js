@@ -63,6 +63,17 @@ var QINGGONG_TAGS = {
     'pvp_no_fall_damage': true
 };
 
+var KEYSTONE_PAIRS = {
+    'warrior_keystone_bastion': 'warrior_keystone_rampage',
+    'warrior_keystone_rampage': 'warrior_keystone_bastion',
+    'mage_keystone_singularity': 'mage_keystone_astral',
+    'mage_keystone_astral': 'mage_keystone_singularity',
+    'archer_keystone_sniper': 'archer_keystone_skirmisher',
+    'archer_keystone_skirmisher': 'archer_keystone_sniper',
+    'support_keystone_sanctuary': 'support_keystone_commander',
+    'support_keystone_commander': 'support_keystone_sanctuary'
+};
+
 var resettingUuids = {};
 
 function getClassByTag(tagName) {
@@ -218,6 +229,9 @@ function stripAllPvpTags(player) {
             t.indexOf('pvp_dmg_') === 0 ||
             t.indexOf('pvp_skill_') === 0 ||
             t.indexOf('pvp_active_skill_') === 0 ||
+            t.indexOf('pvp_cdr_') === 0 ||
+            t.indexOf('pvp_mech_') === 0 ||
+            t.indexOf('pvp_keystone_') === 0 ||
             QINGGONG_TAGS[t]
         ) {
             toRemove.push(t);
@@ -264,6 +278,40 @@ function clearPlayerCombatAndCache(player) {
     }
 }
 
+function getServerResetEpoch(server) {
+    if (!server) return 0;
+    try {
+        return Number(server.persistentData.getInt('pvp_skill_reset_epoch')) || 0;
+    } catch (e) {
+        return 0;
+    }
+}
+
+function stampPlayerResetEpoch(player) {
+    if (!player || !player.level || !player.level.server) return;
+    try {
+        var epoch = getServerResetEpoch(player.level.server);
+        player.persistentData.putInt('pvp_skill_reset_epoch', epoch);
+    } catch (e) {}
+}
+
+function checkAndApplyPendingEpochReset(player) {
+    if (!player || !player.level || !player.level.server || !player.isAlive()) return false;
+    var serverEpoch = getServerResetEpoch(player.level.server);
+    if (serverEpoch <= 0) return false;
+    var playerEpoch = 0;
+    try {
+        playerEpoch = Number(player.persistentData.getInt('pvp_skill_reset_epoch')) || 0;
+    } catch (e) {}
+    if (playerEpoch < serverEpoch) {
+        resetPlayerToUnclassed(player);
+        stampPlayerResetEpoch(player);
+        player.tell(Text.of('§e上一局游戏已结束，你的职业与技能树已自动重置（恢复 1 点初始转职点）！'));
+        return true;
+    }
+    return false;
+}
+
 function resetPlayerToUnclassed(player) {
     if (!player) return;
     var uuidStr = String(player.uuid);
@@ -275,6 +323,8 @@ function resetPlayerToUnclassed(player) {
         for (var i = 0; i < ALL_CLASS_CATS.length; i++) {
             var catId = ALL_CLASS_CATS[i];
             if (!PufferfishSkills.hasCategory(catId)) continue;
+            // 先 resetSkills 完整卸载属性奖励并触发 SKILL_LOCK，再 eraseCategory 彻底清零重建
+            PufferfishSkills.resetSkills(player, catId);
             PufferfishSkills.eraseCategory(player, catId);
             PufferfishSkills.unlockCategory(player, catId);
             zeroAllCategoryPoints(player, catId, true);
@@ -282,6 +332,9 @@ function resetPlayerToUnclassed(player) {
         }
         clearClassSkillSlotsSafe(player);
         clearPlayerCombatAndCache(player);
+        if (player.isAlive()) {
+            stampPlayerResetEpoch(player);
+        }
     } finally {
         delete resettingUuids[uuidStr];
     }
@@ -350,6 +403,21 @@ PufferfishSkillsEvents.skillUnlock(function (event) {
         return;
     }
 
+    // 终极基石二选一互斥校验：已点选同职业另一基石时拦截并退还技能点
+    var siblingKeystone = KEYSTONE_PAIRS[skillId];
+    if (siblingKeystone && PufferfishSkills.isSkillUnlocked(player, catId, siblingKeystone)) {
+        resettingUuids[uuidStr] = true;
+        try {
+            PufferfishSkills.lockSkill(player, catId, skillId);
+            global.invalidatePvpDamageCache(uuidStr);
+            player.playSound('minecraft:entity.villager.no', 0.9, 1.0);
+            player.tell(Text.of('§c每职业仅可选择 1 个终极基石！已退还技能点。'));
+        } finally {
+            delete resettingUuids[uuidStr];
+        }
+        return;
+    }
+
     // 本职业内正常加点：立即失效伤害加成缓存（SKILL_UNLOCK 先于 TagReward 执行，由下一次 Hurt 懒重算）
     enforceSingleClassTag(player, existingCfg.tag);
     global.invalidatePvpDamageCache(uuidStr);
@@ -394,29 +462,32 @@ ItemEvents.rightClicked('kubejs:skill_point_crystal', function (event) {
     event.success();
 });
 
-// 3. 死亡即时清理 + 死亡复活原子级重置（排除末地传送门 keepData=true）
+// 3. 死亡不清零职业与技能树，仅清理临时战斗缓存（单局结束由 /resetskillsall 统一清零）
 EntityEvents.death('minecraft:player', function (event) {
     var player = event.entity;
     if (!player || player.level.isClientSide()) return;
-    stripAllPvpTags(player);
     clearPlayerCombatAndCache(player);
 });
 
 PlayerEvents.respawned(function (event) {
-    if (event.keepData) return;
     var player = event.entity;
     if (!player || player.level.isClientSide()) return;
-    resetPlayerToUnclassed(player);
-    player.tell(Text.of('§e你已死亡，职业与全部技能点已清零重置。请按 K 键重新选择职业！'));
+    if (!checkAndApplyPendingEpochReset(player)) {
+        syncClassSkillSlotsSafe(player);
+    }
 });
 
-// 4. 登录对账（兼容旧存档残留技能标签与已选职业防错乱）
+// 4. 登录对账（兼容旧存档残留技能标签、跨局掉线补重置与已选职业防错乱）
 PlayerEvents.loggedIn(function (event) {
     var player = event.entity;
     if (!player || player.level.isClientSide()) return;
 
     var uuidStr = String(player.uuid);
     global.invalidatePvpDamageCache(uuidStr);
+
+    if (checkAndApplyPendingEpochReset(player)) {
+        return;
+    }
 
     var classTags = getPlayerClassTags(player);
     var unlockedRoots = getUnlockedRootConfigs(player);
@@ -495,5 +566,37 @@ ServerEvents.commandRegistry(function (event) {
                         return executeReset(ctx, target);
                     })
             )
+    );
+
+    // 单局游戏结束统一重置全服玩家天赋树（供 pvpbattle BattleManager.stopMatch 或管理员调用）
+    event.register(
+        Commands.literal('resetskillsall')
+            .requires(function (src) {
+                return src.hasPermission(2);
+            })
+            .executes(function (ctx) {
+                var server = ctx.source.server;
+                if (!server) return 0;
+                var nextEpoch = getServerResetEpoch(server) + 1;
+                server.persistentData.putInt('pvp_skill_reset_epoch', nextEpoch);
+
+                var players = server.playerList.players;
+                var count = 0;
+                for (var i = 0; i < players.size(); i++) {
+                    var p = players.get(i);
+                    if (p.isAlive()) {
+                        resetPlayerToUnclassed(p);
+                        p.tell(Text.of('§e本局游戏已结束，全员职业与技能树已清零重置（恢复 1 点初始转职点）！'));
+                    }
+                    count++;
+                }
+                var summary = Text.of('§a已重置全服 ' + count + ' 名玩家的职业与技能树（局号 #' + nextEpoch + '）。');
+                try {
+                    ctx.source.sendSuccess(function () { return summary; }, true);
+                } catch (err) {
+                    ctx.source.sendSystemMessage(summary);
+                }
+                return count;
+            })
     );
 });

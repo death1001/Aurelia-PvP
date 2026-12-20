@@ -14,55 +14,109 @@
   "support_hp_2": {
     "definition": "support_hp_2",
     "x": -144,
-    "y": 0,
+    "y": -48,
     "root": false
   },
-  "support_speed_1": {
-    "definition": "support_speed_1",
-    "x": 72,
-    "y": 0,
+  "support_dmg_1": {
+    "definition": "support_dmg_1",
+    "x": -144,
+    "y": 48,
     "root": false
   },
-  "support_regen_1": {
-    "definition": "support_regen_1",
-    "x": 144,
+  "support_hp_3": {
+    "definition": "support_hp_3",
+    "x": -216,
+    "y": -48,
+    "root": false
+  },
+  "support_dmg_2": {
+    "definition": "support_dmg_2",
+    "x": -216,
+    "y": 48,
+    "root": false
+  },
+  "support_hp_4": {
+    "definition": "support_hp_4",
+    "x": -288,
     "y": 0,
     "root": false
   },
   "support_res_1": {
     "definition": "support_res_1",
+    "x": 72,
+    "y": 0,
+    "root": false
+  },
+  "support_mit_1": {
+    "definition": "support_mit_1",
+    "x": 144,
+    "y": -48,
+    "root": false
+  },
+  "support_res_2": {
+    "definition": "support_res_2",
+    "x": 144,
+    "y": 48,
+    "root": false
+  },
+  "support_mit_2": {
+    "definition": "support_mit_2",
     "x": 216,
+    "y": -48,
+    "root": false
+  },
+  "support_speed_1": {
+    "definition": "support_speed_1",
+    "x": 216,
+    "y": 48,
+    "root": false
+  },
+  "support_aegis": {
+    "definition": "support_aegis",
+    "x": 288,
     "y": 0,
     "root": false
   },
   "support_active_1": {
     "definition": "support_active_1",
     "x": -108,
-    "y": 72,
+    "y": 108,
     "root": false
   },
   "support_active_2": {
     "definition": "support_active_2",
     "x": -36,
-    "y": 72,
+    "y": 108,
     "root": false
   },
   "support_active_3": {
     "definition": "support_active_3",
     "x": 36,
-    "y": 72,
+    "y": 108,
     "root": false
   },
   "support_active_4": {
     "definition": "support_active_4",
     "x": 108,
-    "y": 72,
+    "y": 108,
     "root": false
   },
   "support_signature": {
     "definition": "support_signature",
-    "x": -88,
-    "y": -64,
+    "x": 0,
+    "y": -84,
+    "root": false
+  },
+  "support_keystone_sanctuary": {
+    "definition": "support_keystone_sanctuary",
+    "x": -68,
+    "y": -156,
+    "root": false
+  },
+  "support_keystone_commander": {
+    "definition": "support_keystone_commander",
+    "x": 68,
+    "y": -156,
     "root": false
   }
 }

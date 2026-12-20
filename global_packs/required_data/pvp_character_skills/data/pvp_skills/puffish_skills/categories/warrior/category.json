@@ -1,9 +1,9 @@
 {
   "unlocked_by_default": true,
   "starting_points": 1,
-  "erase_on_death": true,
+  "erase_on_death": false,
   "title": "战士",
-  "description": "近身接战职业：专精武器伤害，以生命、减伤和吸血维持贴身换血。转职后锁定其他职业；死亡清空职业和技能点，返还 1 点初始转职点。",
+  "description": "近身接战职业：专精武器伤害，以生命、减伤和吸血维持贴身换血。转职后锁定其他职业；死亡保留职业与已加技能点；每局游戏结束时自动重置天赋树并返还 1 点初始转职点。",
   "icon": {
     "type": "item",
     "data": {

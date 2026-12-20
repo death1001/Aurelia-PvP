@@ -1,0 +1,21 @@
+{
+  "item.eastaff.ea": "乖离剑·Ea",
+  "key.categories.eastaff": "乖离剑技能",
+  "key.eastaff.rift": "裂界",
+  "key.eastaff.chain": "天之锁",
+  "key.eastaff.crown": "王之财宝",
+  "subtitles.eastaff.rift": "裂风撕开",
+  "subtitles.eastaff.chain": "金锁收紧",
+  "subtitles.eastaff.gate": "宝库展开",
+  "subtitles.eastaff.volley": "光剑坠落",
+  "tooltip.eastaff.tagline": "§4§o天地乖离开辟之星 · 主手持握施放",
+  "tooltip.eastaff.rift.head": "§6[%s] §c裂界 §8· 冷却 %s秒",
+  "tooltip.eastaff.rift.desc": "  §7前方 §f15格§7/§f%s° §7扇形裂风，造成 §e%s §7魔法伤害（实墙阻挡）",
+  "tooltip.eastaff.chain.head": "§6[%s] §e天之锁 §8· 冷却 %s秒",
+  "tooltip.eastaff.chain.desc1": "  §7锁定周围 §f%s格 §7全向敌人并锚定 §f2秒§7（可转头反击）",
+  "tooltip.eastaff.chain.desc2": "  §7每 0.5秒造成 §e%s §7魔法伤害（共4次 / 合计 §e%s §7点）",
+  "tooltip.eastaff.crown.head": "§6[%s] §6王之财宝 §8· 冷却 %s秒",
+  "tooltip.eastaff.crown.desc1": "  §7脚下 §f%s格 §7半径、§f%s格 §7高空展开 §f%s §7道法阵",
+  "tooltip.eastaff.crown.desc2": "  §7连续 §f%s波 §7高速剑雨倾泻（约 §f%s秒§7），单波至多 §e%s §7魔法伤害",
+  "tooltip.eastaff.crown.desc3": "  §8屋顶可挡剑，末波后剑冢保留5秒，无额外伤害"
+}

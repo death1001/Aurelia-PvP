@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,opened=false": {
+      "model": "pvploot:block/rare_loot_chest",
+      "y": 0
+    },
+    "facing=north,opened=true": {
+      "model": "pvploot:block/rare_loot_chest_opened",
+      "y": 0
+    },
+    "facing=east,opened=false": {
+      "model": "pvploot:block/rare_loot_chest",
+      "y": 90
+    },
+    "facing=east,opened=true": {
+      "model": "pvploot:block/rare_loot_chest_opened",
+      "y": 90
+    },
+    "facing=south,opened=false": {
+      "model": "pvploot:block/rare_loot_chest",
+      "y": 180
+    },
+    "facing=south,opened=true": {
+      "model": "pvploot:block/rare_loot_chest_opened",
+      "y": 180
+    },
+    "facing=west,opened=false": {
+      "model": "pvploot:block/rare_loot_chest",
+      "y": 270
+    },
+    "facing=west,opened=true": {
+      "model": "pvploot:block/rare_loot_chest_opened",
+      "y": 270
+    }
+  }
+}

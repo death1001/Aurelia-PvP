@@ -7,11 +7,23 @@
       ],
       [
         "warrior_dmg_1",
-        "warrior_dmg_2"
+        "warrior_dmg_2a"
       ],
       [
-        "warrior_dmg_2",
+        "warrior_dmg_1",
+        "warrior_dmg_2b"
+      ],
+      [
+        "warrior_dmg_2a",
         "warrior_dmg_3"
+      ],
+      [
+        "warrior_dmg_2b",
+        "warrior_dmg_3"
+      ],
+      [
+        "warrior_dmg_2a",
+        "warrior_lifesteal"
       ],
       [
         "root_warrior",
@@ -19,11 +31,35 @@
       ],
       [
         "warrior_hp_1",
+        "warrior_hp_2"
+      ],
+      [
+        "warrior_hp_1",
         "warrior_res_1"
       ],
       [
+        "warrior_hp_2",
+        "warrior_hp_3"
+      ],
+      [
         "warrior_res_1",
-        "warrior_lifesteal"
+        "warrior_res_2"
+      ],
+      [
+        "warrior_hp_3",
+        "warrior_titan"
+      ],
+      [
+        "warrior_res_2",
+        "warrior_titan"
+      ],
+      [
+        "warrior_dmg_1",
+        "warrior_signature"
+      ],
+      [
+        "warrior_hp_1",
+        "warrior_signature"
       ],
       [
         "root_warrior",
@@ -42,8 +78,12 @@
         "warrior_active_4"
       ],
       [
-        "warrior_hp_1",
-        "warrior_signature"
+        "warrior_signature",
+        "warrior_keystone_bastion"
+      ],
+      [
+        "warrior_signature",
+        "warrior_keystone_rampage"
       ]
     ]
   }

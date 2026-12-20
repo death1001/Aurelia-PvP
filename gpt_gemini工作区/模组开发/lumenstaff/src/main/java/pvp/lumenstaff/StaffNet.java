@@ -16,7 +16,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import pvp.lumenstaff.client.LightRenderer;
 
 public final class StaffNet {
-    static final String VERSION="2";
+    static final String VERSION="3";
     public static final SimpleChannel NET=NetworkRegistry.newSimpleChannel(new ResourceLocation("lumenstaff","spells"),
         ()->VERSION,VERSION::equals,VERSION::equals);
     /** Intentionally carries no origin, target UUID, aim, damage or timing. */

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "pvploot:block/rare_chest_front",
+    "north": "pvploot:block/rare_chest_front",
+    "south": "pvploot:block/rare_chest_side",
+    "east": "pvploot:block/rare_chest_side",
+    "west": "pvploot:block/rare_chest_side",
+    "up": "pvploot:block/rare_chest_top",
+    "down": "pvploot:block/rare_chest_bottom"
+  }
+}

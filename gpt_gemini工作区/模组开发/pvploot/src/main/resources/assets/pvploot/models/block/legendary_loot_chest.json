@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "pvploot:block/legendary_chest_front",
+    "north": "pvploot:block/legendary_chest_front",
+    "south": "pvploot:block/legendary_chest_side",
+    "east": "pvploot:block/legendary_chest_side",
+    "west": "pvploot:block/legendary_chest_side",
+    "up": "pvploot:block/legendary_chest_top",
+    "down": "pvploot:block/legendary_chest_bottom"
+  }
+}

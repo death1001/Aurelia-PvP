@@ -3,9 +3,9 @@
     "title": "转职：战士",
     "description": "消耗 1 点初始转职点成为【战士】，激活战士职业标签并立即锁定其余 3 棵职业技能树。后续加点需使用技能结晶。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:netherite_sword"
+        "texture": "classskills:textures/gui/skills/root_warrior.png"
       }
     },
     "size": 1.25,
@@ -21,11 +21,11 @@
   },
   "warrior_dmg_1": {
     "title": "兵刃精通 I",
-    "description": "【分类：武器】全伤害额外 +8%（本路线累计 +8%）。",
+    "description": "所有【分类：武器】全伤害 +10%。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:iron_sword"
+        "texture": "classskills:textures/gui/skills/warrior_dmg_1.png"
       }
     },
     "cost": 1,
@@ -35,51 +35,54 @@
         "data": {
           "tag": "pvp_dmg_weapons_10_t1"
         }
-      },
-      {
-        "type": "puffish_skills:attribute",
-        "data": {
-          "attribute": "playerstats:weapon_damage_bonus",
-          "value": -0.02,
-          "operation": "addition"
-        }
       }
     ]
   },
-  "warrior_dmg_2": {
-    "title": "兵刃精通 II",
-    "description": "【分类：武器】全伤害额外 +10%（本路线累计 +18%）。",
+  "warrior_dmg_2a": {
+    "title": "重刃压制",
+    "description": "所有【分类：武器】全伤害 +12%。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:diamond_sword"
+        "texture": "classskills:textures/gui/skills/warrior_dmg_2a.png"
       }
     },
-    "cost": 2,
+    "cost": 1,
     "rewards": [
       {
         "type": "puffish_skills:tag",
         "data": {
-          "tag": "pvp_dmg_weapons_15_t2"
+          "tag": "pvp_dmg_weapons_12_t2a"
         }
-      },
+      }
+    ]
+  },
+  "warrior_dmg_2b": {
+    "title": "破甲斩击",
+    "description": "所有【分类：武器】全伤害 +12%。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/warrior_dmg_2b.png"
+      }
+    },
+    "cost": 1,
+    "rewards": [
       {
-        "type": "puffish_skills:attribute",
+        "type": "puffish_skills:tag",
         "data": {
-          "attribute": "playerstats:weapon_damage_bonus",
-          "value": -0.05,
-          "operation": "addition"
+          "tag": "pvp_dmg_weapons_12_t2b"
         }
       }
     ]
   },
   "warrior_dmg_3": {
-    "title": "兵刃精通 III",
-    "description": "【分类：武器】全伤害额外 +12%（本路线累计 +30%）。",
+    "title": "战神兵刃",
+    "description": "【汇合大点】所有【分类：武器】全伤害 +16%（本路累计 +50%）。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:netherite_axe"
+        "texture": "classskills:textures/gui/skills/warrior_dmg_3.png"
       }
     },
     "cost": 2,
@@ -87,26 +90,46 @@
       {
         "type": "puffish_skills:tag",
         "data": {
-          "tag": "pvp_dmg_weapons_20_t3"
+          "tag": "pvp_dmg_weapons_16_t3"
         }
-      },
+      }
+    ],
+    "size": 1.15
+  },
+  "warrior_lifesteal": {
+    "title": "嗜血狂战",
+    "description": "攻击附带 +6% 生命偷取；【追猎机制】击杀敌方玩家后获得 3.5 秒移速 +25%。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/warrior_lifesteal.png"
+      }
+    },
+    "cost": 1,
+    "rewards": [
       {
         "type": "puffish_skills:attribute",
         "data": {
-          "attribute": "playerstats:weapon_damage_bonus",
-          "value": -0.08,
+          "attribute": "puffish_attributes:life_steal",
+          "value": 0.06,
           "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_mech_kill_haste"
         }
       }
     ]
   },
   "warrior_hp_1": {
-    "title": "战意体魄",
-    "description": "最大生命值 +8（+4 颗心）。",
+    "title": "战意体魄 I",
+    "description": "最大生命值 +10（+5 颗心）。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:apple"
+        "texture": "classskills:textures/gui/skills/warrior_hp_1.png"
       }
     },
     "cost": 1,
@@ -115,40 +138,98 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 8,
+          "value": 10,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "warrior_hp_2": {
+    "title": "战意体魄 II",
+    "description": "最大生命值 +10（+5 颗心）。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/warrior_hp_2.png"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.max_health",
+          "value": 10,
           "operation": "addition"
         }
       }
     ]
   },
   "warrior_res_1": {
-    "title": "铁壁护体",
-    "description": "来自常规伤害结算的通用减伤 +6%。",
+    "title": "铁壁双抗 I",
+    "description": "物理减免（武器/弓箭）+5%，魔法抗性 +5%。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:shield"
+        "texture": "classskills:textures/gui/skills/warrior_res_1.png"
       }
     },
-    "cost": 2,
+    "cost": 1,
     "rewards": [
       {
         "type": "puffish_skills:attribute",
         "data": {
-          "attribute": "puffish_attributes:resistance",
-          "value": 0.06,
-          "operation": "multiply_base"
+          "attribute": "playerstats:weapon_damage_reduction",
+          "value": 0.05,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:bow_damage_reduction",
+          "value": 0.05,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:magic_resistance",
+          "value": 0.05,
+          "operation": "addition"
         }
       }
     ]
   },
-  "warrior_lifesteal": {
-    "title": "嗜血狂战",
-    "description": "生命偷取 +5%，适合持续近身换血。",
+  "warrior_hp_3": {
+    "title": "战意体魄 III",
+    "description": "最大生命值 +10（+5 颗心）。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:redstone"
+        "texture": "classskills:textures/gui/skills/warrior_hp_3.png"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.max_health",
+          "value": 10,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "warrior_res_2": {
+    "title": "铁壁双抗 II",
+    "description": "物理减免（武器/弓箭）+5%，魔法抗性 +5%。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/warrior_res_2.png"
       }
     },
     "cost": 2,
@@ -156,20 +237,82 @@
       {
         "type": "puffish_skills:attribute",
         "data": {
-          "attribute": "puffish_attributes:life_steal",
+          "attribute": "playerstats:weapon_damage_reduction",
           "value": 0.05,
-          "operation": "multiply_base"
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:bow_damage_reduction",
+          "value": 0.05,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:magic_resistance",
+          "value": 0.05,
+          "operation": "addition"
         }
       }
     ]
+  },
+  "warrior_titan": {
+    "title": "泰坦重装",
+    "description": "【汇合大点】最大生命值 +10（累计 +40 血），双抗 +5%（累计 15% 双抗）。",
+    "icon": {
+      "type": "texture",
+      "data": {
+        "texture": "classskills:textures/gui/skills/warrior_titan.png"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.max_health",
+          "value": 10,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:weapon_damage_reduction",
+          "value": 0.05,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:bow_damage_reduction",
+          "value": 0.05,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:magic_resistance",
+          "value": 0.05,
+          "operation": "addition"
+        }
+      }
+    ],
+    "size": 1.15
   },
   "warrior_active_1": {
     "title": "铁壁霸体",
     "description": "【战士主动 · 瞬发 · 冷却 18s】开启 5 秒霸体姿态：免疫击退、所受全伤害 -35%，且每次受敌方攻击回复 1.5 点生命（0.5s 间隔）。最多可装配 3 个职业主动技能。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:shield"
+        "texture": "classskills:textures/gui/skills/warrior_active_1.png"
       }
     },
     "cost": 1,
@@ -186,9 +329,9 @@
     "title": "震岳裂波",
     "description": "【战士主动 · 瞬发 · 冷却 16s】重踏释放 6.5m 震荡波，对敌方造成 10 点武器伤害、强力浮空及 1.5s 缓慢/虚弱，并直接削减目标当前 50% 护盾（克制护盾流）。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:netherite_axe"
+        "texture": "classskills:textures/gui/skills/warrior_active_2.png"
       }
     },
     "cost": 1,
@@ -205,9 +348,9 @@
     "title": "破阵冲撞",
     "description": "【战士主动 · 瞬发 · 冷却 14s】沿准星高速直线突进约 9 格（期间霸体减伤 25%），沿途撞击敌方造成 8 点武器伤害并拖拽聚拢，终点对 3.2m 内敌方造成 1.2s 强力定身。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:netherite_sword"
+        "texture": "classskills:textures/gui/skills/warrior_active_3.png"
       }
     },
     "cost": 1,
@@ -224,9 +367,9 @@
     "title": "血怒处决",
     "description": "【战士主动 · 瞬发 · 冷却 24s】6 秒内武器全伤害 +25%，对生命值 ≤45% 的敌方额外 +35% 斩杀伤害；持续期内击杀敌方玩家立刻回复 30% 最大生命并缩减 50% 其他职业技能冷却。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:blaze_powder"
+        "texture": "classskills:textures/gui/skills/warrior_active_4.png"
       }
     },
     "cost": 1,
@@ -243,9 +386,9 @@
     "title": "职业被动：迎击",
     "description": "用近战武器在 4 格内普通近战命中敌方玩家后蓄势。接下来 3 秒内首次来自 4 格内敌方玩家的普通近战伤害降低 20%（最多 1.5 点）。冷却 12 秒，从蓄势起算；不叠层、不占主动槽。",
     "icon": {
-      "type": "item",
+      "type": "texture",
       "data": {
-        "item": "minecraft:iron_sword"
+        "texture": "classskills:textures/gui/skills/warrior_signature.png"
       }
     },
     "size": 1.15,
@@ -255,6 +398,54 @@
         "type": "puffish_skills:tag",
         "data": {
           "tag": "pvp_skill_warrior_signature"
+        }
+      }
+    ]
+  },
+  "warrior_keystone_bastion": {
+    "title": "终极基石：不屈壁垒（二选一）",
+    "description": "【互斥基石 · 选定后锁定狂怒破阵】生命值 ≤50% 时额外获得 +15% 全免伤，且每秒自动回复 1 点生命。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:totem_of_undying"
+      }
+    },
+    "size": 1.2,
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_keystone_warrior_bastion"
+        }
+      }
+    ]
+  },
+  "warrior_keystone_rampage": {
+    "title": "终极基石：狂怒破阵（二选一）",
+    "description": "【互斥基石 · 选定后锁定不屈壁垒】基础移速 +12%；击杀敌方玩家获得 4 秒移速 +25% 并缩减 25% 职业技能冷却。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:netherite_sword"
+      }
+    },
+    "size": 1.2,
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:tag",
+        "data": {
+          "tag": "pvp_keystone_warrior_rampage"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.movement_speed",
+          "value": 0.12,
+          "operation": "multiply_base"
         }
       }
     ]

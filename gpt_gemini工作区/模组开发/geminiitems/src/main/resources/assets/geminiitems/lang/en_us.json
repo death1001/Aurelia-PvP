@@ -1,0 +1,8 @@
+{
+  "item.geminiitems.pill": "Pill",
+  "tooltip.geminiitems.pill.header": "On consumption, randomly triggers:",
+  "tooltip.geminiitems.pill.gain": "• 50%: +1 Heart Max Health (and heals 1 Heart)",
+  "tooltip.geminiitems.pill.lose": "• 49%: -1 Heart Max Health (no floor; lethal at 0)",
+  "tooltip.geminiitems.pill.death": "• 1%: Instant Death (bypasses Totem of Undying)",
+  "tooltip.geminiitems.pill.reset": "Max health changes reset on death or match restart"
+}

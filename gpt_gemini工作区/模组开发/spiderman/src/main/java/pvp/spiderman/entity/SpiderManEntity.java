@@ -43,7 +43,7 @@ import java.util.UUID;
 /**
  * 方块胖蜘蛛侠：搞笑 NPC，可参与战斗；玩家可通过变身道具生成“影子实体”来扮演。
  */
-public class SpiderManEntity extends PathfinderMob implements GeoEntity {
+public class SpiderManEntity extends PathfinderMob implements GeoEntity, OwnableEntity {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 

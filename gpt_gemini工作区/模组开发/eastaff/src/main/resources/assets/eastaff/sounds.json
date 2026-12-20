@@ -1,0 +1,26 @@
+{
+  "rift": {
+    "subtitle": "subtitles.eastaff.rift",
+    "sounds": [
+      "eastaff:rift"
+    ]
+  },
+  "chain": {
+    "subtitle": "subtitles.eastaff.chain",
+    "sounds": [
+      "eastaff:chain"
+    ]
+  },
+  "gate": {
+    "subtitle": "subtitles.eastaff.gate",
+    "sounds": [
+      "eastaff:gate"
+    ]
+  },
+  "volley": {
+    "subtitle": "subtitles.eastaff.volley",
+    "sounds": [
+      "eastaff:volley"
+    ]
+  }
+}

@@ -43,6 +43,8 @@ import java.util.*;
 @Mod(ClassSkillsMod.MOD_ID)
 public final class ClassSkillsMod {
     public static final String MOD_ID = "classskills";
+    record TimedOverride(ClassSkillsAPI.OverrideLoadout loadout, long syncedAt) {}
+    static final Map<UUID, TimedOverride> OVERRIDES = new HashMap<>();
     public static final int MAX_SLOTS = 3;
     private static final String NBT_SLOTS_KEY = "pvp_class_active_slots";
     private static final Set<String> VALID_CLASSES = Set.of("warrior", "mage", "archer", "support");
@@ -468,6 +470,7 @@ public final class ClassSkillsMod {
     }
 
     public static void clearPlayerSlots(ServerPlayer player) {
+        if (player != null) OVERRIDES.remove(player.getUUID());
         if (player == null) return;
         writeSlots(player, new String[] { "", "", "" });
         COOLDOWNS.remove(player.getUUID());
@@ -506,6 +509,23 @@ public final class ClassSkillsMod {
 
     public static void syncPlayer(ServerPlayer player) {
         if (player == null || player.connection == null) return;
+        var timed = OVERRIDES.get(player.getUUID());
+        if (timed != null) {
+            var override = timed.loadout();
+            String[] ids = new String[MAX_SLOTS], names = new String[MAX_SLOTS], icons = new String[MAX_SLOTS];
+            int[] remain = new int[MAX_SLOTS], total = new int[MAX_SLOTS];
+            for (int i = 0; i < MAX_SLOTS; i++) {
+                var slot = override.slots().get(i);
+                ids[i] = slot.skillId();
+                names[i] = slot.displayName();
+                icons[i] = slot.iconItemId();
+                remain[i] = (int) Math.max(0, slot.cooldownRemain() - (player.level().getGameTime() - timed.syncedAt()));
+                total[i] = slot.cooldownTotal();
+            }
+            NET.send(PacketDistributor.PLAYER.with(() -> player), new S2CSyncSlotsPacket(
+                override.overrideClassId(), ids, names, icons, new int[MAX_SLOTS], remain, total));
+            return;
+        }
         String classId = detectPlayerClass(player);
         String[] slots = classId.isEmpty() ? new String[] { "", "", "" } : readSlots(player);
         String[] names = new String[] { "", "", "" };
@@ -545,6 +565,7 @@ public final class ClassSkillsMod {
 
     private static void handleRequestTargets(ServerPlayer player, int slot) {
         if (player == null || slot < 0 || slot >= MAX_SLOTS) return;
+        if (OVERRIDES.containsKey(player.getUUID())) return;
         String classId = detectPlayerClass(player);
         if (classId.isEmpty()) return;
         reconcileSlots(player, classId);
@@ -568,8 +589,34 @@ public final class ClassSkillsMod {
         return s.hurt() || s.knockDown() || s.inaction();
     }
 
+    /**
+     * 读取玩家技能树授予的冷却缩减标签（pvp_cdr_<pct>），最高钳制为 35%。
+     */
+    private static float getCooldownReductionFraction(ServerPlayer player) {
+        if (player == null) return 0f;
+        int totalPct = 0;
+        for (String t : player.getTags()) {
+            if (t.startsWith("pvp_cdr_")) {
+                String rest = t.substring("pvp_cdr_".length());
+                int underscore = rest.indexOf('_');
+                String numStr = underscore >= 0 ? rest.substring(0, underscore) : rest;
+                try {
+                    int val = Integer.parseInt(numStr);
+                    if (val > 0) totalPct += val;
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+        return Math.min(0.35f, totalPct / 100.0f);
+    }
+
     private static void handleCast(ServerPlayer player, int slot, UUID targetUuid) {
         if (player == null || slot < 0 || slot >= MAX_SLOTS) return;
+        var timed = OVERRIDES.get(player.getUUID());
+        if (timed != null) {
+            var override = timed.loadout();
+            override.handler().cast(player, slot);
+            return;
+        }
         String classId = detectPlayerClass(player);
         if (classId.isEmpty()) return;
 
@@ -628,7 +675,9 @@ public final class ClassSkillsMod {
 
         int cdTicks = castEvent.getCooldownTicks();
         if (cdTicks > 0) {
-            cdMap.put(sid, new long[] { now + cdTicks, cdTicks });
+            float cdr = getCooldownReductionFraction(player);
+            int finalCd = Math.max(20, Math.round(cdTicks * (1.0f - cdr)));
+            cdMap.put(sid, new long[] { now + finalCd, finalCd });
         }
         syncPlayer(player);
     }
@@ -663,23 +712,37 @@ public final class ClassSkillsMod {
     public void onPlayerDeath(LivingDeathEvent e) {
         ClassSkillRegistry.get().onLivingDeath(e);
         if (e.getEntity() instanceof ServerPlayer p) {
-            clearPlayerSlots(p);
+            // 死亡不清零职业与技能栏，仅清理临时战斗 Buff/定身/护盾状态
+            ClassSkillRegistry.get().clearPlayerStates(p);
+        }
+    }
+
+    @SubscribeEvent
+    public void onPlayerClone(PlayerEvent.Clone e) {
+        if (e.getOriginal() instanceof ServerPlayer oldPlayer && e.getEntity() instanceof ServerPlayer newPlayer) {
+            CompoundTag oldData = oldPlayer.getPersistentData();
+            if (oldData.contains(NBT_SLOTS_KEY, Tag.TAG_LIST)) {
+                newPlayer.getPersistentData().put(NBT_SLOTS_KEY, oldData.getList(NBT_SLOTS_KEY, Tag.TAG_STRING).copy());
+            }
+            if (oldData.contains("pvp_skill_reset_epoch")) {
+                newPlayer.getPersistentData().putInt("pvp_skill_reset_epoch", oldData.getInt("pvp_skill_reset_epoch"));
+            }
         }
     }
 
     @SubscribeEvent
     public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) {
-            if (!e.isEndConquered()) {
-                clearPlayerSlots(p);
-            } else {
-                syncPlayer(p);
-            }
+            ClassSkillRegistry.get().clearPlayerStates(p);
+            String cls = detectPlayerClass(p);
+            reconcileSlots(p, cls);
+            syncPlayer(p);
         }
     }
 
     @SubscribeEvent
     public void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent e) {
+        OVERRIDES.remove(e.getEntity().getUUID());
         if (e.getEntity() instanceof ServerPlayer p) {
             ClassSkillRegistry.get().clearPlayerStates(p);
         }

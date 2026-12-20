@@ -11,10 +11,16 @@
     "y": 0,
     "root": false
   },
-  "warrior_dmg_2": {
-    "definition": "warrior_dmg_2",
+  "warrior_dmg_2a": {
+    "definition": "warrior_dmg_2a",
     "x": -144,
-    "y": 0,
+    "y": -48,
+    "root": false
+  },
+  "warrior_dmg_2b": {
+    "definition": "warrior_dmg_2b",
+    "x": -144,
+    "y": 48,
     "root": false
   },
   "warrior_dmg_3": {
@@ -23,52 +29,88 @@
     "y": 0,
     "root": false
   },
+  "warrior_lifesteal": {
+    "definition": "warrior_lifesteal",
+    "x": -144,
+    "y": -120,
+    "root": false
+  },
   "warrior_hp_1": {
     "definition": "warrior_hp_1",
     "x": 72,
     "y": 0,
     "root": false
   },
+  "warrior_hp_2": {
+    "definition": "warrior_hp_2",
+    "x": 144,
+    "y": -48,
+    "root": false
+  },
   "warrior_res_1": {
     "definition": "warrior_res_1",
     "x": 144,
-    "y": 0,
+    "y": 48,
     "root": false
   },
-  "warrior_lifesteal": {
-    "definition": "warrior_lifesteal",
+  "warrior_hp_3": {
+    "definition": "warrior_hp_3",
     "x": 216,
+    "y": -48,
+    "root": false
+  },
+  "warrior_res_2": {
+    "definition": "warrior_res_2",
+    "x": 216,
+    "y": 48,
+    "root": false
+  },
+  "warrior_titan": {
+    "definition": "warrior_titan",
+    "x": 288,
     "y": 0,
     "root": false
   },
   "warrior_active_1": {
     "definition": "warrior_active_1",
     "x": -108,
-    "y": 72,
+    "y": 108,
     "root": false
   },
   "warrior_active_2": {
     "definition": "warrior_active_2",
     "x": -36,
-    "y": 72,
+    "y": 108,
     "root": false
   },
   "warrior_active_3": {
     "definition": "warrior_active_3",
     "x": 36,
-    "y": 72,
+    "y": 108,
     "root": false
   },
   "warrior_active_4": {
     "definition": "warrior_active_4",
     "x": 108,
-    "y": 72,
+    "y": 108,
     "root": false
   },
   "warrior_signature": {
     "definition": "warrior_signature",
-    "x": 72,
-    "y": -64,
+    "x": 0,
+    "y": -84,
+    "root": false
+  },
+  "warrior_keystone_bastion": {
+    "definition": "warrior_keystone_bastion",
+    "x": -68,
+    "y": -156,
+    "root": false
+  },
+  "warrior_keystone_rampage": {
+    "definition": "warrior_keystone_rampage",
+    "x": 68,
+    "y": -156,
     "root": false
   }
 }
