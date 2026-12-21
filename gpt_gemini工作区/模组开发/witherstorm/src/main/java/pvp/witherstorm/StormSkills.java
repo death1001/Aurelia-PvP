@@ -8,7 +8,6 @@ import net.minecraft.world.phys.*;
 import net.minecraft.world.effect.*;
 import net.minecraft.sounds.*;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import pvp.classskills.ClassSkillsAPI;
 import pvp.classskills.ClassSkillsAPI.*;
 import pvp.classskills.core.PvpCombatUtil;
@@ -45,16 +44,12 @@ final class StormSkills {
 
     void sync() {
         ClassSkillsAPI.setOverride(player,new OverrideLoadout("witherstorm",List.of(
-            new OverrideSlot("witherstorm:gravity_field","重力立场","minecraft:crying_obsidian",cd(V),FIELD_CD),
-            new OverrideSlot("witherstorm:wither_bomb","凋零炸弹 ["+charges+"/"+MAX+"]","minecraft:wither_skeleton_skull",
+            new OverrideSlot("witherstorm:gravity_field","重力立场","witherstorm:textures/gui/gravity.png",cd(V),FIELD_CD),
+            new OverrideSlot("witherstorm:wither_bomb","凋零炸弹","witherstorm:textures/gui/bomb.png",
                 charges==0?left(refill):left(next),charges==0?RECHARGE:GAP),
-            new OverrideSlot("witherstorm:storm_rays","风暴","witherstorm:wither_storm_morpher",cd(R),STORM_CD)
+            new OverrideSlot("witherstorm:storm_rays","风暴","witherstorm:textures/gui/storm.png",cd(R),STORM_CD)
         ),this::cast));
-    }
-    private int progress() { return Math.max(0,10-left(refill)*10/RECHARGE); }
-    private void count() {
-        player.displayClientMessage(Component.literal("§d凋零炸弹 ["+charges+"/"+MAX+"]"+(charges<MAX ?
-            " §5"+"▰".repeat(progress())+"§8"+"▰".repeat(10-progress()) : "")),true);
+        status(player,charges,left(refill),left(end));
     }
     private void cast(ServerPlayer p,int slot) {
         if (!WitherStormManager.valid(p,this)) return;
@@ -75,15 +70,15 @@ final class StormSkills {
                 bombs.add(b);
                 if (charges--==MAX) refill=t+RECHARGE;
                 next=t+GAP;
-                count();
                 sound(p.position(),SoundEvents.WITHER_SHOOT,1.5f);
             }
             case 2 -> {
                 if (cd(R)>0) return;
                 p.getPersistentData().putLong(R,t+STORM_CD);
                 end=t+DURATION;
+                send(p,OPEN,p.position(),p.position());
+                sound(p.position(),StormSounds.AWAKEN.get(),1,1.8f);
                 volley(t);
-                sound(p.position(),SoundEvents.BEACON_ACTIVATE,.7f);
             }
         }
         sync();
@@ -94,10 +89,12 @@ final class StormSkills {
         if (charges<MAX && t>=refill) {
             charges++;
             refill+=RECHARGE;
-            count();
             sync();
         }
-        else if (charges<MAX && (refill-t)%10==0) count();
+        if (end>0 && t==end) {
+            send(player,FINISH,player.position(),player.position());
+            sound(player.position(),StormSounds.COLLAPSE.get(),1);
+        }
         if (center!=null && t>=burst) {
             send(player,PULSE,center,center);
             sound(center,SoundEvents.WARDEN_SONIC_BOOM,.6f);
@@ -109,15 +106,24 @@ final class StormSkills {
             center=null;
         }
         if (t<end && end-t<DURATION && (end-t)%INTERVAL==0) volley(t);
+        if (!rays.isEmpty() && rays.get(0).due<=t)
+            sound(rays.get(0).start,StormSounds.FIRE.get(),1,.85f);
         rays.removeIf(ray -> {
             if (t<ray.due) return false;
             Vec3 hit=clip(ray.start,ray.end);
+            if (hit.distanceToSqr(ray.start)<RANGE*RANGE-.001) {
+                send(player,ROCK,hit,ray.start);
+                sound(hit,StormSounds.ROCK.get(),1,.58f);
+            }
             for (var e:level.getEntitiesOfClass(LivingEntity.class,new AABB(ray.start,hit).inflate(WIDTH),this::enemy)) {
                 var box=e.getBoundingBox().inflate(WIDTH);
                 if ((!box.contains(ray.start) && box.clip(ray.start,hit).isEmpty()) ||
                     immunity.getOrDefault(e.getUUID(),0L)>t) continue;
                 immunity.put(e.getUUID(),t+ICD);
                 damage(e,RAY_DAMAGE);
+                Vec3 impact=e.getBoundingBox().getCenter();
+                send(player,REND,impact,ray.start);
+                sound(impact,StormSounds.REND.get(),1,.6f);
                 e.addEffect(new MobEffectInstance(MobEffects.WITHER,WITHER_TIME,WITHER_LEVEL),player);
             }
             return true;
@@ -129,6 +135,7 @@ final class StormSkills {
     }
     private void volley(long t) {
         Vec3 a=player.position().add(0,1,0);
+        sound(a,StormSounds.AIM.get(),1,.32f);
         var rng=player.getRandom();
         for (int n=1+rng.nextInt(MAX_RAYS);n>0;n--) {
             double y=1-rng.nextDouble()*(1-MIN_Y), angle=rng.nextDouble()*Math.PI*2, h=Math.sqrt(1-y*y);
@@ -155,7 +162,10 @@ final class StormSkills {
         level.sendParticles(ParticleTypes.LARGE_SMOKE,c.x,c.y,c.z,42,.5,.5,.5,.12);
     }
     private void sound(Vec3 at,SoundEvent sound,float pitch) {
-        level.playSound(null,at.x,at.y,at.z,sound,SoundSource.PLAYERS,1,pitch);
+        sound(at,sound,pitch,1);
+    }
+    private void sound(Vec3 at,SoundEvent sound,float pitch,float volume) {
+        level.playSound(null,at.x,at.y,at.z,sound,SoundSource.PLAYERS,volume,pitch);
     }
     void close() {
         bombs.forEach(Entity::discard);

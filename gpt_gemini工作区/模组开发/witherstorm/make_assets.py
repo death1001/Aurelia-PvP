@@ -1,4 +1,4 @@
-"""Rebuild with Python 3 and Pillow. Icon rows encode the left half only."""
+"""Rebuild with Python 3, Pillow, NumPy and FFmpeg. Icon rows encode the left half only."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 import math as m
@@ -107,3 +107,7 @@ for tile in range(4):
     sprite.putalpha(mask)
     atlas.paste(sprite,(tile*512,0))
 save('textures/vfx/wither_storm.png',atlas)
+
+# Complete the atlas before packaging and rebuild the storm HUD and audio.
+import runpy
+runpy.run_path(str(Path(__file__).with_name("make_storm.py")))

@@ -1,0 +1,40 @@
+{
+  "awaken": {
+    "sounds": [
+      "witherstorm:awaken0"
+    ]
+  },
+  "vortex": {
+    "sounds": [
+      "witherstorm:vortex0"
+    ]
+  },
+  "aim": {
+    "sounds": [
+      "witherstorm:aim0"
+    ]
+  },
+  "fire": {
+    "sounds": [
+      "witherstorm:fire0",
+      "witherstorm:fire1",
+      "witherstorm:fire2",
+      "witherstorm:fire3"
+    ]
+  },
+  "rock": {
+    "sounds": [
+      "witherstorm:rock0"
+    ]
+  },
+  "rend": {
+    "sounds": [
+      "witherstorm:rend0"
+    ]
+  },
+  "collapse": {
+    "sounds": [
+      "witherstorm:collapse0"
+    ]
+  }
+}
