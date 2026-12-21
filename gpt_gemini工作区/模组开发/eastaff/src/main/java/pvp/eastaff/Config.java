@@ -11,7 +11,7 @@ public final class Config {
         b.push("chains");XCD=b.defineInRange("cooldownTicks",240,40,12000); XDMG=b.defineInRange("magicDamagePerPulse",2.0,0.1,16.0); XRADIUS=b.defineInRange("radius",12.0,1.0,32.0);b.pop();
         b.push("gate");CCD=b.defineInRange("cooldownTicks",900,100,12000); HEIGHT=b.defineInRange("heightAboveCaster",48,8,240); RADIUS=b.defineInRange("groundRadius",48,3,48);
         GATES=b.defineInRange("portals",3200,8,4096); WAVES=b.defineInRange("waves",20,1,100); PERIOD=b.defineInRange("waveIntervalTicks",10,2,40); WARNING=b.defineInRange("warningTicks",10,4,20);
-        BLADE=b.defineInRange("bladeRadius",1.15,0.25,2.5); CDMG=b.defineInRange("magicDamagePerWave",8.0,0.1,60.0);b.pop();
+        BLADE=b.defineInRange("bladeRadius",1.725,0.25,2.5); CDMG=b.defineInRange("magicDamagePerWave",8.0,0.1,60.0);b.pop();
         SPEC=b.build();
     }
     static int cooldown(int slot){return switch(slot){case 1->ZCD.get();case 2->XCD.get();default->CCD.get();};}

@@ -1,6 +1,5 @@
 package pvp;
 
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.*;
@@ -9,10 +8,12 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.*;
 import net.minecraftforge.event.entity.living.*;
 import net.minecraftforge.eventbus.api.*;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.network.*;
@@ -35,6 +36,7 @@ public final class Qinggong {
         new ResourceLocation("qinggong","jump"),()->"1","1"::equals,"1"::equals);
     record Request(float yaw) {}
     record Launch(float yaw,boolean plus) {}
+    record JumpFx(int entityId,float x,float y,float z,boolean eagle,int trailTicks) {}
     static Profile profile(boolean plus){ return plus ? PLUS : BASE; }
     static Vec3 velocity(float yaw,Profile f){
         double a=Math.toRadians(yaw);
@@ -56,7 +58,11 @@ public final class Qinggong {
         NET.messageBuilder(Launch.class,1,NetworkDirection.PLAY_TO_CLIENT)
             .encoder((m,b)->b.writeFloat(m.yaw).writeBoolean(m.plus))
             .decoder(b->new Launch(b.readFloat(),b.readBoolean()))
-            .consumerMainThread((m,c)->ClientJump.launch(m)).add();
+            .consumerMainThread((m,c)->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->ClientJump.launch(m))).add();
+        NET.messageBuilder(JumpFx.class,2,NetworkDirection.PLAY_TO_CLIENT)
+            .encoder((m,b)->{ b.writeVarInt(m.entityId); b.writeFloat(m.x); b.writeFloat(m.y); b.writeFloat(m.z); b.writeBoolean(m.eagle); b.writeVarInt(m.trailTicks); })
+            .decoder(b->new JumpFx(b.readVarInt(),b.readFloat(),b.readFloat(),b.readFloat(),b.readBoolean(),b.readVarInt()))
+            .consumerMainThread((m,c)->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->ClientJump.fx(m))).add();
     }
 
     static boolean hasChestJumpItem(Player p){
@@ -98,19 +104,12 @@ public final class Qinggong {
         f.groundGrace = 0;
         p.fallDistance=0;
         p.setDeltaMovement(velocity(yaw,a));
-        // 由一次应答同步起速，避免每 tick 发送速度包或传送。
+        // 由一次应答同步起速，避免每 tick 发送速度包或传送；粒子环与拖尾改由单包触发客户端本地生成。
         NET.send(PacketDistributor.PLAYER.with(()->p),new Launch(yaw,plus));
         var level=p.serverLevel();
         boolean wearingEagle = hasChestJumpItem(p);
-        for(int i=0;i<RING;i++){
-            double angle=i*2*Math.PI/RING,x=Math.cos(angle),z=Math.sin(angle);
-            level.sendParticles(ParticleTypes.CLOUD,p.getX()+.72*x,p.getY()+.08,p.getZ()+.72*z,
-                0,x,.09,z,.16);
-            if(wearingEagle && i % 3 == 0){
-                level.sendParticles(ParticleTypes.END_ROD,p.getX()+.85*x,p.getY()+.35,p.getZ()+.85*z,
-                    0,x*.6,.12,z*.6,.12);
-            }
-        }
+        NET.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(()->p),
+            new JumpFx(p.getId(),(float)p.getX(),(float)p.getY(),(float)p.getZ(),wearingEagle,a.ticks));
         level.playSound(null,p.blockPosition(),SoundEvents.PLAYER_ATTACK_SWEEP,SoundSource.PLAYERS,1f,plus?.85f:1.15f);
         level.playSound(null,p.blockPosition(),SoundEvents.PHANTOM_FLAP,SoundSource.PLAYERS,wearingEagle?.9f:.65f,wearingEagle?1.45f:1.65f);
     }
@@ -142,12 +141,7 @@ public final class Qinggong {
         }
         if(f.trail<=0) return;
         if(blocked(p) || !hasBasicJump(p)){ f.trail=0; return; }
-        if(f.trail-- % TRAIL_INTERVAL==0){
-            p.serverLevel().sendParticles(ParticleTypes.POOF,p.getX(),p.getY()+.2,p.getZ(),3,.14,.08,.14,.015);
-            if(hasChestJumpItem(p) && f.trail % 4 == 0){
-                p.serverLevel().sendParticles(ParticleTypes.END_ROD,p.getX(),p.getY()+.4,p.getZ(),1,.18,.10,.18,.01);
-            }
-        }
+        f.trail--;
     }
 
     @SubscribeEvent(priority=EventPriority.HIGHEST)

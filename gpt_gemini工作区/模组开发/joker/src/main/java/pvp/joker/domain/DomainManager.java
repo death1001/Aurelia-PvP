@@ -1,6 +1,5 @@
 package pvp.joker.domain;
 
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,10 +14,12 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.server.ServerLifecycleHooks;
-import org.joml.Vector3f;
 import pvp.joker.AllyCheck;
 import pvp.joker.JokerMod;
+import pvp.joker.network.DomainSyncPacket;
+import pvp.joker.network.ModPackets;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -50,12 +51,14 @@ public final class DomainManager {
 
     private static final class Domain {
         final UUID owner;
+        final int ownerEntityId;
         final ServerLevel level;
         final Set<UUID> given = new HashSet<>();
         int remaining = DURATION_TICKS;
 
-        Domain(UUID owner, ServerLevel level) {
+        Domain(UUID owner, int ownerEntityId, ServerLevel level) {
             this.owner = owner;
+            this.ownerEntityId = ownerEntityId;
             this.level = level;
         }
     }
@@ -72,18 +75,34 @@ public final class DomainManager {
             p.displayClientMessage(Component.literal("§c领域仍在维持中。"), true);
             return;
         }
-        Domain d = new Domain(p.getUUID(), level);
+        Domain d = new Domain(p.getUUID(), p.getId(), level);
         ACTIVE.put(p.getUUID(), d);
+        ModPackets.CHANNEL.send(
+                PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p),
+                new DomainSyncPacket(p.getId(), (float) RADIUS, d.remaining));
         p.sendSystemMessage(Component.literal("§b领域展开！维持 30 秒。"));
         grantAndHint(d);
     }
 
     public static void remove(UUID owner) {
-        ACTIVE.remove(owner);
+        Domain removed = ACTIVE.remove(owner);
+        if (removed != null) {
+            broadcastStop(removed);
+        }
     }
 
     public static void clearAll() {
+        boolean hadAny = !ACTIVE.isEmpty();
         ACTIVE.clear();
+        if (hadAny && ServerLifecycleHooks.getCurrentServer() != null) {
+            ModPackets.CHANNEL.send(PacketDistributor.ALL.noArg(), new DomainSyncPacket(-1, 0f, 0));
+        }
+    }
+
+    private static void broadcastStop(Domain d) {
+        ModPackets.CHANNEL.send(
+                PacketDistributor.DIMENSION.with(d.level::dimension),
+                new DomainSyncPacket(d.ownerEntityId, 0f, 0));
     }
 
     /** 领域内玩家一次性获得 16 个糖果 + 屏幕提示（进入领域时也会触发）。 */
@@ -147,34 +166,29 @@ public final class DomainManager {
                 ServerPlayer owner = d.level.getServer().getPlayerList().getPlayer(d.owner);
                 if (owner != null) owner.sendSystemMessage(Component.literal("§b领域已消散。"));
                 it.remove();
+                broadcastStop(d);
                 continue;
             }
             ServerPlayer owner = d.level.getServer().getPlayerList().getPlayer(d.owner);
             if (owner == null || owner.level() != d.level || owner.isRemoved()) {
                 it.remove();
+                broadcastStop(d);
                 continue;
             }
             Vec3 center = owner.position();
-            if (tick % 3 == 0) drawBarrier(d.level, center, d.remaining);
             if (tick % 5 == 0) grantAndHint(d);
             if (tick % 20 == 0) applyDomainDamage(d.level, center, owner);
         }
     }
 
-    /** 彩色圆形屏障：红/蓝/青三色尘粒子构成竖直圆筒（粒子数随半径扩大）。 */
-    private static void drawBarrier(ServerLevel level, Vec3 c, int remaining) {
-        DustParticleOptions blue = new DustParticleOptions(new Vector3f(0.20f, 0.55f, 1.0f), 1.4f);
-        DustParticleOptions red = new DustParticleOptions(new Vector3f(1.0f, 0.18f, 0.25f), 1.4f);
-        DustParticleOptions cyan = new DustParticleOptions(new Vector3f(0.45f, 0.95f, 1.0f), 1.4f);
-        DustParticleOptions[] colors = {blue, red, cyan};
-        int points = 64;
-        for (int i = 0; i < points; i++) {
-            double ang = 2 * Math.PI * i / (double) points;
-            double x = c.x + Math.cos(ang) * RADIUS;
-            double z = c.z + Math.sin(ang) * RADIUS;
-            for (int h = 0; h < 5; h++) {
-                level.sendParticles(colors[(i / 12 + h) % colors.length],
-                        x, c.y + 0.2D + h * 0.8D, z, 1, 0, 0, 0, 0);
+    @SubscribeEvent
+    public static void onStartTracking(PlayerEvent.StartTracking event) {
+        if (event.getTarget() instanceof ServerPlayer owner && event.getEntity() instanceof ServerPlayer viewer) {
+            Domain d = ACTIVE.get(owner.getUUID());
+            if (d != null && d.remaining > 0) {
+                ModPackets.CHANNEL.send(
+                        PacketDistributor.PLAYER.with(() -> viewer),
+                        new DomainSyncPacket(owner.getId(), (float) RADIUS, d.remaining));
             }
         }
     }

@@ -99,6 +99,10 @@ public final class WorldChecks {
             TickProbe probe=new TickProbe();net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(probe);
             long entities=count(w),before=System.nanoTime();check(g,trigger(p,3)&&!trigger(p,3),"C cast accepted once");
             Net.Crown c=Magic.active(Magic.lastId());check(g,c!=null&&c.count()==3200&&c.waves()==20&&c.period()==10&&c.warning()==10&&c.radius()==48,"3200 gates; 20 distinct waves with advance warnings");
+            check(g,Math.abs(c.blade()-1.725)<.00001,"blade warning radius 1.725");
+            Vec3 ray=new Vec3(0,10,0);
+            check(g,Magic.blade(ray,0,new AABB(1.724,1,0,2,2,1),c.blade()),"new outer band hits");
+            check(g,!Magic.blade(ray,0,new AABB(1.726,1,0,2,2,1),c.blade()),"outside expanded radius misses");
             Vec3 center=c.pos(),g0=Magic.gate(c,0),g8=Magic.gate(c,80),g16=Magic.gate(c,160),g24=Magic.gate(c,240);
             check(g,g0.y-center.y>42&&g0.y-center.y<54&&Pattern.top(318,128,3,320)==319.75,"~48m overhead, capped at build ceiling");
             check(g,Double.isNaN(Magic.hitFloor(w,new Vec3(22000000,220,22000000),p)),"unloaded distant chunk is not force-loaded");

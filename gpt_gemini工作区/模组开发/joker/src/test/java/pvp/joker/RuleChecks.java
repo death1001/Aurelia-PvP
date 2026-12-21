@@ -175,7 +175,9 @@ public final class RuleChecks {
         check(domain.contains("你必须吃掉这些糖果,不然小丑会陪你玩了"), "exact screen hint present");
         check(domain.contains("health - 2.0F") && domain.contains("setHealth"), "direct health deduction (1 heart/s)");
         check(domain.contains("event.setCanceled(true)"), "candy effect grants immunity in domain");
-        check(domain.contains("DustParticleOptions"), "colored barrier particles");
+        String clientDomain = src("client/ClientDomainHandler.java");
+        check(domain.contains("DomainSyncPacket") && clientDomain != null && clientDomain.contains("DustParticleOptions"),
+                "colored barrier particles synced to client");
 
         // ---- 领域：施法者不受效果 / 范围扩大 / 不伤己方随从 ----
         check(domain.contains("RADIUS = 12.0D"), "domain radius enlarged to 12");

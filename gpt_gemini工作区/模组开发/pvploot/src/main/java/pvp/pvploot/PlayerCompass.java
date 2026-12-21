@@ -57,14 +57,15 @@ public final class PlayerCompass extends Item {
     public record Radar(List<Mark> marks){
         static void encode(Radar r,FriendlyByteBuf b){
             b.writeVarInt(r.marks.size());
-            for(var m:r.marks){b.writeVarInt(m.id);b.writeDouble(m.x);b.writeDouble(m.y);b.writeDouble(m.z);b.writeBoolean(m.friend);}
+            for(var m:r.marks){b.writeVarInt(m.id);b.writeFloat((float)m.x);b.writeFloat((float)m.y);b.writeFloat((float)m.z);b.writeBoolean(m.friend);}
         }
         static Radar decode(FriendlyByteBuf b){
             List<Mark> list=new ArrayList<>();
-            for(int i=b.readVarInt();i>0;i--)list.add(new Mark(b.readVarInt(),b.readDouble(),b.readDouble(),b.readDouble(),b.readBoolean()));
+            for(int i=b.readVarInt();i>0;i--)list.add(new Mark(b.readVarInt(),b.readFloat(),b.readFloat(),b.readFloat(),b.readBoolean()));
             return new Radar(list);
         }
     }
+    private static final Map<ServerPlayer,Boolean> LAST_EMPTY=new WeakHashMap<>();
     static void update(ServerPlayer a){
         var data=a.getPersistentData();long now=a.level().getGameTime();
         boolean scan=enabled(a)&&data.hasUUID(TARGET)&&now<data.getLong(UNTIL);
@@ -80,6 +81,9 @@ public final class PlayerCompass extends Item {
                 a.displayClientMessage(Component.literal("§c"+arrow+" "+b.getScoreboardName()+"  "+Math.round(a.distanceTo(b))+" 格  §e"+((data.getLong(UNTIL)-now+19)/20)+"s"),true);
             }
         }
+        boolean empty=list.isEmpty();
+        if(empty && Boolean.TRUE.equals(LAST_EMPTY.get(a)))return;
+        LAST_EMPTY.put(a,empty);
         PvpLootMod.NET.send(PacketDistributor.PLAYER.with(()->a),new Radar(list));
     }
     @SubscribeEvent public static void clonePlayer(net.minecraftforge.event.entity.player.PlayerEvent.Clone e){
@@ -92,7 +96,7 @@ public final class PlayerCompass extends Item {
     @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent e){
         if(e.phase==TickEvent.Phase.END && e.player instanceof ServerPlayer a){
             if(a.tickCount%20==0 && a.getPersistentData().getBoolean("pvploot_pending"))PvpLootMod.kit(a);
-            if(a.tickCount%4==0 || a.level().getGameTime()==a.getPersistentData().getLong(UNTIL))update(a);
+            if(a.tickCount%8==0 || a.level().getGameTime()==a.getPersistentData().getLong(UNTIL))update(a);
         }
     }
 }

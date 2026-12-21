@@ -1,0 +1,11 @@
+{
+  "item.guandao.guandao": "Jade Dragon Guandao",
+  "key.guandao.sweep": "Tail Sweep",
+  "key.guandao.rush": "Lone Rider",
+  "key.guandao.dragon": "Mountain Cleaver",
+  "tip.guandao.passive": "§bBuild three stacks with melee hits, sweeps or charges to empower a skill.",
+  "tip.guandao.sweep": "§aSweep §7Outer edge +30% · 5s",
+  "tip.guandao.rush": "§aCharge §7Press again within 2s of a hit to cleave · 9s",
+  "tip.guandao.dragon": "§aCleave §71.2s windup, empowered wave returns · 24s",
+  "key.categories.guandao": "Jade Dragon Guandao"
+}

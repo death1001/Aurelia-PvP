@@ -7,7 +7,7 @@
   "subtitles.eastaff.rift": "裂风撕开",
   "subtitles.eastaff.chain": "金锁收紧",
   "subtitles.eastaff.gate": "宝库展开",
-  "subtitles.eastaff.volley": "光剑坠落",
+  "subtitles.eastaff.volley": "群剑贯地",
   "tooltip.eastaff.tagline": "§4§o天地乖离开辟之星 · 主手持握施放",
   "tooltip.eastaff.rift.head": "§6[%s] §c裂界 §8· 冷却 %s秒",
   "tooltip.eastaff.rift.desc": "  §7前方 §f15格§7/§f%s° §7扇形裂风，造成 §e%s §7魔法伤害（实墙阻挡）",
@@ -17,5 +17,8 @@
   "tooltip.eastaff.crown.head": "§6[%s] §6王之财宝 §8· 冷却 %s秒",
   "tooltip.eastaff.crown.desc1": "  §7脚下 §f%s格 §7半径、§f%s格 §7高空展开 §f%s §7道法阵",
   "tooltip.eastaff.crown.desc2": "  §7连续 §f%s波 §7高速剑雨倾泻（约 §f%s秒§7），单波至多 §e%s §7魔法伤害",
-  "tooltip.eastaff.crown.desc3": "  §8屋顶可挡剑，末波后剑冢保留5秒，无额外伤害"
+  "tooltip.eastaff.crown.desc3": "  §8屋顶可挡剑，末波后剑冢保留5秒，无额外伤害",
+  "subtitles.eastaff.summon": "宝库共振",
+  "subtitles.eastaff.flight": "光剑破空",
+  "subtitles.eastaff.requiem": "剑冢消散"
 }

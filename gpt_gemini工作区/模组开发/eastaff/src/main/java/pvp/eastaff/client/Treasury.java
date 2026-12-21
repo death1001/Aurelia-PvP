@@ -49,7 +49,7 @@ final class Treasury {
         long age=t-cast.start();
         if(age>=finish+100&&!chime){
             chime=true;
-            world.playLocalSound(eye.x,eye.y,eye.z,SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.PLAYERS,1,.64f,false);
+            world.playLocalSound(eye.x,eye.y,eye.z,Ea.REQUIEM.get(),SoundSource.PLAYERS,.85f,1f,false);
         }
         for(var b:swords){
             if(quota[0]<=0)break;

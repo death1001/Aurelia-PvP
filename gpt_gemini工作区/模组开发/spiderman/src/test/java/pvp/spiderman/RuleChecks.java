@@ -187,7 +187,9 @@ public final class RuleChecks {
         check(domain.contains("indirectMagic(caster, caster), 2.0F"), "standard magic damage (1 heart/s) aligned with PvP events");
         check(!domain.contains("event.setCanceled(true)") && domain.contains("hasEffect(SpidermanMod.LATIAO_EFFECT.get())) continue"),
                 "latiao effect grants domain-only immunity without blocking other players");
-        check(domain.contains("DustParticleOptions"), "colored barrier particles");
+        String clientDomain = src("client/ClientDomainHandler.java");
+        check(domain.contains("DomainSyncPacket") && clientDomain != null && clientDomain.contains("DustParticleOptions"),
+                "colored barrier particles synced to client");
 
         // ---- 领域：施法者不受效果 / 范围扩大 / 不伤己方随从 ----
         check(domain.contains("RADIUS = 12.0D"), "domain radius enlarged to 12");
