@@ -2,6 +2,7 @@ package pvp.spiderman.ability;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import pvp.spiderman.network.FxPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -32,7 +33,6 @@ import java.util.UUID;
 
 /**
  * 玩家变身后的真实能力系统（作用在玩家本体；变身时强制穿上全套蜘蛛侠战甲）。
- *  - 蛛丝摆荡：绳长约束 + 重力切向投影，形成钟摆；按住 G 收绳
  *  - 爬墙：贴墙且移动时抵消下滑并给向上速度
  *  - 超级跳：起跳速度放大
  * 所有能力只在“已变身”状态生效。
@@ -42,7 +42,6 @@ public final class SpiderAbilities {
 
     private static final Set<UUID> TRANSFORMED = new HashSet<>();
     private static final Map<UUID, UUID> SESSIONS = new HashMap<>();
-    private static final Map<UUID, GrappleState> GRAPPLES = new HashMap<>();
     /** 空中超级跳已用次数：最多 2 下（含起跳那一下），落地清零。 */
     private static final Map<UUID, Integer> JUMPS = new HashMap<>();
     public static final int MAX_JUMPS = 2;
@@ -51,16 +50,12 @@ public final class SpiderAbilities {
     private static final String CD_PULL = "spiderman_cd_pull";
     private static final String CD_DOMAIN = "spiderman_cd_domain";
 
-    private static final double MAX_ROPE = 30.0;
-    private static final double GRAVITY = 0.08;
-    private static final double PULL_SPEED = 0.55;   // 收绳速度
-    private static final double RELEASE_BOOST = 1.15; // 松手时的切向速度增益
 
     private SpiderAbilities() {}
 
     // ---------- 变身状态（接入 ClassSkillsAPI 标准覆盖）----------
     public static void activateTransformed(ServerPlayer p, UUID token) {
-        TRANSFORMED.add(p.getUUID());
+        if (TRANSFORMED.add(p.getUUID())) FxPacket.send(p, FxPacket.WEAVE, 0);
         SESSIONS.put(p.getUUID(), token);
         syncClassSkills(p);
         ModPackets.CHANNEL.send(
@@ -71,10 +66,10 @@ public final class SpiderAbilities {
     public static void deactivateTransformed(ServerPlayer p) {
         boolean had = TRANSFORMED.remove(p.getUUID());
         SESSIONS.remove(p.getUUID());
-        GRAPPLES.remove(p.getUUID());
         JUMPS.remove(p.getUUID());
         DomainManager.remove(p.getUUID());
         if (had) {
+            FxPacket.send(p, FxPacket.RELEASE, 0);
             ClassSkillsAPI.clearOverride(p, SpidermanMod.MODID);
             ModPackets.CHANNEL.send(
                     net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
@@ -92,9 +87,9 @@ public final class SpiderAbilities {
         int remPull = (int) Math.max(0, p.getPersistentData().getLong(CD_PULL) - now);
         int remDomain = (int) Math.max(0, p.getPersistentData().getLong(CD_DOMAIN) - now);
         ClassSkillsAPI.setOverride(p, new OverrideLoadout(SpidermanMod.MODID, List.of(
-                new OverrideSlot("spiderman:web_slow", "蛛丝减速", "minecraft:cobweb", remSlow, SkillCooldowns.SLOW_TICKS),
-                new OverrideSlot("spiderman:web_pull", "蛛丝拉扯", "minecraft:lead", remPull, SkillCooldowns.PULL_TICKS),
-                new OverrideSlot("spiderman:domain", "辣条领域", "spiderman:latiao", remDomain, SkillCooldowns.DOMAIN_TICKS)
+                new OverrideSlot("spiderman:web_slow", "蛛丝减速", "spiderman:textures/gui/skill_z.png", remSlow, SkillCooldowns.SLOW_TICKS),
+                new OverrideSlot("spiderman:web_pull", "蛛丝拉扯", "spiderman:textures/gui/skill_x.png", remPull, SkillCooldowns.PULL_TICKS),
+                new OverrideSlot("spiderman:domain", "辣条领域", "spiderman:textures/gui/skill_c.png", remDomain, SkillCooldowns.DOMAIN_TICKS)
         ), SpiderAbilities::castSlot));
     }
 
@@ -141,29 +136,6 @@ public final class SpiderAbilities {
         return TRANSFORMED.contains(p.getUUID());
     }
 
-    // ---------- 蛛丝 ----------
-    public static void startGrapple(ServerPlayer p, BlockPos target) {
-        if (!isTransformed(p)) return;
-        Vec3 eye = p.getEyePosition();
-        Vec3 anchor = Vec3.atCenterOf(target);
-        double dist = eye.distanceTo(anchor);
-        if (dist > MAX_ROPE) return;
-        GRAPPLES.put(p.getUUID(), new GrappleState(target, Math.max(dist, 1.5), true));
-    }
-
-    /** 松手：保留切向速度并给一点增益，让摆荡能“甩”出去。 */
-    public static void detachGrapple(ServerPlayer p) {
-        GrappleState g = GRAPPLES.remove(p.getUUID());
-        if (g == null) return;
-        Vec3 v = p.getDeltaMovement();
-        p.setDeltaMovement(v.scale(RELEASE_BOOST));
-        p.hurtMarked = true; // 服务端->客户端同步速度，否则客户端原地不动
-    }
-
-    public static boolean isGrappling(Player p) {
-        return GRAPPLES.containsKey(p.getUUID());
-    }
-
     // ---------- 超级跳（空中最多 2 下）----------
     public static void superJump(ServerPlayer p) {
         if (!isTransformed(p)) return;
@@ -180,6 +152,7 @@ public final class SpiderAbilities {
         p.hurtMarked = true; // 同步跳跃速度到客户端
         p.resetFallDistance();
         drawBurst(p);
+        FxPacket.send(p, FxPacket.JUMP, used);
     }
 
     // ---------- 变身期间免疫摔落伤害（配合超级跳/爬墙）----------
@@ -187,6 +160,7 @@ public final class SpiderAbilities {
     public static void onLivingFall(net.minecraftforge.event.entity.living.LivingFallEvent evt) {
         if (!(evt.getEntity() instanceof Player p)) return;
         if (p.level().isClientSide || !isTransformed(p)) return;
+        if (evt.getDistance() > 2 && p instanceof ServerPlayer sp) FxPacket.send(sp, FxPacket.LAND, (int)Math.min(12, evt.getDistance()));
         evt.setDistance(0.0F);
         evt.setDamageMultiplier(0.0F);
         evt.setCanceled(true);
@@ -206,61 +180,10 @@ public final class SpiderAbilities {
         }
         if (p.onGround()) JUMPS.remove(p.getUUID()); // 落地重置跳跃次数
 
-        GrappleState g = GRAPPLES.get(p.getUUID());
-        if (g != null) {
-            tickGrapple(sp, g);
-        } else if (isClimbing(sp)) {
+        if (isClimbing(sp)) {
             tickClimb(sp);
         }
     }
-
-    private static void tickGrapple(ServerPlayer p, GrappleState g) {
-        Vec3 anchor = Vec3.atCenterOf(g.anchor);
-        Vec3 eye = p.getEyePosition();
-        Vec3 toAnchor = anchor.subtract(eye);
-        double dist = toAnchor.length();
-        if (dist < 0.001) return;
-        Vec3 dir = toAnchor.scale(1.0 / dist);
-
-        Vec3 vel = p.getDeltaMovement();
-
-        // 收绳：缩短绳长，主动把玩家拉向锚点
-        if (g.pullMode) {
-            double newRope = Math.max(1.5, g.rope - PULL_SPEED / 20.0);
-            g.rope = newRope;
-        }
-
-        // 重力
-        vel = vel.add(0, -GRAVITY / 20.0, 0);
-
-        // 绳长约束：超出绳长时，移除沿绳向外的径向速度分量（保留切向 => 钟摆）
-        Vec3 posVec = eye.subtract(anchor);
-        double curDist = posVec.length();
-        if (curDist > g.rope && curDist > 0.001) {
-            Vec3 outward = posVec.scale(1.0 / curDist);
-            double radial = vel.dot(outward);
-            if (radial > 0) {
-                vel = vel.subtract(outward.scale(radial)); // 只切掉向外分量
-            }
-            // 位置也拉回球面，避免穿透
-            Vec3 corrected = anchor.add(outward.scale(g.rope));
-            Vec3 delta = corrected.subtract(eye);
-            p.setPos(p.getX() + delta.x, p.getY() + delta.y, p.getZ() + delta.z);
-        }
-
-        // 轻微收绳牵引，避免完全失速吊死
-        if (g.pullMode) {
-            vel = vel.add(dir.scale(0.012));
-        }
-
-        p.setDeltaMovement(vel);
-        p.hurtMarked = true; // 每 tick 同步摆荡速度，否则客户端被拉回
-        p.resetFallDistance();
-
-        // 蛛丝视觉：眼睛到锚点画粒子线（每 2 tick 一次，半频省流量）
-        if (p.tickCount % 2 == 0) drawWeb(p, eye, anchor);
-    }
-
     /** 贴墙且有水平移动意图时，抵消下滑并缓慢上爬。 */
     private static boolean isClimbing(Player p) {
         if (p.horizontalCollision && !p.isCrouching()) {
@@ -282,16 +205,6 @@ public final class SpiderAbilities {
         }
     }
 
-    // ---------- 粒子表现 ----------
-    private static void drawWeb(ServerPlayer p, Vec3 from, Vec3 to) {
-        Vec3 step = to.subtract(from).scale(1.0 / 8.0);
-        for (int i = 1; i < 8; i++) {
-            Vec3 at = from.add(step.scale(i));
-            ((ServerLevel) p.level()).sendParticles(ParticleTypes.WHITE_ASH,
-                    at.x, at.y, at.z, 1, 0, 0, 0, 0);
-        }
-    }
-
     private static void drawBurst(ServerPlayer p) {
         ((ServerLevel) p.level()).sendParticles(ParticleTypes.CLOUD,
                 p.getX(), p.getY(), p.getZ(), 12, 0.4, 0.1, 0.4, 0.02);
@@ -302,7 +215,6 @@ public final class SpiderAbilities {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent evt) {
         UUID id = evt.getEntity().getUUID();
         TRANSFORMED.remove(id);
-        GRAPPLES.remove(id);
         JUMPS.remove(id);
     }
 }

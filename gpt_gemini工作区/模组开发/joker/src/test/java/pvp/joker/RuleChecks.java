@@ -60,7 +60,7 @@ public final class RuleChecks {
         String maskModel = res("assets/joker/models/item/joker_mask.json");
         check(maskModel.contains("joker:item/joker_mask"), "mask model references its texture");
         String eggModel = res("assets/joker/models/item/spawn_egg.json");
-        check(eggModel.contains("template_spawn_egg"), "spawn egg uses template_spawn_egg parent");
+        check(eggModel.contains("joker:item/spawn_egg") && res("assets/joker/textures/item/spawn_egg.png")!=null, "custom egg sprite");
 
         check(res("assets/joker/textures/item/chocolate.png") != null, "chocolate texture bundled");
         check(res("assets/joker/textures/item/joker_mask.png") != null, "mask texture bundled");
@@ -193,10 +193,15 @@ public final class RuleChecks {
         check(domain.contains("EFFECT_TICKS = 3 * 20"), "chocolate effect lasts 3s");
         check(domain.contains("你必须吃完这些,不然小丑会配了你"), "exact screen hint present");
         check(domain.contains("indirectMagic(caster, caster), 2.0F"), "standard magic damage (1 heart/s) aligned with PvP events");
-        check(domain.contains("event.setCanceled(true)"), "chocolate effect grants immunity in domain");
+        check(domain.contains("hasEffect(JokerMod.CHOCOLATE_EFFECT.get())) continue"), "chocolate skips domain damage");
+        check(domain.contains("event.setCanceled(true)") && domain.contains("ShowCue.MISS"), "dance dodge feedback");
+        for(String key:new String[]{"z","x","c"})
+            check(abilities.contains("joker:textures/gui/skill_"+key+".png"),"HUD binds "+key);
+        check(card.contains("CardSweep.contact") && card.contains("ClipContext.Block.COLLIDER"),"sweep bounded by wall");
+        check(actions.contains("CardProjectile.SPEED / 20.0D"),"speed converts to ticks");
         String clientDomain = src("client/ClientDomainHandler.java");
-        check(domain.contains("DomainSyncPacket") && clientDomain != null && clientDomain.contains("DustParticleOptions"),
-                "colored barrier particles synced to client");
+        check(domain.contains("DomainSyncPacket") && clientDomain != null && clientDomain.contains("art.stage(") && clientDomain.contains("active.put(id"),
+                "carnival stage synced to client");
 
         // ---- 领域：施法者不受效果 / 范围扩大 / 不伤己方随从 ----
         check(domain.contains("RADIUS = 12.0D"), "domain radius enlarged to 12");

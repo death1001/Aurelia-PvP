@@ -98,7 +98,8 @@ public final class Client {
             ExcaliburFx.receive(fx);
             var me=Minecraft.getInstance().player;
             if(me!=null&&fx.casterId()==me.getId()){
-                if(fx instanceof Net.FxLightCharge c){
+                if(fx instanceof Net.FxHit hit && hit.kind()==1 && shake==0){kick(3,.85f);}
+                else if(fx instanceof Net.FxLightCharge c){
                     charging=true;chargeWaveId=c.waveId();chargeTicks=0;
                     chargeMax=c.maxChargeTicks();chargeBaseRange=c.baseRange();
                     chargeBaseRadius=c.baseRadius();chargeBaseDuration=c.baseDuration();

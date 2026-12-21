@@ -5,7 +5,7 @@ issueTrackerURL=""
 
 [[mods]]
 modId="spiderman"
-version="1.0.0"
+version="1.2.0"
 displayName="方块胖蜘蛛侠 | Blocky Spider-Man"
 description='''
 A blocky, chunky Spider-Man entity for the Aurelia PvP pack. NPC, companion and playable via shadow-entity. Powered by GeckoLib.

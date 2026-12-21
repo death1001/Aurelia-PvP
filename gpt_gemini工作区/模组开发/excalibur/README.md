@@ -1,10 +1,15 @@
-# Aurelia · 誓约胜利之剑
-Minecraft Java 1.20.1 + Forge 47.4.10，JDK 17。服务端和客户端都安装生产 JAR；不需要 Epic Fight 或启动正式对局。/give @s excalibur:excalibur，或在创造「战斗」分类获取。主手持剑；普通攻击仍是近战剑。可在控制设置中重新绑定 Z/X/C。
-- **Z 风王铁槌**：15 格、100° 水平扇形，以目标身体中心计算，垂直容差 2.6 格。无遮挡敌人各承受一次 7 点魔法基础伤害；冷却 64 tick。
-- **X 阿瓦隆**：按下即起 7 tick 格挡窗，空挡冷却 140 tick。挡住来自合法敌人的攻击时消去该次伤害、立即清零 X；再次触发须重新按键。6 格内反击 4 点魔法伤害、击退和仅攻击者可见的短震屏，远处可格挡但不反伤；不防摔落等环境伤害。反击不反弹。
-- **C 誓约光波**：起手锁定位置与方向，10 tick 蓄力期间切武器、死亡或换维度将中止；中止不返还冷却。圆柱光波半径 **3 格**，速度 8 格/tick，默认最大 42 格。每个目标以身体中心判定，最多一次 12 点魔法基础伤害；沿各自平行截面检测遮挡。冷却 360 tick。
-- 数值可在存档 serverconfig/excalibur-server.toml 调整。尊重 PVP 开关、队伍、旁观和创造保护。光波不改变地形。切换物品不重置冷却。
-- 构建：JDK 17 环境下 ./gradlew clean build；产物 build/libs/excalibur-1.2.0.jar；./gradlew runGameTestServer 运行世界测试。请勿将 QA 模板放入正式存档。美术交接见 ART.md。
-- 1.1.0：20.14.17 史诗战斗可选骨骼兼容，包含原创 Z 横挥、X 架剑及成功反击、C 双手举剑接下劈。无 Epic Fight 则用原版挥手表现。详见 [动作编辑与导出说明](art/ANIMATION.md)；客户端与服务端均应安装相同版本。
+# Aurelia · 誓约胜利之剑 1.3.0
 
-- 1.2.0 内置王冠初光模型与特效。网络协议为 3，双方同步升级。测试可加 -PtestEpic 加载 Epic Fight，生产包仍为可选依赖。
+Minecraft Java 1.20.1，Forge 47.4.10，Java 17，网络协议 6。使用 /give @s excalibur:excalibur 获取。主手持剑时使用 Z、X、C。Epic Fight 20.14.17 为可选依赖。
+
+## 默认战斗设置
+
+实际数值由存档 serverconfig/excalibur-server.toml 决定。升级客户端特效不会重写存档配置。
+
+- Z 风王铁槌在 15 格、100° 水平扇形内即时判定，垂直容差 2.6 格，基础伤害 21，冷却 64 tick。风刃推进和拖尾仅供显示，命中后才播放碎晶、音效和短促镜头反馈。
+- X 阿瓦隆默认格挡窗口 14 tick，落空冷却 140 tick。成功格挡后显示剑鞘与屏障并清空冷却。6 格内反击基础伤害 12。远射格挡不触发远距离反伤。
+- C 誓约光波在蓄力时跟随瞄准，松手或满 60 tick 时定向。每 20 tick 提升一段，默认半径依次为 6、9、12、15 格，长度依次为 42、63、84、105 格。以每 tick 8 格推进，推进完成后持续 40、80、120、160 tick，每个目标最多受到一次基础伤害 36。冷却 360 tick。切手取消蓄力不退还冷却。
+
+## 开发与验证
+
+使用 gradlew.bat clean build，成品位于 build/libs/excalibur-1.3.0.jar。使用 gradlew.bat runGameTestServer 运行世界测试，增加 -PtestEpic 可加载 Epic Fight 并执行动作断言。python tools/check_jar.py 检查成品资源。旧版本的 ART.md 和 TESTING.md 保留历史记录，当前参数以本页与代码为准。

@@ -1,6 +1,5 @@
 package pvp.joker.entity;
 
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -9,11 +8,12 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import pvp.joker.network.ShowCue;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 import pvp.joker.AllyCheck;
 import pvp.joker.JokerMod;
 import software.bernie.geckolib.animatable.GeoEntity;
@@ -44,10 +44,9 @@ public class CardProjectile extends Projectile implements GeoEntity {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
-    private static final DustParticleOptions SPARK =
-            new DustParticleOptions(new Vector3f(1.0f, 0.95f, 0.6f), 0.6f);
+    public int suit() { return getUUID().hashCode() & 3; }
+    public boolean stuck() { return entityData.get(DATA_STUCK); }
 
-    @Nullable private Entity shooter;
     private int life = 100;      // 5 秒
     private int mode = MODE_DAMAGE;
 
@@ -66,7 +65,7 @@ public class CardProjectile extends Projectile implements GeoEntity {
         this(JokerMod.WEB.get(), level);
         this.setPos(from.x, from.y, from.z);
         this.setDeltaMovement(velocity);
-        this.shooter = shooter;
+        if (shooter!=null) setOwner(shooter);
         this.mode = mode;
     }
 
@@ -78,27 +77,25 @@ public class CardProjectile extends Projectile implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide) {
-            // 尾迹粒子
-            if (tickCount % 2 == 0) {
-                Vec3 p = position();
-                level().addParticle(SPARK, p.x, p.y, p.z, 0, 0, 0);
+        if (level().isClientSide) return;
+        if (!stuck()) {
+            Vec3 start=position(), end=start.add(getDeltaMovement());
+            var wall=level().clip(new ClipContext(start,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this));
+            Vec3 nearest=wall.getLocation();
+            Entity shooter=getOwner();
+            LivingEntity target=null;
+            var path=getBoundingBox().expandTowards(nearest.subtract(start)).inflate(.3);
+            for (LivingEntity candidate:level().getEntitiesOfClass(LivingEntity.class,path)) {
+                if (candidate==shooter || !candidate.isAlive() || candidate.isSpectator()) continue;
+                if (shooter instanceof net.minecraft.server.level.ServerPlayer sp && AllyCheck.isFriendly(sp,candidate)) continue;
+                var hit=CardSweep.contact(start,nearest,candidate.getBoundingBox());
+                if (hit.isPresent()) {
+                    nearest=hit.get();
+                    target=candidate;
+                }
             }
-            return;
-        }
-        boolean stuck = this.entityData.get(DATA_STUCK);
-        if (!stuck) {
-            // 无重力、无阻力：保持初速度方向笔直飞行
-            Vec3 v = this.getDeltaMovement();
-            this.setDeltaMovement(v);
-            this.move(MoverType.SELF, v);
-
-            // 命中实体
-            for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class,
-                    this.getBoundingBox().inflate(0.5))) {
-                if (target == shooter) continue;
-                if (shooter instanceof net.minecraft.server.level.ServerPlayer sp
-                        && AllyCheck.isFriendly(sp, target)) continue;
+            setPos(nearest);
+            if (target!=null) {
                 if (mode == MODE_DAMAGE) {
                     DamageSource src = target.damageSources().thrown(this, shooter);
                     target.hurt(src, 6.0F);
@@ -115,15 +112,17 @@ public class CardProjectile extends Projectile implements GeoEntity {
                     target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                             net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
                 }
-                stick();
+                ShowCue.send(this,ShowCue.HIT,nearest,suit());
+                discard();
                 return;
             }
-            // 命中方块
-            if (level().getBlockState(this.blockPosition()).isSolid()) {
+            if (wall.getType()!=HitResult.Type.MISS) {
+                ShowCue.send(this,ShowCue.WALL,nearest,suit());
                 stick();
                 return;
             }
         }
+
         if (--life <= 0) this.discard();
     }
 
@@ -137,12 +136,14 @@ public class CardProjectile extends Projectile implements GeoEntity {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Life", life);
+        tag.putBoolean("Stuck",stuck());
         tag.putInt("Mode", mode);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        entityData.set(DATA_STUCK,tag.getBoolean("Stuck"));
         if (tag.contains("Life")) life = tag.getInt("Life");
         if (tag.contains("Mode")) mode = tag.getInt("Mode");
     }

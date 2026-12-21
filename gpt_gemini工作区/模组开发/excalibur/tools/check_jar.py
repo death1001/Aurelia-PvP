@@ -1,6 +1,6 @@
 from pathlib import Path
 import zipfile, json, glob, io, struct
-jar=next(Path('build/libs').glob('excalibur-1.2.0.jar'))
+jar=next(Path('build/libs').glob('excalibur-1.3.0.jar'))
 base='assets/excalibur/'
 with zipfile.ZipFile(jar) as z:
     files=set(z.namelist())
@@ -18,4 +18,14 @@ with zipfile.ZipFile(jar) as z:
         assert all(struct.unpack('>II',z.read(n)[16:24])==(size,size) for n in png)
     assert sum(n.startswith(base+'animmodels/') and n.endswith('.json') for n in files)==4
     assert all(k not in z.read('pvp/excalibur/Magic.class') for k in (b'DustParticleOptions',b'sendParticles'))
-    print('PASS: 55/24 elements, 8 displays, 3 HUD, 1 atlas, 10 effects, 4 animations, renderer and namespace')
+    print('PASS: 55/24 elements, 8 displays, 3 HUD, 1 atlas, 20 effects, 4 animations, renderer and namespace')
+
+# Optional installed baseline with the same spell protocol.
+import sys
+if len(sys.argv)>1:
+    with zipfile.ZipFile(sys.argv[1]) as before, zipfile.ZipFile(jar) as after:
+        changed={n for n in set(before.namelist()) | set(after.namelist())
+                 if n not in before.NameToInfo or n not in after.NameToInfo or before.read(n)!=after.read(n)}
+        unexpected={n for n in changed if n!='META-INF/mods.toml' and not n.startswith('pvp/excalibur/client/')}
+        assert not unexpected, sorted(unexpected)
+        print('Changed entries:', sorted(changed))

@@ -22,7 +22,7 @@ import java.util.List;
 public class TransformItem extends Item {
 
     public TransformItem() {
-        super(new Item.Properties().stacksTo(1));
+        super(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC));
     }
 
     @Override

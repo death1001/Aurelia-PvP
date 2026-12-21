@@ -3,7 +3,7 @@
   "entity.spiderman.web": "Web",
   "item.spiderman.spawn_egg": "Blocky Spider-Man Spawn Egg",
   "item.spiderman.transform_item": "Spider-Man Mask",
-  "item.spiderman.transform_item.desc": "Right-click to transform: force-equips the full Spider-Man armor set, unlocks Z/X/C skills and super jump",
+  "item.spiderman.transform_item.desc": "Right-click to transform: force-equips the full Spider-Man armor set, unlocks V/B/R skills and super jump",
   "item.spiderman.latiao": "Rolling Log Latiao",
   "item.spiderman.latiao.desc": "Right-click to tame or heal your Spider-Man; eat it for 3s of Latiao Effect",
   "item.spiderman.helmet": "Spider-Man Mask",
@@ -13,9 +13,9 @@
   "effect.spiderman.latiao_effect": "Latiao Effect",
   "command.spiderman.usage": "Usage: /spiderman <taunt|victory|angry|confused|webshoot|reset>",
   "subtitle.spiderman.taunt": "Spider-Man: belly pat",
-  "key.spiderman.webslow": "Z Web Slow: fire a web that slows enemies",
-  "key.spiderman.webpull": "X Web Pull: fire a web that pulls enemies in",
-  "key.spiderman.domain": "C Domain: colored circular barrier around the player for 30s",
+  "key.spiderman.webslow": "V Web Slow: fire a web that slows enemies",
+  "key.spiderman.webpull": "B Web Pull: fire a web that pulls enemies in",
+  "key.spiderman.domain": "R Domain: gold and crimson web dome around the player for 30s",
   "key.spiderman.superjump": "Super Jump (max 2 in air)",
   "key.categories.spiderman": "Spider-Man Abilities"
 }

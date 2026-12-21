@@ -18,11 +18,7 @@ import pvp.spiderman.SpidermanMod;
 
 import javax.annotation.Nullable;
 
-/**
- * 蛛丝投射物：命中后 Z 模式给目标缓慢、X 模式把目标拉向发射者；命中方块则粘住并消散。
- * 视觉改为白色粒子蛛丝（不再使用 Geckolib 几何模型）：客户端每 tick 沿飞行轨迹
- * 铺白色尘粒子线，粘住后再散落少量白点，避免模型渲染造成的卡顿感。
- */
+/** Flight and hit logic. Client geometry uses synchronized shooter and mode. */
 public class WebProjectile extends Projectile {
 
     private static final EntityDataAccessor<Boolean> DATA_STUCK =
@@ -38,6 +34,12 @@ public class WebProjectile extends Projectile {
             new DustParticleOptions(new Vector3f(0.92f, 0.95f, 1.0f), 0.6f); // 淡白碎点
 
     @Nullable private Entity shooter;
+    private static final EntityDataAccessor<Integer> SOURCE =
+            SynchedEntityData.defineId(WebProjectile.class, EntityDataSerializers.INT);
+    public int source() { return Math.abs(entityData.get(SOURCE)); }
+    public boolean pulling() { return entityData.get(SOURCE)<0; }
+    public boolean stuck() { return entityData.get(DATA_STUCK); }
+
     private int life = 100;
     private int mode = MODE_SLOW;
     /** 客户端上一次铺粒子时的位置，用于把一 tick 的位移连成不断裂的白线。 */
@@ -60,11 +62,13 @@ public class WebProjectile extends Projectile {
         this.setDeltaMovement(velocity);
         this.shooter = shooter;
         this.mode = mode;
+        if (shooter != null) entityData.set(SOURCE, mode == MODE_PULL ? -shooter.getId() : shooter.getId());
     }
 
     @Override
     protected void defineSynchedData() {
         this.entityData.define(DATA_STUCK, false);
+        entityData.define(SOURCE, 0);
     }
 
     @Override
@@ -102,6 +106,9 @@ public class WebProjectile extends Projectile {
                     target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                             net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
                 }
+                pvp.spiderman.network.FxPacket.send(target,
+                        mode == MODE_PULL ? pvp.spiderman.network.FxPacket.PULL : pvp.spiderman.network.FxPacket.SLOW,
+                        shooter == null ? -1 : shooter.getId());
                 stick();
                 return;
             }
@@ -142,7 +149,7 @@ public class WebProjectile extends Projectile {
         double dz = cur.z - prev.z;
         double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
         int steps = Math.max(3, (int) Math.ceil(dist / 0.12D));
-        if (steps > 48) steps = 48;
+        steps = Math.min(24, steps);
         for (int i = 0; i < steps; i++) {
             double t = i / (double) steps;
             double jx = (random.nextDouble() - 0.5D) * 0.07D;

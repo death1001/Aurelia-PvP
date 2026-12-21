@@ -16,7 +16,8 @@
   "subtitle.joker.taunt": "小丑：拍肚子",
   "key.joker.dance": "V 转圈舞：跳起+10秒内50%概率免伤（冷却30秒）",
   "key.joker.card": "B 发射飞牌：高速立体扑克牌（冷却3秒）",
-  "key.joker.domain": "R 展开领域：彩色圆形屏障，发射巧克力，维持30秒",
+  "key.joker.domain": "R 巧克力领域：展开马戏团舞台，持续30秒",
   "key.joker.superjump": "超级跳（空中最多2下）",
-  "key.categories.joker": "小丑能力"
+  "key.categories.joker": "小丑能力",
+  "item.joker.transformer": "小丑变身器"
 }

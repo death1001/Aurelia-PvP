@@ -92,9 +92,9 @@ public final class JokerAbilities {
         int remCard = (int) Math.max(0, p.getPersistentData().getLong(CD_CARD) - now);
         int remDomain = (int) Math.max(0, p.getPersistentData().getLong(CD_DOMAIN) - now);
         ClassSkillsAPI.setOverride(p, new OverrideLoadout(JokerMod.MODID, List.of(
-                new OverrideSlot("joker:dance", "转圈舞", "minecraft:emerald", remDance, SkillCooldowns.DANCE_TICKS),
-                new OverrideSlot("joker:card", "发射卡牌", "minecraft:paper", remCard, SkillCooldowns.CARD_TICKS),
-                new OverrideSlot("joker:domain", "巧克力领域", "joker:chocolate", remDomain, SkillCooldowns.DOMAIN_TICKS)
+                new OverrideSlot("joker:dance", "转圈舞", "joker:textures/gui/skill_z.png", remDance, SkillCooldowns.DANCE_TICKS),
+                new OverrideSlot("joker:card", "发射卡牌", "joker:textures/gui/skill_x.png", remCard, SkillCooldowns.CARD_TICKS),
+                new OverrideSlot("joker:domain", "巧克力领域", "joker:textures/gui/skill_c.png", remDomain, SkillCooldowns.DOMAIN_TICKS)
         ), JokerAbilities::castSlot));
     }
 

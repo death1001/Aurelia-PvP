@@ -16,7 +16,8 @@
   "subtitle.joker.taunt": "Joker: belly pat",
   "key.joker.dance": "Z Dance: jump + 50% dodge for 10s (30s cooldown)",
   "key.joker.card": "X Card: high-speed playing card (3s cooldown)",
-  "key.joker.domain": "C Domain: colored barrier, throws chocolate, 30s",
+  "key.joker.domain": "R Chocolate Domain: deploy a carnival stage for 30 seconds",
   "key.joker.superjump": "Super Jump (max 2 in air)",
-  "key.categories.joker": "Joker Abilities"
+  "key.categories.joker": "Joker Abilities",
+  "item.joker.transformer": "Carnival Watch"
 }

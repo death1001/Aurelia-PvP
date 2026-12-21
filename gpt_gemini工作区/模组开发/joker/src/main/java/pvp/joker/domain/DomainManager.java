@@ -230,6 +230,7 @@ public final class DomainManager {
             if (horizontalDist(e.position(), center) > RADIUS) continue;
             if (e.hasEffect(JokerMod.CHOCOLATE_EFFECT.get())) continue; // 有效果：仅免疫领域伤害
             boolean hurt = e.hurt(level.damageSources().indirectMagic(caster, caster), 2.0F);
+            if (hurt) pvp.joker.network.ShowCue.send(e,pvp.joker.network.ShowCue.CRUMBS);
             if (hurt && e instanceof ServerPlayer p && p.isAlive()) {
                 p.displayClientMessage(Component.literal("§c没有巧克力效果，每秒失去 1 颗心！"), true);
             }
@@ -244,10 +245,7 @@ public final class DomainManager {
         // 转圈舞：10 秒内 50% 概率免疫任意伤害
         if (e.hasEffect(JokerMod.DANCE_EFFECT.get()) && e.getRandom().nextDouble() < 0.5D) {
             event.setCanceled(true);
-            if (e.level() instanceof ServerLevel sl) {
-                sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
-                        e.getX(), e.getY() + 1.0, e.getZ(), 8, 0.3, 0.3, 0.3, 0.02);
-            }
+            pvp.joker.network.ShowCue.send(e,pvp.joker.network.ShowCue.MISS);
         }
     }
 

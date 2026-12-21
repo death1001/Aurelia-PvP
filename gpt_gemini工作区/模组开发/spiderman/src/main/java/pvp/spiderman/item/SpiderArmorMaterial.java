@@ -51,7 +51,7 @@ public enum SpiderArmorMaterial implements ArmorMaterial {
 
     @Override
     public String getName() {
-        return "spiderman";
+        return "spiderman:spiderman";
     }
 
     @Override

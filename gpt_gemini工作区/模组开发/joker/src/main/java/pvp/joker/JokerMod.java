@@ -59,7 +59,7 @@ public final class JokerMod {
                     .<CardProjectile>of(CardProjectile::new, MobCategory.MISC)
                     .sized(0.5f, 0.5f)
                     .clientTrackingRange(5)
-                    .updateInterval(2)
+                    .updateInterval(1)
                     .build("card"));
 
     public static final RegistryObject<Item> TRANSFORM_ITEM =
@@ -80,7 +80,7 @@ public final class JokerMod {
      */
     public static final RegistryObject<Item> SPAWN_EGG =
             ITEMS.register("spawn_egg", () -> new ForgeSpawnEggItem(
-                    JOKER, 0xC8323F, 0x2B4F98, new Item.Properties()));
+                    JOKER, 0xFFFFFF, 0xFFFFFF, new Item.Properties()));
 
     /** 小丑全套盔甲：变身时强制穿上并锁定，由 Geckolib 建模直接渲染。 */
     public static final RegistryObject<Item> HELMET =

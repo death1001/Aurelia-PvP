@@ -81,11 +81,13 @@ public final class WorldChecks {
         var hit=mob(w,o.add(5.99,h,12));var miss=mob(w,o.add(6.01,h,12));var cover=mob(w,o.add(-1,h,12));var pen=mob(w,o.add(2,h,18));var beyond=mob(w,o.add(2,h,44));
         check(g,Magic.cast(p,3),"C cast");MotionChecks.clip(g,p,Motions.Clip.LIGHT);p.setYRot(180);
         g.runAfterDelay(8,()->{check(g,hit.hits==0,"charge telegraphs without early damage");check(g,!Magic.cast(p,2),"missed second guard leaves cooldown");});
-        g.runAfterDelay(19,()->{
+        // Aim follows the player until key-up. Turn away again after release.
+        g.runAfterDelay(10,()->{p.setYRot(0);Magic.releaseInput(p);p.setYRot(180);});
+        g.runAfterDelay(59,()->{
             check(g,hit.hits==1&&pen.hits==1&&miss.hits==0&&cover.hits==0&&beyond.hits==0,"C fixed aim; 5.99/6.01, penetration, partial cover, range, one hit");
             p.setYRot(0);Magic.set(p,3,0);check(g,Magic.cast(p,3),"start second charge");p.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
         });
-        g.runAfterDelay(38,()->{check(g,hit.hits==1&&pen.hits==1,"switched weapon cancels charge");MotionChecks.stopped(g,p);
+        g.runAfterDelay(79,()->{check(g,hit.hits==1&&pen.hits==1,"switched weapon cancels charge");MotionChecks.stopped(g,p);
             for(var m:List.of(hit,miss,cover,pen,beyond))m.discard();
             for(var q:List.of(p,a,ally))w.getServer().getPlayerList().remove(q);g.succeed();});
     }

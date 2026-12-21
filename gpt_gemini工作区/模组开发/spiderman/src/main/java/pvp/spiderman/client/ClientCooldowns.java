@@ -10,6 +10,7 @@ public final class ClientCooldowns {
     private ClientCooldowns() {}
 
     public static void set(String action, int ticks) {
+        AbilityHud.flash(action, ticks);
         EXPIRE_AT.put(action, System.currentTimeMillis() + ticks * 50L);
     }
 

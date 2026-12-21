@@ -1,3 +1,7 @@
+# 1.1.0
+
+V 蛛丝减速、B 蛛丝拉扯、R 辣条领域由职业技能栏接管。跳跃键触发超级跳。已移除钩索。网络协议 2，双方需同步更新。
+
 # 方块胖蜘蛛侠 · Geckolib 模组（v1.5.1 稳定版）
 
 > 目标整合包：Aurelia PvP（MC 1.20.1 / Forge 47.4.10 / Geckolib 4.8.6 已装）。
@@ -32,7 +36,6 @@
 1. **血量 50 颗心**：`createAttributes` 设 `MAX_HEALTH=100`（原 40）。
 2. **中立生物**：移除 `MeleeAttackGoal` / `BellyBashGoal` / `HurtByTargetGoal` / `NearestAttackableTargetGoal` 与攻击属性，`canAttack` 恒为 false，不会自动攻击任何生物。
 3. **变身直接套建模**：盔甲物品改为 `SpiderArmorItem implements GeoItem`，由 `GeoArmorRenderer` + `SpiderArmorModel` 把 `geo/item/spiderman_armor.json`（由 `tools_gen_armor_geo.py` 从实体 geo 按盔甲骨骼名拆分出 72 个 cube）渲染到玩家身上，复用实体贴图/动画，不再依赖原版盔甲贴图。
-4. **技能冲突清理 & 跳跃上限**：移除 G 摆荡与 H/J/K/L 表情按键；保留 R 超级跳，但空中最多 2 下（`MAX_JUMPS=2`，落地清零），第 3 次起被拒绝并提示。
 5. **最终 3 个技能（含冷却）**：
    | 键 | 技能 | 冷却 | 实现 |
    |---|---|---|---|
@@ -55,7 +58,6 @@
 2. **刷怪蛋**：改用 `ForgeSpawnEggItem`（惰性引用），修复注册阶段 `Registry Object not present` 崩溃。
 3. **移除空监听器**：删除无 `@SubscribeEvent` 方法的 `EVENT_BUS.register(this)`。
 4. **双端隔离**：`AbilityStatePacket` 用 `DistExecutor.unsafeRunWhenOn(Dist.CLIENT, ...)`，专用服不再 `NoClassDefFoundError`。
-5. **速度同步**：`SpiderAbilities` 所有 `setDeltaMovement` 后补 `hurtMarked = true`，超级跳/摆荡/爬墙在客户端生效。
 6. **物品模型**：补齐 latiao / transform_item / spawn_egg 的 `models/item/*.json` 与面具贴图，不再紫黑方块。
 7. **友伤过滤**：`AllyCheck` 接入 scoreboard / `al_t1~t4` 队伍标签 / FTB Teams，蛛丝不误伤主人与队友。
 8. **生命周期清理**：`LifecycleCleanup` 在死亡/切维度/退出/对局重置时清理变身状态与影子实体。
@@ -63,7 +65,6 @@
 10. **体积修复**：Geckolib 已把 geo 像素坐标自动 `/16`（16 像素 = 1 格），渲染器却又乘了 `1/16` 量级的系数，造成双重缩小（蜘蛛侠仅 0.11 格高、蛛丝仅 0.03 格）。改为相对倍数：`SpiderManRenderer.withScale(1.0f, 0.95f)` → 约 1.44 宽 × 1.9 高，贴合 `sized(1.2f, 1.9f)` 碰撞箱；`WebProjectileRenderer.withScale(0.8f)` → 约 0.5 格，贴合 `sized(0.5f, 0.5f)`。NPC、变身影子、蛛丝弹射物共用这两个渲染器，一并生效。
 11. **脸朝向修复**：Geckolib 的 `applyRotations` 按 `180° - yaw` 旋转，要求模型正面朝 -Z；导出的 geo 面部（眼睛层）在 +Z 导致后脑勺朝前。`SpiderManRenderer.render` 在 `super.render` 前绕 Y 轴转 180° 修正。
 12. **变身 = 强制穿全套蜘蛛侠战甲**：新增 4 件盔甲 `spiderman:helmet / chestplate / leggings / boots`（`SpiderArmorMaterial` 护甲值 3/8/6/3）。右键面具变身时 `SpiderArmor.equipFull` 强制换上全套（原护甲退回背包），每 tick `enforce` 锁定无法脱下/替换；解除变身、死亡、切维度、退出、对局重置时 `removeAll` 卸下。不再隐身、不再生成影子实体。
-13. **技能图标 HUD**：`AbilityHud` 注册 `RegisterGuiOverlaysEvent`，变身后屏幕右下角显示两张图标——蛛网 = G 蛛丝摆荡，上升箭头 = R 超级跳（`textures/gui/skill_grapple.png`、`skill_jump.png`）。
 
 > 编译：`./gradlew clean build gameTestClasses`（JDK17）。`ruleChecks` 30 项通过，`runGameTestServer` 3/3 通过。
 
@@ -73,7 +74,6 @@
 
 - **动态 NPC**：会 idle/走路/近战/受击，还会因为肚子撞人、定期抽风表演滑稽动作（拍肚子/跳舞/生气/挠头/发丝手势）
 - **战斗策略**：近战 +「肚子撞人」冲锋重击（蓄力→猛冲→命中击退+拍肚子）
-- **玩家可扮演**：右键面具变身，解锁真实能力——蛛丝摆荡、爬墙、超级跳（不再是纯视觉皮肤）
 
 ## v1.1 本次升级
 
@@ -87,12 +87,10 @@
 
 | 能力 | 按键 | 实现 |
 |------|------|------|
-| 蛛丝摆荡 | G（按住收绳/松开甩出） | 绳长约束 + 重力切向投影 = 真钟摆；瞄准方块发射，最长 30 格；松手保留切向速度增益甩出；白色粒子画蛛丝 |
 | 爬墙 | 贴墙移动自动触发 | 检测 `horizontalCollision` + 水平移动意图，抵消下滑并缓慢上爬 |
 | 超级跳 | R | 起跳纵向速度 0.95（原版 ~0.42）+ 水平 1.3 倍，带云粒子 |
 | 滑稽动作 | H/J/K/L | 拍肚子/跳舞/生气/挠头，走网络包让影子实体播放 |
 
-- 网络包：`GrapplePacket`/`SuperJumpPacket`/`EmotePacket`（C→S）+ `AbilityStatePacket`（S→C 同步变身状态）。
 - 变身状态由 `SpiderAbilities` 服务端维护，退出登录自动清理；`TransformItem` 变身/解除时同步状态。
 
 ### 3. NPC 行为 AI（`entity/goal/`）
@@ -138,10 +136,8 @@ src/main/java/pvp/spiderman/
 ├── SpidermanCommands.java       # /spiderman 指令
 ├── ability/
 │   ├── SpiderAbilities.java     # 能力核心 + 每 tick 物理 + 网络响应
-│   └── GrappleState.java        # 单个玩家摆荡状态
 ├── network/
 │   ├── ModPackets.java          # SimpleChannel 注册
-│   ├── GrapplePacket.java / SuperJumpPacket.java / EmotePacket.java  (C→S)
 │   └── AbilityStatePacket.java  (S→C)
 ├── entity/
 │   ├── SpiderManEntity.java     # 实体 + AI + 动画状态机 + 影子实体
@@ -199,5 +195,4 @@ export GRADLE_USER_HOME=D:/workbuddy/gradle-home
 1. **第一人称手部**：变身现在是 Geckolib 盔甲渲染整只蜘蛛侠模型，原隐身+影子实体方案已废弃；第一人称手臂由原版玩家模型绘制。
 2. **影子实体代发攻击**：玩家攻击仍是原身结算；若要蜘蛛侠模型代发攻击，需拦截 LivingHurtEvent 改来源。
 3. **爬墙手感**：目前用 horizontalCollision 判定，特殊方块/斜角可能需微调阈值。
-4. **数值平衡**：血量/伤害/速度在 `createAttributes()`，摆荡/跳跃参数在 `SpiderAbilities` 顶部常量，按整合包调整。
 5. **资源改动**：改 `../gen.py` 方块定义后重跑 `python tools_export_model.py` 再 `python ../../tools_add_anims.py` 补回 3 条动画。

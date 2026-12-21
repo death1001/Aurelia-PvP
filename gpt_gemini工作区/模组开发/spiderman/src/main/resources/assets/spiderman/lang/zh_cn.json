@@ -3,7 +3,7 @@
   "entity.spiderman.web": "蛛丝",
   "item.spiderman.spawn_egg": "方块蜘蛛侠 刷怪蛋",
   "item.spiderman.transform_item": "蜘蛛侠面具",
-  "item.spiderman.transform_item.desc": "右键变身：强制穿上全套蜘蛛侠战甲，解锁 Z/X/C 三技能与超级跳；再次右键解除",
+  "item.spiderman.transform_item.desc": "右键变身：强制穿上全套蜘蛛侠战甲，解锁 V/B/R 三技能与超级跳；再次右键解除",
   "item.spiderman.latiao": "滚木辣条",
   "item.spiderman.latiao.desc": "手持时蜘蛛侠会顶你讨食；右键未招募蜘蛛侠可招募，右键自己的蜘蛛侠回血12点；自己吃下可获得3秒滚木辣条效果",
   "item.spiderman.helmet": "蜘蛛侠头罩",
@@ -13,9 +13,9 @@
   "effect.spiderman.latiao_effect": "滚木辣条效果",
   "command.spiderman.usage": "用法: /spiderman <taunt|victory|angry|confused|webshoot|reset>（webshoot 会发射蛛丝）",
   "subtitle.spiderman.taunt": "蜘蛛侠：拍肚子",
-  "key.spiderman.webslow": "Z 蛛丝缓慢：发射蛛丝给敌人缓慢效果",
-  "key.spiderman.webpull": "X 蛛丝拉取：发射蛛丝把敌人拉过来",
-  "key.spiderman.domain": "C 展开领域：以玩家为中心的彩色圆形屏障，维持30秒",
+  "key.spiderman.webslow": "V 蛛丝缓慢：发射蛛丝给敌人缓慢效果",
+  "key.spiderman.webpull": "B 蛛丝拉取：发射蛛丝把敌人拉过来",
+  "key.spiderman.domain": "R 展开领域：以玩家为中心的金红蛛网穹顶，维持30秒",
   "key.spiderman.superjump": "超级跳（空中最多2下）",
   "key.categories.spiderman": "蜘蛛侠能力"
 }

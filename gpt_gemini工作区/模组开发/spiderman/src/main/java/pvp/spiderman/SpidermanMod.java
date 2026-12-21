@@ -70,7 +70,7 @@ public final class SpidermanMod {
      */
     public static final RegistryObject<Item> SPAWN_EGG =
             ITEMS.register("spawn_egg", () -> new ForgeSpawnEggItem(
-                    SPIDERMAN, 0xC8323F, 0x2B4F98, new Item.Properties()));
+                    SPIDERMAN, 0xFFFFFF, 0xFFFFFF, new Item.Properties()));
 
     /** 蜘蛛侠全套盔甲：变身时强制穿上并锁定，由 Geckolib 建模直接渲染。 */
     public static final RegistryObject<Item> HELMET =

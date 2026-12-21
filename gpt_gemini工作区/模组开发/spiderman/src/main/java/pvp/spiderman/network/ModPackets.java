@@ -7,7 +7,7 @@ import pvp.spiderman.SpidermanMod;
 
 /** 客户端 <-> 服务端网络包注册。 */
 public final class ModPackets {
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
     public static SimpleChannel CHANNEL;
 
     private ModPackets() {}
@@ -18,10 +18,10 @@ public final class ModPackets {
                 () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
         int id = 0;
-        CHANNEL.messageBuilder(GrapplePacket.class, id++)
-                .encoder(GrapplePacket::encode)
-                .decoder(GrapplePacket::decode)
-                .consumerMainThread(GrapplePacket::handle).add();
+        CHANNEL.messageBuilder(FxPacket.class, id++, net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(FxPacket::encode)
+                .decoder(FxPacket::decode)
+                .consumerMainThread(FxPacket::handle).add();
         CHANNEL.messageBuilder(SuperJumpPacket.class, id++)
                 .encoder(SuperJumpPacket::encode)
                 .decoder(SuperJumpPacket::decode)

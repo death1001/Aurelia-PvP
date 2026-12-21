@@ -23,5 +23,10 @@ public class CardProjectileRenderer extends GeoEntityRenderer<CardProjectile> {
         poseStack.mulPose(Axis.XP.rotationDegrees(90f));
         super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
         poseStack.popPose();
+        if(!entity.stuck()) {
+            var eye=entityRenderDispatcher.camera.getPosition().subtract(entity.getPosition(partialTick));
+            new Carnival(buffer.getBuffer(ShowLayer.TYPE),poseStack.last().pose(),eye)
+                    .flight(entity.getDeltaMovement(),entity.suit(),entity.tickCount+partialTick);
+        }
     }
 }

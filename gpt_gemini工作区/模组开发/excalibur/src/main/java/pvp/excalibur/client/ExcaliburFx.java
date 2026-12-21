@@ -24,11 +24,11 @@ final class ExcaliburFx {
 
     private static final List<Cue> cues=new ArrayList<>();
     private static ClientLevel world;
-    private static long clock,lastBlock;
+    private static long clock,lastBlock,lastSound;
     private record Cue(Fx fx,long birth,double life){}
 
     static void clear(){
-        cues.clear();world=null;clock=lastBlock=0;
+        cues.clear();world=null;clock=lastBlock=lastSound=0;
     }
     private static boolean ready(){
         var level=Minecraft.getInstance().level;
@@ -37,7 +37,7 @@ final class ExcaliburFx {
     }
     static void receive(Fx fx){
         if(!ready())return;
-        double life=11;
+        double life=15;
         if(fx instanceof FxGuard g){
             cues.removeIf(q->q.fx instanceof FxGuard old&&old.casterId()==g.casterId());
             life=g.windowTicks();
@@ -61,7 +61,15 @@ final class ExcaliburFx {
         }
         if(fx instanceof FxLightRelease r){
             cues.removeIf(q->q.fx instanceof FxLightCharge old&&old.waveId()==r.waveId());
-            life=r.length()/r.speed()+Math.max(1,r.duration());
+            life=Math.ceil(r.length()/r.speed())+r.duration()+12;
+        }
+        if(fx instanceof FxHit h){
+            if(cues.stream().filter(q->q.fx instanceof FxHit).count()>=24)return;
+            if(h.kind()==1 && clock>lastSound+2 && h.pos().distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition())<900){
+                lastSound=clock;
+                world.playLocalSound(h.pos().x,h.pos().y,h.pos().z,net.minecraft.sounds.SoundEvents.TRIDENT_HIT,
+                    net.minecraft.sounds.SoundSource.PLAYERS,.65f,1.42f,false);
+            }
         }
         if(cues.size()>=64)cues.remove(0);
         cues.add(new Cue(fx,clock,life));
@@ -106,24 +114,39 @@ final class ExcaliburFx {
 
     private static final Map<String,RenderType> bodyTex=new HashMap<>();
     private static final Map<String,RenderType> glowTex=new HashMap<>();
-    private static final MultiBufferSource.BufferSource batch=MultiBufferSource.immediate(new BufferBuilder(262144));
+    private static final MultiBufferSource.BufferSource batch=createBuffers();
+    private static MultiBufferSource.BufferSource createBuffers(){
+        Map<RenderType,BufferBuilder> fixed=new LinkedHashMap<>();
+        for(boolean add:new boolean[]{false,true}){
+            for(String n:List.of("fx_beam_core","fx_beam_mantle","fx_beam_helix","fx_holy_ring","fx_holy_orb",
+                    "fx_holy_slash","fx_avalon_seal","fx_corona_glyph","fx_ground_echo","corona_glyph","avalon_seal","star_splinter","avalon_shard")){
+                var id=new ResourceLocation("excalibur","textures/effect/"+n+".png");
+                var type=add?Layer.glow(id):Layer.body(id);
+                (add?glowTex:bodyTex).put(n,type);
+                fixed.put(type,new BufferBuilder(n.equals("fx_beam_core")?262144:8192));
+            }
+        }
+        return MultiBufferSource.immediateWithBuffers(fixed,new BufferBuilder(65536));
+    }
     private final PoseStack pose;
     private final Vec3 eye;
-    private final boolean low,firstPerson;
+    private final boolean low,high,firstPerson;
     private final int localId;
     private final float partial;
     private final Minecraft mc=Minecraft.getInstance();
 
     private ExcaliburFx(RenderLevelStageEvent e){
         pose=e.getPoseStack();eye=e.getCamera().getPosition();partial=e.getPartialTick();
-        low=mc.options.particles().get()==ParticleStatus.MINIMAL||mc.options.graphicsMode().get()==GraphicsStatus.FAST;
+        low=cues.size()>14||mc.options.particles().get()==ParticleStatus.MINIMAL||mc.options.graphicsMode().get()==GraphicsStatus.FAST;
+        high=!low&&cues.size()<7&&mc.options.particles().get()==ParticleStatus.ALL;
         firstPerson=mc.options.getCameraType().isFirstPerson();
         localId=mc.player==null?-1:mc.player.getId();
     }
     static void render(RenderLevelStageEvent e){
-        if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES||!ready()||cues.isEmpty())return;
+        if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES||!ready())return;
         var frame=new ExcaliburFx(e);
         try{
+            frame.blades();
             for(var q:cues){
                 double age=clock-q.birth+frame.partial;
                 if(age>=q.life)continue;
@@ -183,92 +206,136 @@ final class ExcaliburFx {
         quad(pick(name,additive),p0.subtract(n),p0.add(n),p1.add(n),p1.subtract(n),0,0,1,1,rgb,alpha,nearRange);
     }
 
-    private static Vec3 ray(FxWind z,int i){
+    private static Vec3 ray(FxWind z,double i){
         double t=Math.toRadians(z.yaw()+z.angle()*(i/24.-.5));
         return new Vec3(-Math.sin(t),0,Math.cos(t));
     }
 
-    // ==================== Z: WIND SWEEP (3-Layer Sweeping Razor Crescents) ====================
-    private void wind(FxWind z,double age){
-        double life=11.0;
-        double fadeIn=smooth(age/1.2), fadeOut=1-smooth((age-5.8)/(life-5.8));
-        double master=fadeIn*fadeOut;
-        boolean selfFirst=firstPerson&&z.casterId()==localId;
-        double fpScale=selfFirst?.62:1.0;
-
-        // Muzzle air-burst shockwave ring (0..4.5 tick)
-        if(age<4.8){
-            double mt=sat(age/4.8);
-            var fwd=ray(z,12);
-            var right=side(fwd);
-            var up=fwd.cross(right);
-            var pos=z.origin().add(fwd.scale(1.3+mt*1.6)).add(0,-.22,0);
-            tile("fx_holy_ring",true,pos,right,up,.65+2.1*smooth(mt),age*.22,CYAN,(1-mt)*.75*fpScale,1.1);
-        }
-
-        // 3 sweeping crescent blades: [0] Main Razor Front, [1] Cross-Tilted Secondary, [2] Low Ground Air Wave
-        int layers=low?2:3;
-        for(int layer=0;layer<layers;layer++){
-            double delay=layer==0?0:(layer==1?.65:1.15);
-            double t=Math.max(0,age-delay);
-            double sweep=smooth(t/5.2);
-            double front=1.25+13.75*sweep;
-            double band=(layer==0?2.65:(layer==1?2.25:3.1))*(.45+.55*smooth(t/2.0));
-            double yOff=layer==0?-.22:(layer==1?-.42:-.88);
-            double tilt=(layer==0?.24:(layer==1?-.46:.06)); // dramatic diagonal anime slash tilt across the arc
-            double lFade=master*(layer==0?1.0:(layer==1?.82:.58))*fpScale;
-
-            // Pass 0: Translucent Body (high daylight visibility), Pass 1: Additive Razor Glow
-            for(int pass=0;pass<2;pass++){
-                boolean add=pass==1;
-                if(add&&layer==2)continue; // keep ground ripple crisp translucent
-                var out=pick("fx_wind_strip",add);
-                int col=add?(layer==0?ICE:CYAN):(layer==0?CYAN:0x38C6FF);
-                double pAlpha=lFade*(add?(layer==0?.92:.68):(layer==0?.78:.56));
-                double pBand=add?band*.72:band;
-
-                for(int i=0;i<24;i++){
-                    double r0=z.radii()[i], r1=z.radii()[i+1];
-                    double far0=Math.min(front,r0), far1=Math.min(front,r1);
-                    if(Math.max(far0,far1)<=.25)continue;
-                    double near0=Math.max(.1,far0-pBand), near1=Math.max(.1,far1-pBand);
-                    double v0=i/24.0, v1=(i+1)/24.0;
-                    double c0=v0-.5, c1=v1-.5;
-                    var d0=ray(z,i); var d1=ray(z,i+1);
-
-                    // Curved 3D blade profile: pitched across arc & cupped from leading edge to wake
-                    double yFar0=yOff+tilt*c0*3.2+.16;
-                    double yNear0=yOff+tilt*c0*2.6-.32;
-                    double yFar1=yOff+tilt*c1*3.2+.16;
-                    double yNear1=yOff+tilt*c1*2.6-.32;
-
-                    Vec3 pNear0=z.origin().add(d0.scale(near0)).add(0,yNear0,0);
-                    Vec3 pFar0 =z.origin().add(d0.scale(far0)).add(0,yFar0,0);
-                    Vec3 pFar1 =z.origin().add(d1.scale(far1)).add(0,yFar1,0);
-                    Vec3 pNear1=z.origin().add(d1.scale(near1)).add(0,yNear1,0);
-
-                    quad(out,pNear0,pFar0,pFar1,pNear1,0,v0,1,v1,col,pAlpha,1.2);
+    // Use the opaque centre of the white core for coloured, untextured facets.
+    private void facet(VertexConsumer out,Vec3 p,Vec3 q,Vec3 r,Vec3 s,int color,double alpha){
+        quad(out,p,q,r,s,.5,.5,.5,.5,color,alpha,1.15);
+    }
+    private void blades(){
+        for(var player:world.players()){
+            if(!pvp.excalibur.Saber.holding(player)||player.isInvisible()||player.position().distanceToSqr(eye)>1600)continue;
+            boolean local=firstPerson&&player.getId()==localId;
+            var dir=player.getViewVector(partial);
+            var side=side(dir).scale(player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?1:-1);
+            var grip=player.getEyePosition(partial).add(side.scale(local?.44:.36)).add(dir.scale(local?.78:.27)).add(0,local?-.34:-.69,0);
+            double swing=player.getAttackAnim(partial);
+            var tip=grip.add(dir.scale(.81)).add(0,.52,0);
+            double time=clock+partial;
+            if(local&&!low&&swing==0&&!mc.options.hideGui){
+                var point=grip.add(dir.scale(.32)).add(0,.12,0);
+                spark("star_splinter",true,point,.046,time*.071,GOLD,.24+.15*Math.cos(time*.23));
+            }
+            if(!low&&!local){
+                double pulse=.5+.5*Math.cos(time*.18);
+                spark("star_splinter",true,grip,.09+.04*pulse,time*.12,GOLD,.6);
+                var p=grip.lerp(tip,(time%48)/48);
+                ribbon("fx_beam_core",true,p,p.add(dir.scale(.21)),.032,ICE,.55,.85);
+            }
+            var motion=player.position().subtract(player.xo,player.yo,player.zo);
+            if(motion.lengthSqr()>.085&&!local)
+                ribbon("fx_beam_core",false,tip,tip.subtract(motion.normalize().scale(Math.min(2.8,motion.length()*3))),.07,CYAN,.62,.85);
+            if(swing>0&&swing<1){
+                var out=body("fx_beam_core");
+                for(int i=0;i<10;i++){
+                    double t=swing-i*.026;
+                    if(t<.026)break;
+                    var a=radial(dir,side,1.2-2.4*t);var b=radial(dir,side,1.2-2.4*(t-.026));
+                    facet(out,grip.add(a.scale(.52)),grip.add(a.scale(1.12)),grip.add(b.scale(1.12)),grip.add(b.scale(.52)),ICE,.30*(1-i*.1)*Math.sin(swing*Math.PI));
                 }
             }
         }
+    }
+    // Each strip is a swept, tapered cross-section. Keep hard discontinuities at wall edges.
+    private void wind(FxWind z,double age){
+        int segments=high?72:low?24:48;
+        double fade=1-smooth((age-5)/9);
+        double local=firstPerson&&z.casterId()==localId?.84:1;
+        Vec3 origin=z.origin();
+        if(age<4){
+            var forward=ray(z,12);var right=side(forward);
+            var tip=origin.add(forward.scale(Math.min(z.radii()[12],1.55))).add(0,-.28,0);
+            for(int i=0;i<3;i++){
+                var prev=tip;
+                for(int k=1;k<=12;k++){
+                    double t=k/12.;
+                    var v=tip.add(radial(right,UP,TAU*i/3+age*1.4+t*4).scale(.85*t)).subtract(forward.scale(t*.94));
+                    ribbon("fx_beam_core",false,prev,v,.065*t,ICE,(1-age/4)*local,1);
+                    prev=v;
+                }
+            }
+        }
+        for(int layer=0;layer<(low?2:3);layer++){
+            double t=age-layer*.83;
+            if(t<=0)continue;
+            double front=1.25+13.75*(1-Math.pow(1-sat(t/5.4),1.65));
+            double strength=local*fade*(layer==0?1:layer==1?.79:.42);
+            double shift=layer==1?Math.min(.27,15/z.angle()):0;
+            var out=body("fx_beam_core");
+            for(int i=0;i<segments;i++){
+                double u=i/(double)segments,v=(i+1.)/segments;
+                if(v<=shift)continue;
+                int sample=i*24/segments;
+                double limit=Math.min(z.radii()[sample],z.radii()[sample+1]);
+                if(limit<.26)continue;
+                double left=sat(Math.sin(Math.PI*(u-shift)/(1-shift)));
+                double right=sat(Math.sin(Math.PI*(v-shift)/(1-shift)));
+                double edge=(left+right)*.5;
+                double width=(layer==0?1.95:layer==1?1.1:.52)*(.4+.6*smooth(t/1.5));
+                double contact=sat((front-limit)/2.7);
+                double alpha=strength*sat(edge*5)*(.5+.5*smooth(t/.7))*(1-.94*contact);
+                width*=1-.83*contact;
+                double r=Math.min(limit-.025,front);
+                var a=ray(z,24*u);var b=ray(z,24*v);
+                double tilt=layer==1?-1.55:1.25;
+                double h=layer==0?-.27:layer==1?-.54:-1.27;
+                Vec3 p=origin.add(a.scale(r)).add(0,h+tilt*(u-.5),0);
+                Vec3 q=origin.add(b.scale(r)).add(0,h+tilt*(v-.5),0);
+                double wa=width*Math.sqrt(left),wb=width*Math.sqrt(right);
+                double da=Math.min(r*.88,wa*1.15),db=Math.min(r*.88,wb*1.15);
+                var prev=p;var next=q;
+                for(int k=0;k<PROFILE.length;k++){
 
-        // High-speed wind streamers & star splinters along advancing front + wall edges
-        if(age>=1.5){
-            double st=sat((age-1.5)/9.5);
-            int step=low?3:2;
-            for(int i=1;i<24;i+=step){
-                double maxR=z.radii()[i];
-                if(maxR<.6)continue;
-                double dist=Math.min(maxR-.2,1.6+13.4*smooth((age-1.0)/5.5)+Math.sin(i*1.7)*.7);
-                var d=ray(z,i);
-                double y=-.25+Math.sin(i*2.3+age*.35)*.45+st*.25;
-                var pos=z.origin().add(d.scale(dist)).add(0,y,0);
-                var tail=z.origin().add(d.scale(Math.max(.2,dist-1.35))).add(0,y-.08,0);
-                ribbon("fx_beam_core",true,tail,pos,.075*(1-st),ICE,(1-st)*.72*fpScale,1.1);
-                spark("star_splinter",true,pos,.30*(1-st*.5),i*1.3+age*.45,ICE,(1-st)*.92*fpScale);
+                    double drop=PROFILE[k]*(layer==1?-.89:.89);
+                    var x=p.subtract(a.scale(da*PROFILE[k])).add(0,-drop*wa,0);
+                    var y=q.subtract(b.scale(db*PROFILE[k])).add(0,-drop*wb,0);
+                    int c=k==0?NAVY:COLORS[k-1];
+                    double al=alpha*(k==0?.95:OPACITY[k-1]);
+                    vert(out,prev,.5,.5,c,al,1.1);vert(out,next,.5,.5,c,al,1.1);
+                    vert(out,y,.5,.5,COLORS[k],alpha*OPACITY[k],1.1);vert(out,x,.5,.5,COLORS[k],alpha*OPACITY[k],1.1);
+                    prev=x;next=y;
+                }
+                if(age<1.65&&layer==0){
+                    var x=origin.add(a.scale(limit)).add(0,-.3,0);var y=origin.add(b.scale(limit)).add(0,-.3,0);
+                    facet(out,x,y,y.add(0,.11,0),x.add(0,.11,0),ICE,.68*(1-age/1.65));
+                }
+            }
+        }
+        for(int i=1;i<=24;i+=low?3:1){
+            double cap=z.radii()[i];
+            if(cap<.5)continue;
+            var axis=ray(z,i);
+            double advance=1+14*(1-Math.pow(1-sat((age-.5)/5.4),1.65));
+            boolean wall=cap<14.99&&advance>=cap;
+            double r=Math.min(cap-.14,advance);
+            double drift=sat((age-4)/11);
+            var p=origin.add(axis.scale(r)).add(0,-.45+Math.sin(i*1.9)*(.72+drift),0);
+            var end=p.subtract(axis.scale(Math.min(r,1.6+.96*Math.sin(i)))).add(0,wall?Math.sin(i*4)*1.6:-.21,0);
+            ribbon("fx_beam_core",false,end,p,wall?.13:.074,ICE,fade*.95,1);
+            if((wall||age>=4)&&i%(low?3:2)==0){
+                var v=p.add(side(axis).scale((wall?.92:.35)*Math.sin(i)*drift));
+                spark("star_splinter",true,v,wall?.35:.23,i+age*.35,ICE,fade);
+                spark("avalon_shard",false,v.add(0,.18,0),.24,i+age*.47,CYAN,fade);
             }
         }
     }
+    private static final int NAVY=0x102F72;
+    private static final double[] PROFILE={.045,.086,.163,.32,.54,.78,1};
+    private static final int[] COLORS={0x075BB2,WHITE,ICE,0x14D9FF,0x006BCB,NAVY,0x11388D};
+    private static final double[] OPACITY={.96,1,.99,.83,.59,.28,0};
 
     // ==================== X-1: AVALON GUARD STANCE (Readable, NO Scabbard, NO Success Flash) ====================
     private void guardStance(FxGuard g,double age){
@@ -336,6 +403,11 @@ final class ExcaliburFx {
             tile("fx_corona_glyph",true,center.add(fwd.scale(.06)),right,UP,1.45*ct,-age*.22,GOLD,.92*sealAlpha,.9);
         }
 
+        if(age<8){
+            double open=smooth(age/2), strength=(1-smooth((age-3)/5))*(selfFirst?.36:1);
+            tile("corona_glyph",false,center,right,UP,1.08*open,age*.33,GOLD,strength,.9);
+            dome(base.add(0,1.08,0),fwd,right,UP,1.93*open,1.35*open,age,AZURE,strength,false);
+        }
         // 3. Ground Royal Avalon Sanctuary Circle
         tile("fx_avalon_seal",false,base.add(0,.05,0),EAST,UP.cross(EAST),2.15*popIn,-age*.10,WHITE,.72*fadeOut,0);
         tile("fx_holy_ring",true,base.add(0,.07,0),EAST,UP.cross(EAST),2.35*popIn,age*.16,GOLD,.65*fadeOut,0);
@@ -375,6 +447,11 @@ final class ExcaliburFx {
         int mainCol=holy?GOLD:CYAN;
         int coreCol=holy?WHITE:ICE;
         double sc=holy?1.85:1.35;
+        if(!holy){
+            spark("fx_holy_slash",false,h.pos(),2.25,.48,NAVY,fade);
+            spark("fx_holy_slash",false,h.pos(),1.89,.48,ICE,fade);
+            spark("fx_holy_ring",false,h.pos(),.36+1.55*smooth(t),age*.33,CYAN,fade);
+        }
         spark("fx_holy_slash",true,h.pos(),sc*(.45+.75*smooth(t)),.35+t*.25,mainCol,fade*.95);
         spark("fx_holy_slash",true,h.pos(),sc*(.30+.45*smooth(t)),-.42,coreCol,fade*.9);
         spark("fx_holy_ring",true,h.pos(),sc*(.35+1.15*smooth(t)),age*.3,mainCol,fade*.85);
@@ -384,6 +461,7 @@ final class ExcaliburFx {
             double a=i*TAU/cnt+h.pos().x;
             var dir=new Vec3(Math.cos(a),Math.sin(i*1.9)*.65+.2,Math.sin(a)).normalize();
             var p=h.pos().add(dir.scale(.35+t*sc*1.35));
+            if(!holy)spark("avalon_shard",false,p,.24*fade,a+age*.42,CYAN,fade);
             spark("star_splinter",true,p,.26*fade,age*.5+i,coreCol,fade*.9);
         }
     }
@@ -394,7 +472,7 @@ final class ExcaliburFx {
         double t=sat(age/maxT);
         int stage=Math.min(3,(int)(age/20.0));
         double curRadius=c.baseRadius()+3.0*stage; // 6 / 9 / 12 / 15
-        double curLen=Math.min(60.0,c.baseRange()*(1.0+0.5*stage));
+        double curLen=Math.round(c.baseRange()*(1.0+0.5*stage));
 
         var entity=world.getEntity(c.casterId());
         Vec3 origin=entity!=null?entity.getEyePosition(partial):c.origin();
@@ -409,10 +487,15 @@ final class ExcaliburFx {
         tile("fx_corona_glyph",true, feet.add(0,.07,0),EAST,UP.cross(EAST),groundR*1.05,-age*.22,stage>=2?WHITE:GOLD,.88*(.45+.55*t),0);
         tile("fx_holy_ring",true,feet.add(0,.09,0),EAST,UP.cross(EAST),groundR*.72*(1.2-.25*t),age*.28,WHITE,.78*(.45+.55*t),0);
 
+        if(!selfFirst){
+            var crown=origin.subtract(axis.scale(.68)).add(0,.54,0);
+            tile("avalon_seal",false,crown,a,b,1.42+stage*.42,age*.05,WHITE,.82,1);
+            tile("corona_glyph",true,crown,a,b,1.32+stage*.42,-age*.085,GOLD,.92,1);
+        }
         // 2. Blazing Solar Core & Tightening Crown Ring in front of sword
         var tip=origin.add(axis.scale(2.15));
         double pulse=1.0+(.12+stage*.05)*Math.sin(age*(1.1+stage*.3));
-        double coreSize=(.55+1.65*smooth(t)+stage*.25)*pulse;
+        double coreSize=(.55+1.65*smooth(t)+stage*.25)*pulse*(1-.52*smooth((age-maxT+3)/3));
         tile("fx_corona_glyph",true,tip,a,b,2.8-1.1*t+stage*.3,age*(.24+stage*.08),GOLD,(.55+.45*t)*(selfFirst?.42:1.0),1.2);
         tile("fx_holy_ring",true,tip,a,b,2.1-.6*t+stage*.25,-age*(.30+stage*.08),WHITE,(.50+.50*t)*(selfFirst?.38:1.0),1.2);
         spark("fx_holy_orb",true,tip,coreSize,age*.22,stage>=2?WHITE:GOLD,(.65+.35*t)*(selfFirst?.32:.95));
@@ -438,6 +521,11 @@ final class ExcaliburFx {
             spark("star_splinter",true,outer,.26+.06*stage,age*.5+i,WHITE,.9*(selfFirst?.48:1.0));
         }
 
+        for(int i=0;i<(low?6:18);i++){
+            double h=(age*.045+i*.618)%1;
+            var p=feet.add(radial(EAST,UP.cross(EAST),i*2.4+age*.07).scale((1-h)*groundR)).add(0,3.85*h,0);
+            spark("avalon_shard",false,p,.14+.06*stage,age*.05,GOLD,Math.sin(h*Math.PI));
+        }
         // 4. Crisp Live Corridor Warning Boundary (shows current stage radius: 6 / 9 / 12 / 15)
         var out=glow("fx_beam_core");
         int wires=low?6:8;
@@ -457,169 +545,160 @@ final class ExcaliburFx {
         tile("fx_holy_ring",true,midRing,a,b,curRadius,-age*.12,GOLD,.42+.22*t,1.5);
     }
 
-    // ==================== C-2: EXCALIBUR RELEASE (7-Layer Anime Solar Beam + Dynamic Stage Radius & Duration) ====================
+    // Faceted hemisphere with illuminated meridians. The pole is always on the
+    // confirmed wavefront; the cap extends back into the beam.
+    private void dome(Vec3 base,Vec3 axis,Vec3 a,Vec3 b,double radius,double depth,double age,int tint,double alpha,boolean solar){
+        int n=low?12:high?32:20,rows=low?4:7;
+        var out=body("fx_beam_core");
+        for(int i=0;i<n;i++){
+            var u=radial(a,b,TAU*i/n);var v=radial(a,b,TAU*(i+1)/n);
+            Vec3 p=base.add(u.scale(radius)),q=base.add(v.scale(radius));
+            for(int k=1;k<=rows;k++){
+                double t=k*Math.PI/(2*rows),r=radius*Math.cos(t);
+                var center=base.add(axis.scale(depth*Math.sin(t)));
+                var x=center.add(u.scale(r));var y=center.add(v.scale(r));
+                double wave=.5+.5*Math.cos(k*1.4-age*1.8);
+                facet(out,p,q,y,x,(k+i)%3==0?tint:solar?0xff9223:0x1648ac,alpha*(.07+.14*wave));
+                facet(out,p,q,q.lerp(y,.064),p.lerp(x,.064),solar?GOLD:ICE,alpha*(.33+.49*wave));
+                if(!solar||i%4==0)facet(out,p,p.lerp(q,.045),x.lerp(y,.045),x,solar?WHITE:GOLD,.72*alpha);
+                p=x;q=y;
+            }
+        }
+    }
+    // Reuse each angular sample along the axis. Short strips keep fog interpolation
+    // and camera fade local when the far end exceeds the view distance.
+    private void tube(String texture,boolean add,Vec3 base,Vec3 end,Vec3 a,Vec3 b,int n,double radius,
+                      double scroll,double cycles,int color,double alpha,boolean spiral){
+        if(alpha<.003||radius<=0)return;
+        var out=pick(texture,add);
+        int strips=Math.max(1,(int)Math.ceil(base.distanceTo(end)/(low?16:10)));
+        Vec3 prev=a.scale(radius);
+        for(int i=1;i<=n;i++){
+            var next=radial(a,b,TAU*i/n).scale(radius);
+            var p=base.add(prev);var q=base.add(next);
+            for(int k=1;k<=strips;k++){
+                double t=k/(double)strips;
+                var mid=base.lerp(end,t);var x=mid.add(prev);var y=mid.add(next);
+                quad(out,p,q,y,x,spiral?(i-1.)/n:.38,scroll+cycles*(k-1)/strips,
+                    spiral?i/(double)n:.62,scroll+cycles*t,color,alpha,1.5);
+                p=x;q=y;
+            }
+            prev=next;
+        }
+    }
     private void beam(FxLightRelease r,double age){
+        double R=r.radius(), travel=Math.ceil(r.length()/r.speed());
         double len=Math.min(r.length(),age*r.speed());
-        if(len<=.1)return;
-        var axis=r.aim(); var a=side(axis); var b=axis.cross(a);
-        double travel=r.length()/r.speed();
-        double afterglow=Math.max(1.0,r.duration());
-        double tAfter=sat((age-travel)/afterglow);
-        double R=r.radius(); // 6 / 9 / 12 / 15 blocks!
-        double rScale=R/3.0; // 2x / 3x / 4x / 5x!
-
-        // Roar at full blazing power for first 52% of afterglow, then majestic anime dissipation over remaining 48%
-        double peakHold=1-smooth((tAfter-.50)/.50);
-        double coreFade=1-smooth((tAfter-.55)/.45);
-        double outerFade=1-smooth((tAfter-.42)/.58);
-        double coreWidthScale=tAfter<.50?(1.0+.09*Math.sin(age*1.1)):Math.max(.06,1.0-smooth((tAfter-.50)/.50)*.94);
-        double outerRadiusScale=tAfter<.50?(1.0+.025*Math.sin(age*.85)):(1.0+.06*smooth((tAfter-.50)/.50));
-        double coreRadius=1.12*rScale*coreWidthScale;
-        double mantleRadius=2.55*rScale*(tAfter<.50?1.0:(1.0-.14*tAfter));
-        double helixRadius=R*Math.min(1.0,outerRadiusScale); // strictly <= R!
-
-        double nearFade=1.85+r.stage()*.35;
-        boolean selfFirst=firstPerson&&r.casterId()==localId;
-        double stepOuter=Math.max(3.0,len/22.0);
-        double stepCore=Math.max(2.5,len/26.0);
-
-        // 1. Ground Royal Circle beneath caster during blast
-        var entity=world.getEntity(r.casterId());
-        Vec3 feet=entity!=null?entity.getPosition(partial):r.origin().add(0,-1.55,0);
-        if(outerFade>.02){
-            tile("fx_corona_glyph",false,feet.add(0,.05,0),EAST,UP.cross(EAST),(2.4+R*.45)*(1+.08*tAfter),age*.18,GOLD,.68*outerFade,0);
-            tile("fx_holy_ring",true,feet.add(0,.07,0),EAST,UP.cross(EAST),(2.7+R*.50)*(1+.12*tAfter),-age*.22,GOLD,.75*outerFade,0);
-        }
-
-        // 2. Triple Muzzle Shockwave Rings + Muzzle Solar Flare
-        if(age<24){
-            for(int k=0;k<3;k++){
-                double mt=sat((age-k*2.2)/17.0);
-                if(mt<=0||mt>=1)continue;
-                var mp=r.origin().add(axis.scale(2.0+k*1.5+mt*4.8));
-                double mr=rScale*(1.20+2.15*smooth(mt));
-                tile("fx_holy_ring",true,mp,a,b,mr,age*.22*(k%2==0?1:-1),k==0?WHITE:GOLD,(1-mt)*.92*(selfFirst?.42:1.0),nearFade);
+        if(len<.02)return;
+        var axis=r.aim();var a=side(axis);var b=axis.cross(a);
+        var origin=r.origin();var head=origin.add(axis.scale(len));
+        double endAge=age-travel-r.duration();
+        double ash=1-smooth(endAge/12);
+        double fade=1-smooth(endAge/6);
+        double collapse=1-.96*smooth(endAge/6);
+        double surge=1-smooth(age/8);
+        var d=eye.subtract(origin);
+        double zEye=d.dot(axis);
+        double lateral=d.subtract(axis.scale(zEye)).length();
+        boolean inside=zEye>=-Math.max(5,R)&&zEye<=len+2&&lateral<R;
+        double axial=smooth(lateral/(R*.86));
+        boolean self=firstPerson&&r.casterId()==localId;
+        double visibility=inside?(self?.088:.16)+axial*.24:1;
+        if(lateral<R && zEye<0 && zEye>=-R*3)visibility=Math.min(visibility,.12+.28*axial);
+        double power=visibility*fade;
+        int segments=low?20:high?64:40;
+        int coreSegments=low?10:high?28:18;
+        double size=R/6;
+        if(fade>0){
+            // A hot white spine wrapped in amber glass and two separately moving helices.
+            double pulse=1+.048*Math.sin(age*1.2);
+            double core=R*.265*pulse*collapse;
+            tube("fx_beam_mantle",false,origin,head,a,b,coreSegments,R*.83*collapse,-age*.09,len/17,0xff9c25,.16*power,false);
+            tube("fx_beam_core",false,origin,head,a,b,coreSegments,core*1.62,-age*.21,len/9,0xffad20,.45*power,false);
+            tube("fx_beam_core",false,origin,head,a,b,coreSegments,core,-age*.28,len/8,0xffed94,.86*power,false);
+            tube("fx_beam_core",true,origin,head,a,b,coreSegments,core*.78,-age*.31,len/7,WHITE,.83*power,false);
+            for(int i=0;i<2;i++){
+                var half=radial(a,b,i*Math.PI/2+age*.14).scale(core*2.5);
+                quad(glow("fx_beam_core"),origin.subtract(half),origin.add(half),head.add(half),head.subtract(half),
+                    0,0,1,len/8,WHITE,.54*power,1.4);
             }
-            if(age<14){
-                double mf=1-sat(age/14.0);
-                spark("fx_holy_orb",true,r.origin().add(axis.scale(2.4)),2.0*rScale*mf,age*.25,WHITE,mf*(selfFirst?.26:.95));
-            }
-        }
-
-        // 3. Volumetric Golden Mantle Cylinder (Body pass first for rich daylight saturation)
-        int mantleSegs=low?16:28;
-        var mantleBody=body("fx_beam_mantle");
-        double vScroll=-age*.22;
-        for(double z=0;z<len;z+=stepOuter){
-            double next=Math.min(z+stepOuter,len);
-            var o0=r.origin().add(axis.scale(z)); var o1=r.origin().add(axis.scale(next));
-            double v0=z/14.0+vScroll, v1=next/14.0+vScroll;
-            for(int i=0;i<mantleSegs;i++){
-                double u0=i/(double)mantleSegs, u1=(i+1.0)/mantleSegs;
-                var p0=radial(a,b,TAU*u0).scale(mantleRadius);
-                var p1=radial(a,b,TAU*u1).scale(mantleRadius);
-                quad(mantleBody,o0.add(p0),o0.add(p1),o1.add(p1),o1.add(p0),0.22,v0,0.78,v1,DEEP_GOLD,.36*outerFade,nearFade);
-            }
-        }
-
-        // 4. Blazing Cylindrical Inner Core (Solid-look from EVERY angle — Body + Additive Glow)
-        int coreSegs=low?12:20;
-        for(int pass=0;pass<2;pass++){
-            var out=pick("fx_beam_core",pass==1);
-            double rad=pass==0?coreRadius*.92:coreRadius*1.12;
-            int col=pass==0?GOLD:WHITE;
-            double al=pass==0?.82*coreFade:.95*coreFade;
-            for(double z=0;z<len;z+=stepCore){
-                double next=Math.min(z+stepCore,len);
-                var o0=r.origin().add(axis.scale(z)); var o1=r.origin().add(axis.scale(next));
-                double v0=z/11.0-age*.32, v1=next/11.0-age*.32;
-                for(int i=0;i<coreSegs;i++){
-                    double u0=i/(double)coreSegs, u1=(i+1.0)/coreSegs;
-                    var p0=radial(a,b,TAU*u0).scale(rad);
-                    var p1=radial(a,b,TAU*u1).scale(rad);
-                    quad(out,o0.add(p0),o0.add(p1),o1.add(p1),o1.add(p0),0.25,v0,0.75,v1,col,al,nearFade);
+            tube("fx_beam_helix",false,origin,head,a,b,segments,R,-age*.073,len/(R*3.2),0xffb025,.88*power,true);
+            tube("fx_beam_helix",true,origin,head,a,b,segments,R*.953,age*.067,-len/(R*3.2),GOLD,.73*power,true);
+            // Counter-rotating gilt rails with a dark amber edge, readable against sky.
+            if(!low){
+                int spans=Math.min(96,Math.max(6,(int)Math.ceil(len*11/R)));
+                for(int sign:new int[]{-1,1}){
+                    var out=body("fx_beam_core");
+                    Vec3 prev=null,inner=null;
+                    for(int k=0;k<=spans;k++){
+                        double z=len*k/spans,angle=sign*(z*1.44/R-age*.12)+(sign<0?Math.PI:0);
+                        var v=radial(a,b,angle);
+                        var p=origin.add(axis.scale(z));
+                        var next=p.add(v.scale(R*.96));var edge=p.add(v.scale(R*.89));
+                        if(prev!=null){
+                            facet(out,prev,inner,edge,next,0xc1560a,.86*power);
+                            facet(out,prev,prev.lerp(inner,.54),next.lerp(edge,.54),next,0xfff3a4,power);
+                        }
+                        if(k%7==3)spark("star_splinter",true,edge,R*.09,angle,WHITE,power);
+                        prev=next;inner=edge;
+                    }
                 }
             }
-        }
-
-        // 5. Rotating Twin Cross-Blades inside core (Additive blazing anime shine)
-        var coreCross=glow("fx_beam_core");
-        double rot=age*.24;
-        var ca=radial(a,b,rot).scale(1.80*rScale*coreWidthScale);
-        var cb=radial(a,b,rot+Math.PI/2).scale(1.80*rScale*coreWidthScale);
-        for(var half:new Vec3[]{ca,cb}){
-            for(double z=0;z<len;z+=stepCore){
-                double next=Math.min(z+stepCore,len);
-                var p=r.origin().add(axis.scale(z)); var q=r.origin().add(axis.scale(next));
-                quad(coreCross,p.subtract(half),p.add(half),q.add(half),q.subtract(half),0,z/11.0-age*.35,1,next/11.0-age*.35,WHITE,.92*coreFade,nearFade);
+            int filaments=low?8:high?28:16;
+            for(int i=0;i<filaments;i++){
+                double u=(age*.138+i*.618)%1;
+                var offset=radial(a,b,i*2.4+age*.043).scale(R*(.38+.054*(i%10))*collapse);
+                var p=origin.add(offset);
+                ribbon("fx_beam_core",true,p.add(axis.scale(len*Math.max(0,u-.23))),p.add(axis.scale(len*u)),
+                    (.046+.022*(i%4))*size,i%3==0?WHITE:GOLD,power*Math.sin(u*Math.PI),1.3);
             }
-        }
-
-        // 6. Twin Double-Helix Golden Energy Shell (Exact R outer radius — Body + Additive!)
-        int helixSegs=low?20:40;
-        double helixPitch=11.0*Math.sqrt(rScale);
-        for(int pass=0;pass<2;pass++){
-            var shell=pick("fx_beam_helix",pass==1);
-            int col=pass==0?DEEP_GOLD:GOLD;
-            double al=pass==0?.62*outerFade:.92*outerFade;
-            double rShell=pass==0?helixRadius:helixRadius*.985;
-            for(double z=0;z<len;z+=stepOuter){
-                double next=Math.min(z+stepOuter,len);
-                var o0=r.origin().add(axis.scale(z)); var o1=r.origin().add(axis.scale(next));
-                double v0=z/helixPitch-age*.24, v1=next/helixPitch-age*.24;
-                for(int i=0;i<helixSegs;i++){
-                    double u0=i/(double)helixSegs, u1=(i+1.0)/helixSegs;
-                    var p0=radial(a,b,TAU*u0).scale(rShell);
-                    var p1=radial(a,b,TAU*u1).scale(rShell);
-                    quad(shell,o0.add(p0),o0.add(p1),o1.add(p1),o1.add(p0),u0,v0,u1,v1,col,al,nearFade);
+            // Coronation seals, rearward exhaust, and the release flash.
+            var mouth=origin.add(axis.scale(Math.min(1.5,len)));
+            tile("fx_avalon_seal",false,mouth,a,b,R*(.86+.08*surge),age*.035,WHITE,.78*power,1.1);
+            tile("corona_glyph",true,mouth,a,b,R*.71,-age*.092,GOLD,.84*power,1.1);
+            if(surge>0){
+                spark("star_splinter",true,mouth,R*1.35,age*.036,WHITE,power*surge);
+                for(int i=0;i<(low?5:12);i++){
+                    var v=radial(a,b,i*2.4);
+                    var x=mouth.add(v.scale(R*.39));
+                    ribbon("fx_beam_core",true,x,x.add(v.scale(R*.53)).subtract(axis.scale((1-surge)*4)),.14,GOLD,power*surge,1);
                 }
             }
-        }
-
-        // 7. Surging Longitudinal Energy Shockwave Rings riding down the beam!
-        int ringCount=low?4:(6+r.stage()*2);
-        for(int i=0;i<ringCount;i++){
-            double prog=((age*.11+i/(double)ringCount)%1.0);
-            double z=prog*len;
-            if(z<2.2)continue;
-            double rFade=Math.sin(Math.PI*prog)*outerFade;
-            var rp=r.origin().add(axis.scale(z));
-            tile("fx_holy_ring",true,rp,a,b,R*(.94+.06*Math.sin(age+i)),age*.25+i,GOLD,.84*rFade,nearFade);
-        }
-
-        // 8. Endpoint / Wall-Impact Blazing Solar Dome & Expanding Impact Ring
-        if(len>=r.length()-.5){
-            var tip=r.origin().add(axis.scale(len));
-            double impAge=Math.max(0,age-travel);
-            double impPulse=1.0+.16*Math.sin(impAge*.8);
-            spark("fx_holy_orb",true,tip,2.8*rScale*impPulse*peakHold,age*.2,GOLD,.95*peakHold);
-            spark("fx_holy_orb",true,tip,1.6*rScale*peakHold,-age*.3,WHITE,.95*coreFade);
-            tile("fx_holy_ring",true,tip.subtract(axis.scale(.15)),a,b,rScale*(2.1+1.5*smooth(impAge/8.0)),age*.22,GOLD,.88*outerFade,nearFade);
-        }
-
-        // 9. Spiraling Golden Shards & Rising Afterglow Embers (strictly inside R!)
-        int embers=low?14:(28+r.stage()*6);
-        for(int i=0;i<embers;i++){
-            double frac=(i*.618033+age*.075)%1.0;
-            double z=len*frac;
-            double rad=(R*.90-(R*.07)*(i%5))*(1-tAfter*.22);
-            double ang=i*2.4+age*.16;
-            double lift=tAfter*tAfter*(2.0+r.stage()*.8+(i%4)*.65);
-            var p=r.origin().add(axis.scale(z)).add(radial(a,b,ang).scale(rad)).add(0,lift,0);
-            double ea=(1-smooth((tAfter-.55)/.45));
-            spark(i%3==0?"star_splinter":"avalon_shard",true,p,(.38+.14*(i%3))*(1+r.stage()*.2)*ea,age*.35+i,i%3==0?WHITE:GOLD,.92*ea);
-        }
-
-        // 10. Server-Confirmed Ground Scorch Echoes (ZERO fake ground in mid-air!)
-        for(var g:r.ground()){
-            double z=g.pos().subtract(r.origin()).dot(axis);
-            if(z<=len){
-                double grow=smooth((len-z)/4.5);
-                var gp=g.pos().add(g.normal().scale(.04));
-                Vec3 gx=EAST, gy=g.normal().cross(EAST);
-                tile("fx_ground_echo",false,gp,gx,gy,2.8*rScale*grow,age*.08,GOLD,.74*outerFade,0);
-                tile("fx_ground_echo",true,gp.add(g.normal().scale(.02)),gx,gy,3.0*rScale*grow,-age*.12,GOLD,.84*outerFade,0);
+            for(int i=0;i<3;i++){
+                double lag=R*(.25+i*.47);
+                if(len<lag)continue;
+                var p=head.subtract(axis.scale(lag));
+                tile("fx_holy_ring",false,p,a,b,R*(.96-i*.14),age*.16+i,i==1?WHITE:GOLD,power*.91,1.1);
             }
+            double depth=Math.min(len,R*.94);
+            double impact=age-travel;
+            dome(head.subtract(axis.scale(depth)),axis,a,b,R*.99,depth,age,GOLD,power,true);
+            var center=head.subtract(axis.scale(Math.min(.12,len*.5)));
+            tile("fx_holy_orb",true,center,a,b,R*.92,age*.23,WHITE,power*.85,1);
+            if(impact>=0){
+                tile("avalon_seal",false,center,a,b,R*(.34+.66*smooth(impact/5)),age*.084,WHITE,.84*power,1);
+                for(int i=0;i<(low?5:14);i++){
+                    double t=(impact*.117+i*.618)%1;
+                    var v=radial(a,b,i*2.4+age*.07);
+                    var p=center.add(v.scale(R*(.26+.68*t))).subtract(axis.scale(Math.min(len*.68,t*t*R)));
+                    spark("star_splinter",true,p,.53*size,age*.27+i,WHITE,power*(1-t));
+                }
+            }
+            for(var g:r.ground()){
+                double z=g.pos().subtract(origin).dot(axis);
+                if(z>len)continue;
+                var p=g.pos().add(g.normal().scale(.04));var y=g.normal().cross(EAST);
+                double radius=R*smooth((len-z)/4);
+                tile("fx_ground_echo",false,p,EAST,y,radius,age*.05,GOLD,.42*power,0);
+                tile("fx_corona_glyph",true,p.add(0,.018,0),EAST,y,radius*.76,-age*.065,WHITE,.25*power,0);
+            }
+        }
+        int count=low?8:high?32:18;
+        for(int i=0;i<count;i++){
+            double t=(i*.618+Math.min(age,travel+r.duration())*.051)%1;
+            var off=radial(a,b,i*2.4+age*.088).scale(R*(.48+.057*(i%8)));
+            var p=origin.add(axis.scale(len*t)).add(off).add(0,sat(endAge/12)*(1+i%3),0);
+            spark(i%3==0?"star_splinter":"avalon_shard",true,p,(.22+.064*(i%4))*Math.sqrt(size)*ash,age*.31+i,GOLD,ash*(inside?.44:.95));
         }
     }
 }

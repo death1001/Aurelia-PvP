@@ -7,11 +7,6 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import pvp.spiderman.entity.WebProjectile;
 
-/**
- * 蛛丝投射物的渲染器：模型渲染会造成卡顿，现改为纯白色粒子特效
- * （粒子由 {@link WebProjectile} 客户端 tick 生成），这里不绘制任何几何体，
- * 仅作为实体类型注册所需的占位渲染器。
- */
 public class WebProjectileRenderer extends EntityRenderer<WebProjectile> {
 
     private static final ResourceLocation TEXTURE =
@@ -24,7 +19,23 @@ public class WebProjectileRenderer extends EntityRenderer<WebProjectile> {
     @Override
     public void render(WebProjectile entity, float entityYaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffer, int packedLight) {
-        // 不绘制模型：蛛丝轨迹由白色粒子表现
+        if (entity.stuck()) return;
+        var origin = entity.getPosition(partialTick);
+        var eye = entityRenderDispatcher.camera.getPosition().subtract(origin);
+        var silk = new Silk(buffer.getBuffer(SilkLayer.TYPE),
+                poseStack.last().pose(), eye);
+        var zero = net.minecraft.world.phys.Vec3.ZERO;
+        var shooter = entity.level().getEntity(entity.source());
+        if (entity.pulling() && shooter != null) {
+            silk.cable(Silk.hand(shooter,partialTick).subtract(origin),zero,0,.15,true);
+        } else {
+            silk.cable(entity.getDeltaMovement().normalize().scale(-2.2),zero,0,.06,false);
+        }
+        silk.bloom(zero,.19,entity.tickCount*.21,entity.pulling()?Silk.RED:Silk.ICE,215);
+        for (int i=0; i<4; i++) {
+            var arm = Silk.radial(entity.tickCount + partialTick + i*Math.PI/4, .17, i%2==0?.09:-.09);
+            silk.line(arm,arm.scale(-1),.035,entity.pulling()?Silk.RED:Silk.ICE,245);
+        }
     }
 
     @Override

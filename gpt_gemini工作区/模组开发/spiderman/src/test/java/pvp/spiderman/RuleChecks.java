@@ -60,7 +60,9 @@ public final class RuleChecks {
         String maskModel = res("assets/spiderman/models/item/transform_item.json");
         check(maskModel.contains("spiderman:item/transform_item"), "mask model references its texture");
         String eggModel = res("assets/spiderman/models/item/spawn_egg.json");
-        check(eggModel.contains("template_spawn_egg"), "spawn egg uses template_spawn_egg parent");
+        check(eggModel.contains("minecraft:item/generated") && eggModel.contains("spiderman:item/spawn_egg")
+                && res("assets/spiderman/textures/item/spawn_egg.png") != null,
+                "spawn egg uses its own full-color sprite");
 
         check(res("assets/spiderman/textures/item/latiao.png") != null, "latiao texture bundled");
         check(res("assets/spiderman/textures/item/transform_item.png") != null, "mask texture bundled");
@@ -73,7 +75,7 @@ public final class RuleChecks {
                 "web projectile no longer uses Geckolib model");
         String webRenderer = src("client/WebProjectileRenderer.java");
         check(webRenderer != null && !webRenderer.contains("GeoEntityRenderer")
-                && webRenderer.contains("public void render"), "web renderer is a no-op placeholder");
+                && webRenderer.contains("silk.cable("), "web renderer draws a braided projectile trail");
 
         // ---- 语言条目 ----
         String zh = res("assets/spiderman/lang/zh_cn.json");
@@ -188,8 +190,14 @@ public final class RuleChecks {
         check(!domain.contains("event.setCanceled(true)") && domain.contains("hasEffect(SpidermanMod.LATIAO_EFFECT.get())) continue"),
                 "latiao effect grants domain-only immunity without blocking other players");
         String clientDomain = src("client/ClientDomainHandler.java");
-        check(domain.contains("DomainSyncPacket") && clientDomain != null && clientDomain.contains("DustParticleOptions"),
-                "colored barrier particles synced to client");
+        check(domain.contains("DomainSyncPacket") && clientDomain != null && clientDomain.contains("domes.put(id")
+                && clientDomain.contains("dome(s,") && clientDomain.contains("RenderLevelStageEvent.Stage.AFTER_PARTICLES"),
+                "synced dome geometry renders on client");
+        check(!abilities.contains("Grapple") && !src("network/ModPackets.java").contains("Grapple"),
+                "no grapple movement or packet");
+        for (String icon : new String[]{"skill_z", "skill_x", "skill_c"})
+            check(abilities.contains("spiderman:textures/gui/" + icon + ".png"), "override uses " + icon);
+        check(web.contains("FxPacket.PULL") && web.contains("FxPacket.SLOW"), "distinct hit cues");
 
         // ---- 领域：施法者不受效果 / 范围扩大 / 不伤己方随从 ----
         check(domain.contains("RADIUS = 12.0D"), "domain radius enlarged to 12");

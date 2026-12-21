@@ -46,6 +46,7 @@ public class ChocolateItem extends Item {
         if (!level.isClientSide && entity instanceof ServerPlayer sp) {
             sp.addEffect(new MobEffectInstance(
                     JokerMod.CHOCOLATE_EFFECT.get(), DomainManager.EFFECT_TICKS, 0));
+            pvp.joker.network.ShowCue.send(sp,pvp.joker.network.ShowCue.SHIELD);
             sp.displayClientMessage(Component.literal("§a巧克力效果：3 秒"), true);
         }
         if (!(entity instanceof Player p && p.getAbilities().instabuild)) stack.shrink(1);

@@ -34,6 +34,10 @@ public final class SkillActions {
             case "domain" -> DomainManager.activate(p);           // C
             default -> { }
         }
+        p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+        p.level().playSound(null, p.blockPosition(), action.equals("domain")
+                ? net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE : net.minecraft.sounds.SoundEvents.FISHING_BOBBER_THROW,
+                net.minecraft.sounds.SoundSource.PLAYERS, .65f, action.equals("slow") ? 1.6f : .9f);
         SkillCooldowns.use(p, action, now);
         sendCooldown(p, action, cd);
     }

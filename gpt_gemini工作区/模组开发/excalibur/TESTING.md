@@ -1,3 +1,12 @@
+# 1.3.0 客户端特效回归
+
+本版以实例中的 1.2.0 协议 6 为基线。之前 1.1 和 1.2 初版的固定 3 格半径、10 tick 自动释放等说明仅适用于旧版。下文保留历史测试记录。
+
+1. 使用 JDK 17 执行 gradlew.bat clean build runGameTestServer。检查几何、遮挡、友伤、冷却与单次命中。C 在蓄力时转身，松手时朝向目标，随后再次转身。持续期结束后再进行切手测试。
+2. 执行 gradlew.bat runGameTestServer -PtestEpic，确认 WIND、GUARD、RIPOSTE、LIGHT 的原生动作记录与切手停止记录。
+3. 执行 python tools/check_jar.py。可在命令后附加原有协议 6 的 1.2.0 JAR 路径，核对除客户端和版本描述外的文件逐项一致。
+4. 客户端在白天对准石墙释放 Z，观察青白刃口与深蓝尾迹。仅命中合法敌人时应触发命中反馈。空挡 X 仅出现准备提示。C 观察起点、侧面和波头，在持续期内保持半径，在结束后逐步消散。对比普通与最低粒子选项。
+
 # 复现与验收
 ## 开发环境
 使用 JDK 17、Minecraft 1.20.1、Forge 47.4.10、Gradle 8.8 和 ForgeGradle 6.0.54。首次构建需要联网获取 Mojang/Forge 依赖。
