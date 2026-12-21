@@ -3,7 +3,7 @@
   "entity.joker.card": "飞牌",
   "item.joker.spawn_egg": "方块小丑 刷怪蛋",
   "item.joker.joker_mask": "小丑面具",
-  "item.joker.joker_mask.desc": "右键变身：强制穿上全套小丑战甲，解锁 Z/X/C 三技能与超级跳；再次右键解除",
+  "item.joker.joker_mask.desc": "右键变身：强制穿上全套小丑战甲，解锁 V/B/R 三技能与超级跳；再次右键解除",
   "item.joker.chocolate": "巧克力",
   "item.joker.chocolate.desc": "手持时小丑会顶你讨食；右键未招募小丑可招募，右键自己的小丑回血12点；自己吃下可获得3秒巧克力效果",
   "item.joker.helmet": "小丑头罩",
@@ -14,9 +14,9 @@
   "effect.joker.dance_effect": "转圈舞：50%概率免伤",
   "command.joker.usage": "用法: /joker <taunt|victory|angry|confused|cardshoot|reset>",
   "subtitle.joker.taunt": "小丑：拍肚子",
-  "key.joker.dance": "Z 转圈舞：跳起+10秒内50%概率免伤（冷却30秒）",
-  "key.joker.card": "X 发射飞牌：高速立体扑克牌（冷却3秒）",
-  "key.joker.domain": "C 展开领域：彩色圆形屏障，发射巧克力，维持30秒",
+  "key.joker.dance": "V 转圈舞：跳起+10秒内50%概率免伤（冷却30秒）",
+  "key.joker.card": "B 发射飞牌：高速立体扑克牌（冷却3秒）",
+  "key.joker.domain": "R 展开领域：彩色圆形屏障，发射巧克力，维持30秒",
   "key.joker.superjump": "超级跳（空中最多2下）",
   "key.categories.joker": "小丑能力"
 }

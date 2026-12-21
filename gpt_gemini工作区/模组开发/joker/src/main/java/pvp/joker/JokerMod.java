@@ -26,6 +26,7 @@ import pvp.joker.item.DanceEffect;
 import pvp.joker.item.JokerArmorItem;
 import pvp.joker.item.JokerArmorMaterial;
 import pvp.joker.item.JokerMaskItem;
+import pvp.joker.item.TransformerItem;
 
 @Mod(JokerMod.MODID)
 public final class JokerMod {
@@ -63,6 +64,10 @@ public final class JokerMod {
 
     public static final RegistryObject<Item> TRANSFORM_ITEM =
             ITEMS.register("joker_mask", JokerMaskItem::new);
+
+    /** 小丑变身器：独立明确的变身入口（右键穿上全套小丑战甲）。 */
+    public static final RegistryObject<Item> TRANSFORMER =
+            ITEMS.register("transformer", TransformerItem::new);
 
     /** 巧克力：招募小丑 / 回血。 */
     public static final RegistryObject<Item> CHOCOLATE =
@@ -113,6 +118,7 @@ public final class JokerMod {
     /** 把所有自研物品加入原版创造模式物品栏，创造模式可直接取用（不再只能靠 /give）。 */
     private void buildCreativeTabs(final BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.COMBAT) {
+            event.accept(TRANSFORMER);
             event.accept(TRANSFORM_ITEM);
             event.accept(HELMET);
             event.accept(CHESTPLATE);

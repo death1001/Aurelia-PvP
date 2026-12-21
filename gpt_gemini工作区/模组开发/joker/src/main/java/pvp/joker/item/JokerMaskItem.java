@@ -7,13 +7,16 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import pvp.joker.ability.JokerAbilities;
+
+import javax.annotation.Nullable;
+import java.util.List;
 
 /**
- * 小丑面具：右键变身 = 强制穿上全套小丑战甲（头罩/战衣/护腿/战靴）。
- * 变身期间战甲每 tick 锁定（无法脱下/替换），同时解锁飞牌摆荡/爬墙/超级跳；
- * 再次右键解除变身并卸下战甲。不再隐身，也不再生成影子实体。
+ * 小丑面具：右键变身 = 强制穿上全套小丑战甲（含 TOKEN 防刷锁死）。
+ * 变身期间职业技能被 V/B/R 覆盖（转圈舞/发射卡牌/巧克力领域），空格超级跳；
+ * 再次右键解除变身并卸下战甲。与「小丑变身器」功能相同。
  */
 public class JokerMaskItem extends Item {
 
@@ -22,23 +25,25 @@ public class JokerMaskItem extends Item {
     }
 
     @Override
+    public boolean onDroppedByPlayer(ItemStack stack, Player player) {
+        return !JokerArmor.locked(stack);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.literal("§6右键使用：§f变身 / 解除胖小丑（原护甲自动收入背包）"));
+        tooltip.add(Component.literal("§e职业技能替换（V / B / R）："));
+        tooltip.add(Component.literal("  §b[V] 转圈舞 §7(30s CD) §f— 跳起+10秒50%概率免伤"));
+        tooltip.add(Component.literal("  §b[B] 发射卡牌 §7(3s CD) §f— 高速扑克牌，50米内不下坠"));
+        tooltip.add(Component.literal("  §b[R] 巧克力领域 §7(5min CD) §f— 半径12格持续30s"));
+    }
+
+    @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (level.isClientSide) {
-            return InteractionResultHolder.success(stack);
+        if (player instanceof ServerPlayer sp) {
+            JokerArmor.toggle(sp, stack);
         }
-        if (!(player instanceof ServerPlayer sp)) {
-            return InteractionResultHolder.fail(stack);
-        }
-
-        if (JokerAbilities.isTransformed(sp)) {
-            JokerAbilities.setTransformed(sp, false);
-            sp.sendSystemMessage(Component.literal("§e已解除小丑变身，卸下小丑战甲。"));
-        } else {
-            JokerAbilities.setTransformed(sp, true);
-            sp.sendSystemMessage(Component.literal(
-                    "§a变身成功！Z 转圈舞(30s) / X 飞牌(3s) / C 领域(5min) / R 超级跳，再次右键面具解除。"));
-        }
-        return InteractionResultHolder.success(stack);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 }

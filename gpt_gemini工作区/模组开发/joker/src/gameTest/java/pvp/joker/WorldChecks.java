@@ -96,13 +96,13 @@ public final class WorldChecks {
 
             // 试图脱下头盔：enforce 立刻补回（无法脱下/替换）
             p.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
-            JokerArmor.enforce(p);
+            JokerArmor.equipFull(p);
             g.assertTrue(p.getItemBySlot(EquipmentSlot.HEAD).getItem() == JokerMod.HELMET.get(),
-                    "helmet locked by enforce");
+                    "helmet locked by equipFull");
 
             // 试图换成钻石头盔：同样被强制换回
             p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
-            JokerArmor.enforce(p);
+            JokerArmor.equipFull(p);
             g.assertTrue(p.getItemBySlot(EquipmentSlot.CHEST).getItem() == JokerMod.CHESTPLATE.get(),
                     "chestplate cannot be replaced while transformed");
 

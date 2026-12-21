@@ -148,16 +148,27 @@ public final class RuleChecks {
         // ---- 变身穿甲 face 朝向：逐面 UV 旋转 180° ----
         check(armorGeo.contains("\"uv_size\""), "armor geo uses per-face UV rotated to face -Z");
 
-        // ---- 按键冲突清理 + 跳跃上限 ----
+        // ---- 按键冲突清理 + ClassSkillsAPI 接管 + TOKEN 防刷锁死 ----
         String keys = src("client/KeyBindings.java");
-        check(keys != null && keys.contains("InputConstants.KEY_Z") && keys.contains("InputConstants.KEY_X")
-                && keys.contains("InputConstants.KEY_C"), "Z/X/C skills bound");
-        check(!keys.contains("KEY_H") && !keys.contains("KEY_J") && !keys.contains("KEY_K")
-                && !keys.contains("KEY_L") && !keys.contains("InputConstants.KEY_G"),
-                "conflicting G/H/J/K/L keys removed");
+        check(keys != null && !keys.contains("InputConstants.KEY_Z") && !keys.contains("InputConstants.KEY_X")
+                && !keys.contains("InputConstants.KEY_C") && !keys.contains("KeyMapping"),
+                "no self-owned V/B/R keys (ClassSkillsAPI handles them)");
+        check(keys.contains("keyJump") && keys.contains("SuperJumpPacket"), "space triggers super jump only");
         String abilities = src("ability/JokerAbilities.java");
         check(abilities != null && abilities.contains("MAX_JUMPS = 2")
                 && abilities.contains("if (p.onGround()) JUMPS.remove"), "super jump capped at 2, resets on land");
+        check(abilities.contains("ClassSkillsAPI.setOverride")
+                && abilities.contains("ClassSkillsAPI.clearOverride"),
+                "super jump capped at 2 and ClassSkillsAPI override wired");
+        check(abilities.contains("\"joker:dance\"") && abilities.contains("\"joker:card\"")
+                && abilities.contains("\"joker:domain\""), "V/B/R slots are joker skills");
+        String jokerArmor = src("item/JokerArmor.java");
+        check(jokerArmor != null && jokerArmor.contains("joker_session") && jokerArmor.contains("joker_locked_morpher")
+                && jokerArmor.contains("ClassSkillsAPI.hasOverride") && jokerArmor.contains("freeSlots < wornArmor"),
+                "TOKEN lock, bag space check, and ClassSkillsAPI valid check present");
+        check(src("mixin/MenuMixin.java") != null && src("mixin/CreativeMixin.java") != null
+                && src("mixin/InventoryHandlerMixin.java") != null,
+                "anti-duplicate mixins present");
 
         // ---- 技能冷却 Z 30s / X 3s / C 5min ----
         String cd = src("ability/SkillCooldowns.java");

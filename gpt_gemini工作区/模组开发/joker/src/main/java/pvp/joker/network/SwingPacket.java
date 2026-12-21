@@ -33,8 +33,8 @@ public class SwingPacket {
         c.enqueueWork(() -> {
             ServerPlayer p = c.getSender();
             if (p == null) return;
-            if (pkt.detach) JokerAbilities.detachSwing(p);
-            else JokerAbilities.startSwing(p, pkt.target);
+            if (pkt.detach) JokerAbilities.detachGrapple(p);
+            else JokerAbilities.startGrapple(p, pkt.target);
         });
         c.setPacketHandled(true);
     }
