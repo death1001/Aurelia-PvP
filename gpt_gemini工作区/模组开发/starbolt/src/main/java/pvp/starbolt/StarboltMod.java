@@ -29,7 +29,7 @@ public final class StarboltMod {
         () -> EntityType.Builder.<StarboltArrowEntity>of(StarboltArrowEntity::new, MobCategory.MISC)
             .sized(0.45f, 0.45f)
             .clientTrackingRange(8)
-            .updateInterval(1)
+            .updateInterval(2)
             .setShouldReceiveVelocityUpdates(true)
             .build(ID + ":starbolt_arrow"));
 

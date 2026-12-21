@@ -41,6 +41,7 @@ public final class Gauntlet {
         ITEMS.register(bus); TABS.register(bus); ENTITIES.register(bus); LOOT.register(bus);
         bus.addListener((InterModProcessEvent event)->BattleBridge.receive());
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER,Settings.SPEC);
+        FxNet.register();
         MinecraftForge.EVENT_BUS.register(new Effects());
     }
     public static ResourceLocation id(String path){return new ResourceLocation(ID,path);}

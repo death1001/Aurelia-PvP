@@ -45,15 +45,15 @@ public final class SpidermanMod {
             ENTITIES.register("spiderman", () -> EntityType.Builder
                     .of(SpiderManEntity::new, MobCategory.CREATURE)
                     .sized(1.2f, 1.9f)          // 比史蒂夫(0.6x1.8)更宽，匹配胖体型
-                    .clientTrackingRange(64)
+                    .clientTrackingRange(6)
                     .build("spiderman"));
 
     public static final RegistryObject<EntityType<WebProjectile>> WEB =
             ENTITIES.register("web", () -> EntityType.Builder
                     .<WebProjectile>of(WebProjectile::new, MobCategory.MISC)
                     .sized(0.5f, 0.5f)
-                    .clientTrackingRange(64)
-                    .updateInterval(1)
+                    .clientTrackingRange(5)
+                    .updateInterval(2)
                     .build("web"));
 
     public static final RegistryObject<Item> TRANSFORM_ITEM =

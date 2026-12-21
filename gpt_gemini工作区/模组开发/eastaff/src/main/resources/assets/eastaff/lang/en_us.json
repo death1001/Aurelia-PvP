@@ -7,7 +7,7 @@
   "subtitles.eastaff.rift": "Ea tears the air",
   "subtitles.eastaff.chain": "Golden chains close",
   "subtitles.eastaff.gate": "The vault opens",
-  "subtitles.eastaff.volley": "Light blades descend",
+  "subtitles.eastaff.volley": "Blades strike",
   "tooltip.eastaff.tagline": "§4§oStar of Creation that Split Heaven and Earth · Main-hand",
   "tooltip.eastaff.rift.head": "§6[%s] §cRift §8· CD %ss",
   "tooltip.eastaff.rift.desc": "  §715m / %s° frontal cone dealing §e%s §7magic damage (blocked by walls)",
@@ -17,5 +17,8 @@
   "tooltip.eastaff.crown.head": "§6[%s] §6Gate of Babylon §8· CD %ss",
   "tooltip.eastaff.crown.desc1": "  §7Fixed §f%1$sm §7zone; opens §f%3$s §7portals §f%2$sm §7overhead",
   "tooltip.eastaff.crown.desc2": "  §7%s §7waves of rapid blade rain (~§f%ss§7), up to §e%s §7magic dmg/wave",
-  "tooltip.eastaff.crown.desc3": "  §8Area can be exited; solid roofs block blades"
+  "tooltip.eastaff.crown.desc3": "  §8Area can be exited; solid roofs block blades",
+  "subtitles.eastaff.summon": "Vault resonates",
+  "subtitles.eastaff.flight": "Blades whistle",
+  "subtitles.eastaff.requiem": "Blades dissolve"
 }

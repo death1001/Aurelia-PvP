@@ -85,6 +85,45 @@ public final class ClassSkillsClient {
         event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "class_skill_slots", HUD_OVERLAY);
     }
 
+    private static int crystals, capacity, refillTicks, refillDuration, stormTicks, stormDuration;
+    private static long statusTime;
+
+    public static void stormStatus(int charges, int max, int refill, int recharge, int remaining, int duration) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return;
+        crystals = charges;
+        capacity = max;
+        refillTicks = refill;
+        refillDuration = recharge;
+        stormTicks = remaining;
+        stormDuration = duration;
+        statusTime = level.getGameTime();
+    }
+
+    private static void stormHeader(GuiGraphics gg, Font font, int cx, int y, double age) {
+        double left = stormTicks - age;
+        int top = y - (left > 0 ? 30 : 21);
+        gg.drawCenteredString(font, "◆ 凋零风暴 ◆", cx, top, 0xFFE6BDFF);
+        if (left > 0) {
+            gg.fill(cx-38,y-18,cx+15,y-15,0xEE260F38);
+            gg.fill(cx-38,y-18,cx-38+(int)(53*left/stormDuration),y-15,0xFFE781FF);
+            int tenths = (int)Math.ceil(left/2);
+            gg.drawString(font, tenths/10+"."+tenths%10+"s",cx+18,y-20,0xFFFFDFFF,true);
+        }
+        for (int k=0; k<capacity; k++) {
+            int x = cx + 6*k - 3*(capacity-1);
+            int color = k < crystals ? 0xFFDE74FF : 0xFF512B69;
+            if (k == crystals && refillTicks > 0) {
+                int intensity = (int)(128*Math.min(1,1-(refillTicks-age)/refillDuration));
+                color += intensity*0x010001;
+            }
+            gg.fill(x-2,y+26,x+3,y+27,color);
+            gg.fill(x-1,y+25,x+2,y+28,color);
+            gg.fill(x,y+24,x+1,y+29,color);
+            if (k < crystals) gg.fill(x,y+25,x+1,y+27,0xFFFFFFFF);
+        }
+    }
+
     public static void handleSync(ClassSkillsMod.S2CSyncSlotsPacket pkt) {
         clientClassId = pkt.classId() == null ? "" : pkt.classId();
         for (int i = 0; i < ClassSkillsMod.MAX_SLOTS; i++) {
@@ -193,8 +232,15 @@ public final class ClassSkillsClient {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
 
-        String header = classShortTitle(clientClassId) + " " + filledCount + "/3";
-        gg.drawString(font, header, baseX, baseY - 10, accent, true);
+        boolean storm = "witherstorm".equals(clientClassId);
+        double age = Math.max(0, player.level().getGameTime() - statusTime + partialTick);
+        if (storm) {
+            baseY -= 4;
+            stormHeader(gg, font, baseX + step + slotSize/2, baseY, age);
+        } else {
+            String header = classShortTitle(clientClassId) + " " + filledCount + "/3";
+            gg.drawString(font, header, baseX, baseY - 10, accent, true);
+        }
 
         for (int i = 0; i < ClassSkillsMod.MAX_SLOTS; i++) {
             int x = baseX + i * step;
@@ -205,17 +251,18 @@ public final class ClassSkillsClient {
             int tot = Math.max(1, clientCooldownTotal[i]);
 
             int bg = activeSelect ? 0xE0262216 : (occupied ? 0xC8141822 : 0x8012151C);
-            if ("witherstorm".equals(clientClassId)) {
-                bg = 0xEA190D25;
+            if (storm) {
+                bg = 0xF3150923;
+                if (rem == 0 || i == 2 && age < stormTicks)
+                    gg.fill(x-1,y-1,x+slotSize+1,y+slotSize+1,0x83812DE2);
                 gg.pose().pushPose();
-                gg.pose().translate(x + slotSize / 2f, y - 18, 0);
+                gg.pose().translate(x + slotSize / 2f, y - 8, 0);
                 gg.pose().scale(.6f, .6f, 1);
-                String[] label = clientDisplayNames[i].split(" ", 2);
-                gg.drawCenteredString(font, label[0], 0, 0, accent);
-                if (label.length == 2) gg.drawCenteredString(font, label[1], 0, -11, 0xFFF1CAFF);
+                gg.drawCenteredString(font, clientDisplayNames[i], 0, 0, 0xFFF2D9FF);
                 gg.pose().popPose();
             }
             int border = activeSelect ? 0xFFFFFFFF : (occupied ? accent : 0x996B7280);
+            if (storm) border = rem == 0 ? 0xFFE2ADFF : 0xFF78449C;
             gg.fill(x, y, x + slotSize, y + slotSize, bg);
             gg.fill(x, y, x + slotSize, y + 1, border);
             gg.fill(x, y + slotSize - 1, x + slotSize, y + slotSize, border);

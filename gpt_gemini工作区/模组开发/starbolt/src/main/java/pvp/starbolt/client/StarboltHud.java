@@ -60,10 +60,10 @@ public final class StarboltHud {
 
     static void tick() {
         for (int i = 0; i < 3; i++) {
-            if (skillRem[i] > 1) skillRem[i]--;
+            if (skillRem[i] > 0) skillRem[i]--;
         }
-        if (heavyRem > 1) heavyRem--;
-        if (rechargeRem > 1) rechargeRem--;
+        if (heavyRem > 0) heavyRem--;
+        if (rechargeRem > 0) rechargeRem--;
         if (overdriveRem > 0) overdriveRem--;
     }
 

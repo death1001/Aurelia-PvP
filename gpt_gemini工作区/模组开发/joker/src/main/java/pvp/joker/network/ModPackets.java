@@ -42,5 +42,9 @@ public final class ModPackets {
                 .encoder(AbilityStatePacket::encode)
                 .decoder(AbilityStatePacket::decode)
                 .consumerMainThread(AbilityStatePacket::handle).add();
+        CHANNEL.messageBuilder(DomainSyncPacket.class, id++)
+                .encoder(DomainSyncPacket::encode)
+                .decoder(DomainSyncPacket::decode)
+                .consumerMainThread(DomainSyncPacket::handle).add();
     }
 }

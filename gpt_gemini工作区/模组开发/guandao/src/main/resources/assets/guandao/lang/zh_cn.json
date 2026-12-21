@@ -1,0 +1,11 @@
+{
+  "item.guandao.guandao": "青龙偃月刀",
+  "key.guandao.sweep": "青龙摆尾",
+  "key.guandao.rush": "单刀赴会",
+  "key.guandao.dragon": "青龙断岳",
+  "tip.guandao.passive": "§b龙威 §7普攻、横扫或冲阵命中攒势，满三层强化下次技能",
+  "tip.guandao.sweep": "§a青龙摆尾 §7横扫聚敌，外圈增伤 30% · 5秒",
+  "tip.guandao.rush": "§a单刀赴会 §7冲锋挑飞，命中后两秒内再按回斩 · 9秒",
+  "tip.guandao.dragon": "§a青龙断岳 §7起势 1.2 秒后劈出震波，满势折返 · 24秒",
+  "key.categories.guandao": "青龙偃月刀"
+}

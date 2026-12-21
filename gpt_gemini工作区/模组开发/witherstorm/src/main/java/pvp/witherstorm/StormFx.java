@@ -9,11 +9,19 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.UUID;
 
 record StormFx(UUID owner,int type,Vec3 a,Vec3 b) {
-    static final int FIELD=0,PULSE=1,BEAM=2,BLAST=3,BURST=4,CLEAR=5;
+    static final int FIELD=0,PULSE=1,BEAM=2,BLAST=3,BURST=4,CLEAR=5,OPEN=6,FINISH=7,ROCK=8,REND=9;
     private static final SimpleChannel NET=NetworkRegistry.newSimpleChannel(
-        ResourceLocation.fromNamespaceAndPath("witherstorm","fx"),()->"1","1"::equals,"1"::equals);
+        ResourceLocation.fromNamespaceAndPath("witherstorm","fx"),()->"2","2"::equals,"2"::equals);
 
+    record Status(int charges,int refill,int remaining) {}
+    static void status(ServerPlayer p,int charges,int refill,int remaining) {
+        NET.send(PacketDistributor.PLAYER.with(()->p),new Status(charges,refill,remaining));
+    }
     static void register() {
+        NET.messageBuilder(Status.class,1,NetworkDirection.PLAY_TO_CLIENT)
+            .encoder((m,b)->{ b.writeVarInt(m.charges); b.writeVarInt(m.refill); b.writeVarInt(m.remaining); })
+            .decoder(b->new Status(b.readVarInt(),b.readVarInt(),b.readVarInt()))
+            .consumerMainThread((m,ctx)->StormClient.status(m)).add();
         NET.messageBuilder(StormFx.class,0,NetworkDirection.PLAY_TO_CLIENT)
             .encoder((m,buf)->{
                 buf.writeUUID(m.owner).writeByte(m.type);

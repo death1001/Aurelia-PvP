@@ -51,15 +51,15 @@ public final class JokerMod {
             ENTITIES.register("joker", () -> EntityType.Builder
                     .of(JokerEntity::new, MobCategory.CREATURE)
                     .sized(1.2f, 1.9f)          // 比史蒂夫(0.6x1.8)更宽，匹配胖体型
-                    .clientTrackingRange(64)
+                    .clientTrackingRange(6)
                     .build("joker"));
 
     public static final RegistryObject<EntityType<CardProjectile>> WEB =
             ENTITIES.register("card", () -> EntityType.Builder
                     .<CardProjectile>of(CardProjectile::new, MobCategory.MISC)
                     .sized(0.5f, 0.5f)
-                    .clientTrackingRange(64)
-                    .updateInterval(1)
+                    .clientTrackingRange(5)
+                    .updateInterval(2)
                     .build("card"));
 
     public static final RegistryObject<Item> TRANSFORM_ITEM =

@@ -27,6 +27,7 @@ public final class WitherStormMod {
         var bus = FMLJavaModLoadingContext.get().getModEventBus();
         for (ArmorItem.Type t : ArmorItem.Type.values())
             SUIT.put(t.getSlot(), ITEMS.register("wither_storm_"+t.getName(), () -> new Plate(t)));
+        StormSounds.EVENTS.register(bus);
         ITEMS.register(bus);
         TYPES.register(bus);
         bus.addListener(this::creative);

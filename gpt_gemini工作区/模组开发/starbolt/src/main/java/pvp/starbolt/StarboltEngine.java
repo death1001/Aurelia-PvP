@@ -315,7 +315,20 @@ public final class StarboltEngine {
                 st.rechargeProgress = 0;
             }
 
-            if (holdingWeapon && (st.dirty || serverTick % 5 == 0)) {
+            boolean edge = serverTick == st.heavyReadyTick
+                || serverTick == st.overdriveUntilTick
+                || serverTick == st.skillReadyTick[0]
+                || serverTick == st.skillReadyTick[1]
+                || serverTick == st.skillReadyTick[2];
+            boolean periodicCalibration = serverTick % 20 == 0 && (
+                st.ammo < maxAmmo
+                || serverTick < st.heavyReadyTick
+                || serverTick < st.overdriveUntilTick
+                || serverTick < st.skillReadyTick[0]
+                || serverTick < st.skillReadyTick[1]
+                || serverTick < st.skillReadyTick[2]
+            );
+            if (holdingWeapon && (st.dirty || edge || periodicCalibration)) {
                 syncHud(player, st);
                 st.dirty = false;
             }

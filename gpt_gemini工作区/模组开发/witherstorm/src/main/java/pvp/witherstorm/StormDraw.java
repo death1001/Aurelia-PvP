@@ -86,13 +86,37 @@ final class StormDraw {
         plane(tile,p,right.scale(size),up.scale(size),color,alpha);
     }
 
+    boolean detail(Vec3 p) { return remaining>128 && eye.distanceToSqr(p)<32*32; }
+
+    void ring(int tile,Vec3 p,double size,double angle,double squash,int rgb,double alpha) {
+        Vec3 x=right.scale(cos(angle)).add(up.scale(sin(angle))).scale(size);
+        Vec3 y=up.scale(cos(angle)).subtract(right.scale(sin(angle))).scale(size*squash);
+        plane(tile,p,x,y,rgb,alpha);
+    }
+
+    void arc(Vec3 a,Vec3 b,double width,int rgb,double opacity,double phase,int count) {
+        Vec3 axis=b.subtract(a), side=axis.cross(eye.subtract(a)).normalize();
+        if (side.lengthSqr()<.01) side=right;
+        Vec3 tangent=side.cross(axis).normalize();
+        Vec3 prev=a;
+        for (int i=1;i<=count;i++) {
+            double t=i/(double)count, theta=phase+i*2.41;
+            Vec3 next=a.add(axis.scale(t)).add(side.scale(sin(theta)*width*sin(PI*t)))
+                .add(tangent.scale(cos(3*theta)*width*.7*sin(PI*t)));
+            Vec3 w=side.scale(.028);
+            quad(3,prev.add(w),next.add(w),next.subtract(w),prev.subtract(w),rgb,opacity);
+            prev=next;
+        }
+    }
+
     void ray(Vec3 a,Vec3 b,double radius,int color,double alpha) {
         Vec3 axis=b.subtract(a).normalize();
         Vec3 side=axis.cross(Math.abs(axis.y)>.95?new Vec3(1,0,0):new Vec3(0,1,0)).normalize();
         Vec3 up=axis.cross(side);
         Vec3 prev=side.scale(radius);
-        for (int i=1;i<=12;i++) {
-            double theta=TAU*i/12;
+        int sides=detail(a)?10:5;
+        for (int i=1;i<=sides;i++) {
+            double theta=TAU*i/sides;
             Vec3 v=side.scale(radius*cos(theta)).add(up.scale(radius*sin(theta)));
             quad(3,a.add(prev),b.add(prev),b.add(v),a.add(v),color,alpha);
             prev=v;

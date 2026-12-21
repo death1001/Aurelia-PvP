@@ -1,0 +1,1 @@
+{"loader":"forge:separate_transforms","gui_light":"front","textures":{"particle":"guandao:item/jade"},"base":{"parent":"guandao:item/held"},"perspectives":{"gui":{"parent":"minecraft:item/generated","textures":{"layer0":"guandao:item/guandao"}}}}

@@ -1,0 +1,162 @@
+{
+  "rune": {
+    "sounds": [
+      {
+        "name": "guandao:rune",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "gain": {
+    "sounds": [
+      {
+        "name": "guandao:gain",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "awaken": {
+    "sounds": [
+      {
+        "name": "guandao:awaken",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "spend": {
+    "sounds": [
+      {
+        "name": "guandao:spend",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "swing": {
+    "sounds": [
+      {
+        "name": "guandao:swing",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "slice": {
+    "sounds": [
+      {
+        "name": "guandao:slice",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "heavy": {
+    "sounds": [
+      {
+        "name": "guandao:heavy",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "whirl": {
+    "sounds": [
+      {
+        "name": "guandao:whirl",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "circle": {
+    "sounds": [
+      {
+        "name": "guandao:circle",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "reverse": {
+    "sounds": [
+      {
+        "name": "guandao:reverse",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "grind": {
+    "sounds": [
+      {
+        "name": "guandao:grind",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "hooves": {
+    "sounds": [
+      {
+        "name": "guandao:hooves",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "neigh": {
+    "sounds": [
+      {
+        "name": "guandao:neigh",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "launch": {
+    "sounds": [
+      {
+        "name": "guandao:launch",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "return_cut": {
+    "sounds": [
+      {
+        "name": "guandao:return_cut",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "spirit": {
+    "sounds": [
+      {
+        "name": "guandao:spirit",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "drums": {
+    "sounds": [
+      {
+        "name": "guandao:drums",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "roar": {
+    "sounds": [
+      {
+        "name": "guandao:roar",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "sunder": {
+    "sounds": [
+      {
+        "name": "guandao:sunder",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "fracture": {
+    "sounds": [
+      {
+        "name": "guandao:fracture",
+        "attenuation_distance": 48
+      }
+    ]
+  }
+}

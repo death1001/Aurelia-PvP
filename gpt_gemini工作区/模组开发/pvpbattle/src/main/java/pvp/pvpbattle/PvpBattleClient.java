@@ -76,6 +76,27 @@ public final class PvpBattleClient {
         return "↓正后";
     }
 
+    private static double shrinkFraction(PvpBattleMod.S2CSyncBattlePacket st) {
+        if (st.mode() != BattleManager.MODE_SHRINKING || st.ticksRemaining() <= 0) return 0.0D;
+        double elapsedTicks = Math.max(0.0D, (System.currentTimeMillis() - lastSyncMs) / 50.0D);
+        return Math.min(1.0D, elapsedTicks / (double) st.ticksRemaining());
+    }
+
+    private static double interpCurX(PvpBattleMod.S2CSyncBattlePacket st) {
+        double f = shrinkFraction(st);
+        return f > 0.0D ? st.curX() + (st.nextX() - st.curX()) * f : st.curX();
+    }
+
+    private static double interpCurZ(PvpBattleMod.S2CSyncBattlePacket st) {
+        double f = shrinkFraction(st);
+        return f > 0.0D ? st.curZ() + (st.nextZ() - st.curZ()) * f : st.curZ();
+    }
+
+    private static double interpCurR(PvpBattleMod.S2CSyncBattlePacket st) {
+        double f = shrinkFraction(st);
+        return f > 0.0D ? st.curR() + (st.nextR() - st.curR()) * f : st.curR();
+    }
+
     private static final IGuiOverlay BR_HUD_OVERLAY = (ForgeGui gui, GuiGraphics gg, float partialTick, int screenWidth, int screenHeight) -> {
         PvpBattleMod.S2CSyncBattlePacket st = state;
         if (st == null || st.mode() == BattleManager.MODE_IDLE) return;
@@ -85,10 +106,13 @@ public final class PvpBattleClient {
         if (p == null || mc.options.hideGui) return;
         Font font = mc.font;
 
-        double distToCur = Math.hypot(p.getX() - st.curX(), p.getZ() - st.curZ());
+        double curX = interpCurX(st);
+        double curZ = interpCurZ(st);
+        double curR = interpCurR(st);
+        double distToCur = Math.hypot(p.getX() - curX, p.getZ() - curZ);
         boolean outsideStorm = st.mode() != BattleManager.MODE_GRACE && st.mode() != BattleManager.MODE_VICTORY
             && p.level().dimension() == Level.OVERWORLD
-            && (st.mode() == BattleManager.MODE_FINAL_CLOSED || distToCur > st.curR());
+            && (st.mode() == BattleManager.MODE_FINAL_CLOSED || distToCur > curR);
 
         // 1. 毒圈外屏幕四周柔和警示红/紫光晕
         if (outsideStorm && !p.isSpectator() && !p.isCreative()) {
@@ -114,8 +138,8 @@ public final class PvpBattleClient {
                 topLine = String.format("§4☠ 终局闭合！全域毒圈覆盖中 §7(§c-%.1f/s§7) §f| 决出最后胜者！", st.stormDps());
                 topBorder = 0xFFDC2626;
             } else if (outsideStorm) {
-                double needM = Math.max(1.0D, distToCur - st.curR());
-                String dir = relativeArrow(p, st.curX(), st.curZ());
+                double needM = Math.max(1.0D, distToCur - curR);
+                String dir = relativeArrow(p, curX, curZ);
                 topLine = String.format("§c⚠ 毒圈外！向 §e%s §c奔跑 §f%.0fm §c进圈 §7(§c-%.1f/s§7)", dir, needM, st.stormDps());
                 topBorder = 0xFFFF3B6B;
             } else if (st.mode() == BattleManager.MODE_GRACE) {
@@ -400,15 +424,18 @@ public final class PvpBattleClient {
             RenderSystem.depthMask(false);
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
-            // 1. 当前毒圈光幕（仅在玩家距边界 <= 220 格时渲染可见弧段，极低开销）
-            if (st.curR() > 1.0D && st.mode() != BattleManager.MODE_GRACE) {
-                double distToCenter = Math.hypot(p.getX() - st.curX(), p.getZ() - st.curZ());
-                double distToEdge = Math.abs(distToCenter - st.curR());
+            // 1. 当前毒圈光幕（仅在玩家距边界 <= 220 格时渲染可见弧段，极低开销，缩圈期间客户端帧间平滑插值）
+            double curX = interpCurX(st);
+            double curZ = interpCurZ(st);
+            double curR = interpCurR(st);
+            if (curR > 1.0D && st.mode() != BattleManager.MODE_GRACE) {
+                double distToCenter = Math.hypot(p.getX() - curX, p.getZ() - curZ);
+                double distToEdge = Math.abs(distToCenter - curR);
                 if (distToEdge <= 220.0D) {
                     float r = st.mode() == BattleManager.MODE_SHRINKING ? 0.88f : 0.45f;
                     float g = st.mode() == BattleManager.MODE_SHRINKING ? 0.16f : 0.32f;
                     float b = st.mode() == BattleManager.MODE_SHRINKING ? 0.56f : 0.96f;
-                    drawCylinderArc(mat, p.getX(), p.getY(), p.getZ(), st.curX(), st.curZ(), st.curR(), r, g, b, 0.24f, 0.85f);
+                    drawCylinderArc(mat, p.getX(), p.getY(), p.getZ(), curX, curZ, curR, r, g, b, 0.24f, 0.85f);
                 }
             }
 

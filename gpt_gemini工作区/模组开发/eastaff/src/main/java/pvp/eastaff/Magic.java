@@ -42,6 +42,7 @@ public final class Magic {
         cds[slot-1]=now+Config.cooldown(slot);p.getPersistentData().putLongArray(TIMES,cds);
         Net.near(p.serverLevel(),p.position(),new Net.Motion(p.getId(),slot,p.level().getGameTime()));
         if(net.minecraftforge.fml.ModList.get().isLoaded("epicfight"))EpicArts.play(p,slot);
+        if(slot==3)play(p.serverLevel(),p.position(),Ea.SUMMON.get(),1f,1f);
         casts.put(p.getUUID(),new Cast(p.serverLevel(),slot,p.level().getGameTime()+(slot==1?14:slot==2?17:52)));
         hud(p);return true;
     }
@@ -85,7 +86,7 @@ public final class Magic {
     private static void storm(ServerPlayer p){
         var w=p.serverLevel();var o=p.position();var c=new Net.Crown(++next,w.getGameTime(),o,w.random.nextLong(),Config.GATES.get(),Config.WAVES.get(),Config.PERIOD.get(),Config.WARNING.get(),Config.HEIGHT.get(),Config.RADIUS.get(),w.getMaxBuildHeight(),Config.BLADE.get().floatValue());
         var s=new Storm(w,p.getUUID(),c,Config.CDMG.get().floatValue(),new HashMap<>(),new HashMap<>());
-        storms.put(c.id(),s);syncWatchers(s);prepare(s,0,p);play(w,o,Ea.GATE.get(),1.8f,.9f);
+        storms.put(c.id(),s);syncWatchers(s);prepare(s,0,p);play(w,o,Ea.GATE.get(),2.2f,1f);
     }
     // Use horizontal distance, including spectators high above or deep below the cast.
     // A client entering mid-storm receives the seed and any already live telegraphs; no invisible first hit.
@@ -123,7 +124,8 @@ public final class Magic {
         }return a;
     }
     private static void prepare(Storm s,int n,ServerPlayer p){
-        var a=columns(s,n,p);s.foretold.put(n,a);broadcast(s,new Net.Wave(s.crown.id(),n,false,a));
+        var a=columns(s,n,p);
+        if(!a.isEmpty())play(s.w,s.crown.pos(),Ea.FLIGHT.get(),.68f,1f+(n%3)*.025f);s.foretold.put(n,a);broadcast(s,new Net.Wave(s.crown.id(),n,false,a));
     }
     static boolean blade(Vec3 top,double y,AABB box,double r){
         double dx=Pattern.axisDistance(top.x,box.minX,box.maxX),dz=Pattern.axisDistance(top.z,box.minZ,box.maxZ);
@@ -144,7 +146,7 @@ public final class Magic {
                 if(e instanceof ServerPlayer && s.w.getGameTime()-s.watchers.getOrDefault(e.getUUID(),s.w.getGameTime())<c.warning())continue;
                 for(int j=0;j<a.size();j++)if(blade(tops[j],a.get(j).y(),e.getBoundingBox(),c.blade())){BattleAccess.damage(p,e,s.damage);break;}
             }
-            play(s.w,o,Ea.VOLLEY.get(),.60f,.85f+(n%10)*.03f);
+            play(s.w,o,Ea.VOLLEY.get(),.86f,.94f+(n%5)*.03f);
         }broadcast(s,new Net.Wave(c.id(),n,true,a));
     }
     @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event){

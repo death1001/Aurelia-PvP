@@ -22,7 +22,7 @@ public final class Arcane {
     public static final RegistryObject<GrappleItem> GUN=ITEMS.register("grapple",GrappleItem::new);
     public static final RegistryObject<EntityType<GrappleHookEntity>> HOOK=TYPES.register("hook",
         ()->EntityType.Builder.<GrappleHookEntity>of(GrappleHookEntity::new,MobCategory.MISC)
-            .sized(.24f,.24f).clientTrackingRange(160).updateInterval(1).setShouldReceiveVelocityUpdates(true)
+            .sized(.24f,.24f).clientTrackingRange(8).updateInterval(2).setShouldReceiveVelocityUpdates(true)
             .noSave().noSummon().build(ID+":hook"));
     public static final SimpleChannel NET=NetworkRegistry.newSimpleChannel(id("cable"),()->"1","1"::equals,"1"::equals);
     public static Consumer<S2CCablePacket> receive=p->{throw new IllegalStateException("Client not initialized");};

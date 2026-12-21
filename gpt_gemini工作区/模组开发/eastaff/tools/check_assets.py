@@ -1,7 +1,7 @@
 """Check the release JAR itself, not just source files. Python standard library only."""
 import hashlib,json,pathlib,struct,sys,zipfile
 root=pathlib.Path(__file__).resolve().parents[1]
-jar=pathlib.Path(sys.argv[1]) if len(sys.argv)>1 else root/'build/libs/eastaff-2.0.0.jar'
+jar=pathlib.Path(sys.argv[1]) if len(sys.argv)>1 else root/'build/libs/eastaff-2.0.1.jar'
 P='assets/eastaff/'
 with zipfile.ZipFile(jar) as z:
     files=set(z.namelist());assert z.testzip() is None
@@ -32,6 +32,7 @@ with zipfile.ZipFile(jar) as z:
         data=z.read(P+'textures/'+k+'.png');assert data.startswith(b'\x89PNG') and struct.unpack('>II',data[16:24])==(dim,dim)
     for key,entry in obj('sounds.json').items():
         assert entry['subtitle'] in obj('lang/zh_cn.json') and entry['subtitle'] in obj('lang/en_us.json')
-        assert z.read(P+'sounds/'+key+'.ogg').startswith(b'OggS')
-    print('EA ASSET PASS: dynamic model, 3 animations, 11 PNGs, 4 OGGs, languages, tag, class, manifest, CRC; no GameTest fixtures.')
+        for sound in entry['sounds']:
+            assert z.read(P+'sounds/'+sound.split(':')[1]+'.ogg').startswith(b'OggS')
+    print('EA ASSET PASS: dynamic model, 3 animations, 11 PNGs, 11 OGGs, languages, tag, class, manifest, CRC; no GameTest fixtures.')
 print(hashlib.sha256(jar.read_bytes()).hexdigest(),jar.name)

@@ -23,7 +23,8 @@ public final class Ea {
         }
         @Override public boolean isDamageable(ItemStack stack){return false;}
     });
-    static final RegistryObject<SoundEvent> RIFT=voice("rift"),CHAIN=voice("chain"),GATE=voice("gate"),VOLLEY=voice("volley");
+    static final RegistryObject<SoundEvent> RIFT=voice("rift"),CHAIN=voice("chain"),GATE=voice("gate"),VOLLEY=voice("volley"),FLIGHT=voice("flight"),SUMMON=voice("summon");
+    public static final RegistryObject<SoundEvent> REQUIEM=voice("requiem");
     private static RegistryObject<SoundEvent> voice(String path){return SOUNDS.register(path,()->SoundEvent.createVariableRangeEvent(new ResourceLocation(ID,path)));}
     public static boolean holding(Player p){return p!=null&&p.isAlive()&&!p.isSpectator()&&p.getMainHandItem().is(STAFF.get());}
     public Ea(){var bus=FMLJavaModLoadingContext.get().getModEventBus(); ITEMS.register(bus); SOUNDS.register(bus); bus.addListener(this::tab);

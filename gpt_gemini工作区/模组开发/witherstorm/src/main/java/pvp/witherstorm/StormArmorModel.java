@@ -16,10 +16,12 @@ final class StormArmorModel extends HumanoidModel<LivingEntity> {
         @Override public HumanoidModel<?> getHumanoidArmorModel(LivingEntity wearer,ItemStack stack,
                 EquipmentSlot slot,HumanoidModel<?> base) {
             if (cached==null) cached=new StormArmorModel(slot);
+            cached.stormAge=StormAura.age(wearer.getUUID());
             return cached;
         }
     }
 
+    private double stormAge=-1;
     private final EquipmentSlot slot;
     private StormArmorModel(EquipmentSlot slot) {
         super(bake(slot));
@@ -54,6 +56,7 @@ final class StormArmorModel extends HumanoidModel<LivingEntity> {
                     facet(head,"rune"+s,5,5.48f*s,-8,-.51f,.38f,3.9f,.25f,.25f,.37f*s);
                     facet(head,"brow"+s,2,2.36f*s,-5.24f,-5,4.65f,1.15f,.85f,0,-.24f*s);
                     facet(head,"eye"+s,6,2.17f*s,-4.18f,-4.95f,2.52f,.48f,.38f,0,-.24f*s);
+                    facet(head,"flare"+s,7,2.17f*s,-4.18f,-5.16f,1.96f,.23f,.12f,0,-.24f*s);
                     facet(head,"fang"+s,1,3.85f*s,-1.95f,-4.72f,1.16f,4.2f,1.1f,-.11f,.18f*s);
                 }
                 case CHEST -> {
@@ -116,6 +119,24 @@ final class StormArmorModel extends HumanoidModel<LivingEntity> {
 
     @Override public void renderToBuffer(PoseStack pose,VertexConsumer out,int light,int overlay,
                                          float r,float g,float b,float alpha) {
+        if (slot==EquipmentSlot.HEAD) {
+            head.getChild("flare-1").visible=head.getChild("flare1").visible=false;
+        }
+        if (slot==EquipmentSlot.HEAD && stormAge>=0 && head.visible && !young) {
+            super.renderToBuffer(pose,out,light,overlay,r,g,b,alpha);
+            pose.pushPose();
+            head.translateAndRotate(pose);
+            for(int side:new int[]{-1,1}) {
+                ModelPart eye=head.getChild("eye"+side);
+                eye.render(pose,out,LightTexture.FULL_BRIGHT,overlay,1,1,1,alpha);
+                ModelPart flare=head.getChild("flare"+side);
+                flare.visible=true;
+                flare.render(pose,out,LightTexture.FULL_BRIGHT,overlay,1,1,1,alpha);
+                flare.visible=false;
+            }
+            pose.popPose();
+            return;
+        }
         if (slot!=EquipmentSlot.CHEST || !body.visible || young) {
             super.renderToBuffer(pose,out,light,overlay,r,g,b,alpha);
             return;
@@ -129,6 +150,16 @@ final class StormArmorModel extends HumanoidModel<LivingEntity> {
         }
         pose.pushPose();
         body.translateAndRotate(pose);
+        if (stormAge>=0) {
+            for(int i=0;i<5;i++) {
+                if ((stormAge/2+5-i)%5<2)
+                    body.getChild("vertebra"+i).render(pose,out,LightTexture.FULL_BRIGHT,overlay,r,g,b,alpha);
+            }
+            float pulse=(float)(1.14+.13*Math.sin(stormAge));
+            pose.translate(0,4.85/16,0);
+            pose.scale(pulse,pulse,1);
+            pose.translate(0,-4.85/16,0);
+        }
         iris.render(pose,out,LightTexture.FULL_BRIGHT,overlay,r,g,b,alpha);
         heart.render(pose,out,LightTexture.FULL_BRIGHT,overlay,r,g,b,alpha);
         pose.popPose();

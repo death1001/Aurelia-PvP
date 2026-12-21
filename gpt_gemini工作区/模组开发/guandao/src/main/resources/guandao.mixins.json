@@ -1,0 +1,1 @@
+{"required":true,"minVersion":"0.8.5","compatibilityLevel":"JAVA_17","package":"pvp.guandao.client.mixin","client":["BladeHook"],"injectors":{"defaultRequire":1}}

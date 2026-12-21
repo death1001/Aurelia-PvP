@@ -3,7 +3,7 @@ loaderVersion="[47,48)"
 license="All Rights Reserved"
 [[mods]]
 modId="eastaff"
-version="2.0.0"
+version="2.0.1"
 displayName="Aurelia: 乖离剑 · Ea"
 description='''A standalone magic staff with Rift, Chains of Heaven, and Gate of Babylon. Original placeholder artwork.'''
 [[dependencies.eastaff]]

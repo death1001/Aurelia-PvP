@@ -573,8 +573,8 @@ public final class BattleManager {
                 spawnVictoryFireworks(server);
             }
             syncAll(server);
-        } else if (dirtySync || (mode == MODE_SHRINKING && tickCounter % 5 == 0)) {
-            // 缩圈期间每 0.25 秒平滑同步一次，或存在待刷新变更（如玩家离线）时立即同步
+        } else if (dirtySync) {
+            // 存在待刷新变更（如玩家离线/状态切换）时立即同步；缩圈平滑交由客户端帧间插值
             dirtySync = false;
             syncAll(server);
         }
