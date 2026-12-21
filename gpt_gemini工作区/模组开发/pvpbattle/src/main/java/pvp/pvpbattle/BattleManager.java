@@ -64,6 +64,8 @@ public final class BattleManager {
     private static final Map<UUID, Integer> KILLS = new HashMap<>();
     private static final Map<UUID, String> KNOWN_NAMES = new HashMap<>();
     private static final Map<UUID, Integer> KNOWN_TEAM_IDX = new HashMap<>();
+    private static final Map<UUID, Long> DISCONNECTED_AT = new HashMap<>();
+    private static final Map<UUID, String> DISCONNECTED_TEAM = new HashMap<>();
     private static boolean dirtySync = false;
     private static int tickCounter = 0;
 
@@ -139,11 +141,112 @@ public final class BattleManager {
         return board.getOrCreatePlayerScore(holder,objective).getScore();
     }
     static void noteScrollLogin(ServerPlayer p) {
+        UUID id = p.getUUID();
+        boolean wasDisconnected = DISCONNECTED_AT.remove(id) != null;
+        String savedTeamKey = DISCONNECTED_TEAM.remove(id);
         if (mode != MODE_IDLE) {
+            if (wasDisconnected && savedTeamKey != null) {
+                // 防止 AlbaHall tick 误将断线重连玩家识别为迟到者并清空其小队
+                syncAlbaRoundAndTeamOnReconnect(p, savedTeamKey);
+                if (p.server != null) {
+                    for (ServerPlayer sp : p.server.getPlayerList().getPlayers()) {
+                        sp.sendSystemMessage(Component.literal("§a[断线重连] §f" + p.getName().getString() + " §7已重连回到战局！"));
+                    }
+                }
+            } else if (ELIMINATED.contains(id) && !p.isSpectator()) {
+                p.setGameMode(GameType.SPECTATOR);
+                p.sendSystemMessage(Component.literal("§7你已在本局中被淘汰，当前已进入旁观模式。"));
+            }
             rememberPlayer(p);
+            if (p.server != null) {
+                FtbTeamSync.clearOpposingRelations(p.server, buildRosterTeamMap(p.server));
+            }
         }
-        if (livePhase() && albaRoundAtStart!=null && !START_PRESENT.contains(p.getUUID())
-            && !SCROLL_ROSTER.containsKey(p.getUUID()) && !p.isSpectator()) CHECK_LATE.add(p.getUUID());
+        if (livePhase() && albaRoundAtStart!=null && !START_PRESENT.contains(id)
+            && !SCROLL_ROSTER.containsKey(id) && !p.isSpectator()) CHECK_LATE.add(id);
+    }
+
+    static void onPlayerLogout(ServerPlayer sp) {
+        if (sp == null || sp.server == null) return;
+        UUID id = sp.getUUID();
+        int graceSec = PvpBattleConfig.DISCONNECT_GRACE_SECONDS.get();
+        if (livePhase() && graceSec > 0 && !sp.isSpectator() && !ELIMINATED.contains(id)
+                && (SCROLL_ROSTER.containsKey(id) || START_PRESENT.contains(id))) {
+            rememberPlayer(sp);
+            DISCONNECTED_AT.put(id, sp.server.overworld().getGameTime());
+            DISCONNECTED_TEAM.put(id, teamKeyOf(sp));
+            for (ServerPlayer other : sp.server.getPlayerList().getPlayers()) {
+                if (other != sp) {
+                    other.sendSystemMessage(Component.literal(
+                        "§e[断线保护] §f" + sp.getName().getString() + " §7已断线，保留小队席位 §e" + graceSec + "s§7（超时将自动淘汰）。"
+                    ));
+                }
+            }
+        }
+        if (isRunning()) {
+            scheduleSyncNextTick();
+        }
+    }
+
+    private static void syncAlbaRoundAndTeamOnReconnect(ServerPlayer p, String savedTeamKey) {
+        MinecraftServer server = p.server;
+        if (server == null) return;
+        if (albaRoundAtStart != null) {
+            var board = server.getScoreboard();
+            var obj = board.getObjective("alba");
+            if (obj != null) {
+                board.getOrCreatePlayerScore(p.getScoreboardName(), obj).setScore(albaRoundAtStart);
+            }
+        }
+        if (savedTeamKey != null && savedTeamKey.startsWith("t") && savedTeamKey.length() == 2) {
+            String tag = "al_" + savedTeamKey;
+            if (!p.getTags().contains(tag)) {
+                p.addTag(tag);
+            }
+            runSilent(server, "team join " + tag + " " + p.getScoreboardName());
+        }
+    }
+
+    private static Map<UUID, String> buildRosterTeamMap(MinecraftServer server) {
+        Map<UUID, String> map = new HashMap<>(SCROLL_ROSTER);
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            if (!sp.isSpectator()) {
+                map.put(sp.getUUID(), teamKeyOf(sp));
+            }
+        }
+        return map;
+    }
+
+    private static void checkDisconnectTimeouts(MinecraftServer server) {
+        if (DISCONNECTED_AT.isEmpty()) return;
+        long now = server.overworld().getGameTime();
+        long graceTicks = PvpBattleConfig.DISCONNECT_GRACE_SECONDS.get() * 20L;
+        Iterator<Map.Entry<UUID, Long>> it = DISCONNECTED_AT.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<UUID, Long> en = it.next();
+            UUID uid = en.getKey();
+            if (server.getPlayerList().getPlayer(uid) != null) {
+                it.remove();
+                DISCONNECTED_TEAM.remove(uid);
+                continue;
+            }
+            if (now - en.getValue() >= graceTicks) {
+                it.remove();
+                DISCONNECTED_TEAM.remove(uid);
+                String name = KNOWN_NAMES.getOrDefault(uid, uid.toString().substring(0, 6));
+                if (!isRespawnAllowed()) {
+                    ELIMINATED.add(uid);
+                    PENDING_SAFE_RESPAWN.remove(uid);
+                    for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+                        sp.sendSystemMessage(Component.literal("§c[淘汰] §f" + name + " §7因断线超时已被淘汰！"));
+                    }
+                } else {
+                    for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+                        sp.sendSystemMessage(Component.literal("§7[断线超时] §f" + name + " §7断线保护已结束（前 " + (PvpBattleConfig.RESPAWN_CUTOFF_PHASE.get() - 1) + " 圈重连仍可继续参赛）。"));
+                    }
+                }
+            }
+        }
     }
 
     static void scheduleSyncNextTick() {
@@ -179,7 +282,7 @@ public final class BattleManager {
     private static void admitVerifiedLate(MinecraftServer server) {
         if (CHECK_LATE.isEmpty() || !livePhase() || albaRoundAtStart==null
             || !Objects.equals(2,albaScore(server,"#state")) || !albaRoundAtStart.equals(albaScore(server,"#round"))) return;
-        CHECK_LATE.removeIf(id -> {
+        boolean admitted = CHECK_LATE.removeIf(id -> {
             var p=server.getPlayerList().getPlayer(id);
             if (p==null || p.isSpectator()) return true;
             var gm=p.gameMode.getGameModeForPlayer();
@@ -187,6 +290,9 @@ public final class BattleManager {
                 || !albaRoundAtStart.equals(albaScore(server,p.getScoreboardName()))) return false;
             SCROLL_ROSTER.putIfAbsent(id,teamKeyOf(p)); return true;
         });
+        if (admitted) {
+            FtbTeamSync.clearOpposingRelations(server, buildRosterTeamMap(server));
+        }
     }
     static boolean isRoundLive() { return livePhase(); }
     static boolean inCombatArea(ServerPlayer p) {
@@ -311,6 +417,8 @@ public final class BattleManager {
         KILLS.clear();
         KNOWN_NAMES.clear();
         KNOWN_TEAM_IDX.clear();
+        DISCONNECTED_AT.clear();
+        DISCONNECTED_TEAM.clear();
         dirtySync = false;
 
         maxPhases = phaseCount();
@@ -340,6 +448,14 @@ public final class BattleManager {
             }
         }
         multiTeamMatch = teams.size() >= 2;
+
+        // 开局自动清理跨 AlbaHall 小队的 FTB Teams 同队/结盟冲突
+        FtbTeamSync.clearOpposingRelations(server, buildRosterTeamMap(server));
+
+        // 若开启同队集结落点：将各支小队其余成员集结至队长/首位队友所抽中的地标周边安全点
+        if (PvpBattleConfig.TEAM_SPAWN_TOGETHER.get()) {
+            regroupTeamsAtLaunch(server);
+        }
 
         // 新开局清空所有参赛玩家背包与 Curios 饰品栏，仅保留 1 个魔导机械勾爪（随后由 pvploot start 补发双罗盘）
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
@@ -399,6 +515,8 @@ public final class BattleManager {
             KILLS.clear();
             KNOWN_NAMES.clear();
             KNOWN_TEAM_IDX.clear();
+            DISCONNECTED_AT.clear();
+            DISCONNECTED_TEAM.clear();
             dirtySync = false;
 
             // 恢复原版 AlbaHall 集结侧边栏
@@ -563,10 +681,14 @@ public final class BattleManager {
 
         advanceIfNeeded(server);
 
-        // 每 20 tick（1 秒）结算毒圈真伤 + 胜负检测 + 全员 HUD 同步
+        // 每 20 tick（1 秒）结算毒圈真伤 + 断线超时检测 + 胜负检测 + 全员 HUD 同步
         if (tickCounter % 20 == 0) {
             dirtySync = false;
             applyStormDamage(server);
+            checkDisconnectTimeouts(server);
+            if (tickCounter % 100 == 0 && livePhase()) {
+                FtbTeamSync.clearOpposingRelations(server, buildRosterTeamMap(server));
+            }
             if (mode != MODE_VICTORY && mode != MODE_IDLE) {
                 checkVictory(server);
             } else if (mode == MODE_VICTORY) {
@@ -658,7 +780,34 @@ public final class BattleManager {
 
         if (PENDING_SAFE_RESPAWN.remove(id)) {
             ServerLevel overworld = server.overworld();
-            BlockPos spot = ArenaBounds.pickSafeRespawnSpot(curX, curZ, curR, overworld.random);
+            BlockPos spot = null;
+            ServerPlayer anchorAlly = null;
+            if (PvpBattleConfig.RESPAWN_NEAR_TEAMMATE.get()) {
+                int myIdx = teamIndexOf(player);
+                if (myIdx >= 1 && myIdx <= 4) {
+                    List<ServerPlayer> allies = new ArrayList<>();
+                    double safeR2 = curR * curR;
+                    for (ServerPlayer other : server.getPlayerList().getPlayers()) {
+                        if (other == player || other.serverLevel() != overworld) continue;
+                        if (teamIndexOf(other) != myIdx || !isPlayerAliveInMatch(other) || !other.isAlive()) continue;
+                        double dx = other.getX() - curX;
+                        double dz = other.getZ() - curZ;
+                        if (dx * dx + dz * dz <= safeR2 && !ArenaBounds.insideCathedral(other.getX(), other.getZ())) {
+                            allies.add(other);
+                        }
+                    }
+                    if (!allies.isEmpty()) {
+                        anchorAlly = allies.get(overworld.random.nextInt(allies.size()));
+                        spot = ArenaBounds.pickSafeSpotNear(
+                            anchorAlly.getX(), anchorAlly.getZ(), curX, curZ, curR, 10.0D, 55.0D, overworld.random
+                        );
+                    }
+                }
+            }
+            if (spot == null) {
+                anchorAlly = null;
+                spot = ArenaBounds.pickSafeRespawnSpot(curX, curZ, curR, overworld.random);
+            }
             double tx, ty, tz;
             if (spot != null) {
                 tx = spot.getX() + 0.5D;
@@ -679,7 +828,10 @@ public final class BattleManager {
             player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 100, 0, false, true));
             player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 4, false, true));
             ensureCompasses(player);
-            player.sendSystemMessage(Component.literal("§a复活返场成功！已补发【寻宝罗盘】与【玩家罗盘】，附带 3 秒保护，请按 §eK §a重新选择职业！"));
+            String respawnTip = anchorAlly != null
+                ? "§a复活返场成功！已空投至队友 §e" + anchorAlly.getName().getString() + " §a附近安全区，附带 3 秒保护（职业与已加技能点已保留）。"
+                : "§a复活返场成功！已补发【寻宝罗盘】与【玩家罗盘】，附带 3 秒保护（职业与已加技能点已保留）。";
+            player.sendSystemMessage(Component.literal(respawnTip));
             syncAll(server);
         }
     }
@@ -713,13 +865,18 @@ public final class BattleManager {
     }
 
     private static int countAlivePlayers(MinecraftServer server) {
-        int count = 0;
+        Set<UUID> seen = new HashSet<>();
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
             if (!sp.isSpectator() && !ELIMINATED.contains(sp.getUUID()) && (sp.isAlive() || PENDING_SAFE_RESPAWN.contains(sp.getUUID()))) {
-                count++;
+                seen.add(sp.getUUID());
             }
         }
-        return count;
+        for (UUID uid : DISCONNECTED_AT.keySet()) {
+            if (!ELIMINATED.contains(uid)) {
+                seen.add(uid);
+            }
+        }
+        return seen.size();
     }
 
     private static void checkVictory(MinecraftServer server) {
@@ -728,6 +885,12 @@ public final class BattleManager {
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
             if (!sp.isSpectator() && !ELIMINATED.contains(sp.getUUID()) && sp.isAlive()) {
                 aliveTeams.add(teamKeyOf(sp));
+            }
+        }
+        for (UUID uid : DISCONNECTED_AT.keySet()) {
+            if (!ELIMINATED.contains(uid)) {
+                String tk = DISCONNECTED_TEAM.get(uid);
+                if (tk != null) aliveTeams.add(tk);
             }
         }
         if (aliveTeams.size() <= 1) {
@@ -824,6 +987,112 @@ public final class BattleManager {
         return new MatchSnapshot(aliveTotal, t1, t2, t3, t4, List.copyOf(rawKills), List.copyOf(rawTeams));
     }
 
+    private static void regroupTeamsAtLaunch(MinecraftServer server) {
+        ServerLevel overworld = server.overworld();
+        Map<Integer, List<ServerPlayer>> groups = new HashMap<>();
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            if (sp.isSpectator() || sp.isCreative() || sp.serverLevel() != overworld) continue;
+            if (ArenaBounds.insideCathedral(sp.getX(), sp.getZ())) continue;
+            int idx = teamIndexOf(sp);
+            if (idx >= 1 && idx <= 4) {
+                groups.computeIfAbsent(idx, k -> new ArrayList<>()).add(sp);
+            }
+        }
+        for (List<ServerPlayer> members : groups.values()) {
+            if (members.size() < 2) continue;
+            ServerPlayer anchor = members.get(overworld.random.nextInt(members.size()));
+            for (ServerPlayer mate : members) {
+                if (mate == anchor) continue;
+                BlockPos spot = ArenaBounds.pickSafeSpotNear(
+                    anchor.getX(), anchor.getZ(), curX, curZ, curR, 8.0D, 42.0D, overworld.random
+                );
+                if (spot != null) {
+                    mate.teleportTo(overworld, spot.getX() + 0.5D, spot.getY() + 1.0D, spot.getZ() + 0.5D, mate.getYRot(), mate.getXRot());
+                } else {
+                    ScrollRules.Cell cell = ScrollLanding.find(anchor, mate);
+                    if (cell != null) {
+                        ScrollLanding.move(mate, cell);
+                    } else {
+                        mate.teleportTo(overworld, anchor.getX(), anchor.getY() + 0.5D, anchor.getZ(), mate.getYRot(), mate.getXRot());
+                    }
+                }
+                mate.fallDistance = 0.0F;
+                mate.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 60, 0, false, true));
+                mate.sendSystemMessage(Component.literal("§a[小队集结] §f已与队友 §e" + anchor.getName().getString() + " §f空投至同一区域！"));
+            }
+        }
+    }
+
+    private static List<PvpBattleMod.SquadMateEntry> buildSquadMatesFor(ServerPlayer target) {
+        if (mode == MODE_IDLE || target == null || target.server == null) return List.of();
+        int myIdx = teamIndexOf(target);
+        if (myIdx < 1 || myIdx > 4) return List.of();
+
+        MinecraftServer server = target.server;
+        UUID selfId = target.getUUID();
+        String myKey = "t" + myIdx;
+
+        // 收集己方小队所有成员（在线 + 断线保护 + 已淘汰可复活）
+        Set<UUID> mateIds = new LinkedHashSet<>();
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            if (!sp.getUUID().equals(selfId) && teamIndexOf(sp) == myIdx) {
+                mateIds.add(sp.getUUID());
+            }
+        }
+        for (Map.Entry<UUID, String> en : SCROLL_ROSTER.entrySet()) {
+            if (!en.getKey().equals(selfId) && myKey.equals(en.getValue())) {
+                mateIds.add(en.getKey());
+            }
+        }
+        for (Map.Entry<UUID, String> en : DISCONNECTED_TEAM.entrySet()) {
+            if (!en.getKey().equals(selfId) && myKey.equals(en.getValue())) {
+                mateIds.add(en.getKey());
+            }
+        }
+
+        List<PvpBattleMod.SquadMateEntry> out = new ArrayList<>();
+        for (UUID uid : mateIds) {
+            ServerPlayer sp = server.getPlayerList().getPlayer(uid);
+            if (sp != null) {
+                int status;
+                if (ELIMINATED.contains(uid) || sp.isSpectator()) {
+                    status = 2;
+                } else if (PENDING_SAFE_RESPAWN.contains(uid) || !sp.isAlive()) {
+                    status = 1;
+                } else {
+                    status = 0;
+                }
+                boolean sameDim = sp.level().dimension() == target.level().dimension() && status == 0;
+                out.add(new PvpBattleMod.SquadMateEntry(
+                    sp.getName().getString(),
+                    detectClassShort(sp),
+                    status == 0 ? sp.getHealth() : 0.0f,
+                    sp.getMaxHealth(),
+                    status == 0 ? sp.getAbsorptionAmount() : 0.0f,
+                    sameDim,
+                    sameDim ? sp.getX() : 0.0D,
+                    sameDim ? sp.getZ() : 0.0D,
+                    status
+                ));
+            } else if (DISCONNECTED_AT.containsKey(uid)) {
+                out.add(new PvpBattleMod.SquadMateEntry(
+                    KNOWN_NAMES.getOrDefault(uid, uid.toString().substring(0, 6)),
+                    "",
+                    0.0f, 20.0f, 0.0f, false, 0.0D, 0.0D, 3
+                ));
+            } else if (ELIMINATED.contains(uid)) {
+                out.add(new PvpBattleMod.SquadMateEntry(
+                    KNOWN_NAMES.getOrDefault(uid, uid.toString().substring(0, 6)),
+                    "",
+                    0.0f, 20.0f, 0.0f, false, 0.0D, 0.0D, 2
+                ));
+            }
+        }
+        out.sort(Comparator.comparingInt(PvpBattleMod.SquadMateEntry::status)
+            .thenComparing(PvpBattleMod.SquadMateEntry::name, String.CASE_INSENSITIVE_ORDER));
+        return List.copyOf(out);
+    }
+
     private static void sendSnapshotTo(ServerPlayer target, MatchSnapshot snap) {
         if (target == null || target.connection == null) return;
         UUID selfId = target.getUUID();
@@ -843,13 +1112,17 @@ public final class BattleManager {
             teamRosters.add(new PvpBattleMod.TeamRoster(rt.teamIdx, List.copyOf(entries)));
         }
 
+        int myTeamIdx = teamIndexOf(target);
+        List<PvpBattleMod.SquadMateEntry> squadMates = buildSquadMatesFor(target);
+
         PvpBattleMod.NET.send(
             PacketDistributor.PLAYER.with(() -> target),
             new PvpBattleMod.S2CSyncBattlePacket(
                 mode, phase, maxPhases, ticksRemaining, isRespawnAllowed(),
                 curX, curZ, curR, nextX, nextZ, nextR, currentDps,
                 snap.aliveTotal, snap.t1, snap.t2, snap.t3, snap.t4, myKills, winnerDisplay,
-                List.copyOf(killBoard), List.copyOf(teamRosters)
+                List.copyOf(killBoard), List.copyOf(teamRosters),
+                myTeamIdx, squadMates
             )
         );
     }

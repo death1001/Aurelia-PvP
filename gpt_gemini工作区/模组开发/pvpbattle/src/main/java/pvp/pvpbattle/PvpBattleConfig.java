@@ -10,6 +10,11 @@ public final class PvpBattleConfig {
     public static final ForgeConfigSpec.IntValue GRACE_SECONDS;
     public static final ForgeConfigSpec.IntValue RESPAWN_CUTOFF_PHASE;
     public static final ForgeConfigSpec.IntValue VICTORY_RESET_SECONDS;
+    public static final ForgeConfigSpec.IntValue DISCONNECT_GRACE_SECONDS;
+    public static final ForgeConfigSpec.BooleanValue KEEP_TEAMS_ACROSS_ROUNDS;
+    public static final ForgeConfigSpec.IntValue MAX_PLAYERS_PER_TEAM;
+    public static final ForgeConfigSpec.BooleanValue TEAM_SPAWN_TOGETHER;
+    public static final ForgeConfigSpec.BooleanValue RESPAWN_NEAR_TEAMMATE;
     public static final ForgeConfigSpec.BooleanValue AUTO_START_PVPLOOT;
     public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> WAIT_SECONDS;
     public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> SHRINK_SECONDS;
@@ -22,6 +27,7 @@ public final class PvpBattleConfig {
     public static final ForgeConfigSpec.DoubleValue SIDEBAR_SCALE;
     public static final ForgeConfigSpec.IntValue KILL_BOARD_MAX_ROWS;
     public static final ForgeConfigSpec.BooleanValue SHOW_TOP_DIRECTION_BAR;
+    public static final ForgeConfigSpec.BooleanValue SHOW_SQUAD_HUD;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -29,6 +35,11 @@ public final class PvpBattleConfig {
         GRACE_SECONDS = b.comment("阶段 0（落地发育缓冲期）时长（秒），默认 180 秒").defineInRange("graceSeconds", 180, 5, 1200);
         RESPAWN_CUTOFF_PHASE = b.comment("从第几圈开始关闭复活（默认 3：第 0~2 圈允许死亡复活，第 3 圈起禁复活转旁观）").defineInRange("respawnCutoffPhase", 3, 1, 6);
         VICTORY_RESET_SECONDS = b.comment("吃鸡胜利结算后自动返回白昼圣殿的倒计时（秒）").defineInRange("victoryResetSeconds", 10, 3, 60);
+        DISCONNECT_GRACE_SECONDS = b.comment("对局中断线重连宽限时间（秒，期间保留小队席位不立即判负；设为 0 则关闭）").defineInRange("disconnectGraceSeconds", 45, 0, 300);
+        KEEP_TEAMS_ACROSS_ROUNDS = b.comment("单局结束返回白昼圣殿后是否默认保留上一局小队分队（房主仍可一键清空或均衡重分）").define("keepTeamsAcrossRounds", true);
+        MAX_PLAYERS_PER_TEAM = b.comment("每支小队最大人数上限（含离线占位成员，防止离线卡位超员）").defineInRange("maxPlayersPerTeam", 4, 1, 16);
+        TEAM_SPAWN_TOGETHER = b.comment("开局时是否让同一小队成员集结落在同一区域周边（false 则全员各自随机分散）").define("teamSpawnTogether", true);
+        RESPAWN_NEAR_TEAMMATE = b.comment("前几圈自然复活时是否优先空投在存活队友附近安全点").define("respawnNearTeammate", true);
         AUTO_START_PVPLOOT = b.comment("开启大逃杀时是否自动执行 /pvploot start 刷新全图宝箱并发罗盘").define("autoStartPvpLoot", true);
         b.pop();
 
@@ -55,6 +66,7 @@ public final class PvpBattleConfig {
         SIDEBAR_SCALE = c.comment("大逃杀右侧常驻侧边栏整体缩放比例（默认 0.85，更窄更省视野）").defineInRange("sidebarScale", 0.85D, 0.60D, 1.20D);
         KILL_BOARD_MAX_ROWS = c.comment("右侧战况栏击杀榜最多显示人数（默认 5）").defineInRange("killBoardMaxRows", 5, 1, 10);
         SHOW_TOP_DIRECTION_BAR = c.comment("是否显示屏幕顶部安全区方向与进圈距离单行栏").define("showTopDirectionBar", true);
+        SHOW_SQUAD_HUD = c.comment("是否在屏幕左上角显示己方小队专属状态卡片（队友血量、护盾、方向距离与复活状态）").define("showSquadHud", true);
         c.pop();
         CLIENT_SPEC = c.build();
     }

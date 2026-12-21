@@ -1,0 +1,128 @@
+{
+  "horn_67": {
+    "subtitle": "subtitles.banquet67.horn_67",
+    "sounds": [
+      "banquet67:horn_67"
+    ]
+  },
+  "domain_open": {
+    "subtitle": "subtitles.banquet67.domain_open",
+    "sounds": [
+      "banquet67:domain_open"
+    ]
+  },
+  "domain_break": {
+    "subtitle": "subtitles.banquet67.domain_break",
+    "sounds": [
+      "banquet67:domain_break"
+    ]
+  },
+  "resonance": {
+    "subtitle": "subtitles.banquet67.resonance",
+    "sounds": [
+      "banquet67:resonance"
+    ]
+  },
+  "welcome": {
+    "subtitle": "subtitles.banquet67.welcome",
+    "sounds": [
+      "banquet67:welcome"
+    ]
+  },
+  "curtain": {
+    "subtitle": "subtitles.banquet67.curtain",
+    "sounds": [
+      "banquet67:curtain"
+    ]
+  },
+  "plates": {
+    "subtitle": "subtitles.banquet67.plates",
+    "sounds": [
+      "banquet67:plates"
+    ]
+  },
+  "blink": {
+    "subtitle": "subtitles.banquet67.blink",
+    "sounds": [
+      "banquet67:blink"
+    ]
+  },
+  "clone": {
+    "subtitle": "subtitles.banquet67.clone",
+    "sounds": [
+      "banquet67:clone"
+    ]
+  },
+  "milk": {
+    "subtitle": "subtitles.banquet67.milk",
+    "sounds": [
+      "banquet67:milk"
+    ]
+  },
+  "sausage": {
+    "subtitle": "subtitles.banquet67.sausage",
+    "sounds": [
+      "banquet67:sausage"
+    ]
+  },
+  "shell": {
+    "subtitle": "subtitles.banquet67.shell",
+    "sounds": [
+      "banquet67:shell"
+    ]
+  },
+  "frost": {
+    "subtitle": "subtitles.banquet67.frost",
+    "sounds": [
+      "banquet67:frost"
+    ]
+  },
+  "crack": {
+    "subtitle": "subtitles.banquet67.crack",
+    "sounds": [
+      "banquet67:crack"
+    ]
+  },
+  "count": {
+    "subtitle": "subtitles.banquet67.count",
+    "sounds": [
+      "banquet67:count"
+    ]
+  },
+  "judgment": {
+    "subtitle": "subtitles.banquet67.judgment",
+    "sounds": [
+      "banquet67:judgment"
+    ]
+  },
+  "slam": {
+    "subtitle": "subtitles.banquet67.slam",
+    "sounds": [
+      "banquet67:slam"
+    ]
+  },
+  "bow": {
+    "subtitle": "subtitles.banquet67.bow",
+    "sounds": [
+      "banquet67:bow"
+    ]
+  },
+  "accept": {
+    "subtitle": "subtitles.banquet67.accept",
+    "sounds": [
+      "banquet67:accept"
+    ]
+  },
+  "rain": {
+    "subtitle": "subtitles.banquet67.rain",
+    "sounds": [
+      "banquet67:rain"
+    ]
+  },
+  "serve": {
+    "subtitle": "subtitles.banquet67.serve",
+    "sounds": [
+      "banquet67:serve"
+    ]
+  }
+}

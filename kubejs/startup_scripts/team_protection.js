@@ -11,6 +11,13 @@ function resolveOwner(entity) {
             var owner = entity.getOwner();
             if (owner) return owner;
         }
+        if (typeof entity.getOwnerUUID === 'function') {
+            var ownerUuid = entity.getOwnerUUID();
+            if (ownerUuid && entity.server && entity.server.playerList) {
+                var ownerPlayer = entity.server.playerList.getPlayer(ownerUuid);
+                if (ownerPlayer) return ownerPlayer;
+            }
+        }
     } catch (e) {}
     return entity;
 }
@@ -39,8 +46,9 @@ function areTeammates(a, b) {
         return a !== b;
     }
     var teamA = getAlbaTeamTag(ownerA);
-    if (teamA && teamA === getAlbaTeamTag(ownerB)) {
-        return true;
+    var teamB = getAlbaTeamTag(ownerB);
+    if (teamA && teamB) {
+        return teamA === teamB;
     }
     try {
         if (ownerA.isAlliedTo(ownerB) || ownerB.isAlliedTo(ownerA)) {
@@ -65,6 +73,8 @@ ForgeEvents.onEvent('net.minecraftforge.event.entity.living.LivingAttackEvent', 
 });
 
 // 拦截队友施加的负面状态效果（减速、中毒、凋零、眩晕等 HARMFUL 效果），保留增益 Buff
+// 注意：若目标身上已有同类旧效果（例如敌人施加的减速/中毒），还原旧效果快照而不是直接清除，防止变成“免费净化”漏洞
+var $MobEffectInstance = Java.loadClass('net.minecraft.world.effect.MobEffectInstance');
 ForgeEvents.onEvent('net.minecraftforge.event.entity.living.MobEffectEvent$Added', event => {
     try {
         var target = event.entity;
@@ -74,7 +84,14 @@ ForgeEvents.onEvent('net.minecraftforge.event.entity.living.MobEffectEvent$Added
         var effect = effectInst.effect;
         if (!effect || !effect.category) return;
         if (String(effect.category.name()) === 'HARMFUL' && areTeammates(source, target)) {
-            target.removeEffect(effect);
+            var oldInst = event.oldEffectInstance;
+            if (oldInst) {
+                var restored = new $MobEffectInstance(oldInst);
+                target.removeEffect(effect);
+                target.addEffect(restored);
+            } else {
+                target.removeEffect(effect);
+            }
         }
     } catch (e) {}
 });

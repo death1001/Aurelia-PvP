@@ -12,6 +12,8 @@ var ThrownTridentClass = Java.loadClass('net.minecraft.world.entity.projectile.T
 var MobEffectsClass = Java.loadClass('net.minecraft.world.effect.MobEffects');
 var DamageTypeTagsClass = Java.loadClass('net.minecraft.tags.DamageTypeTags');
 var LivingEntityClass = Java.loadClass('net.minecraft.world.entity.LivingEntity');
+var SoundEventsClass = Java.loadClass('net.minecraft.sounds.SoundEvents');
+var SoundSourceClass = Java.loadClass('net.minecraft.sounds.SoundSource');
 var UUIDClass = Java.loadClass('java.util.UUID');
 
 var PlayerStatsAPIClass = null;
@@ -558,10 +560,7 @@ global.aureliaOnWeaponHurt = function (event) {
                     var tLevel = target.level;
                     tLevel.spawnParticles('minecraft:crit', true, target.x, target.y + target.bbHeight * 0.6, target.z, 0.35, 0.35, 0.35, 14, 0.25);
                     tLevel.spawnParticles('minecraft:enchanted_hit', true, target.x, target.y + target.bbHeight * 0.6, target.z, 0.25, 0.25, 0.25, 8, 0.15);
-                    tLevel.runCommandSilent(
-                        'playsound minecraft:entity.player.attack.crit player @a ' +
-                        Number(target.x).toFixed(2) + ' ' + Number(target.y).toFixed(2) + ' ' + Number(target.z).toFixed(2) + ' 0.85 1.15'
-                    );
+                    tLevel.playSound(null, target.x, target.y, target.z, SoundEventsClass.PLAYER_ATTACK_CRIT, SoundSourceClass.PLAYERS, 0.85, 1.15);
                 }
             } catch (e5) {}
         }

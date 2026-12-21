@@ -262,4 +262,41 @@ public final class ArenaBounds {
         if (inside.isEmpty()) return null;
         return inside.get(rng.nextInt(inside.size()));
     }
+
+    /**
+     * 在当前安全圈内查找距离目标锚点 (targetX, targetZ) 在 [minDist, maxDist] 范围内的安全落点，
+     * 用于开局同队集结落点与前 2 圈复活优先空投到存活队友附近。
+     */
+    public static BlockPos pickSafeSpotNear(double targetX, double targetZ, double curX, double curZ, double curR,
+                                            double minDist, double maxDist, RandomSource rng) {
+        if (CACHED_SAFE_SPOTS.isEmpty()) reloadSafeSpotsFromPvpLoot();
+        if (CACHED_SAFE_SPOTS.isEmpty()) return null;
+
+        double safeR = Math.max(24.0D, curR - 20.0D);
+        double safeR2 = safeR * safeR;
+        double min2 = minDist * minDist;
+        double max2 = maxDist * maxDist;
+        double wideMax2 = (maxDist * 2.0D) * (maxDist * 2.0D);
+
+        List<BlockPos> tight = new ArrayList<>();
+        List<BlockPos> wide = new ArrayList<>();
+        for (BlockPos p : CACHED_SAFE_SPOTS) {
+            double px = p.getX() + 0.5D;
+            double pz = p.getZ() + 0.5D;
+            double cdx = px - curX;
+            double cdz = pz - curZ;
+            if (cdx * cdx + cdz * cdz > safeR2 || insideCathedral(px, pz)) continue;
+            double tdx = px - targetX;
+            double tdz = pz - targetZ;
+            double d2 = tdx * tdx + tdz * tdz;
+            if (d2 >= min2 && d2 <= max2) {
+                tight.add(p);
+            } else if (d2 >= 16.0D && d2 <= wideMax2) {
+                wide.add(p);
+            }
+        }
+        if (!tight.isEmpty()) return tight.get(rng.nextInt(tight.size()));
+        if (!wide.isEmpty()) return wide.get(rng.nextInt(wide.size()));
+        return null;
+    }
 }

@@ -171,6 +171,11 @@ public final class PvpBattleClient {
 
         // 3. 右侧常驻大逃杀战况侧边栏（缩窄紧凑布局 + 击杀榜 + 剩余小队成员[名字+职业]，自动防右下角武器技能栏遮挡）
         renderCompactSidebar(gg, font, st, outsideStorm, screenWidth, screenHeight);
+
+        // 4. 左上角己方小队专属状态卡片（队友实时血量、护盾、方向距离、待复活/可卷轴复活/断线保护状态）
+        if (PvpBattleConfig.SHOW_SQUAD_HUD.get()) {
+            renderSquadHud(gg, font, p, st);
+        }
     };
 
     private static final int ROW_PAIR = 0;
@@ -195,8 +200,128 @@ public final class PvpBattleClient {
             case 2 -> "苍蓝";
             case 3 -> "翠影";
             case 4 -> "星辉";
-            default -> "自由人";
+            default -> "自由人(独狼)";
         };
+    }
+
+    private static int teamAccentColor(int teamIdx) {
+        return switch (teamIdx) {
+            case 1 -> 0xFFEF4444;
+            case 2 -> 0xFF38BDF8;
+            case 3 -> 0xFF22C55E;
+            case 4 -> 0xFFD946EF;
+            default -> 0xFFE5B842;
+        };
+    }
+
+    private static String compactDirArrow(LocalPlayer p, double targetX, double targetZ) {
+        double dx = targetX - p.getX();
+        double dz = targetZ - p.getZ();
+        if (dx * dx + dz * dz < 4.0D) return "◎";
+        double targetYaw = Math.toDegrees(Math.atan2(-dx, dz));
+        double rel = (targetYaw - p.getYRot()) % 360.0D;
+        if (rel < -180.0D) rel += 360.0D;
+        if (rel > 180.0D) rel -= 360.0D;
+        if (rel >= -22.5 && rel < 22.5) return "↑";
+        if (rel >= 22.5 && rel < 67.5) return "↗";
+        if (rel >= 67.5 && rel < 112.5) return "→";
+        if (rel >= 112.5 && rel < 157.5) return "↘";
+        if (rel <= -22.5 && rel > -67.5) return "↖";
+        if (rel <= -67.5 && rel > -112.5) return "←";
+        if (rel <= -112.5 && rel > -157.5) return "↙";
+        return "↓";
+    }
+
+    private static void renderSquadHud(GuiGraphics gg, Font font, LocalPlayer p, PvpBattleMod.S2CSyncBattlePacket st) {
+        int myTeam = st.myTeamIdx();
+        List<PvpBattleMod.SquadMateEntry> mates = st.squadMates();
+        if (myTeam < 1 || myTeam > 4 || mates == null || mates.isEmpty()) return;
+
+        final int w = 122;
+        final int pad = 5;
+        final int headerH = 15;
+        final int itemH = 20;
+        final int totalH = headerH + 3 + mates.size() * itemH + 2;
+        final int accent = teamAccentColor(myTeam);
+
+        float scale = (float) Math.max(0.65D, Math.min(1.15D, PvpBattleConfig.SIDEBAR_SCALE.get()));
+        PoseStack ps = gg.pose();
+        ps.pushPose();
+        ps.translate(6.0F, 26.0F, 0.0F);
+        ps.scale(scale, scale, 1.0F);
+
+        // 背景与边框
+        gg.fill(0, 0, w, totalH, 0xCC0E121B);
+        gg.fill(0, 0, w, 2, accent);
+        gg.fill(0, totalH - 1, w, totalH, 0x994B5563);
+        gg.fill(0, 0, 1, totalH, 0x994B5563);
+        gg.fill(w - 1, 0, w, totalH, 0x994B5563);
+
+        // 标题栏
+        gg.fill(1, 2, w - 1, headerH, 0xCC182032);
+        String header = teamColor(myTeam) + "● " + teamShortName(myTeam) + "小队";
+        gg.drawString(font, header, pad, 4, 0xFFFFFFFF, true);
+
+        int y = headerH + 3;
+        for (PvpBattleMod.SquadMateEntry m : mates) {
+            String badge = formatClassBadge(m.classShort());
+            String statusText;
+            if (m.status() == 0) {
+                if (m.hasPos()) {
+                    int dist = (int) Math.round(Math.hypot(m.x() - p.getX(), m.z() - p.getZ()));
+                    statusText = "§b" + compactDirArrow(p, m.x(), m.z()) + " §f" + dist + "m";
+                } else {
+                    statusText = "§7异界";
+                }
+            } else if (m.status() == 1) {
+                statusText = "§e复活中";
+            } else if (m.status() == 3) {
+                statusText = "§6断线保护";
+            } else {
+                statusText = st.respawnAllowed() ? "§7已阵亡" : "§c可卷轴拉";
+            }
+
+            int statusW = font.width(statusText);
+            int badgeW = font.width(badge);
+            int maxNameW = w - pad * 2 - badgeW - statusW - 5;
+            String nameColor = m.status() == 0 ? "§f" : "§7";
+            String nameStr = nameColor + truncateToWidth(font, m.name(), maxNameW);
+            gg.drawString(font, badge + " " + nameStr, pad, y, 0xFFFFFFFF, false);
+            gg.drawString(font, statusText, w - pad - statusW, y, 0xFFFFFFFF, false);
+
+            // 血条 + 护盾条
+            int barX = pad;
+            int barY = y + 10;
+            int barW = w - pad * 2 - 26;
+            int barH = 5;
+            gg.fill(barX, barY, barX + barW, barY + barH, 0xCC1F2937);
+
+            float maxHp = Math.max(1.0f, m.maxHealth());
+            float hp = Math.max(0.0f, Math.min(maxHp, m.health()));
+            float hpRatio = hp / maxHp;
+            if (m.status() == 0 && hpRatio > 0.0f) {
+                int fillW = Math.max(1, Math.round(barW * hpRatio));
+                int hpCol = hpRatio > 0.55f ? 0xFF22C55E : (hpRatio > 0.28f ? 0xFFF59E0B : 0xFFEF4444);
+                gg.fill(barX, barY, barX + fillW, barY + barH, hpCol);
+            }
+            if (m.status() == 0 && m.absorption() > 0.05f) {
+                float absRatio = Math.min(1.0f, m.absorption() / maxHp);
+                int absW = Math.max(1, Math.round(barW * absRatio));
+                gg.fill(barX, barY, barX + absW, barY + 2, 0xFFFACC15);
+            }
+
+            String hpLabel = m.status() == 0
+                ? (m.absorption() >= 0.5f
+                    ? String.format("§f%.0f§e+%.0f", hp, m.absorption())
+                    : String.format("§f%.0f/%.0f", hp, maxHp))
+                : "§8--";
+            int hpLw = font.width(hpLabel);
+            gg.drawString(font, hpLabel, w - pad - hpLw, barY - 1, 0xFFFFFFFF, false);
+
+            y += itemH;
+        }
+
+        ps.popPose();
     }
 
     private static String formatClassBadge(String classShort) {

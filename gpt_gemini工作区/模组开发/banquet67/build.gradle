@@ -1,0 +1,100 @@
+plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
+
+version = '2.1.0'
+group = 'pvp'
+archivesBaseName = 'banquet67'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    runs {
+        client {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            mods { banquet67 { source sourceSets.main } }
+        }
+        server {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            mods { banquet67 { source sourceSets.main } }
+        }
+    }
+}
+
+repositories {
+    maven { url = 'https://maven.aliyun.com/repository/public' }
+    maven { url = 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+    maven { url = 'https://maven.minecraftforge.net/' }
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroup 'software.bernie.geckolib' }
+    }
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
+    implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.20.1:4.8.6')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+jar {
+    manifest {
+        attributes([
+            'Specification-Title'     : 'banquet67',
+            'Specification-Vendor'    : 'pvp',
+            'Specification-Version'   : '1',
+            'Implementation-Title'    : project.name,
+            'Implementation-Version'  : project.jar.archiveVersion,
+            'Implementation-Vendor'   : 'pvp'
+        ])
+    }
+}
+
+jar.finalizedBy('reobfJar')
+
+tasks.named('test') { enabled = false }
+
+tasks.register('ruleChecks', JavaExec) {
+    dependsOn 'compileJava', 'compileTestJava', 'processResources'
+    classpath = files(sourceSets.test.output.classesDirs, sourceSets.main.output.classesDirs, sourceSets.main.output.resourcesDir)
+    mainClass = 'pvp.banquet67.RuleChecks'
+}
+check.dependsOn 'ruleChecks'
+
+tasks.register('packetChecks', JavaExec) {
+    dependsOn 'testClasses'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'pvp.banquet67.PacketChecks'
+}
+check.dependsOn 'packetChecks'
+
+
+// Legacy fallback assets stay in the workspace only.
+processResources {
+    exclude 'assets/banquet67/**/joker.json', 'assets/banquet67/**/spiderman.json',
+            'assets/banquet67/textures/entity/joker.png', 'assets/banquet67/textures/entity/spiderman.png'
+}
+// Forge loads GeckoLib's nested math library automatically. Plain JavaExec needs it explicitly.
+def extractMath = tasks.register('extractGeckoMath', Copy) {
+    from { zipTree(configurations.testRuntimeClasspath.files.find { it.name.startsWith('geckolib-') }) }
+    include 'META-INF/jarjar/mclib-20.jar'
+    into layout.buildDirectory.dir('art-test')
+}
+tasks.register('artChecks', JavaExec) {
+    dependsOn extractMath
+    dependsOn 'testClasses'
+    classpath = sourceSets.test.runtimeClasspath
+    classpath += files(layout.buildDirectory.file('art-test/META-INF/jarjar/mclib-20.jar'))
+    mainClass = 'pvp.banquet67.ArtChecks'
+}
+check.dependsOn 'artChecks'
+
+if (project.hasProperty('stageProbe')) sourceSets.main.java.srcDir 'tools/probe'

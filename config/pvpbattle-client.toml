@@ -14,4 +14,6 @@
 	#右侧战况栏击杀榜最多显示人数（默认 5）
 	#Range: 1 ~ 10
 	killBoardMaxRows = 5
+	#是否在屏幕左上角显示己方小队专属状态卡片（队友血量、护盾、方向距离与复活状态）
+	showSquadHud = true
 

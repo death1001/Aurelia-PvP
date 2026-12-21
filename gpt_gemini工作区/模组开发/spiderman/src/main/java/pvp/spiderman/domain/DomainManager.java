@@ -75,6 +75,8 @@ public final class DomainManager {
             p.displayClientMessage(Component.literal("§c领域仍在维持中。"), true);
             return;
         }
+        // 可选联动 banquet67：若附近 16 格内有同队小丑已展开领域，直接融合升级为【双主共宴】
+        if (tryFuseBanquet(p)) return;
         Domain d = new Domain(p.getUUID(), p.getId(), level);
         ACTIVE.put(p.getUUID(), d);
         ModPackets.CHANNEL.send(
@@ -82,6 +84,26 @@ public final class DomainManager {
                 new DomainSyncPacket(p.getId(), (float) RADIUS, d.remaining));
         p.sendSystemMessage(Component.literal("§b领域展开！维持 30 秒。"));
         grantAndHint(d);
+        notifyBanquetPartner(p);
+    }
+
+    private static boolean tryFuseBanquet(ServerPlayer p) {
+        if (!net.minecraftforge.fml.ModList.get().isLoaded("banquet67")) return false;
+        try {
+            return Boolean.TRUE.equals(Class.forName("pvp.banquet67.BanquetBridge")
+                    .getMethod("tryFuse", ServerPlayer.class, String.class).invoke(null, p, "spiderman"));
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException ignored) {
+            return false;
+        }
+    }
+
+    private static void notifyBanquetPartner(ServerPlayer p) {
+        if (!net.minecraftforge.fml.ModList.get().isLoaded("banquet67")) return;
+        try {
+            Class.forName("pvp.banquet67.BanquetBridge")
+                    .getMethod("notifyPartnerReady", ServerPlayer.class, String.class).invoke(null, p, "spiderman");
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException ignored) {
+        }
     }
 
     public static void remove(UUID owner) {

@@ -11,7 +11,7 @@
   ],
   "bonusGroups": [
     {
-      "_comment": "紫箱 100% 必刷 1 把随机带技能武器/法杖/连弩（7 把等权）",
+      "_comment": "紫箱 100% 必刷 1 把随机带技能武器/法杖/连弩（8 把等权）",
       "chance": 1.0,
       "minRolls": 1,
       "maxRolls": 1,
@@ -55,6 +55,12 @@
         },
         {
           "item": "starbolt:starbolt_crossbow",
+          "weight": 20,
+          "minCount": 1,
+          "maxCount": 1
+        },
+        {
+          "item": "guandao:guandao",
           "weight": 20,
           "minCount": 1,
           "maxCount": 1
@@ -193,6 +199,12 @@
           "weight": 8,
           "minCount": 1,
           "maxCount": 3
+        },
+        {
+          "item": "joker:chocolate",
+          "weight": 8,
+          "minCount": 1,
+          "maxCount": 3
         }
       ]
     },
@@ -289,6 +301,12 @@
         },
         {
           "item": "spiderman:transform_item",
+          "weight": 8,
+          "minCount": 1,
+          "maxCount": 1
+        },
+        {
+          "item": "joker:joker_mask",
           "weight": 8,
           "minCount": 1,
           "maxCount": 1

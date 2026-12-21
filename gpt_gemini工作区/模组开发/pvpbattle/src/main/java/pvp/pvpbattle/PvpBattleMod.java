@@ -31,7 +31,7 @@ import java.util.List;
 public final class PvpBattleMod {
     public static final String MOD_ID = "pvpbattle";
 
-    private static final String PROTOCOL = "4"; // Expanded HUD sync packet (killboard + remaining squad rosters).
+    private static final String PROTOCOL = "5"; // Expanded HUD sync packet (killboard + remaining squad rosters + own squad card).
     public static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(MOD_ID, "main"),
         () -> PROTOCOL,
@@ -44,6 +44,19 @@ public final class PvpBattleMod {
     public record MemberEntry(String name, String classShort, boolean isSelf) {}
 
     public record TeamRoster(int teamIdx, List<MemberEntry> members) {}
+
+    /** status: 0=存活在线, 1=待复活(前2圈), 2=已淘汰(可被复活卷轴拉回), 3=断线保护中 */
+    public record SquadMateEntry(
+        String name,
+        String classShort,
+        float health,
+        float maxHealth,
+        float absorption,
+        boolean hasPos,
+        double x,
+        double z,
+        int status
+    ) {}
 
     public record S2CSyncBattlePacket(
         int mode,
@@ -66,11 +79,14 @@ public final class PvpBattleMod {
         int myKills,
         String winnerDisplay,
         List<KillEntry> killBoard,
-        List<TeamRoster> teamRosters
+        List<TeamRoster> teamRosters,
+        int myTeamIdx,
+        List<SquadMateEntry> squadMates
     ) {
         private static final int MAX_KILL_ENTRIES = 10;
         private static final int MAX_TEAM_ROSTERS = 5;
         private static final int MAX_TEAM_MEMBERS = 32;
+        private static final int MAX_SQUAD_MATES = 16;
 
         public static void encode(S2CSyncBattlePacket m, FriendlyByteBuf buf) {
             buf.writeVarInt(m.mode);
@@ -121,6 +137,25 @@ public final class PvpBattleMod {
                     buf.writeBoolean(me.isSelf());
                 }
             }
+
+            buf.writeByte(m.myTeamIdx);
+            List<SquadMateEntry> mates = m.squadMates == null ? List.of() : m.squadMates;
+            int sCount = Math.min(mates.size(), MAX_SQUAD_MATES);
+            buf.writeVarInt(sCount);
+            for (int i = 0; i < sCount; i++) {
+                SquadMateEntry sm = mates.get(i);
+                buf.writeUtf(sm.name() == null ? "" : sm.name(), 32);
+                buf.writeUtf(sm.classShort() == null ? "" : sm.classShort(), 8);
+                buf.writeFloat(sm.health());
+                buf.writeFloat(sm.maxHealth());
+                buf.writeFloat(sm.absorption());
+                buf.writeBoolean(sm.hasPos());
+                if (sm.hasPos()) {
+                    buf.writeDouble(sm.x());
+                    buf.writeDouble(sm.z());
+                }
+                buf.writeByte(sm.status());
+            }
         }
 
         public static S2CSyncBattlePacket decode(FriendlyByteBuf buf) {
@@ -170,11 +205,28 @@ public final class PvpBattleMod {
                 teamRosters.add(new TeamRoster(teamIdx, List.copyOf(members)));
             }
 
+            int myTeamIdx = buf.readByte();
+            int sCount = Math.max(0, Math.min(buf.readVarInt(), MAX_SQUAD_MATES));
+            List<SquadMateEntry> squadMates = new ArrayList<>(sCount);
+            for (int i = 0; i < sCount; i++) {
+                String name = buf.readUtf(32);
+                String classShort = buf.readUtf(8);
+                float health = buf.readFloat();
+                float maxHealth = buf.readFloat();
+                float absorption = buf.readFloat();
+                boolean hasPos = buf.readBoolean();
+                double x = hasPos ? buf.readDouble() : 0.0D;
+                double z = hasPos ? buf.readDouble() : 0.0D;
+                int status = buf.readByte();
+                squadMates.add(new SquadMateEntry(name, classShort, health, maxHealth, absorption, hasPos, x, z, status));
+            }
+
             return new S2CSyncBattlePacket(
                 mode, phase, maxPhases, ticksRemaining, respawnAllowed,
                 curX, curZ, curR, nextX, nextZ, nextR, stormDps,
                 aliveTotal, t1Alive, t2Alive, t3Alive, t4Alive, myKills, winnerDisplay,
-                List.copyOf(killBoard), List.copyOf(teamRosters)
+                List.copyOf(killBoard), List.copyOf(teamRosters),
+                myTeamIdx, List.copyOf(squadMates)
             );
         }
     }
@@ -248,7 +300,9 @@ public final class PvpBattleMod {
     @SubscribeEvent
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         BattleScrolls.invalidate(event.getEntity().getUUID());
-        if (BattleManager.isRunning()) {
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            BattleManager.onPlayerLogout(sp);
+        } else if (BattleManager.isRunning()) {
             BattleManager.scheduleSyncNextTick();
         }
     }
@@ -266,22 +320,25 @@ public final class PvpBattleMod {
      * - 单人/局域网联机：仅限房主本人（isSingleplayerOwner），即使开启允许作弊，其他联机玩家也无法执行。
      * - 独立开服：仅限最高权限服主（OP 等级 4）或服务端控制台。
      */
+    static boolean isHostPlayer(ServerPlayer sp) {
+        if (sp == null || sp.server == null) return false;
+        if (sp.server.isSingleplayer()) {
+            return sp.server.isSingleplayerOwner(sp.getGameProfile());
+        }
+        return sp.hasPermissions(4);
+    }
+
     private static boolean isHostSource(CommandSourceStack src) {
-        MinecraftServer server = src.getServer();
         if (!src.isPlayer()) {
             return src.hasPermission(2);
         }
-        ServerPlayer sp = src.getPlayer();
-        if (sp == null) return false;
-        if (server.isSingleplayer()) {
-            return server.isSingleplayerOwner(sp.getGameProfile());
-        }
-        return src.hasPermission(4);
+        return isHostPlayer(src.getPlayer());
     }
 
     @SubscribeEvent
     public void onRegisterCommands(RegisterCommandsEvent event) {
         BattleScrolls.registerCommand(event.getDispatcher());
+        LobbyTeamManager.registerCommands(event.getDispatcher());
         event.getDispatcher().register(
             Commands.literal("pvpbattle")
                 .requires(src -> src.hasPermission(2) || isHostSource(src))
@@ -331,6 +388,63 @@ public final class PvpBattleMod {
                         ctx.getSource().sendSuccess(() -> Component.literal(msg), false);
                         return 1;
                     })
+                )
+                .then(Commands.literal("team")
+                    .requires(PvpBattleMod::isHostSource)
+                    .then(Commands.literal("balance")
+                        .executes(ctx -> {
+                            String msg = LobbyTeamManager.balanceOnlineTeams(ctx.getSource().getServer());
+                            ctx.getSource().sendSuccess(() -> Component.literal(msg), true);
+                            return 1;
+                        })
+                    )
+                    .then(Commands.literal("clearall")
+                        .executes(ctx -> {
+                            String msg = LobbyTeamManager.clearAllTeams(ctx.getSource().getServer());
+                            ctx.getSource().sendSuccess(() -> Component.literal(msg), true);
+                            return 1;
+                        })
+                    )
+                    .then(Commands.literal("prune")
+                        .executes(ctx -> {
+                            String msg = LobbyTeamManager.pruneOfflineSlots(ctx.getSource().getServer());
+                            ctx.getSource().sendSuccess(() -> Component.literal(msg), true);
+                            return 1;
+                        })
+                    )
+                )
+                .then(Commands.literal("lobby")
+                    .requires(src -> src.hasPermission(2))
+                    .then(Commands.literal("menu")
+                        .executes(ctx -> {
+                            LobbyTeamManager.openMenu(ctx.getSource().getPlayerOrException());
+                            return 1;
+                        })
+                    )
+                    .then(Commands.literal("random")
+                        .executes(ctx -> {
+                            LobbyTeamManager.randomJoin(ctx.getSource().getPlayerOrException());
+                            return 1;
+                        })
+                    )
+                    .then(Commands.literal("start")
+                        .executes(ctx -> {
+                            LobbyTeamManager.tryHostStart(ctx.getSource().getPlayerOrException());
+                            return 1;
+                        })
+                    )
+                    .then(Commands.literal("running")
+                        .executes(ctx -> {
+                            LobbyTeamManager.showRunningMenu(ctx.getSource().getPlayerOrException());
+                            return 1;
+                        })
+                    )
+                    .then(Commands.literal("welcome")
+                        .executes(ctx -> {
+                            LobbyTeamManager.onLobbyWelcome(ctx.getSource().getPlayerOrException());
+                            return 1;
+                        })
+                    )
                 )
         );
     }

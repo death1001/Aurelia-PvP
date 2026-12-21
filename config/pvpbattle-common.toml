@@ -9,6 +9,18 @@
 	#吃鸡胜利结算后自动返回白昼圣殿的倒计时（秒）
 	#Range: 3 ~ 60
 	victoryResetSeconds = 10
+	#对局中断线重连宽限时间（秒，期间保留小队席位不立即判负；设为 0 则关闭）
+	#Range: 0 ~ 300
+	disconnectGraceSeconds = 45
+	#单局结束返回白昼圣殿后是否默认保留上一局小队分队（房主仍可一键清空或均衡重分）
+	keepTeamsAcrossRounds = true
+	#每支小队最大人数上限（含离线占位成员，防止离线卡位超员）
+	#Range: 1 ~ 16
+	maxPlayersPerTeam = 4
+	#开局时是否让同一小队成员集结落在同一区域周边（false 则全员各自随机分散）
+	teamSpawnTogether = true
+	#前几圈自然复活时是否优先空投在存活队友附近安全点
+	respawnNearTeammate = true
 	#开启大逃杀时是否自动执行 /pvploot start 刷新全图宝箱并发罗盘
 	autoStartPvpLoot = true
 

@@ -243,7 +243,7 @@ public final class LootPoolManager {
                   ],
                   "bonusGroups": [
                     {
-                      "_comment": "绿箱 25% 概率额外刷出 1 把随机带技能武器/法杖/连弩（7 把等权）",
+                      "_comment": "绿箱 25% 概率额外刷出 1 把随机带技能武器/法杖/连弩（8 把等权）",
                       "chance": 0.25,
                       "minRolls": 1,
                       "maxRolls": 1,
@@ -255,7 +255,8 @@ public final class LootPoolManager {
                         {"item": "thegaze:gaze_staff", "weight": 20, "minCount": 1, "maxCount": 1},
                         {"item": "lumenstaff:piercer", "weight": 20, "minCount": 1, "maxCount": 1},
                         {"item": "eastaff:ea", "weight": 20, "minCount": 1, "maxCount": 1},
-                        {"item": "starbolt:starbolt_crossbow", "weight": 20, "minCount": 1, "maxCount": 1}
+                        {"item": "starbolt:starbolt_crossbow", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "guandao:guandao", "weight": 20, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {
@@ -302,7 +303,8 @@ public final class LootPoolManager {
                         {"item": "farmersdelight:apple_pie_slice", "weight": 12, "minCount": 3, "maxCount": 6},
                         {"item": "farmersdelight:sweet_berry_cheesecake_slice", "weight": 12, "minCount": 3, "maxCount": 6},
                         {"item": "farmersdelight:melon_juice", "weight": 10, "minCount": 1, "maxCount": 2},
-                        {"item": "spiderman:latiao", "weight": 8, "minCount": 1, "maxCount": 2}
+                        {"item": "spiderman:latiao", "weight": 8, "minCount": 1, "maxCount": 2},
+                        {"item": "joker:chocolate", "weight": 8, "minCount": 1, "maxCount": 2}
                       ]
                     },
                     {
@@ -323,7 +325,8 @@ public final class LootPoolManager {
                         {"item": "minecraft:diamond_helmet", "weight": 4, "minCount": 1, "maxCount": 1},
                         {"item": "minecraft:diamond_boots", "weight": 4, "minCount": 1, "maxCount": 1},
                         {"item": "qinggong:eagle_chestplate", "weight": 3, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:1s}]}"},
-                        {"item": "spiderman:transform_item", "weight": 3, "minCount": 1, "maxCount": 1}
+                        {"item": "spiderman:transform_item", "weight": 3, "minCount": 1, "maxCount": 1},
+                        {"item": "joker:joker_mask", "weight": 3, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {
@@ -389,7 +392,7 @@ public final class LootPoolManager {
                   ],
                   "bonusGroups": [
                     {
-                      "_comment": "紫箱 100% 必刷 1 把随机带技能武器/法杖/连弩（7 把等权）",
+                      "_comment": "紫箱 100% 必刷 1 把随机带技能武器/法杖/连弩（8 把等权）",
                       "chance": 1.0,
                       "minRolls": 1,
                       "maxRolls": 1,
@@ -401,7 +404,8 @@ public final class LootPoolManager {
                         {"item": "thegaze:gaze_staff", "weight": 20, "minCount": 1, "maxCount": 1},
                         {"item": "lumenstaff:piercer", "weight": 20, "minCount": 1, "maxCount": 1},
                         {"item": "eastaff:ea", "weight": 20, "minCount": 1, "maxCount": 1},
-                        {"item": "starbolt:starbolt_crossbow", "weight": 20, "minCount": 1, "maxCount": 1}
+                        {"item": "starbolt:starbolt_crossbow", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "guandao:guandao", "weight": 20, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {
@@ -446,7 +450,8 @@ public final class LootPoolManager {
                         {"item": "farmersdelight:apple_cider", "weight": 14, "minCount": 1, "maxCount": 2},
                         {"item": "farmersdelight:melon_juice", "weight": 12, "minCount": 2, "maxCount": 3},
                         {"item": "farmersdelight:chocolate_pie_slice", "weight": 12, "minCount": 3, "maxCount": 6},
-                        {"item": "spiderman:latiao", "weight": 8, "minCount": 1, "maxCount": 3}
+                        {"item": "spiderman:latiao", "weight": 8, "minCount": 1, "maxCount": 3},
+                        {"item": "joker:chocolate", "weight": 8, "minCount": 1, "maxCount": 3}
                       ]
                     },
                     {
@@ -469,7 +474,8 @@ public final class LootPoolManager {
                         {"item": "minecraft:netherite_helmet", "weight": 4, "minCount": 1, "maxCount": 1},
                         {"item": "qinggong:eagle_chestplate", "weight": 8, "minCount": 1, "maxCount": 1},
                         {"item": "qinggong:eagle_chestplate", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:2s}]}"},
-                        {"item": "spiderman:transform_item", "weight": 8, "minCount": 1, "maxCount": 1}
+                        {"item": "spiderman:transform_item", "weight": 8, "minCount": 1, "maxCount": 1},
+                        {"item": "joker:joker_mask", "weight": 8, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {
@@ -535,7 +541,7 @@ public final class LootPoolManager {
                   ],
                   "bonusGroups": [
                     {
-                      "_comment": "金箱 100% 必刷 1~2 把不重复带技能武器/法杖/连弩（7 把等权）",
+                      "_comment": "金箱 100% 必刷 1~2 把不重复带技能武器/法杖/连弩（8 把等权）",
                       "chance": 1.0,
                       "minRolls": 1,
                       "maxRolls": 2,
@@ -547,7 +553,8 @@ public final class LootPoolManager {
                         {"item": "thegaze:gaze_staff", "weight": 20, "minCount": 1, "maxCount": 1},
                         {"item": "lumenstaff:piercer", "weight": 20, "minCount": 1, "maxCount": 1},
                         {"item": "eastaff:ea", "weight": 20, "minCount": 1, "maxCount": 1},
-                        {"item": "starbolt:starbolt_crossbow", "weight": 20, "minCount": 1, "maxCount": 1}
+                        {"item": "starbolt:starbolt_crossbow", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "guandao:guandao", "weight": 20, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {
@@ -590,7 +597,8 @@ public final class LootPoolManager {
                         {"item": "farmersdelight:steak_and_potatoes", "weight": 14, "minCount": 3, "maxCount": 4},
                         {"item": "farmersdelight:apple_cider", "weight": 16, "minCount": 2, "maxCount": 3},
                         {"item": "farmersdelight:bone_broth", "weight": 12, "minCount": 2, "maxCount": 3},
-                        {"item": "spiderman:latiao", "weight": 8, "minCount": 2, "maxCount": 4}
+                        {"item": "spiderman:latiao", "weight": 8, "minCount": 2, "maxCount": 4},
+                        {"item": "joker:chocolate", "weight": 8, "minCount": 2, "maxCount": 4}
                       ]
                     },
                     {
@@ -612,7 +620,8 @@ public final class LootPoolManager {
                         {"item": "minecraft:diamond_leggings", "weight": 8, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:3s}]}"},
                         {"item": "qinggong:eagle_chestplate", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:unbreaking\\",lvl:3s}]}"},
                         {"item": "qinggong:eagle_chestplate", "weight": 6, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\\"minecraft:protection\\",lvl:3s},{id:\\"minecraft:thorns\\",lvl:1s}]}"},
-                        {"item": "spiderman:transform_item", "weight": 10, "minCount": 1, "maxCount": 1}
+                        {"item": "spiderman:transform_item", "weight": 10, "minCount": 1, "maxCount": 1},
+                        {"item": "joker:joker_mask", "weight": 10, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {

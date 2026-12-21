@@ -75,6 +75,11 @@ public final class PvpCombatUtil {
         if (e instanceof OwnableEntity ownable) {
             LivingEntity owner = ownable.getOwner();
             if (owner != null) return owner;
+            UUID ownerUuid = ownable.getOwnerUUID();
+            if (ownerUuid != null && e.getServer() != null) {
+                ServerPlayer online = e.getServer().getPlayerList().getPlayer(ownerUuid);
+                if (online != null) return online;
+            }
         }
         if (e instanceof TraceableEntity traceable) {
             Entity owner = traceable.getOwner();
@@ -83,36 +88,64 @@ public final class PvpCombatUtil {
         return e;
     }
 
-    private static boolean hasSameAlbaTeamTag(Entity a, Entity b) {
-        if (a == null || b == null) return false;
-        Set<String> tagsA = a.getTags();
-        Set<String> tagsB = b.getTags();
-        if (tagsA.isEmpty() || tagsB.isEmpty()) return false;
-        for (String tag : ALBA_TEAM_TAGS) {
-            if (tagsA.contains(tag) && tagsB.contains(tag)) {
-                return true;
-            }
+    private static UUID resolveOwnerUuid(Entity e) {
+        if (e instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null) {
+            return ownable.getOwnerUUID();
         }
-        return false;
+        Entity resolved = resolveOwner(e);
+        return resolved != null ? resolved.getUUID() : null;
+    }
+
+    private static String getAlbaTeamTag(Entity e) {
+        if (e == null) return null;
+        Set<String> tags = e.getTags();
+        if (tags.isEmpty()) return null;
+        for (String tag : ALBA_TEAM_TAGS) {
+            if (tags.contains(tag)) return tag;
+        }
+        return null;
     }
 
     public static boolean areAllies(Entity a, Entity b) {
         if (a == null || b == null) return false;
         Entity oa = resolveOwner(a);
         Entity ob = resolveOwner(b);
-        if (oa.getUUID().equals(ob.getUUID())) return true;
-        if (hasSameAlbaTeamTag(oa, ob)) return true;
-        if (oa instanceof Player pa && ob instanceof Player pb) {
-            if (ModList.get().isLoaded("ftbteams")) {
-                try {
-                    if (FTBTeamsAPI.api().isManagerLoaded() &&
-                        FTBTeamsAPI.api().getManager().arePlayersInSameTeam(pa.getUUID(), pb.getUUID())) {
-                        return true;
-                    }
-                } catch (Throwable ignored) {}
+        UUID ua = resolveOwnerUuid(oa);
+        UUID ub = resolveOwnerUuid(ob);
+        if (ua != null && ua.equals(ub)) return true;
+
+        // AlbaHall 地图小队为最高优先级权威判定：同队必为友军，明确分属不同小队必为敌对（不被 FTB Teams 覆盖）
+        String albaA = getAlbaTeamTag(oa);
+        String albaB = getAlbaTeamTag(ob);
+        if (albaA != null && albaB != null) {
+            return albaA.equals(albaB);
+        }
+
+        // 离线主人宠物通过原版计分板与 FTB Teams 兜底判定
+        if (ua != null && ub != null && ModList.get().isLoaded("ftbteams")) {
+            try {
+                if (FTBTeamsAPI.api().isManagerLoaded() &&
+                    FTBTeamsAPI.api().getManager().arePlayersInSameTeam(ua, ub)) {
+                    return true;
+                }
+            } catch (Throwable ignored) {}
+        }
+        if (oa.isAlliedTo(ob) || ob.isAlliedTo(oa)) {
+            return true;
+        }
+        // 若一方是离线主人的宠物，尝试通过服务端 ProfileCache 校验原版计分板队伍
+        if (oa.getServer() != null && ua != null && ub != null && (oa instanceof OwnableEntity || ob instanceof OwnableEntity)) {
+            MinecraftServer server = oa.getServer();
+            var cache = server.getProfileCache();
+            if (cache != null) {
+                var teamA = oa.getTeam() != null ? oa.getTeam() : cache.get(ua).map(gp -> server.getScoreboard().getPlayersTeam(gp.getName())).orElse(null);
+                var teamB = ob.getTeam() != null ? ob.getTeam() : cache.get(ub).map(gp -> server.getScoreboard().getPlayersTeam(gp.getName())).orElse(null);
+                if (teamA != null && teamB != null && teamA.isAlliedTo(teamB)) {
+                    return true;
+                }
             }
         }
-        return oa.isAlliedTo(ob) || ob.isAlliedTo(oa);
+        return false;
     }
 
     public static boolean isValidEnemy(ServerPlayer caster, Entity candidate) {

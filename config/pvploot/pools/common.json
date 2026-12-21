@@ -11,7 +11,7 @@
   ],
   "bonusGroups": [
     {
-      "_comment": "绿箱 25% 概率额外刷出 1 把随机带技能武器/法杖/连弩（7 把等权）",
+      "_comment": "绿箱 25% 概率额外刷出 1 把随机带技能武器/法杖/连弩（8 把等权）",
       "chance": 0.25,
       "minRolls": 1,
       "maxRolls": 1,
@@ -55,6 +55,12 @@
         },
         {
           "item": "starbolt:starbolt_crossbow",
+          "weight": 20,
+          "minCount": 1,
+          "maxCount": 1
+        },
+        {
+          "item": "guandao:guandao",
           "weight": 20,
           "minCount": 1,
           "maxCount": 1
@@ -205,6 +211,12 @@
           "weight": 8,
           "minCount": 1,
           "maxCount": 2
+        },
+        {
+          "item": "joker:chocolate",
+          "weight": 8,
+          "minCount": 1,
+          "maxCount": 2
         }
       ]
     },
@@ -288,6 +300,12 @@
         },
         {
           "item": "spiderman:transform_item",
+          "weight": 3,
+          "minCount": 1,
+          "maxCount": 1
+        },
+        {
+          "item": "joker:joker_mask",
           "weight": 3,
           "minCount": 1,
           "maxCount": 1
