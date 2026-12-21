@@ -79,7 +79,7 @@ public class WebProjectile extends Projectile {
         if (!stuck) {
             // 轻微重力 + 空气阻力
             Vec3 v = this.getDeltaMovement();
-            this.setDeltaMovement(v); // 无重力无阻力，50米内笔直不下坠
+            this.setDeltaMovement(v.x * 0.99D, v.y - 0.02D, v.z * 0.99D);
             this.move(MoverType.SELF, this.getDeltaMovement());
 
             // 命中实体：排除发射者本人、驯服主人与同队队友，避免误伤自己人

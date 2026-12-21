@@ -228,19 +228,15 @@ public final class DomainManager {
             if (AllyCheck.isFriendly(caster, e)) continue;      // 自己的随从/队友不受伤害
             if (e instanceof OwnableEntity ownable && caster.getUUID().equals(ownable.getOwnerUUID())) continue;
             if (horizontalDist(e.position(), center) > RADIUS) continue;
-            if (e.hasEffect(JokerMod.CHOCOLATE_EFFECT.get())) continue; // 有效果：领域内不受伤
-            float health = e.getHealth();
-            e.setHealth(Math.max(0.0F, health - 2.0F));
-            if (health - 2.0F <= 0.0F) {
-                // 触发正常死亡流程（genericKill 绕过护甲/无敌帧）
-                e.hurt(level.damageSources().genericKill(), Float.MAX_VALUE);
-            } else if (e instanceof ServerPlayer p) {
+            if (e.hasEffect(JokerMod.CHOCOLATE_EFFECT.get())) continue; // 有效果：仅免疫领域伤害
+            boolean hurt = e.hurt(level.damageSources().indirectMagic(caster, caster), 2.0F);
+            if (hurt && e instanceof ServerPlayer p && p.isAlive()) {
                 p.displayClientMessage(Component.literal("§c没有巧克力效果，每秒失去 1 颗心！"), true);
             }
         }
     }
 
-    /** 拥有巧克力效果且身处领域内时，完全免伤。 */
+    /** 转圈舞闪避（巧克力效果仅在 applyDomainDamage 中免疫领域伤害，不再取消其他玩家的正常攻击）。 */
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
         LivingEntity e = event.getEntity();
@@ -252,11 +248,6 @@ public final class DomainManager {
                 sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
                         e.getX(), e.getY() + 1.0, e.getZ(), 8, 0.3, 0.3, 0.3, 0.02);
             }
-            return;
-        }
-        // 巧克力效果 + 身处领域：完全免伤
-        if (e.hasEffect(JokerMod.CHOCOLATE_EFFECT.get()) && insideDomain(e)) {
-            event.setCanceled(true);
         }
     }
 

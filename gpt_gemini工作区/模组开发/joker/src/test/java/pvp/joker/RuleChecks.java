@@ -192,7 +192,7 @@ public final class RuleChecks {
                 "16 chocolate fired into domain");
         check(domain.contains("EFFECT_TICKS = 3 * 20"), "chocolate effect lasts 3s");
         check(domain.contains("你必须吃完这些,不然小丑会配了你"), "exact screen hint present");
-        check(domain.contains("health - 2.0F") && domain.contains("setHealth"), "direct health deduction (1 heart/s)");
+        check(domain.contains("indirectMagic(caster, caster), 2.0F"), "standard magic damage (1 heart/s) aligned with PvP events");
         check(domain.contains("event.setCanceled(true)"), "chocolate effect grants immunity in domain");
         String clientDomain = src("client/ClientDomainHandler.java");
         check(domain.contains("DomainSyncPacket") && clientDomain != null && clientDomain.contains("DustParticleOptions"),

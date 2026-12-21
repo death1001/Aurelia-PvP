@@ -43,7 +43,7 @@ import java.util.UUID;
 /**
  * 方块胖小丑：搞笑 NPC，可参与战斗；玩家可通过变身道具生成“影子实体”来扮演。
  */
-public class JokerEntity extends PathfinderMob implements GeoEntity {
+public class JokerEntity extends PathfinderMob implements GeoEntity, OwnableEntity {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
