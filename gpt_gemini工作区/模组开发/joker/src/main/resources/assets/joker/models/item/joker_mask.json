@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "joker:item/transform_item"
+    "layer0": "joker:item/joker_mask"
   }
 }

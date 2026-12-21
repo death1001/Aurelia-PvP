@@ -1,34 +1,27 @@
 package pvp.joker.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
 import pvp.joker.entity.CardProjectile;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-/**
- * 飞牌投射物的渲染器：模型渲染会造成卡顿，现改为纯白色粒子特效
- * （粒子由 {@link CardProjectile} 客户端 tick 生成），这里不绘制任何几何体，
- * 仅作为实体类型注册所需的占位渲染器。
- */
-public class CardProjectileRenderer extends EntityRenderer<CardProjectile> {
-
-    private static final ResourceLocation TEXTURE =
-            new ResourceLocation("joker", "textures/entity/joker.png");
+/** 飞牌渲染器：Geckolib 立体扑克牌模型 + 自转动画。 */
+public class CardProjectileRenderer extends GeoEntityRenderer<CardProjectile> {
 
     public CardProjectileRenderer(EntityRendererProvider.Context context) {
-        super(context);
+        super(context, new CardProjectileModel());
+        this.withScale(1.0f);
     }
 
+    /** 卡牌平躺时正面朝上，绕 X 转 90° 让它立起来面向玩家更清晰。 */
     @Override
     public void render(CardProjectile entity, float entityYaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffer, int packedLight) {
-        // 不绘制模型：飞牌轨迹由白色粒子表现
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(CardProjectile entity) {
-        return TEXTURE;
+        poseStack.pushPose();
+        poseStack.mulPose(Axis.XP.rotationDegrees(90f));
+        super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
+        poseStack.popPose();
     }
 }

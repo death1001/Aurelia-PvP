@@ -40,6 +40,7 @@ repositories {
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
     implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.20.1:4.8.6')
+    compileOnly files('../classskills/build/classes/java/main')
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -55,7 +56,8 @@ jar {
             'Specification-Version'   : '1',
             'Implementation-Title'    : project.name,
             'Implementation-Version'  : project.jar.archiveVersion,
-            'Implementation-Vendor'   : 'pvp'
+            'Implementation-Vendor'   : 'pvp',
+            'MixinConfigs'            : 'joker.mixins.json'
         ])
     }
 }

@@ -31,3 +31,10 @@ mandatory=true
 versionRange="[4.8,5)"
 ordering="AFTER"
 side="BOTH"
+
+[[dependencies.joker]]
+modId="classskills"
+mandatory=true
+versionRange="[1.0,)"
+ordering="AFTER"
+side="BOTH"

@@ -20,11 +20,13 @@ import net.minecraftforge.common.ForgeSpawnEggItem;
 import pvp.joker.entity.JokerEntity;
 import pvp.joker.entity.CardProjectile;
 import pvp.joker.network.ModPackets;
-import pvp.joker.item.CandyItem;
-import pvp.joker.item.CandyEffect;
+import pvp.joker.item.ChocolateItem;
+import pvp.joker.item.ChocolateEffect;
+import pvp.joker.item.DanceEffect;
 import pvp.joker.item.JokerArmorItem;
 import pvp.joker.item.JokerArmorMaterial;
-import pvp.joker.item.TransformItem;
+import pvp.joker.item.JokerMaskItem;
+import pvp.joker.item.TransformerItem;
 
 @Mod(JokerMod.MODID)
 public final class JokerMod {
@@ -37,9 +39,13 @@ public final class JokerMod {
     public static final DeferredRegister<MobEffect> EFFECTS =
             DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, MODID);
 
-    /** 小丑糖果效果：吃掉糖果后获得 3 秒，领域内免伤。 */
-    public static final RegistryObject<MobEffect> LATIAO_EFFECT =
-            EFFECTS.register("candy_effect", CandyEffect::new);
+    /** 巧克力效果：吃掉巧克力后获得 3 秒，领域内免伤。 */
+    public static final RegistryObject<MobEffect> CHOCOLATE_EFFECT =
+            EFFECTS.register("chocolate_effect", ChocolateEffect::new);
+
+    /** 转圈舞效果：技能1（Z）获得 10 秒，期间 50% 概率免伤。 */
+    public static final RegistryObject<MobEffect> DANCE_EFFECT =
+            EFFECTS.register("dance_effect", DanceEffect::new);
 
     public static final RegistryObject<EntityType<JokerEntity>> JOKER =
             ENTITIES.register("joker", () -> EntityType.Builder
@@ -57,11 +63,15 @@ public final class JokerMod {
                     .build("card"));
 
     public static final RegistryObject<Item> TRANSFORM_ITEM =
-            ITEMS.register("transform_item", TransformItem::new);
+            ITEMS.register("joker_mask", JokerMaskItem::new);
 
-    /** 小丑糖果：招募小丑 / 回血。 */
-    public static final RegistryObject<Item> LATIAO =
-            ITEMS.register("candy", CandyItem::new);
+    /** 小丑变身器：独立明确的变身入口（右键穿上全套小丑战甲）。 */
+    public static final RegistryObject<Item> TRANSFORMER =
+            ITEMS.register("transformer", TransformerItem::new);
+
+    /** 巧克力：招募小丑 / 回血。 */
+    public static final RegistryObject<Item> CHOCOLATE =
+            ITEMS.register("chocolate", ChocolateItem::new);
 
     /**
      * 小丑刷怪蛋：必须用 ForgeSpawnEggItem，接受 RegistryObject 惰性引用，
@@ -108,13 +118,14 @@ public final class JokerMod {
     /** 把所有自研物品加入原版创造模式物品栏，创造模式可直接取用（不再只能靠 /give）。 */
     private void buildCreativeTabs(final BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.COMBAT) {
+            event.accept(TRANSFORMER);
             event.accept(TRANSFORM_ITEM);
             event.accept(HELMET);
             event.accept(CHESTPLATE);
             event.accept(LEGGINGS);
             event.accept(BOOTS);
         } else if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
-            event.accept(LATIAO);
+            event.accept(CHOCOLATE);
         } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(SPAWN_EGG);
         }

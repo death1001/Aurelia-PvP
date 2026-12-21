@@ -5,9 +5,9 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeMap;
 
-/** 小丑糖果效果：吃 1 个糖果获得 3 秒；领域内拥有此效果时不会受伤。 */
-public final class CandyEffect extends MobEffect {
-    public CandyEffect() {
+/** 巧克力效果：吃 1 个巧克力获得 3 秒；领域内拥有此效果时不会受伤。 */
+public final class ChocolateEffect extends MobEffect {
+    public ChocolateEffect() {
         super(MobEffectCategory.BENEFICIAL, 0xC8323F);
     }
 

@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -32,9 +33,9 @@ import java.util.UUID;
 
 /**
  * C 技能「领域」：以施法者为中心的彩色圆形屏障，维持 30 秒。
- *  - 施法者本人不受领域任何效果（不发糖果、不提示、不扣血）；
- *  - 领域内其他玩家获得 16 个小丑糖果，并在屏幕上收到指定提示；
- *  - 吃掉 1 个糖果获得 3 秒小丑糖果效果；拥有该效果在领域内不会受伤；
+ *  - 施法者本人不受领域任何效果（不发巧克力、不提示、不扣血）；
+ *  - 领域内其他玩家发射 16 块巧克力，并在屏幕上收到指定提示；
+ *  - 吃掉 1 个巧克力获得 3 秒巧克力效果；拥有该效果在领域内不会受伤；
  *  - 否则领域内每个生物每秒直接扣 1 颗心（2 点血，绕过护甲与无敌帧）；
  *  - 施法者自己的随从（驯服宠物/小丑影子）与队友不受领域伤害。
  */
@@ -43,9 +44,9 @@ public final class DomainManager {
 
     public static final int DURATION_TICKS = 30 * 20;   // 30 秒
     public static final double RADIUS = 12.0D;          // 圆形屏障半径（扩大后）
-    public static final int LATIAO_GIVEN = 16;
+    public static final int CHOCOLATE_GIVEN = 16;
     public static final int EFFECT_TICKS = 3 * 20;      // 3 秒
-    public static final String HINT = "你必须吃掉这些糖果,不然小丑会陪你玩了";
+    public static final String HINT = "你必须吃完这些,不然小丑会配了你";
 
     private static final Map<UUID, Domain> ACTIVE = new LinkedHashMap<>();
 
@@ -105,7 +106,7 @@ public final class DomainManager {
                 new DomainSyncPacket(d.ownerEntityId, 0f, 0));
     }
 
-    /** 领域内玩家一次性获得 16 个糖果 + 屏幕提示（进入领域时也会触发）。 */
+    /** 领域内玩家一次性获得 16 个巧克力 + 屏幕提示（进入领域时也会触发）。 */
     private static void grantAndHint(Domain d) {
         ServerLevel level = d.level;
         ServerPlayer owner = level.getServer().getPlayerList().getPlayer(d.owner);
@@ -113,13 +114,34 @@ public final class DomainManager {
         Vec3 center = owner.position();
         for (ServerPlayer p : playersInside(d, center)) {
             if (d.given.add(p.getUUID())) {
-                ItemStack stack = new ItemStack(JokerMod.LATIAO.get(), LATIAO_GIVEN);
-                if (!p.getInventory().add(stack)) p.drop(stack, false);
+                // 发射巧克力：以物品实体从施法者抛向该玩家（16 个分 4 发，每发 4 个）
+                fireChocolate(level, owner, p);
                 // 首次进入：动作栏 + 聊天栏都发一次，确保看得见
                 p.sendSystemMessage(Component.literal("§c" + HINT));
             }
             // 持续刷新动作栏提示（不刷聊天）
             p.displayClientMessage(Component.literal("§c" + HINT), true);
+        }
+    }
+
+    /** 从施法者位置向目标玩家发射巧克力（4 发，每发 4 个，带抛物线初速度）。 */
+    private static void fireChocolate(ServerLevel level, ServerPlayer owner, ServerPlayer target) {
+        Vec3 from = owner.getEyePosition().add(0, -0.3D, 0);
+        Vec3 to = target.position().add(0, 1.0D, 0);
+        Vec3 dir = to.subtract(from);
+        double dist = dir.length();
+        dir = dir.normalize();
+        for (int i = 0; i < 4; i++) {
+            ItemStack stack = new ItemStack(JokerMod.CHOCOLATE.get(), 4);
+            double x = from.x + dir.x * 0.5D;
+            double y = from.y + 0.2D + i * 0.15D;
+            double z = from.z + dir.z * 0.5D;
+            ItemEntity item = new ItemEntity(level, x, y, z, stack);
+            // 速度：水平朝玩家 + 上抛，确保落到玩家附近
+            double speed = Math.min(1.2D, dist / 12.0D);
+            item.setDeltaMovement(dir.x * speed, 0.35D + i * 0.05D, dir.z * speed);
+            item.setPickUpDelay(10);
+            level.addFreshEntity(item);
         }
     }
 
@@ -195,7 +217,7 @@ public final class DomainManager {
 
     /**
      * 领域每秒结算：施法者本人、自己的随从（驯服宠物/小丑影子）与队友不受影响；
-     * 其余领域内未持小丑糖果效果的生物每跳直接扣 1 颗心（2 点），绕过护甲与无敌帧。
+     * 其余领域内未持巧克力效果的生物每跳直接扣 1 颗心（2 点），绕过护甲与无敌帧。
      */
     public static void applyDomainDamage(ServerLevel level, Vec3 center, ServerPlayer caster) {
         AABB box = new AABB(center.x - RADIUS, center.y - 2, center.z - RADIUS,
@@ -206,24 +228,34 @@ public final class DomainManager {
             if (AllyCheck.isFriendly(caster, e)) continue;      // 自己的随从/队友不受伤害
             if (e instanceof OwnableEntity ownable && caster.getUUID().equals(ownable.getOwnerUUID())) continue;
             if (horizontalDist(e.position(), center) > RADIUS) continue;
-            if (e.hasEffect(JokerMod.LATIAO_EFFECT.get())) continue; // 有效果：领域内不受伤
+            if (e.hasEffect(JokerMod.CHOCOLATE_EFFECT.get())) continue; // 有效果：领域内不受伤
             float health = e.getHealth();
             e.setHealth(Math.max(0.0F, health - 2.0F));
             if (health - 2.0F <= 0.0F) {
                 // 触发正常死亡流程（genericKill 绕过护甲/无敌帧）
                 e.hurt(level.damageSources().genericKill(), Float.MAX_VALUE);
             } else if (e instanceof ServerPlayer p) {
-                p.displayClientMessage(Component.literal("§c没有小丑糖果效果，每秒失去 1 颗心！"), true);
+                p.displayClientMessage(Component.literal("§c没有巧克力效果，每秒失去 1 颗心！"), true);
             }
         }
     }
 
-    /** 拥有小丑糖果效果且身处领域内时，完全免伤。 */
+    /** 拥有巧克力效果且身处领域内时，完全免伤。 */
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
         LivingEntity e = event.getEntity();
         if (e.level().isClientSide) return;
-        if (e.hasEffect(JokerMod.LATIAO_EFFECT.get()) && insideDomain(e)) {
+        // 转圈舞：10 秒内 50% 概率免疫任意伤害
+        if (e.hasEffect(JokerMod.DANCE_EFFECT.get()) && e.getRandom().nextDouble() < 0.5D) {
+            event.setCanceled(true);
+            if (e.level() instanceof ServerLevel sl) {
+                sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+                        e.getX(), e.getY() + 1.0, e.getZ(), 8, 0.3, 0.3, 0.3, 0.02);
+            }
+            return;
+        }
+        // 巧克力效果 + 身处领域：完全免伤
+        if (e.hasEffect(JokerMod.CHOCOLATE_EFFECT.get()) && insideDomain(e)) {
             event.setCanceled(true);
         }
     }
