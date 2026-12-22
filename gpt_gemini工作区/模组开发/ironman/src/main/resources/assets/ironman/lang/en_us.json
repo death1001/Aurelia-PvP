@@ -1,0 +1,23 @@
+{
+  "entity.ironman.ironman": "Blocky IronMan",
+  "entity.ironman.card": "Card",
+  "item.ironman.spawn_egg": "Blocky IronMan Spawn Egg",
+  "item.ironman.ironman_mask": "IronMan Mask",
+  "item.ironman.ironman_mask.desc": "Right-click to transform: full IronMan armor, unlocks Z/X/C skills and super jump",
+  "item.ironman.energy": "Chocolate",
+  "item.ironman.energy.desc": "Right-click to tame or heal your IronMan; eat it for 3s of Chocolate Effect",
+  "item.ironman.helmet": "IronMan Hood",
+  "item.ironman.chestplate": "IronMan Suit",
+  "item.ironman.leggings": "IronMan Leggings",
+  "item.ironman.boots": "IronMan Boots",
+  "effect.ironman.energy_effect": "Chocolate Effect",
+  "effect.ironman.flight_effect": "Dance: 50% chance to dodge damage",
+  "command.ironman.usage": "Usage: /ironman <taunt|victory|angry|confused|repulsor|reset>",
+  "subtitle.ironman.taunt": "IronMan: belly pat",
+  "key.ironman.dance": "Z Dance: jump + 50% dodge for 10s (30s cooldown)",
+  "key.ironman.card": "X Card: high-speed playing card (3s cooldown)",
+  "key.ironman.domain": "R Chocolate Domain: deploy a carnival stage for 30 seconds",
+  "key.ironman.superjump": "Super Jump (max 2 in air)",
+  "key.categories.ironman": "IronMan Abilities",
+  "item.ironman.transformer": "Carnival Watch"
+}
