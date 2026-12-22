@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="crescentbow"
+version="2.0.0"
+displayName="Aurelia: Crescent Moon Divine Bow"
+description='''
+Eastern mythic rhythm-draw sniper bow with high-velocity soft-homing arrows,
+perfect-draw resonance, fan repel shot, lunar aerial hover, ricochet homing arrow,
+and starfall arrow rain. Standalone Forge 1.20.1 mod compatible with Epic Fight and vanilla modes.
+'''
+
+[[dependencies.crescentbow]]
+modId="forge"
+mandatory=true
+versionRange="[47.4,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.crescentbow]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"

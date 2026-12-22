@@ -1,0 +1,13 @@
+{
+  "item.crescentbow.crescent_bow": "弦月 · 落星神弓",
+  "item.crescentbow.crescent_bow.tip1": "右键轻减速拉弦：在黄金弦鸣区间松手射出超高速追踪破盾神箭",
+  "item.crescentbow.crescent_bow.tip2": "左键瞬发：流云三连退敌矢（高速软追踪 + 近身击退）",
+  "entity.crescentbow.crescent_arrow": "弦月流光箭",
+  "key.categories.crescentbow": "Aurelia · 弦月神弓",
+  "key.crescentbow.leap": "Z · 凌月踏空",
+  "key.crescentbow.ricochet": "X · 折月回风矢",
+  "key.crescentbow.starfall": "C · 落星贯月阵",
+  "skill.crescentbow.leap": "凌月踏空（斜跃低重力滞空 + 拉弦翻倍必出满弦）",
+  "skill.crescentbow.ricochet": "折月回风矢（方块反弹2次 + 反弹强化追踪）",
+  "skill.crescentbow.starfall": "落星贯月阵（锁定区域降下五波追踪星矢）"
+}

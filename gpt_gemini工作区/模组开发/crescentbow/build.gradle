@@ -1,0 +1,39 @@
+plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
+
+group = 'pvp.crescentbow'
+version = '2.0.0'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    runs {
+        client {
+            workingDirectory project.file('run/client')
+            mods { crescentbow { source sourceSets.main } }
+        }
+        server {
+            workingDirectory project.file('run/server')
+            args '--nogui'
+            mods { crescentbow { source sourceSets.main } }
+        }
+    }
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+jar { manifest.attributes('MixinConfigs': 'crescentbow.mixins.json') }
+jar.finalizedBy 'reobfJar'
+
+tasks.register('bowChecks', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'pvp.crescentbow.BowChecks'
+}
+check.dependsOn bowChecks

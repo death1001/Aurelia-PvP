@@ -1,0 +1,129 @@
+package pvp.crescentbow.client;
+
+import com.mojang.math.Axis;
+import static java.lang.Math.*;
+
+final class SkyArt {
+    static final int ICE=0x76edff,GOLD=0xffcb61,VIOLET=0xb286ff,WHITE=0xfff7de;
+    static int quality(int particles,double distance2,int load){
+        return max(0,2-particles-(distance2>48*48?2:distance2>24*24?1:0)-(load>32?1:0));
+    }
+    static void star(MoonMesh m,double x,double y,double size,int color){
+        m.vertex(x-size,y,0,color,0,0);
+        m.vertex(x,y-size*1.65,0,color,1,0);
+        m.vertex(x+size,y,0,color,1,1);
+        m.vertex(x,y+size*1.65,0,WHITE,0,1);
+    }
+
+    static void wings(MoonMesh m,double q,double t,double yaw,double pull,double kick,int lod){
+        var p=m.pose;
+        p.pushPose();
+        p.mulPose(Axis.YP.rotation((float)-yaw));
+        p.translate(0,1.16,-.39);
+        double open=min(1,min(q*6,(1-q)*7))*(1+.12*pull+.3*kick);
+        if(open<.001){p.popPose();return;}
+        p.scale((float)open,(float)open,1);
+        m.band(.64,t*.07,PI*1.48,24,.042,ICE);
+        m.band(.73,-t*.07,PI*1.22,24,.021,pull>.9?GOLD:WHITE);
+        for(int sign:new int[]{-1,1}){
+            p.pushPose();
+            p.scale(sign,1,1);
+            p.mulPose(Axis.ZP.rotation((float)(.12*sin(t*.36)+.23*kick)));
+            for(int i=0;i<2+lod;i++){
+                double x=1.86-i*.22,y=1.14-i*.43;
+                m.alpha=158;
+                m.blade(.28,-.13-i*.055,x,y,.14,.004,.016,i%2==0?ICE:0x507cdc,WHITE);
+                m.alpha=245;
+                m.line(.35,-.09-i*.055,x,y,.021,i==0?GOLD:WHITE);
+                star(m,x+.09,y+.06,.047,GOLD);
+            }
+            p.popPose();
+        }
+        p.popPose();
+    }
+
+    static void mirror(MoonMesh m,double q,boolean second,int lod){
+        var p=m.pose;
+        double scatter=pow(max(0,(q-.36)/.64),2);
+        int color=second?GOLD:VIOLET;
+        m.band(.48+q,0,2*PI,24,.04*(1-q),color);
+        for(int i=0;i<6;i++){
+            p.pushPose();
+            p.mulPose(Axis.ZP.rotation((float)(i*PI/3)));
+            p.translate(scatter*(1+i%2*.45),0,scatter*(.4+i%3*.18));
+            p.mulPose(Axis.YP.rotation((float)(scatter*(i%2==0?3:-3))));
+            m.alpha=(int)(95*(1-scatter));
+            m.vertex(.02,0,0,VIOLET,0,0);
+            m.vertex(.57,-.33,0,0x5539ce,1,0);
+            m.vertex(.57,.33,0,ICE,1,1);
+            m.vertex(.02,0,0,VIOLET,0,1);
+            m.alpha=(int)(245*(1-scatter));
+            m.line(.57,-.33,.57,.33,.038,color);
+            m.line(.02,0,.57,.33,.014,WHITE);
+            if(lod>0)star(m,.67,0,.058,color);
+            if(lod>1)m.line(.32,.18,.44,-.09,.012,ICE);
+            p.popPose();
+        }
+    }
+
+    // Coordinates lie in the horizontal plane, negative Z is up.
+    static void sky(MoonMesh m,int stage,double r,double q,double t,int lod){
+        var p=m.pose;
+        int c=switch(stage){case 2->WHITE;case 3->VIOLET;case 4->0xff8356;case 5->GOLD;default->ICE;};
+        boolean end=stage==5;
+        if(end){
+            m.alpha=(int)(220*(1-q));
+            m.band(r*sqrt(q),0,2*PI,32,.12,c);
+        }
+        p.pushPose();
+        p.translate(0,0,-13);
+        double size=stage==0?.18+.82*sqrt(q):end?1+q*.52:1;
+        p.scale((float)size,(float)size,1);
+        m.alpha=end?(int)(255*(1-q)):223;
+        int n=16+lod*12;
+        if(end){
+            for(int i=0;i<12;i++){
+                double a=PI*i/6+t*.03;
+                m.band(r*(.97+q*(i%3)*.13),a,.51*(1-q),4,.091,GOLD);
+                star(m,r*cos(a)*(1+q*.45),r*sin(a)*(1+q*.45),.21*(1-q),WHITE);
+            }
+        }else m.band(r*.97,0,2*PI,n,.064,GOLD);
+        m.band(r*.72,t*.064,PI*(stage==1?.65:stage==2?1.3:1.96),n,.086,c);
+        for(int i=0;i<5;i++){
+            double a=i*PI*.4+t*.036,b=a+PI*.8;
+            double x=r*.82*cos(a),y=r*.82*sin(a);
+            star(m,x,y,r*.052,i<stage?GOLD:c);
+            if(stage>=3 && lod>0)m.line(x,y,r*.82*cos(b),r*.82*sin(b),.032,c);
+            if(lod>0)m.band(r*.89,a+.13,.92,6,.038,c);
+            if(end)star(m,x*(1+q),y*(1+q),.14,c);
+        }
+        if(lod>0){
+            for(int i=0;i<10*lod;i++){
+                double a=i*PI/(5*lod)-t*.024;
+                m.line(r*cos(a),r*sin(a),1.05*r*cos(a),1.05*r*sin(a),.045,GOLD);
+            }
+        }
+        double moon=r*.28;
+        p.translate(0,0,.15);
+        m.band(.001,0,2*PI,n,moon,stage==4?0x170e32:stage==5?WHITE:0x253071);
+        p.translate(0,0,.025);
+        if(stage>=1 && stage<=3){
+            double fill=stage==1?.21:stage==2?.52:.88;
+            for(int i=0;i<n;i++){
+                double u=PI*(i/(double)n-.5),v=PI*((i+1)/(double)n-.5);
+                double x=moon*cos(u),y=moon*sin(u),xx=moon*cos(v),yy=moon*sin(v);
+                m.vertex(x,y,0,c,0,0);
+                m.vertex(xx,yy,0,c,1,0);
+                m.vertex(xx*(1-2*fill),yy,0,WHITE,1,1);
+                m.vertex(x*(1-2*fill),y,0,WHITE,0,1);
+            }
+        }
+        m.band(moon,-t*.035,2*PI,n,stage==4?.16:.065,c);
+        m.band(moon*.76,t*.045,PI*(.36+.29*stage),n,.105,WHITE);
+        if(stage==4 || end)for(int i=0;i<12;i++){
+            double a=i*PI/6+t*.045;
+            star(m,moon*1.37*cos(a),moon*1.37*sin(a),.12+.05*sin(t+i),c);
+        }
+        p.popPose();
+    }
+}

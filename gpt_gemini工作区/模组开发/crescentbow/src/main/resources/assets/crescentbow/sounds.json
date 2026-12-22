@@ -1,0 +1,47 @@
+{
+  "release": {
+    "sounds": [
+      "crescentbow:release"
+    ]
+  },
+  "impact": {
+    "sounds": [
+      "crescentbow:impact"
+    ]
+  },
+  "summon": {
+    "sounds": [
+      "crescentbow:summon"
+    ]
+  },
+  "resonance": {
+    "sounds": [
+      "crescentbow:resonance"
+    ]
+  },
+  "leap": {
+    "sounds": [
+      "crescentbow:leap"
+    ]
+  },
+  "mirror": {
+    "sounds": [
+      "crescentbow:mirror"
+    ]
+  },
+  "shatter": {
+    "sounds": [
+      "crescentbow:shatter"
+    ]
+  },
+  "rain": {
+    "sounds": [
+      "crescentbow:rain"
+    ]
+  },
+  "eclipse": {
+    "sounds": [
+      "crescentbow:eclipse"
+    ]
+  }
+}

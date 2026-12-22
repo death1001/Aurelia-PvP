@@ -1,0 +1,13 @@
+{
+  "item.crescentbow.crescent_bow": "Crescent Moon Divine Bow",
+  "item.crescentbow.crescent_bow.tip1": "Hold Right-Click: rhythm draw; release in golden window for hyper-velocity homing shield-breaker",
+  "item.crescentbow.crescent_bow.tip2": "Left-Click: Flowing Cloud 3-arrow fan shot with soft homing & knockback",
+  "entity.crescentbow.crescent_arrow": "Crescent Spirit Arrow",
+  "key.categories.crescentbow": "Aurelia: Crescent Bow",
+  "key.crescentbow.leap": "Z - Lunar Aerial Leap",
+  "key.crescentbow.ricochet": "X - Crescent Ricochet Arrow",
+  "key.crescentbow.starfall": "C - Starfall Arrow Rain",
+  "skill.crescentbow.leap": "Lunar Aerial Leap (low-gravity hover + 2x draw speed & guaranteed perfect release)",
+  "skill.crescentbow.ricochet": "Crescent Ricochet Arrow (bounces off blocks up to 2x with boosted homing)",
+  "skill.crescentbow.starfall": "Starfall Arrow Rain (5 waves of homing star arrows at target zone)"
+}
