@@ -532,6 +532,9 @@ public final class BattleManager {
                 if (sp.gameMode.getGameModeForPlayer() == GameType.SPECTATOR) {
                     sp.setGameMode(GameType.SURVIVAL);
                 }
+                if (resetSkills) {
+                    clearMatchInventory(server, sp);
+                }
                 if (returnToHall) {
                     sp.stopRiding();
                     sp.teleportTo(overworld, ArenaBounds.HALL_SPAWN_X, ArenaBounds.HALL_SPAWN_Y, ArenaBounds.HALL_SPAWN_Z, 0.0F, 0.0F);
@@ -834,6 +837,15 @@ public final class BattleManager {
             player.sendSystemMessage(Component.literal(respawnTip));
             syncAll(server);
         }
+    }
+
+    private static void clearMatchInventory(MinecraftServer server, ServerPlayer p) {
+        if (p.isCreative()) return;
+        p.getInventory().clearContent();
+        p.containerMenu.setCarried(ItemStack.EMPTY);
+        // 同步清空 Curios 饰品栏，防止本局佩戴的戒指/饰品残留到大厅
+        runSilent(server, "curios clear " + p.getGameProfile().getName());
+        p.inventoryMenu.broadcastChanges();
     }
 
     private static void resetStartingInventory(MinecraftServer server, ServerPlayer p) {
