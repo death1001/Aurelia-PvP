@@ -1,7 +1,7 @@
 {
-  "_comment": "普通物资箱（绿箱）战利品池：含技能结晶保底、食物/护甲/药水独立分组与 25% 技能武器机会；修改后输入 /pvploot reload 或 /reload 立即热生效",
-  "minRolls": 4,
-  "maxRolls": 6,
+  "_comment": "普通物资箱（绿箱）战利品池：按 9 大类清晰分组（1技能结晶/2特殊武器/3常规护甲/4特殊护甲/5变身器/6自制道具/7食物/8药水/9常规物品）；修改后输入 /pvploot reload 或 /reload 立即热生效",
+  "minRolls": 2,
+  "maxRolls": 4,
   "guaranteed": [
     {
       "item": "kubejs:skill_point_crystal",
@@ -11,565 +11,170 @@
   ],
   "bonusGroups": [
     {
-      "_comment": "绿箱 25% 概率额外刷出 1 把随机带技能武器/法杖/连弩（8 把等权）",
+      "_comment": "[2. 特殊武器] 绿箱 25% 概率刷出 1 把随机技能武器/法杖/连弩/神弓（9 把等权，单把 2.78%）",
       "chance": 0.25,
       "minRolls": 1,
       "maxRolls": 1,
       "unique": true,
       "entries": [
-        {
-          "item": "swordmagic:lan_dao",
-          "weight": 20,
-          "minCount": 1,
-          "maxCount": 1
-        },
-        {
-          "item": "alexweapon:alex_axe",
-          "weight": 20,
-          "minCount": 1,
-          "maxCount": 1
-        },
-        {
-          "item": "excalibur:excalibur",
-          "weight": 20,
-          "minCount": 1,
-          "maxCount": 1
-        },
-        {
-          "item": "thegaze:gaze_staff",
-          "weight": 20,
-          "minCount": 1,
-          "maxCount": 1
-        },
-        {
-          "item": "lumenstaff:piercer",
-          "weight": 20,
-          "minCount": 1,
-          "maxCount": 1
-        },
-        {
-          "item": "eastaff:ea",
-          "weight": 20,
-          "minCount": 1,
-          "maxCount": 1
-        },
-        {
-          "item": "starbolt:starbolt_crossbow",
-          "weight": 20,
-          "minCount": 1,
-          "maxCount": 1
-        },
-        {
-          "item": "guandao:guandao",
-          "weight": 20,
-          "minCount": 1,
-          "maxCount": 1
-        }
+        { "item": "swordmagic:lan_dao", "weight": 20, "minCount": 1, "maxCount": 1 },
+        { "item": "alexweapon:alex_axe", "weight": 20, "minCount": 1, "maxCount": 1 },
+        { "item": "excalibur:excalibur", "weight": 20, "minCount": 1, "maxCount": 1 },
+        { "item": "thegaze:gaze_staff", "weight": 20, "minCount": 1, "maxCount": 1 },
+        { "item": "lumenstaff:piercer", "weight": 20, "minCount": 1, "maxCount": 1 },
+        { "item": "eastaff:ea", "weight": 20, "minCount": 1, "maxCount": 1 },
+        { "item": "starbolt:starbolt_crossbow", "weight": 20, "minCount": 1, "maxCount": 1 },
+        { "item": "guandao:guandao", "weight": 20, "minCount": 1, "maxCount": 1 },
+        { "item": "crescentbow:crescent_bow", "weight": 20, "minCount": 1, "maxCount": 1 }
       ]
     },
     {
-      "_comment": "绿箱 45% 概率额外刷出 1 件随机战术卷轴/道具（含药丸，不含复活卷轴）",
-      "chance": 0.45,
-      "minRolls": 1,
-      "maxRolls": 1,
-      "unique": true,
-      "entries": [
-        {
-          "item": "pvpbattle:teleport_scroll",
-          "weight": 26,
-          "minCount": 1,
-          "maxCount": 1
-        },
-        {
-          "item": "pvpbattle:binding_scroll",
-          "weight": 26,
-          "minCount": 1,
-          "maxCount": 1
-        },
-        {
-          "item": "pvpbattle:demon_scroll",
-          "weight": 23,
-          "minCount": 1,
-          "maxCount": 1
-        },
-        {
-          "item": "geminiitems:pill",
-          "weight": 25,
-          "minCount": 1,
-          "maxCount": 1
-        }
-      ]
-    },
-    {
-      "_comment": "绿箱复活卷轴独立小概率（固定 2.5%，严格个位数）",
-      "chance": 0.025,
-      "minRolls": 1,
-      "maxRolls": 1,
-      "unique": true,
-      "entries": [
-        {
-          "item": "pvpbattle:revival_scroll",
-          "weight": 100,
-          "minCount": 1,
-          "maxCount": 1
-        }
-      ]
-    },
-    {
-      "_comment": "绿箱 100% 必出 1~2 种不重复实用食物（原版高饱食 + 农夫乐事快吃便携餐）",
-      "chance": 1.0,
-      "minRolls": 1,
-      "maxRolls": 2,
-      "unique": true,
-      "entries": [
-        {
-          "item": "minecraft:cooked_beef",
-          "weight": 18,
-          "minCount": 4,
-          "maxCount": 8
-        },
-        {
-          "item": "minecraft:cooked_porkchop",
-          "weight": 16,
-          "minCount": 4,
-          "maxCount": 8
-        },
-        {
-          "item": "minecraft:cooked_mutton",
-          "weight": 14,
-          "minCount": 4,
-          "maxCount": 8
-        },
-        {
-          "item": "minecraft:golden_carrot",
-          "weight": 16,
-          "minCount": 4,
-          "maxCount": 8
-        },
-        {
-          "item": "minecraft:cooked_salmon",
-          "weight": 12,
-          "minCount": 4,
-          "maxCount": 8
-        },
-        {
-          "item": "minecraft:baked_potato",
-          "weight": 10,
-          "minCount": 6,
-          "maxCount": 10
-        },
-        {
-          "item": "farmersdelight:hamburger",
-          "weight": 16,
-          "minCount": 2,
-          "maxCount": 4
-        },
-        {
-          "item": "farmersdelight:bacon_sandwich",
-          "weight": 14,
-          "minCount": 2,
-          "maxCount": 4
-        },
-        {
-          "item": "farmersdelight:chicken_sandwich",
-          "weight": 14,
-          "minCount": 2,
-          "maxCount": 4
-        },
-        {
-          "item": "farmersdelight:mutton_wrap",
-          "weight": 14,
-          "minCount": 2,
-          "maxCount": 4
-        },
-        {
-          "item": "farmersdelight:barbecue_stick",
-          "weight": 14,
-          "minCount": 3,
-          "maxCount": 5
-        },
-        {
-          "item": "farmersdelight:apple_pie_slice",
-          "weight": 12,
-          "minCount": 3,
-          "maxCount": 6
-        },
-        {
-          "item": "farmersdelight:sweet_berry_cheesecake_slice",
-          "weight": 12,
-          "minCount": 3,
-          "maxCount": 6
-        },
-        {
-          "item": "farmersdelight:melon_juice",
-          "weight": 10,
-          "minCount": 1,
-          "maxCount": 2
-        },
-        {
-          "item": "spiderman:latiao",
-          "weight": 8,
-          "minCount": 1,
-          "maxCount": 2
-        },
-        {
-          "item": "joker:chocolate",
-          "weight": 8,
-          "minCount": 1,
-          "maxCount": 2
-        }
-      ]
-    },
-    {
-      "_comment": "绿箱 85% 概率刷出 1~2 件不重复护甲（全四部位铁甲 + 轻附魔铁甲 + 少量钻石散件惊喜）",
+      "_comment": "[3. 常规护甲] 绿箱 85% 概率刷出 1~2 件不重复原版护甲（全四部位铁甲 + 轻附魔铁甲 + 少量钻石散件）",
       "chance": 0.85,
       "minRolls": 1,
       "maxRolls": 2,
       "unique": true,
       "entries": [
-        {
-          "item": "minecraft:iron_helmet",
-          "weight": 16,
-          "minCount": 1,
-          "maxCount": 1
-        },
-        {
-          "item": "minecraft:iron_chestplate",
-          "weight": 16,
-          "minCount": 1,
-          "maxCount": 1
-        },
-        {
-          "item": "minecraft:iron_leggings",
-          "weight": 16,
-          "minCount": 1,
-          "maxCount": 1
-        },
-        {
-          "item": "minecraft:iron_boots",
-          "weight": 16,
-          "minCount": 1,
-          "maxCount": 1
-        },
-        {
-          "item": "minecraft:iron_helmet",
-          "weight": 10,
-          "minCount": 1,
-          "maxCount": 1,
-          "nbt": "{Enchantments:[{id:\"minecraft:protection\",lvl:1s}]}"
-        },
-        {
-          "item": "minecraft:iron_chestplate",
-          "weight": 10,
-          "minCount": 1,
-          "maxCount": 1,
-          "nbt": "{Enchantments:[{id:\"minecraft:protection\",lvl:1s}]}"
-        },
-        {
-          "item": "minecraft:iron_leggings",
-          "weight": 10,
-          "minCount": 1,
-          "maxCount": 1,
-          "nbt": "{Enchantments:[{id:\"minecraft:protection\",lvl:1s}]}"
-        },
-        {
-          "item": "minecraft:iron_boots",
-          "weight": 10,
-          "minCount": 1,
-          "maxCount": 1,
-          "nbt": "{Enchantments:[{id:\"minecraft:feather_falling\",lvl:2s}]}"
-        },
-        {
-          "item": "minecraft:diamond_helmet",
-          "weight": 4,
-          "minCount": 1,
-          "maxCount": 1
-        },
-        {
-          "item": "minecraft:diamond_boots",
-          "weight": 4,
-          "minCount": 1,
-          "maxCount": 1
-        },
-        {
-          "item": "qinggong:eagle_chestplate",
-          "weight": 3,
-          "minCount": 1,
-          "maxCount": 1,
-          "nbt": "{Enchantments:[{id:\"minecraft:protection\",lvl:1s}]}"
-        },
-        {
-          "item": "spiderman:transform_item",
-          "weight": 3,
-          "minCount": 1,
-          "maxCount": 1
-        },
-        {
-          "item": "joker:joker_mask",
-          "weight": 3,
-          "minCount": 1,
-          "maxCount": 1
-        }
+        { "item": "minecraft:iron_helmet", "weight": 16, "minCount": 1, "maxCount": 1 },
+        { "item": "minecraft:iron_chestplate", "weight": 16, "minCount": 1, "maxCount": 1 },
+        { "item": "minecraft:iron_leggings", "weight": 16, "minCount": 1, "maxCount": 1 },
+        { "item": "minecraft:iron_boots", "weight": 16, "minCount": 1, "maxCount": 1 },
+        { "item": "minecraft:iron_helmet", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\"minecraft:protection\",lvl:1s}]}" },
+        { "item": "minecraft:iron_chestplate", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\"minecraft:protection\",lvl:1s}]}" },
+        { "item": "minecraft:iron_leggings", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\"minecraft:protection\",lvl:1s}]}" },
+        { "item": "minecraft:iron_boots", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\"minecraft:feather_falling\",lvl:2s}]}" },
+        { "item": "minecraft:diamond_helmet", "weight": 4, "minCount": 1, "maxCount": 1 },
+        { "item": "minecraft:diamond_boots", "weight": 4, "minCount": 1, "maxCount": 1 }
       ]
     },
     {
-      "_comment": "绿箱 80% 概率刷出 1~2 瓶不重复基础战斗药水（恢复/机动/防御/软控）",
+      "_comment": "[4. 特殊护甲] 绿箱 5% 概率刷出 1 件自制特殊护甲（飞鹰胸甲）",
+      "chance": 0.05,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "unique": true,
+      "entries": [
+        { "item": "qinggong:eagle_chestplate", "weight": 100, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\"minecraft:protection\",lvl:1s}]}" }
+      ]
+    },
+    {
+      "_comment": "[5. 变身器] 绿箱 6% 概率刷出 1 件变身器（蜘蛛侠面具/小丑面具各 3%，绿箱不刷凋零风暴）",
+      "chance": 0.06,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "unique": true,
+      "entries": [
+        { "item": "spiderman:transform_item", "weight": 50, "minCount": 1, "maxCount": 1 },
+        { "item": "joker:joker_mask", "weight": 50, "minCount": 1, "maxCount": 1 }
+      ]
+    },
+    {
+      "_comment": "[6A. 自制道具 - 战术道具] 绿箱 55% 概率刷出 1 件战术卷轴或药丸",
+      "chance": 0.55,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "unique": true,
+      "entries": [
+        { "item": "pvpbattle:teleport_scroll", "weight": 26, "minCount": 1, "maxCount": 1 },
+        { "item": "pvpbattle:binding_scroll", "weight": 26, "minCount": 1, "maxCount": 1 },
+        { "item": "pvpbattle:demon_scroll", "weight": 23, "minCount": 1, "maxCount": 1 },
+        { "item": "geminiitems:pill", "weight": 25, "minCount": 1, "maxCount": 1 }
+      ]
+    },
+    {
+      "_comment": "[6B. 自制道具 - 复活卷轴] 绿箱独立 2.5% 概率",
+      "chance": 0.025,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "unique": true,
+      "entries": [
+        { "item": "pvpbattle:revival_scroll", "weight": 100, "minCount": 1, "maxCount": 1 }
+      ]
+    },
+    {
+      "_comment": "[6C. 自制道具 - 无限宝石与手套] 绿箱 10% 概率刷出 1 颗原石或手套（每颗原石 1.5%，手套 1.0%）",
+      "chance": 0.1,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "unique": true,
+      "entries": [
+        { "item": "infinitygauntlet:power_stone", "weight": 15, "minCount": 1, "maxCount": 1 },
+        { "item": "infinitygauntlet:space_stone", "weight": 15, "minCount": 1, "maxCount": 1 },
+        { "item": "infinitygauntlet:reality_stone", "weight": 15, "minCount": 1, "maxCount": 1 },
+        { "item": "infinitygauntlet:soul_stone", "weight": 15, "minCount": 1, "maxCount": 1 },
+        { "item": "infinitygauntlet:time_stone", "weight": 15, "minCount": 1, "maxCount": 1 },
+        { "item": "infinitygauntlet:mind_stone", "weight": 15, "minCount": 1, "maxCount": 1 },
+        { "item": "infinitygauntlet:infinity_gauntlet", "weight": 10, "minCount": 1, "maxCount": 1 }
+      ]
+    },
+    {
+      "_comment": "[6D. 自制道具 - 刷怪蛋] 绿箱 5% 概率刷出 1 颗刷怪蛋（小丑/蜘蛛侠各 2.5%，固定 1 颗）",
+      "chance": 0.05,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "unique": true,
+      "entries": [
+        { "item": "joker:spawn_egg", "weight": 50, "minCount": 1, "maxCount": 1 },
+        { "item": "spiderman:spawn_egg", "weight": 50, "minCount": 1, "maxCount": 1 }
+      ]
+    },
+    {
+      "_comment": "[7. 食物] 绿箱 100% 必出 1~2 种不重复实用食物（原版 + 农夫乐事 + 辣条/巧克力）",
+      "chance": 1.0,
+      "minRolls": 1,
+      "maxRolls": 2,
+      "unique": true,
+      "entries": [
+        { "item": "minecraft:cooked_beef", "weight": 18, "minCount": 4, "maxCount": 8 },
+        { "item": "minecraft:cooked_porkchop", "weight": 16, "minCount": 4, "maxCount": 8 },
+        { "item": "minecraft:cooked_mutton", "weight": 14, "minCount": 4, "maxCount": 8 },
+        { "item": "minecraft:golden_carrot", "weight": 16, "minCount": 4, "maxCount": 8 },
+        { "item": "minecraft:cooked_salmon", "weight": 12, "minCount": 4, "maxCount": 8 },
+        { "item": "minecraft:baked_potato", "weight": 10, "minCount": 6, "maxCount": 10 },
+        { "item": "minecraft:golden_apple", "weight": 10, "minCount": 1, "maxCount": 2 },
+        { "item": "farmersdelight:hamburger", "weight": 16, "minCount": 2, "maxCount": 4 },
+        { "item": "farmersdelight:bacon_sandwich", "weight": 14, "minCount": 2, "maxCount": 4 },
+        { "item": "farmersdelight:chicken_sandwich", "weight": 14, "minCount": 2, "maxCount": 4 },
+        { "item": "farmersdelight:mutton_wrap", "weight": 14, "minCount": 2, "maxCount": 4 },
+        { "item": "farmersdelight:barbecue_stick", "weight": 14, "minCount": 3, "maxCount": 5 },
+        { "item": "farmersdelight:apple_pie_slice", "weight": 12, "minCount": 3, "maxCount": 6 },
+        { "item": "farmersdelight:sweet_berry_cheesecake_slice", "weight": 12, "minCount": 3, "maxCount": 6 },
+        { "item": "farmersdelight:melon_juice", "weight": 10, "minCount": 1, "maxCount": 2 },
+        { "item": "farmersdelight:apple_cider", "weight": 8, "minCount": 1, "maxCount": 1 },
+        { "item": "spiderman:latiao", "weight": 8, "minCount": 1, "maxCount": 2 },
+        { "item": "joker:chocolate", "weight": 8, "minCount": 1, "maxCount": 2 }
+      ]
+    },
+    {
+      "_comment": "[8. 药水] 绿箱 80% 概率刷出 1~2 瓶不重复基础战斗药水",
       "chance": 0.8,
       "minRolls": 1,
       "maxRolls": 2,
       "unique": true,
       "entries": [
-        {
-          "item": "minecraft:potion",
-          "weight": 18,
-          "minCount": 1,
-          "maxCount": 1,
-          "nbt": "{Potion:\"minecraft:healing\"}"
-        },
-        {
-          "item": "minecraft:splash_potion",
-          "weight": 16,
-          "minCount": 1,
-          "maxCount": 1,
-          "nbt": "{Potion:\"minecraft:healing\"}"
-        },
-        {
-          "item": "minecraft:potion",
-          "weight": 16,
-          "minCount": 1,
-          "maxCount": 1,
-          "nbt": "{Potion:\"minecraft:swiftness\"}"
-        },
-        {
-          "item": "minecraft:potion",
-          "weight": 14,
-          "minCount": 1,
-          "maxCount": 1,
-          "nbt": "{Potion:\"minecraft:regeneration\"}"
-        },
-        {
-          "item": "minecraft:potion",
-          "weight": 12,
-          "minCount": 1,
-          "maxCount": 1,
-          "nbt": "{Potion:\"minecraft:leaping\"}"
-        },
-        {
-          "item": "minecraft:potion",
-          "weight": 12,
-          "minCount": 1,
-          "maxCount": 1,
-          "nbt": "{Potion:\"minecraft:fire_resistance\"}"
-        },
-        {
-          "item": "minecraft:potion",
-          "weight": 10,
-          "minCount": 1,
-          "maxCount": 1,
-          "nbt": "{Potion:\"minecraft:slow_falling\"}"
-        },
-        {
-          "item": "minecraft:splash_potion",
-          "weight": 12,
-          "minCount": 1,
-          "maxCount": 1,
-          "nbt": "{Potion:\"minecraft:weakness\"}"
-        },
-        {
-          "item": "minecraft:splash_potion",
-          "weight": 12,
-          "minCount": 1,
-          "maxCount": 1,
-          "nbt": "{Potion:\"minecraft:slowness\"}"
-        },
-        {
-          "item": "minecraft:splash_potion",
-          "weight": 10,
-          "minCount": 1,
-          "maxCount": 1,
-          "nbt": "{Potion:\"minecraft:harming\"}"
-        }
+        { "item": "minecraft:potion", "weight": 18, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\"minecraft:healing\"}" },
+        { "item": "minecraft:splash_potion", "weight": 16, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\"minecraft:healing\"}" },
+        { "item": "minecraft:potion", "weight": 16, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\"minecraft:swiftness\"}" },
+        { "item": "minecraft:potion", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\"minecraft:regeneration\"}" },
+        { "item": "minecraft:potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\"minecraft:leaping\"}" },
+        { "item": "minecraft:potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\"minecraft:fire_resistance\"}" },
+        { "item": "minecraft:potion", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\"minecraft:slow_falling\"}" },
+        { "item": "minecraft:splash_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\"minecraft:weakness\"}" },
+        { "item": "minecraft:splash_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\"minecraft:slowness\"}" },
+        { "item": "minecraft:splash_potion", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\"minecraft:harming\"}" }
       ]
     }
   ],
   "entries": [
-    {
-      "item": "minecraft:iron_sword",
-      "weight": 12,
-      "minCount": 1,
-      "maxCount": 1
-    },
-    {
-      "item": "minecraft:iron_sword",
-      "weight": 8,
-      "minCount": 1,
-      "maxCount": 1,
-      "nbt": "{Enchantments:[{id:\"minecraft:sharpness\",lvl:1s}]}"
-    },
-    {
-      "item": "minecraft:iron_axe",
-      "weight": 10,
-      "minCount": 1,
-      "maxCount": 1
-    },
-    {
-      "item": "minecraft:bow",
-      "weight": 12,
-      "minCount": 1,
-      "maxCount": 1
-    },
-    {
-      "item": "minecraft:bow",
-      "weight": 7,
-      "minCount": 1,
-      "maxCount": 1,
-      "nbt": "{Enchantments:[{id:\"minecraft:power\",lvl:1s}]}"
-    },
-    {
-      "item": "minecraft:crossbow",
-      "weight": 10,
-      "minCount": 1,
-      "maxCount": 1
-    },
-    {
-      "item": "minecraft:shield",
-      "weight": 12,
-      "minCount": 1,
-      "maxCount": 1
-    },
-    {
-      "item": "minecraft:arrow",
-      "weight": 20,
-      "minCount": 12,
-      "maxCount": 24
-    },
-    {
-      "item": "minecraft:spectral_arrow",
-      "weight": 10,
-      "minCount": 6,
-      "maxCount": 12
-    },
-    {
-      "item": "minecraft:tipped_arrow",
-      "weight": 8,
-      "minCount": 4,
-      "maxCount": 8,
-      "nbt": "{Potion:\"minecraft:slowness\"}"
-    },
-    {
-      "item": "minecraft:tipped_arrow",
-      "weight": 8,
-      "minCount": 4,
-      "maxCount": 8,
-      "nbt": "{Potion:\"minecraft:poison\"}"
-    },
-    {
-      "item": "minecraft:ender_pearl",
-      "weight": 12,
-      "minCount": 1,
-      "maxCount": 2
-    },
-    {
-      "item": "minecraft:golden_apple",
-      "weight": 10,
-      "minCount": 1,
-      "maxCount": 2
-    },
-    {
-      "item": "minecraft:milk_bucket",
-      "weight": 8,
-      "minCount": 1,
-      "maxCount": 1
-    },
-    {
-      "item": "minecraft:cobweb",
-      "weight": 8,
-      "minCount": 2,
-      "maxCount": 4
-    },
-    {
-      "item": "minecraft:cooked_beef",
-      "weight": 12,
-      "minCount": 3,
-      "maxCount": 6
-    },
-    {
-      "item": "farmersdelight:apple_cider",
-      "weight": 7,
-      "minCount": 1,
-      "maxCount": 1
-    },
-    {
-      "item": "kubejs:skill_point_crystal",
-      "weight": 12,
-      "minCount": 1,
-      "maxCount": 1
-    },
-    {
-      "item": "pvpbattle:teleport_scroll",
-      "weight": 7,
-      "minCount": 1,
-      "maxCount": 1
-    },
-    {
-      "item": "pvpbattle:binding_scroll",
-      "weight": 7,
-      "minCount": 1,
-      "maxCount": 1
-    },
-    {
-      "item": "pvpbattle:demon_scroll",
-      "weight": 7,
-      "minCount": 1,
-      "maxCount": 1
-    },
-    {
-      "item": "geminiitems:pill",
-      "weight": 7,
-      "minCount": 1,
-      "maxCount": 1
-    },
-    {
-      "item": "infinitygauntlet:power_stone",
-      "weight": 1,
-      "minCount": 1,
-      "maxCount": 1
-    },
-    {
-      "item": "infinitygauntlet:space_stone",
-      "weight": 1,
-      "minCount": 1,
-      "maxCount": 1
-    },
-    {
-      "item": "infinitygauntlet:reality_stone",
-      "weight": 1,
-      "minCount": 1,
-      "maxCount": 1
-    },
-    {
-      "item": "infinitygauntlet:soul_stone",
-      "weight": 1,
-      "minCount": 1,
-      "maxCount": 1
-    },
-    {
-      "item": "infinitygauntlet:time_stone",
-      "weight": 1,
-      "minCount": 1,
-      "maxCount": 1
-    },
-    {
-      "item": "infinitygauntlet:mind_stone",
-      "weight": 1,
-      "minCount": 1,
-      "maxCount": 1
-    },
-    {
-      "item": "infinitygauntlet:infinity_gauntlet",
-      "weight": 1,
-      "minCount": 1,
-      "maxCount": 1
-    }
+    { "item": "minecraft:iron_sword", "weight": 14, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:iron_sword", "weight": 9, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\"minecraft:sharpness\",lvl:1s}]}" },
+    { "item": "minecraft:iron_axe", "weight": 12, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:bow", "weight": 12, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:bow", "weight": 8, "minCount": 1, "maxCount": 1, "nbt": "{Enchantments:[{id:\"minecraft:power\",lvl:1s}]}" },
+    { "item": "minecraft:crossbow", "weight": 10, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:shield", "weight": 14, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:ender_pearl", "weight": 14, "minCount": 1, "maxCount": 2 },
+    { "item": "minecraft:milk_bucket", "weight": 10, "minCount": 1, "maxCount": 1 },
+    { "item": "minecraft:cobweb", "weight": 10, "minCount": 2, "maxCount": 4 }
   ]
 }

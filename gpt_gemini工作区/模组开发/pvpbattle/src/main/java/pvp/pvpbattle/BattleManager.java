@@ -841,8 +841,11 @@ public final class BattleManager {
 
     private static void clearMatchInventory(MinecraftServer server, ServerPlayer p) {
         if (p.isCreative()) return;
-        p.getInventory().clearContent();
         p.containerMenu.setCarried(ItemStack.EMPTY);
+        p.getInventory().clearContent();
+        p.inventoryMenu.getCraftSlots().clearContent();
+        p.closeContainer();
+        p.getInventory().clearContent();
         // 同步清空 Curios 饰品栏，防止本局佩戴的戒指/饰品残留到大厅
         runSilent(server, "curios clear " + p.getGameProfile().getName());
         p.inventoryMenu.broadcastChanges();
@@ -850,8 +853,11 @@ public final class BattleManager {
 
     private static void resetStartingInventory(MinecraftServer server, ServerPlayer p) {
         if (p.isCreative() || p.isSpectator()) return;
-        p.getInventory().clearContent();
         p.containerMenu.setCarried(ItemStack.EMPTY);
+        p.getInventory().clearContent();
+        p.inventoryMenu.getCraftSlots().clearContent();
+        p.closeContainer();
+        p.getInventory().clearContent();
         // 同步清空 Curios 饰品栏，防止上一局佩戴的戒指/饰品带入新对局
         runSilent(server, "curios clear " + p.getGameProfile().getName());
         Item grapple = ForgeRegistries.ITEMS.getValue(new ResourceLocation("arcanegrapple", "grapple"));

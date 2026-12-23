@@ -86,11 +86,11 @@ public final class Client {
         tip.add(Component.literal("§9[").append(KEYS[1].getTranslatedKeyMessage()).append("] §f§l阿瓦隆 §8｜ §7空挡冷却 §f7.0s §8｜ §7反伤 §c12"));
         tip.add(Component.literal("  §7▸ 开启 §e0.7s §7绝对招架，成功格挡立刻§a重置冷却"));
         tip.add(Component.literal("  §7▸ §b6 格内 §7展开圣鞘结界反击、击退并震慑攻击者"));
-        tip.add(Component.literal("§6[").append(KEYS[2].getTranslatedKeyMessage()).append("] §f§l誓约光波 §e(三段蓄力) §8｜ §7冷却 §f18.0s §8｜ §7伤害 §c36"));
+        tip.add(Component.literal("§6[").append(KEYS[2].getTranslatedKeyMessage()).append("] §f§l誓约光波 §e(三段蓄力) §8｜ §7冷却 §f36.0s §8｜ §7伤害 §c12/24/36"));
         tip.add(Component.literal("  §7▸ §e按住蓄力§7（最高 §f3.0s / 3 段§7），松手或满条自动释放"));
-        tip.add(Component.literal("  §7▸ 直接释放：半径 §f6 格 §7｜ 长度 §f42 格 §7｜ 持续 §f2.0s"));
-        tip.add(Component.literal("  §7▸ 每蓄力 1 段(1s)：§e+3 格半径 §7/ §e+21 格长度 §7/ §e+2.0s 持续"));
-        tip.add(Component.literal("  §7▸ 3 段满蓄：§6半径 15 格(直径30格) §7｜ §6105 格 §7｜ §68.0s"));
+        tip.add(Component.literal("  §7▸ 直接/I段：§c12 伤 §7｜ 半径 §f6/9 格 §7｜ 长度 §f42/63 格 §7｜ §f2/4s"));
+        tip.add(Component.literal("  §7▸ II段(2s)：§c24 伤 §7｜ 半径 §e12 格 §7｜ 长度 §e84 格 §7｜ §e6.0s"));
+        tip.add(Component.literal("  §7▸ III段满蓄(3s)：§c§l36 伤 §7｜ §6半径 15 格(直径30格) §7｜ §6105 格 §7｜ §68.0s"));
         tip.add(Component.literal("  §8▸ 持续期间撞入光柱的敌人均受一次伤害；蓄力时切手将取消"));
     }
     public static void receive(Object p){
@@ -178,10 +178,11 @@ public final class Client {
             case 3 -> "§f§l✦ 誓约满蓄 [ III 段 ] ✦";
             default -> "§7誓约蓄力 §f[ 基础 ]";
         };
+        int dmg=Math.max(1,stage)*12;
         int rad=(int)Math.round(chargeBaseRadius+3.0*stage);
         int rng=(int)Math.round(chargeBaseRange*(1.0+0.5*stage));
         double durSec=(chargeBaseDuration*(1+stage))/20.0;
-        String stats=String.format("§7半径 §e%d格 §8| §7长度 §e%d格 §8| §7持续 §e%.1fs",rad,rng,durSec);
+        String stats=String.format("§7伤害 §c%d §8| §7半径 §e%d格 §8| §7长度 §e%d格 §8| §7持续 §e%.1fs",dmg,rad,rng,durSec);
         g.drawCenteredString(m.font,tierLabel,w/2,by-13,0xffffe7ad);
         var pos=g.pose();
         pos.pushPose();

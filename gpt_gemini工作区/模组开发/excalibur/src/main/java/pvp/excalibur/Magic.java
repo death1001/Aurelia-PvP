@@ -36,6 +36,7 @@ public final class Magic {
         long releaseTick;
         int stage, range, duration;
         double radius;
+        float damage;
         Wave(long id,ServerPlayer p,long start,int baseRange,int baseDuration){
             this.id=id;this.caster=p.getId();this.world=p.serverLevel();
             this.origin=p.getEyePosition();this.aim=p.getLookAngle().normalize();
@@ -57,6 +58,7 @@ public final class Magic {
             this.radius=Shape.RADIUS+3.0*stage;
             this.range=(int)Math.round(baseRange*(1.0+0.5*stage));
             this.duration=baseDuration*(1+stage);
+            this.damage=(float)(Config.CDMG.get()*Math.max(1,stage)/3.0);
         }
     }
     private static final Map<UUID,Wave> waves=new HashMap<>();
@@ -197,7 +199,7 @@ public final class Magic {
             var box=new AABB(w.origin,w.origin.add(w.aim.scale(reach))).inflate(w.radius+.1);
             for(var enemy:w.world.getEntitiesOfClass(LivingEntity.class,box,v->BattleAccess.target(p,v)&&!w.hit.contains(v.getUUID()))){
                 var c=enemy.getBoundingBox().getCenter();var d=c.subtract(w.origin);double u=d.dot(w.aim),v2=d.subtract(w.aim.scale(u)).lengthSqr();
-                if(Shape.wave(u,v2,0,reach,w.radius)&&lane(p,w,c,u)){w.hit.add(enemy.getUUID());if(BattleAccess.damage(p,enemy,Config.CDMG.get().floatValue()))Net.near(w.world,c,new Net.FxHit(p.getId(),c,2));}
+                if(Shape.wave(u,v2,0,reach,w.radius)&&lane(p,w,c,u)){w.hit.add(enemy.getUUID());if(BattleAccess.damage(p,enemy,w.damage))Net.near(w.world,c,new Net.FxHit(p.getId(),c,2));}
             }
             if(elapsed+1>=totalActive)waves.remove(id);
         }
