@@ -1,0 +1,30 @@
+package pvp.captainamerica.network;
+
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.simple.SimpleChannel;
+import pvp.captainamerica.CaptainAmericaMod;
+
+/** 客户端 <-> 服务端网络包：变身状态同步 + 振金盾牌 Z/X/C 技能请求。 */
+public final class ModPackets {
+    private static final String PROTOCOL = "1";
+    public static SimpleChannel CHANNEL;
+
+    private ModPackets() {}
+
+    public static void init() {
+        CHANNEL = NetworkRegistry.newSimpleChannel(
+                new ResourceLocation(CaptainAmericaMod.MODID, "main"),
+                () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
+
+        int id = 0;
+        CHANNEL.messageBuilder(AbilityStatePacket.class, id++)
+                .encoder(AbilityStatePacket::encode)
+                .decoder(AbilityStatePacket::decode)
+                .consumerMainThread(AbilityStatePacket::handle).add();
+        CHANNEL.messageBuilder(ShieldSkillPacket.class, id++)
+                .encoder(ShieldSkillPacket::encode)
+                .decoder(ShieldSkillPacket::decode)
+                .consumerMainThread(ShieldSkillPacket::handle).add();
+    }
+}
