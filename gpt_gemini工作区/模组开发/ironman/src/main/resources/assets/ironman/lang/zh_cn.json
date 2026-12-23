@@ -1,0 +1,23 @@
+{
+  "entity.ironman.ironman": "方块胖小丑",
+  "entity.ironman.card": "飞牌",
+  "item.ironman.spawn_egg": "方块小丑 刷怪蛋",
+  "item.ironman.ironman_mask": "小丑面具",
+  "item.ironman.ironman_mask.desc": "右键变身：强制穿上全套小丑战甲，解锁 V/B/R 三技能与超级跳；再次右键解除",
+  "item.ironman.energy": "巧克力",
+  "item.ironman.energy.desc": "手持时小丑会顶你讨食；右键未招募小丑可招募，右键自己的小丑回血12点；自己吃下可获得3秒巧克力效果",
+  "item.ironman.helmet": "小丑头罩",
+  "item.ironman.chestplate": "小丑战衣",
+  "item.ironman.leggings": "小丑护腿",
+  "item.ironman.boots": "小丑战靴",
+  "effect.ironman.energy_effect": "巧克力效果",
+  "effect.ironman.flight_effect": "转圈舞：50%概率免伤",
+  "command.ironman.usage": "用法: /ironman <taunt|victory|angry|confused|repulsor|reset>",
+  "subtitle.ironman.taunt": "小丑：拍肚子",
+  "key.ironman.dance": "V 转圈舞：跳起+10秒内50%概率免伤（冷却30秒）",
+  "key.ironman.card": "B 发射飞牌：高速立体扑克牌（冷却3秒）",
+  "key.ironman.domain": "R 巧克力领域：展开马戏团舞台，持续30秒",
+  "key.ironman.superjump": "超级跳（空中最多2下）",
+  "key.categories.ironman": "小丑能力",
+  "item.ironman.transformer": "小丑变身器"
+}

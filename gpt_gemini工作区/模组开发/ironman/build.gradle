@@ -1,0 +1,98 @@
+plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
+
+version = '1.1.0'
+group = 'pvp'
+archivesBaseName = 'ironman'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    runs {
+        client {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            mods { ironman { source sourceSets.main } }
+        }
+        server {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            mods { ironman { source sourceSets.main } }
+        }
+    }
+}
+
+repositories {
+    maven { url = 'https://maven.aliyun.com/repository/public' }
+    maven { url = 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+    maven { url = 'https://maven.minecraftforge.net/' }
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroup 'software.bernie.geckolib' }
+    }
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
+    implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.20.1:4.8.6')
+    compileOnly files('../classskills/build/classes/java/main')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+jar {
+    manifest {
+        attributes([
+            'Specification-Title'     : 'ironman',
+            'Specification-Vendor'    : 'pvp',
+            'Specification-Version'   : '1',
+            'Implementation-Title'    : project.name,
+            'Implementation-Version'  : project.jar.archiveVersion,
+            'Implementation-Vendor'   : 'pvp',
+            'MixinConfigs'            : 'ironman.mixins.json'
+        ])
+    }
+}
+
+jar.finalizedBy('reobfJar')
+
+// 默认 JUnit test 任务的 runtimeClasspath 含 Forge 依赖，离线环境缺 srgutils；
+// 本 Mod 使用纯 Java 的 ruleChecks 任务代替，故禁用默认 test。
+tasks.named('test') { enabled = false }
+
+// ---- 单元测试：纯 Java 规则校验（不依赖游戏运行时）----
+// RuleChecks 只使用 JDK 标准库，classpath 仅指向 test 编译输出，
+// 避免继承 Forge 依赖导致离线模式解析 srgutils 失败。
+tasks.register('ruleChecks', JavaExec) {
+    dependsOn 'compileTestJava', 'processResources'
+    classpath = files(sourceSets.test.output.classesDirs, sourceSets.main.output.resourcesDir)
+    mainClass = 'pvp.ironman.RuleChecks'
+}
+check.dependsOn 'ruleChecks'
+
+// ---- GameTest：世界内行为校验 ----
+sourceSets {
+    gameTest {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+minecraft {
+    runs {
+        gameTestServer {
+            workingDirectory project.file('run/gameTest')
+            property 'forge.enabledGameTestNamespaces', 'ironman'
+            mods { ironman { source sourceSets.main; source sourceSets.gameTest } }
+        }
+    }
+}
+tasks.named('gameTestClasses') { dependsOn 'classes' }
+
