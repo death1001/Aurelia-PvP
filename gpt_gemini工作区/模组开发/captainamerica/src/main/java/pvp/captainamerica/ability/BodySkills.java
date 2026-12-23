@@ -64,14 +64,28 @@ public final class BodySkills {
         }
     }
 
-    /** 突进 4 格：路径有固体方块则拒绝释放且不进冷却。 */
+    /** 水平突进 4 格：沿途检测脚/身/头三层方块，抬头不会飞向天空、也不会钻入矮缝卡头。 */
     private static boolean rush(ServerPlayer p) {
-        Vec3 look = p.getViewVector(1.0F);
+        Vec3 view = p.getViewVector(1.0F);
+        Vec3 look = new Vec3(view.x, 0.0D, view.z);
+        if (look.lengthSqr() < 1.0E-6D) {
+            float rad = p.getYRot() * (float) Math.PI / 180.0F;
+            look = new Vec3(-net.minecraft.util.Mth.sin(rad), 0.0D, net.minecraft.util.Mth.cos(rad));
+        } else {
+            look = look.normalize();
+        }
         Vec3 start = p.position();
         double reach = 0;
-        for (double d = 0.5D; d <= RUSH_DISTANCE; d += 0.25D) {
+        for (double d = 0.25D; d <= RUSH_DISTANCE; d += 0.25D) {
             Vec3 at = start.add(look.scale(d));
-            if (p.level().getBlockState(net.minecraft.core.BlockPos.containing(at)).isSolid()) break;
+            boolean blocked = false;
+            for (double h : new double[]{0.2D, 1.0D, 1.8D}) {
+                if (p.level().getBlockState(net.minecraft.core.BlockPos.containing(at.x, at.y + h, at.z)).isSolid()) {
+                    blocked = true;
+                    break;
+                }
+            }
+            if (blocked) break;
             reach = d;
         }
         if (reach < 0.5D) {
@@ -149,6 +163,7 @@ public final class BodySkills {
             PARRY_WINDOW.remove(id);
             if (!Boolean.TRUE.equals(PARRY_HIT.remove(id))) {
                 SkillCooldowns.refundHalf(p, "parry", now); // 未受击返还一半冷却
+                CaptainAmericaAbilities.syncClassSkills(p); // 同步职业栏 B 技能倒计时
             }
         }
     }

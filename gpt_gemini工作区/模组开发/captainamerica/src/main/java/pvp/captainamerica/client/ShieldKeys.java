@@ -78,10 +78,17 @@ public final class ShieldKeys {
             while (KEYS[i].consumeClick()) pressed = true;
             if (pressed && allowed) {
                 ModPackets.CHANNEL.sendToServer(new ShieldSkillPacket(i + 1));
-                CLIENT_CD[i] = COOLDOWN_SECONDS[i] * 20;
+                // 不在此预设满冷却，等服务端 ShieldCooldownPacket 同步真实剩余冷却
             }
             if (CLIENT_CD[i] > 0) CLIENT_CD[i]--;
         }
+    }
+
+    /** 由服务端 ShieldCooldownPacket 同步真实剩余冷却（秒）。 */
+    public static void setCooldowns(int throwSec, int wallSec, int bounceSec) {
+        CLIENT_CD[0] = Math.max(0, throwSec) * 20;
+        CLIENT_CD[1] = Math.max(0, wallSec) * 20;
+        CLIENT_CD[2] = Math.max(0, bounceSec) * 20;
     }
 
     @SubscribeEvent

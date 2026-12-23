@@ -95,11 +95,16 @@ public final class RuleChecks {
         check(ent.contains("fireRepulsor(tgt)"), "NPC basic attack uses projectile (no double direct damage)");
         check(ent.contains("damageSources().mobAttack(this)"), "NPC damage attributes kill to NPC");
         check(ent.contains("setFlying(false)"), "NPC can land after losing target");
+        check(ent.contains("if (combat) flyTicks = 0;"), "flyTicks reset while combat");
+        check(ent.contains("this.getLastHurtByMob() != e"), "disc hits target or actual provoker");
         check(ent.contains("new MicroMissile("), "NPC missile barrage spawns real missiles");
 
         String ab2 = src("ability/IronManAbilities.java");
         check(ab2.contains("FLIGHT_GRACE_TICKS"), "flight onGround race grace window");
-        check(ab2.contains("\"aboveGroundTickCount\""), "flight anti-kick reset");
+        check(ab2.contains("\"f_9737_\"") && ab2.contains("\"aboveGroundTickCount\""),
+                "flight anti-kick reset resolves both SRG and dev field names");
+        check(ab2.contains("aboveGroundResolved = true;"), "reflection resolved only once");
+        check(ab2.contains("if (!IronManArmor.valid(p, token))"), "startJetpackFlight validates armor token");
         check(ab2.contains("FLIGHT_ASCENDING"), "flight supports hover/descend");
         check(ab2.contains("indirectMagic(sp, sp)"), "spin disc damage binds caster");
         check(ab2.contains("dx * dx + dz * dz > r * r"), "spin disc uses horizontal cylinder");
@@ -120,9 +125,14 @@ public final class RuleChecks {
         check(bolt.contains("shooter instanceof IronManEntity") && missile.contains("shooter instanceof IronManEntity"),
                 "projectiles apply NPC friend-fire filter");
         check(missile.contains("recordMissileHit"), "missile hit counted only after real damage");
-        check(src("client/RepulsorBoltRenderer.java").contains("applyRotations")
-                && src("client/MicroMissileRenderer.java").contains("applyRotations"),
-                "projectiles render along flight direction");
+        check(src("client/RepulsorBoltRenderer.java").contains("Mth.lerp(partialTick, entity.yRotO")
+                && src("client/MicroMissileRenderer.java").contains("Mth.lerp(partialTick, entity.yRotO"),
+                "projectiles render with interpolated yaw/pitch");
+        String pkt = src("network/PalmLaserPacket.java");
+        check(pkt != null && pkt.contains("InteractionHand.MAIN_HAND") && pkt.contains("OFF_HAND"),
+                "server validates empty hands for palm laser");
+        check(src("client/ClientInteractHandler.java").contains("evt.getHand() != InteractionHand.MAIN_HAND"),
+                "client only sends main-hand right click");
 
         String armor = src("item/IronManArmor.java");
         check(armor.contains("putBoolean(\"Unbreakable\", true)"), "bound armor is Unbreakable");

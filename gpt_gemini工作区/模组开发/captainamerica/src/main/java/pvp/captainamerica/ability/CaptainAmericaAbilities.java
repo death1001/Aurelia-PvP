@@ -39,6 +39,7 @@ public final class CaptainAmericaAbilities {
         syncClassSkills(p);
         ModPackets.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p),
                 new AbilityStatePacket(p.getUUID(), true));
+        pvp.captainamerica.network.ShieldCooldownPacket.send(p);
     }
 
     public static void deactivateTransformed(ServerPlayer p) {
@@ -120,7 +121,7 @@ public final class CaptainAmericaAbilities {
             var caster = target.level() instanceof net.minecraft.server.level.ServerLevel sl
                     ? sl.getServer().getPlayerList().getPlayer(e.getKey()) : null;
             var center = WALL_CENTER.get(e.getKey());
-            if (caster == null || center == null) continue;
+            if (caster == null || center == null || caster.level() != target.level()) continue;
             if (center.distanceToSqr(target.position()) <= WALL_RADIUS * WALL_RADIUS
                     && AllyCheck.isFriendly(caster, target)) return true;
         }

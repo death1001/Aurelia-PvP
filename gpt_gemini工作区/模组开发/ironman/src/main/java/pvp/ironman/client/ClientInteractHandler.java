@@ -18,6 +18,7 @@ public final class ClientInteractHandler {
     @SubscribeEvent
     public static void onRightClickEmpty(PlayerInteractEvent.RightClickEmpty evt) {
         if (!ClientAbilityState.localTransformed()) return;
+        if (evt.getHand() != InteractionHand.MAIN_HAND) return; // 避免双手重复发包
         Player p = evt.getEntity();
         if (!p.getItemInHand(InteractionHand.MAIN_HAND).isEmpty()
                 || !p.getItemInHand(InteractionHand.OFF_HAND).isEmpty()) return;

@@ -26,5 +26,9 @@ public final class ModPackets {
                 .encoder(ShieldSkillPacket::encode)
                 .decoder(ShieldSkillPacket::decode)
                 .consumerMainThread(ShieldSkillPacket::handle).add();
+        CHANNEL.messageBuilder(ShieldCooldownPacket.class, id++)
+                .encoder(ShieldCooldownPacket::encode)
+                .decoder(ShieldCooldownPacket::decode)
+                .consumerMainThread(ShieldCooldownPacket::handle).add();
     }
 }

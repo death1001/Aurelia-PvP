@@ -1,6 +1,7 @@
 package pvp.ironman.network;
 
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 import pvp.ironman.ability.IronManAbilities;
@@ -19,7 +20,10 @@ public class PalmLaserPacket {
         NetworkEvent.Context c = ctx.get();
         c.enqueueWork(() -> {
             ServerPlayer p = c.getSender();
-            if (p != null && IronManAbilities.isTransformed(p)) {
+            // 服务端二次校验主副手为空：防改包或切槽竞态下持武器发激光
+            if (p != null && IronManAbilities.isTransformed(p)
+                    && p.getItemInHand(InteractionHand.MAIN_HAND).isEmpty()
+                    && p.getItemInHand(InteractionHand.OFF_HAND).isEmpty()) {
                 IronManAbilities.firePalmLaser(p);
             }
         });

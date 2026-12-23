@@ -53,8 +53,10 @@ public final class ShieldSkills {
             Vec3 from = p.getEyePosition().add(look.scale(0.6D));
             int mode = slot == 1 ? CaptainShieldProjectile.MODE_THROW : CaptainShieldProjectile.MODE_BOUNCE;
             double speed = slot == 1 ? 0.40D : 0.36D;
-            p.level().addFreshEntity(new CaptainShieldProjectile(
-                    p.level(), from, look.scale(speed), p, mode));
+            CaptainShieldProjectile proj = new CaptainShieldProjectile(
+                    p.level(), from, look.scale(speed), p, mode);
+            proj.setCarriedStack(held); // 保留原绑定盾 NBT，回手/掉落时原样归还
+            p.level().addFreshEntity(proj);
             p.displayClientMessage(Component.literal(slot == 1
                     ? "§b【回旋飞盾】投掷振金盾牌！盾牌将回旋归来！"
                     : "§6【振金弹跳】振金盾牌在敌群间弹跳！"), true);
@@ -63,6 +65,7 @@ public final class ShieldSkills {
             p.displayClientMessage(Component.literal("§b【壁垒护盾】举起振金盾牌，屏障挡下弹幕 2 秒！"), true);
         }
         SkillCooldowns.use(p, action, now);
+        pvp.captainamerica.network.ShieldCooldownPacket.send(p);
         p.inventoryMenu.broadcastChanges();
     }
 

@@ -68,12 +68,19 @@ public final class RuleChecks {
         check(proj.contains("damageSources().thrown(this, shooter)"), "projectile damage bound to shooter");
         check(proj.contains("invulnerableTime = 0"), "projectile bypasses i-frames");
         check(proj.contains("hitIds"), "projectile dedupes per target");
+        check(proj.contains("setPos(position().add(getDeltaMovement()))"), "returning shield actually moves");
+        check(proj.contains("setCarriedStack") && proj.contains("carriedStack.copy()")
+                && !proj.contains("new ItemStack(CaptainAmericaMod.SHIELD.get())"),
+                "return/drop gives back original bound shield only");
 
         String body = src("ability/BodySkills.java");
         check(body != null && body.contains("damageSources().playerAttack(p)"), "body skills bind attacker");
         check(body.contains("AllyCheck.isFriendly"), "body skills filter allies");
         check(body.contains("前方障碍物阻挡"), "rush blocked by solid wall");
-        check(body.contains("refundHalf"), "untriggered parry refunds half cooldown");
+        check(body.contains("new Vec3(view.x, 0.0D, view.z)") && body.contains("0.2D, 1.0D, 1.8D"),
+                "rush is horizontal and checks foot/body/head blocks");
+        check(body.contains("refundHalf") && body.contains("CaptainAmericaAbilities.syncClassSkills(p)"),
+                "untriggered parry refunds half cooldown and syncs HUD");
 
         String shield = src("ability/ShieldSkills.java");
         check(shield != null && shield.contains("held.is(CaptainAmericaMod.SHIELD.get())"),
@@ -87,11 +94,22 @@ public final class RuleChecks {
                 && keys.contains("GLFW.GLFW_KEY_C"), "Z/X/C keys registered");
         check(keys.contains("ClientAbilityState.localTransformed()"), "shield keys only while transformed");
         check(keys.contains("new ShieldSkillPacket(i + 1)"), "shield keys send C2S packet");
+        check(keys.contains("setCooldowns") && !keys.contains("CLIENT_CD[i] = COOLDOWN_SECONDS[i] * 20"),
+                "client HUD cooldown synced from server");
 
         String armor = src("item/CaptainAmericaArmor.java");
         check(armor != null && armor.contains("putBoolean(\"Unbreakable\", true)"), "bound armor unbreakable");
         check(armor.contains("new ItemStack(CaptainAmericaMod.SHIELD.get())"), "transform grants shield");
         check(armor.contains("devices == 1 && shields <= 1"), "TOKEN anti-dupe covers shield");
+        check(armor.contains("CaptainShieldProjectile.class") && armor.contains("proj.discard()"),
+                "stop destroys in-flight shields");
+        check(!armor.contains("钢铁侠"), "no ironman comment residue");
+        String abilities = src("ability/CaptainAmericaAbilities.java");
+        check(abilities != null && abilities.contains("caster.level() != target.level()"),
+                "wall protection checks same dimension");
+        java.nio.file.Path csClient = new File("../classskills/src/main/java/pvp/classskills/ClassSkillsClient.java").toPath();
+        check(Files.isRegularFile(csClient) && Files.readString(csClient, StandardCharsets.UTF_8)
+                .contains("case \"captainamerica\""), "classskills registers captainamerica title and color");
         String cmd = src("CaptainAmericaCommands.java");
         check(cmd.contains("src.hasPermission(2)"), "debug command requires OP");
         String compat = src("compat/EpicFightCompat.java");

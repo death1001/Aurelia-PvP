@@ -17,8 +17,10 @@ public class RepulsorBoltRenderer extends GeoEntityRenderer<RepulsorBolt> {
     @Override
     protected void applyRotations(RepulsorBolt entity, PoseStack poseStack,
                                   float ageInTicks, float rotationYaw, float partialTick) {
-        // 模型沿 +Z 摆放：先局部俯仰（xRot 负值朝上），再绕 Y 偏航，与 syncRotation 一致
-        poseStack.mulPose(Axis.YP.rotationDegrees(rotationYaw));
-        poseStack.mulPose(Axis.XP.rotationDegrees(entity.getXRot()));
+        // 非 LivingEntity 的 rotationYaw 形参可能为 0，直接读实体插值后的 yaw/pitch
+        poseStack.mulPose(Axis.YP.rotationDegrees(
+                net.minecraft.util.Mth.lerp(partialTick, entity.yRotO, entity.getYRot())));
+        poseStack.mulPose(Axis.XP.rotationDegrees(
+                net.minecraft.util.Mth.lerp(partialTick, entity.xRotO, entity.getXRot())));
     }
 }

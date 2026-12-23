@@ -221,7 +221,7 @@ public class IronManEntity extends PathfinderMob implements GeoEntity, OwnableEn
                 setFlying(true); entityData.set(DATA_STATE, 4); flyTicks = 0;
             }
             if (isFlying()) {
-                flyTicks++;
+                if (combat) flyTicks = 0; else flyTicks++; // 仅失去目标后开始 5 秒降落计时
                 var v = getDeltaMovement();
                 if (combat) {
                     var d = tgt.position().subtract(position()).normalize();
@@ -323,8 +323,8 @@ public class IronManEntity extends PathfinderMob implements GeoEntity, OwnableEn
         for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class,
                 new net.minecraft.world.phys.AABB(discCenter).inflate(SPIN_RADIUS))) {
             if (e == this || !canAttack(e)) continue;
-            // 只伤害锁定目标或主动攻击过自己的敌人，不误伤路过的中立生物
-            if (e != tgt && e.getLastHurtByMob() != this) continue;
+            // 只伤害锁定目标或主动挑衅过自己的敌人（NPC 最近被 e 打过），不误伤路过的中立生物
+            if (e != tgt && this.getLastHurtByMob() != e) continue;
             double dx = e.getX() - discCenter.getX(), dz = e.getZ() - discCenter.getZ();
             if (dx * dx + dz * dz > SPIN_RADIUS * SPIN_RADIUS) continue;
             e.invulnerableTime = 0;

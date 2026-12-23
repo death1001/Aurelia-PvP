@@ -22,11 +22,12 @@ import net.minecraftforge.fml.common.Mod;
 import pvp.classskills.ClassSkillsAPI;
 import pvp.captainamerica.CaptainAmericaMod;
 import pvp.captainamerica.ability.CaptainAmericaAbilities;
+import pvp.captainamerica.entity.CaptainShieldProjectile;
 
 import java.util.UUID;
 
 /**
- * 钢铁侠变身管理与防刷锁死（对齐蜘蛛侠变身器标准模板）：
+ * 美国队长变身管理与防刷锁死（对齐蜘蛛侠变身器标准模板）：
  *  - 会话 TOKEN + BOUND/LOCK NBT 标记，防止脱甲刷装备、丢弃变身器共用、漏斗抽取与死亡掉落；
  *  - 变身前检查背包空位，空位不足时拒绝变身（绝不把原护甲掉地上）；
  *  - 配合 MenuMixin / CreativeMixin / InventoryHandlerMixin 形成完整防复制闭环。
@@ -146,6 +147,13 @@ public final class CaptainAmericaArmor {
     public static void stop(ServerPlayer p) {
         boolean wasActive = CaptainAmericaAbilities.isTransformed(p);
         CaptainAmericaAbilities.deactivateTransformed(p);
+        // 销毁该玩家仍在飞行的盾牌实体，避免解除变身/死亡后落地成为永久无绑定武器
+        for (CaptainShieldProjectile proj : p.level().getEntitiesOfClass(
+                CaptainShieldProjectile.class, p.getBoundingBox().inflate(64.0D))) {
+            if (proj.getOwner() != null && p.getUUID().equals(proj.getOwner().getUUID())) {
+                proj.discard();
+            }
+        }
         var inv = p.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack s = inv.getItem(i);
@@ -164,7 +172,7 @@ public final class CaptainAmericaArmor {
         }
     }
 
-    /** 兼容旧调用（如 GameTest）：强制换上全套钢铁侠盔甲。 */
+    /** 兼容旧调用（如 GameTest）：强制换上全套美国队长战甲。 */
     public static void equipFull(ServerPlayer p) {
         UUID token = CaptainAmericaAbilities.getSessionToken(p);
         for (EquipmentSlot slot : SLOTS) {

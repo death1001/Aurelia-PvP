@@ -50,6 +50,12 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
     private int maxRange = 16;
     private int life = 120;
     private boolean returning = false;
+    /** 投掷时从玩家主手取下的原绑定盾牌（含 BOUND/TOKEN/Unbreakable），回手/掉落时原样归还，杜绝刷盾。 */
+    private ItemStack carriedStack = ItemStack.EMPTY;
+
+    public void setCarriedStack(ItemStack stack) {
+        this.carriedStack = stack.copy();
+    }
 
     public CaptainShieldProjectile(EntityType<? extends CaptainShieldProjectile> type, Level level) {
         super(type, level);
@@ -110,6 +116,7 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
             }
             Vec3 dir = to.normalize();
             setDeltaMovement(dir.scale(0.75D));
+            setPos(position().add(getDeltaMovement())); // 原版 Projectile.tick 不会自动位移，必须显式推进回航位置
             syncRotation();
             return;
         }
@@ -184,20 +191,19 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
     }
 
     private void returnToHand(Player p) {
-        if (mode == MODE_THROW || mode == MODE_BOUNCE) {
-            ItemStack stack = new ItemStack(CaptainAmericaMod.SHIELD.get());
-            if (!p.getInventory().add(stack)) {
-                level().addFreshEntity(new ItemEntity(level(), p.getX(), p.getY(), p.getZ(), stack));
+        if ((mode == MODE_THROW || mode == MODE_BOUNCE) && !carriedStack.isEmpty()) {
+            if (!p.getInventory().add(carriedStack.copy())) {
+                level().addFreshEntity(new ItemEntity(level(), p.getX(), p.getY(), p.getZ(), carriedStack.copy()));
             }
         }
         discard();
     }
 
     private void dropOrDiscard() {
-        if (mode == MODE_THROW || mode == MODE_BOUNCE) {
-            ItemStack stack = new ItemStack(CaptainAmericaMod.SHIELD.get());
+        // 只归还原绑定盾牌，绝不凭空生成新普通盾（防止无限刷史诗武器）
+        if ((mode == MODE_THROW || mode == MODE_BOUNCE) && !carriedStack.isEmpty()) {
             level().addFreshEntity(new ItemEntity(level(), getX(), Math.max(getY(), level().getMinBuildHeight() + 2),
-                    getZ(), stack));
+                    getZ(), carriedStack.copy()));
         }
         discard();
     }
@@ -213,6 +219,7 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
         tag.putInt("Travelled", travelled);
         tag.putInt("Life", life);
         tag.putBoolean("Returning", returning);
+        if (!carriedStack.isEmpty()) tag.put("Carried", carriedStack.save(new CompoundTag()));
     }
 
     @Override
@@ -223,6 +230,7 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
         travelled = tag.getInt("Travelled");
         life = tag.getInt("Life");
         returning = tag.getBoolean("Returning");
+        carriedStack = tag.contains("Carried") ? ItemStack.of(tag.getCompound("Carried")) : ItemStack.EMPTY;
     }
 
     @Override

@@ -154,6 +154,11 @@ public final class IronManAbilities {
     public static void startJetpackFlight(ServerPlayer p) {
         UUID id = p.getUUID();
         if (!isTransformed(p)) return;
+        UUID token = SESSIONS.get(id);
+        if (!IronManArmor.valid(p, token)) {
+            IronManArmor.stop(p);
+            return;
+        }
         if (FLIGHT_LOCK.contains(id) || FLIGHT_UNTIL.containsKey(id)) {
             p.displayClientMessage(net.minecraft.network.chat.Component.literal(
                     "§c喷气飞行需落地后才能再次启动！"), true);
@@ -180,16 +185,24 @@ public final class IronManAbilities {
 
     /** 反射清零私有 aboveGroundTickCount，避免 allow-flight=false 服务器踢出短时喷气飞行玩家。 */
     private static void resetAboveGroundTicks(ServerPlayer sp) {
+        if (!aboveGroundResolved) {
+            aboveGroundResolved = true; // 无论成败只解析一次，避免每 tick 反复反射抛异常
+            try {
+                Class<?> cls = net.minecraft.server.network.ServerGamePacketListenerImpl.class;
+                for (String name : new String[]{"f_9737_", "aboveGroundTickCount"}) {
+                    try {
+                        aboveGroundField = cls.getDeclaredField(name);
+                        aboveGroundField.setAccessible(true);
+                        break;
+                    } catch (NoSuchFieldException ignored) { }
+                }
+            } catch (RuntimeException ignored) { }
+        }
+        if (aboveGroundField == null) return;
         try {
-            if (!aboveGroundResolved) {
-                aboveGroundField = net.minecraft.server.network.ServerGamePacketListenerImpl.class
-                        .getDeclaredField("aboveGroundTickCount");
-                aboveGroundField.setAccessible(true);
-                aboveGroundResolved = true;
-            }
-            if (aboveGroundField != null) aboveGroundField.setInt(sp.connection, 0);
+            aboveGroundField.setInt(sp.connection, 0);
         } catch (ReflectiveOperationException | RuntimeException ignored) {
-            // 字段被混淆或不可访问时降级为仅靠 8 tick 宽限与速度托举
+            // 字段不可写时降级为仅靠 8 tick 宽限与速度托举
         }
     }
 
@@ -205,6 +218,8 @@ public final class IronManAbilities {
 
     /** 空手右键：蓝色激光，3 秒冷却。 */
     public static void firePalmLaser(ServerPlayer p) {
+        if (!p.getItemInHand(InteractionHand.MAIN_HAND).isEmpty()
+                || !p.getItemInHand(InteractionHand.OFF_HAND).isEmpty()) return;
         UUID token = SESSIONS.get(p.getUUID());
         if (!IronManArmor.valid(p, token)) {
             IronManArmor.stop(p);
