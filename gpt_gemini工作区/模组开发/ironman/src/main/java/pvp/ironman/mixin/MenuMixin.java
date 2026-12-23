@@ -17,6 +17,9 @@ abstract class MenuMixin {
         if (locked(menu.getCarried())
                 || (index >= 0 && index < menu.slots.size() && locked(menu.getSlot(index).getItem()))
                 || (type == ClickType.SWAP && button >= 0 && button <= 40 && locked(player.getInventory().getItem(button)))) {
+            if (!player.level().isClientSide && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                sp.containerMenu.sendAllDataToRemote(); // 与 CreativeMixin 一致，取消后同步避免幽灵格
+            }
             ci.cancel();
         }
     }

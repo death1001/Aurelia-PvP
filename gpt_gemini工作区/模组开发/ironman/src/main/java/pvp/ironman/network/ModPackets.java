@@ -7,7 +7,7 @@ import pvp.ironman.IronManMod;
 
 /** 客户端 <-> 服务端网络包注册：双击跳跃飞行请求 + 变身状态同步。 */
 public final class ModPackets {
-    private static final String PROTOCOL = "3";
+    private static final String PROTOCOL = "5";
     public static SimpleChannel CHANNEL;
 
     private ModPackets() {}
@@ -26,5 +26,13 @@ public final class ModPackets {
                 .encoder(AbilityStatePacket::encode)
                 .decoder(AbilityStatePacket::decode)
                 .consumerMainThread(AbilityStatePacket::handle).add();
+        CHANNEL.messageBuilder(PalmLaserPacket.class, id++)
+                .encoder(PalmLaserPacket::encode)
+                .decoder(PalmLaserPacket::decode)
+                .consumerMainThread(PalmLaserPacket::handle).add();
+        CHANNEL.messageBuilder(FlightControlPacket.class, id++)
+                .encoder(FlightControlPacket::encode)
+                .decoder(FlightControlPacket::decode)
+                .consumerMainThread(FlightControlPacket::handle).add();
     }
 }

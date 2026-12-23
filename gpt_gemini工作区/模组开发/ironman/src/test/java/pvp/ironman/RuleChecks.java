@@ -88,6 +88,57 @@ public final class RuleChecks {
         check(ent.contains("missileTimer = 1200"), "missile 60s cooldown");
         check(ent.contains("TODO 特效"), "FX TODO comments present");
 
+        // ===== 代码审查修复回归校验（v1.2.1，防止同类漏洞复发）=====
+        check(ent.contains("Attributes.ATTACK_DAMAGE, 4.0D"), "NPC registers ATTACK_DAMAGE to avoid melee crash");
+        check(ent.contains("boolean combat = tgt != null && !isPlayerControlled()"),
+                "NPC skills only trigger with a combat target");
+        check(ent.contains("fireRepulsor(tgt)"), "NPC basic attack uses projectile (no double direct damage)");
+        check(ent.contains("damageSources().mobAttack(this)"), "NPC damage attributes kill to NPC");
+        check(ent.contains("setFlying(false)"), "NPC can land after losing target");
+        check(ent.contains("new MicroMissile("), "NPC missile barrage spawns real missiles");
+
+        String ab2 = src("ability/IronManAbilities.java");
+        check(ab2.contains("FLIGHT_GRACE_TICKS"), "flight onGround race grace window");
+        check(ab2.contains("\"aboveGroundTickCount\""), "flight anti-kick reset");
+        check(ab2.contains("FLIGHT_ASCENDING"), "flight supports hover/descend");
+        check(ab2.contains("indirectMagic(sp, sp)"), "spin disc damage binds caster");
+        check(ab2.contains("dx * dx + dz * dz > r * r"), "spin disc uses horizontal cylinder");
+        check(ab2.contains("invulnerableTime = 0"), "i-frame bypass for multi-hit skills");
+        check(!ab2.contains("onLogout"), "no duplicate PlayerLoggedOutEvent in IronManAbilities");
+
+        String cmd = src("IronManCommands.java");
+        check(cmd.contains("src.hasPermission(2)"), "debug command requires OP");
+
+        String emoteGoal = src("entity/goal/FunnyEmoteGoal.java");
+        check(!emoteGoal.contains("\"repulsor\""), "idle emotes never fire real projectiles");
+        String fleeGoal = src("entity/goal/FleeOwnerGoal.java");
+        check(fleeGoal.contains("mob.setFleeing(false)"), "flee goal clears fleeing state on stop");
+
+        String bolt = src("entity/RepulsorBolt.java");
+        String missile = src("entity/MicroMissile.java");
+        check(bolt.contains("pierceIFrames"), "laser pierces i-frames for multi-hit");
+        check(bolt.contains("shooter instanceof IronManEntity") && missile.contains("shooter instanceof IronManEntity"),
+                "projectiles apply NPC friend-fire filter");
+        check(missile.contains("recordMissileHit"), "missile hit counted only after real damage");
+        check(src("client/RepulsorBoltRenderer.java").contains("applyRotations")
+                && src("client/MicroMissileRenderer.java").contains("applyRotations"),
+                "projectiles render along flight direction");
+
+        String armor = src("item/IronManArmor.java");
+        check(armor.contains("putBoolean(\"Unbreakable\", true)"), "bound armor is Unbreakable");
+        check(armor.contains("broadcastChanges"), "toss cancellation syncs inventory");
+        check(src("mixin/MenuMixin.java").contains("sendAllDataToRemote"), "menu cancellation syncs client");
+        check(src("client/ClientAbilityState.java").contains("LoggingOut"), "client cache clears on disconnect");
+        check(src("ability/SkillCooldowns.java").contains("PlayerEvent.Clone"), "cooldowns survive death");
+
+        for (String dead : new String[]{"item/EnergyEffect.java", "entity/FlyGoal.java",
+                "entity/goal/BellyBashGoal.java", "client/AbilityHud.java"}) {
+            check(src(dead) == null, "dead code removed: " + dead);
+        }
+        String readme = new String(java.nio.file.Files.readAllBytes(new java.io.File("README.md").toPath()),
+                StandardCharsets.UTF_8);
+        check(readme.contains("钢铁侠") && !readme.contains("方块胖小丑"), "README describes ironman");
+
         System.out.println("RuleChecks: " + checks + " checks passed");
     }
 }

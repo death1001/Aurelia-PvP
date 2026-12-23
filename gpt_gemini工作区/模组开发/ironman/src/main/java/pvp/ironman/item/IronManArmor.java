@@ -89,6 +89,7 @@ public final class IronManArmor {
             ItemStack piece = new ItemStack(pieceFor(slot));
             piece.getOrCreateTag().putBoolean(BOUND, true);
             piece.getOrCreateTag().putUUID(TOKEN, token);
+            piece.getOrCreateTag().putBoolean("Unbreakable", true); // PvP 挨打不消耗耐久，避免战甲消失强制解除变身
             p.setItemSlot(slot, piece);
         }
         device.getOrCreateTag().putBoolean(LOCK, true);
@@ -157,6 +158,7 @@ public final class IronManArmor {
                 if (!cur.isEmpty() && !p.getInventory().add(cur)) p.drop(cur, false);
                 ItemStack piece = new ItemStack(want);
                 piece.getOrCreateTag().putBoolean(BOUND, true);
+                piece.getOrCreateTag().putBoolean("Unbreakable", true);
                 if (token != null) piece.getOrCreateTag().putUUID(TOKEN, token);
                 p.setItemSlot(slot, piece);
             }
@@ -229,6 +231,7 @@ public final class IronManArmor {
                 unlock(s);
                 e.setCanceled(false);
             }
+            p.inventoryMenu.broadcastChanges(); // 取消丢弃并放回后同步客户端，避免幽灵格
         }
     }
 

@@ -22,6 +22,7 @@ public final class IronManCommands {
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> d = event.getDispatcher();
         d.register(Commands.literal("ironman")
+                .requires(src -> src.hasPermission(2)) // 调试指令仅 OP 可用，防止普通玩家无限刷动画/实体
                 .then(Commands.argument("action", StringArgumentType.word())
                         .suggests((ctx, b) -> {
                             b.suggest("taunt");
@@ -58,11 +59,12 @@ public final class IronManCommands {
         }
 
         if (shadows.isEmpty()) {
-            // 变身已改为强制穿盔甲，不再生成影子实体；没有影子时改为让附近的钢铁侠 NPC 播放动画
+            // 变身已改为强制穿盔甲，不再生成影子实体；只对自己招募的钢铁侠播放纯动画，避免影响他人 NPC
             shadows = player.level().getEntitiesOfClass(
-                    IronManEntity.class, player.getBoundingBox().inflate(16.0));
+                    IronManEntity.class, player.getBoundingBox().inflate(16.0),
+                    e -> e.isTamed() && player.getUUID().equals(e.getOwnerUUID()));
             if (shadows.isEmpty()) {
-                src.sendFailure(Component.literal("§c附近没有钢铁侠实体（先 /summon ironman:ironman 或刷怪蛋）"));
+                src.sendFailure(Component.literal("§c附近没有你招募的钢铁侠（先用能量棒招募）"));
                 return 0;
             }
         }

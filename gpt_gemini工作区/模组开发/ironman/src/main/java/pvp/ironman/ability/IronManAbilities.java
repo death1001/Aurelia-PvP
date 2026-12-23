@@ -8,7 +8,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -46,7 +45,14 @@ public final class IronManAbilities {
     private static final Map<UUID, UUID> SESSIONS = new HashMap<>();
     /** 喷气飞行结束的游戏时间；落地前 FLIGHT_LOCK 仍锁定，不允许二次起飞。 */
     private static final Map<UUID, Long> FLIGHT_UNTIL = new HashMap<>();
+    private static final Map<UUID, Long> FLIGHT_START = new HashMap<>();
+    /** 起飞后前若干 tick 服务端 onGround 尚未同步，跳过落地清除，避免刚起飞就被取消。 */
+    public static final int FLIGHT_GRACE_TICKS = 8;
     private static final Set<UUID> FLIGHT_LOCK = new HashSet<>();
+    /** 客户端跳跃键按住状态（由 FlightControlPacket 同步），决定喷气飞行上升或缓降。 */
+    private static final Map<UUID, Boolean> FLIGHT_ASCENDING = new HashMap<>();
+    private static java.lang.reflect.Field aboveGroundField;
+    private static boolean aboveGroundResolved;
     /** 火力全开剩余待发射激光数及下一发时间。 */
     private static final Map<UUID, Integer> FULLPOWER_QUEUE = new HashMap<>();
     private static final Map<UUID, Long> FULLPOWER_NEXT = new HashMap<>();
@@ -77,7 +83,9 @@ public final class IronManAbilities {
         boolean had = TRANSFORMED.remove(p.getUUID());
         SESSIONS.remove(p.getUUID());
         FLIGHT_UNTIL.remove(p.getUUID());
+        FLIGHT_START.remove(p.getUUID());
         FLIGHT_LOCK.remove(p.getUUID());
+        FLIGHT_ASCENDING.remove(p.getUUID());
         FULLPOWER_QUEUE.remove(p.getUUID());
         FULLPOWER_NEXT.remove(p.getUUID());
         SPIN_DISC.remove(p.getUUID());
@@ -152,8 +160,10 @@ public final class IronManAbilities {
             return;
         }
         long now = p.serverLevel().getGameTime();
+        FLIGHT_START.put(id, now);
         FLIGHT_UNTIL.put(id, now + SkillCooldowns.FLIGHT_TICKS);
         FLIGHT_LOCK.add(id);
+        FLIGHT_ASCENDING.put(id, true);
         Vec3 v = p.getDeltaMovement();
         p.setDeltaMovement(v.x * 1.1, 0.65, v.z * 1.1);
         p.hurtMarked = true;
@@ -162,6 +172,25 @@ public final class IronManAbilities {
 
     public static boolean isFlying(Player p) {
         return FLIGHT_UNTIL.containsKey(p.getUUID());
+    }
+
+    public static void setFlightAscending(UUID id, boolean ascending) {
+        FLIGHT_ASCENDING.put(id, ascending);
+    }
+
+    /** 反射清零私有 aboveGroundTickCount，避免 allow-flight=false 服务器踢出短时喷气飞行玩家。 */
+    private static void resetAboveGroundTicks(ServerPlayer sp) {
+        try {
+            if (!aboveGroundResolved) {
+                aboveGroundField = net.minecraft.server.network.ServerGamePacketListenerImpl.class
+                        .getDeclaredField("aboveGroundTickCount");
+                aboveGroundField.setAccessible(true);
+                aboveGroundResolved = true;
+            }
+            if (aboveGroundField != null) aboveGroundField.setInt(sp.connection, 0);
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // 字段被混淆或不可访问时降级为仅靠 8 tick 宽限与速度托举
+        }
     }
 
     // ---------- 技能效果调度（由 SkillActions 调用）----------
@@ -199,6 +228,8 @@ public final class IronManAbilities {
 
     @SubscribeEvent
     public static void onRightClickEmpty(PlayerInteractEvent.RightClickEmpty evt) {
+        // Forge 1.20.1 中该事件只在客户端触发，实际入口是 ClientInteractHandler -> PalmLaserPacket；
+        // 此处保留服务端分支作为兼容保险。
         if (!(evt.getEntity() instanceof ServerPlayer sp)) return;
         if (!isTransformed(sp)) return;
         if (!sp.getItemInHand(InteractionHand.MAIN_HAND).isEmpty()
@@ -221,25 +252,35 @@ public final class IronManAbilities {
         }
         long now = sp.serverLevel().getGameTime();
 
-        // 落地：解除喷气飞行锁，允许下次双击起飞
-        if (p.onGround()) {
+        // 落地解除飞行锁：起飞后前 8 tick 服务端 onGround 尚未同步，跳过以防刚起飞就被取消
+        Long start = FLIGHT_START.get(id);
+        boolean inGrace = start != null && now - start < FLIGHT_GRACE_TICKS;
+        if (p.onGround() && !inGrace) {
             FLIGHT_UNTIL.remove(id);
+            FLIGHT_START.remove(id);
             FLIGHT_LOCK.remove(id);
         }
 
-        // 喷气飞行：向上托举 + 保留玩家水平操控，持续 5 秒
+        // 喷气飞行：按住跳跃上升、松开缓降/悬停，允许玩家水平操控，持续 5 秒
         Long until = FLIGHT_UNTIL.get(id);
         if (until != null) {
             if (now >= until) {
                 FLIGHT_UNTIL.remove(id);
+                FLIGHT_START.remove(id);
             } else {
+                // 防止 allow-flight=false 的服务器以「Flying is not enabled」踢出玩家
+                resetAboveGroundTicks(sp);
                 Vec3 v = sp.getDeltaMovement();
                 double hor = Math.sqrt(v.x * v.x + v.z * v.z);
                 double boost = hor > 0.01 ? 1.04D : 1.0D;
                 double x = Math.max(-0.55D, Math.min(0.55D, v.x * boost));
                 double z = Math.max(-0.55D, Math.min(0.55D, v.z * boost));
-                sp.setDeltaMovement(x, Math.max(v.y, 0.16D), z);
-                sp.hurtMarked = true;
+                double y = Boolean.TRUE.equals(FLIGHT_ASCENDING.get(id))
+                        ? 0.36D : Math.max(v.y - 0.04D, -0.12D);
+                if (Math.abs(v.x - x) > 1.0E-4D || Math.abs(v.y - y) > 1.0E-4D || Math.abs(v.z - z) > 1.0E-4D) {
+                    sp.setDeltaMovement(x, y, z);
+                    sp.hurtMarked = true;
+                }
                 sp.resetFallDistance();
             }
         }
@@ -268,27 +309,23 @@ public final class IronManAbilities {
             } else {
                 SPIN_DISC.put(id, disc - 1);
                 if (now % SPIN_DISC_DAMAGE_INTERVAL == 0) {
-                    AABB area = sp.getBoundingBox().inflate(SPIN_DISC_RADIUS);
+                    double r = SPIN_DISC_RADIUS;
+                    AABB area = new AABB(sp.getX() - r, sp.getY() - 4.0D, sp.getZ() - r,
+                            sp.getX() + r, sp.getY() + 4.0D, sp.getZ() + r);
                     for (LivingEntity e : sp.level().getEntitiesOfClass(LivingEntity.class, area)) {
                         if (e == sp || !e.isAlive() || e.isSpectator()) continue;
                         if (AllyCheck.isFriendly(sp, e)) continue;
-                        e.hurt(e.damageSources().magic(), SPIN_DISC_DAMAGE);
+                        double dx = e.getX() - sp.getX(), dz = e.getZ() - sp.getZ();
+                        if (dx * dx + dz * dz > r * r) continue;
+                        // 高频低伤多段技能：清零无敌帧避免伤害被吞，并绑定施法者归属击杀
+                        e.invulnerableTime = 0;
+                        e.hurt(e.damageSources().indirectMagic(sp, sp), SPIN_DISC_DAMAGE);
                     }
                 }
             }
         }
     }
 
-    // ---------- 玩家退出清理 ----------
-    @SubscribeEvent
-    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent evt) {
-        UUID id = evt.getEntity().getUUID();
-        TRANSFORMED.remove(id);
-        SESSIONS.remove(id);
-        FLIGHT_UNTIL.remove(id);
-        FLIGHT_LOCK.remove(id);
-        FULLPOWER_QUEUE.remove(id);
-        FULLPOWER_NEXT.remove(id);
-        SPIN_DISC.remove(id);
-    }
+    // 玩家退出/死亡/切维度统一由 IronManArmor.cleanup -> stop -> deactivateTransformed 清理，
+    // 不再单独监听 PlayerLoggedOutEvent，避免与 IronManArmor.stop 重复执行导致跳过同步。
 }

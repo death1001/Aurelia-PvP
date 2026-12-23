@@ -36,6 +36,10 @@ public class RepulsorBolt extends Projectile implements GeoEntity {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private float damage = 2.0F;
     private int life = 100; // 5 秒
+    /** 玩家高频低伤激光：命中前清零目标无敌帧，避免 10 tick 无敌帧吞掉多段伤害。 */
+    private boolean pierceIFrames = false;
+
+    public void setPierceIFrames(boolean v) { this.pierceIFrames = v; }
 
     public RepulsorBolt(EntityType<? extends RepulsorBolt> type, Level level) {
         super(type, level);
@@ -71,7 +75,10 @@ public class RepulsorBolt extends Projectile implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide) return;
+        if (level().isClientSide) {
+            syncRotation();
+            return;
+        }
 
         Vec3 start = position();
         Vec3 end = start.add(getDeltaMovement());
@@ -84,6 +91,7 @@ public class RepulsorBolt extends Projectile implements GeoEntity {
         for (LivingEntity candidate : level().getEntitiesOfClass(LivingEntity.class, path)) {
             if (candidate == shooter || !candidate.isAlive() || candidate.isSpectator()) continue;
             if (shooter instanceof ServerPlayer sp && AllyCheck.isFriendly(sp, candidate)) continue;
+            if (shooter instanceof IronManEntity mob && !mob.canAttack(candidate)) continue;
             var hit = LaserDisc.contact(start, nearest, candidate.getBoundingBox());
             if (hit.isPresent()) {
                 nearest = hit.get();
@@ -92,6 +100,7 @@ public class RepulsorBolt extends Projectile implements GeoEntity {
         }
         setPos(nearest);
         if (target != null) {
+            if (pierceIFrames) target.invulnerableTime = 0;
             target.hurt(target.damageSources().thrown(this, shooter), damage);
             discard();
             return;
@@ -108,6 +117,7 @@ public class RepulsorBolt extends Projectile implements GeoEntity {
         super.addAdditionalSaveData(tag);
         tag.putInt("Life", life);
         tag.putFloat("Damage", damage);
+        tag.putBoolean("PierceIFrames", pierceIFrames);
     }
 
     @Override
@@ -115,6 +125,7 @@ public class RepulsorBolt extends Projectile implements GeoEntity {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Life")) life = tag.getInt("Life");
         if (tag.contains("Damage")) damage = tag.getFloat("Damage");
+        if (tag.contains("PierceIFrames")) pierceIFrames = tag.getBoolean("PierceIFrames");
     }
 
     @Override

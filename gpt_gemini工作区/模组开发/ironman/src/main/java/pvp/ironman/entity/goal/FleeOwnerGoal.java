@@ -61,5 +61,8 @@ public class FleeOwnerGoal extends Goal {
     @Override
     public void stop() {
         this.fleeFrom = null;
+        // 逃跑结束后清除逃跑标记，避免 timer 归零后立刻重新触发无限逃跑，并允许重新招募
+        mob.setFleeing(false);
+        this.timer = 0;
     }
 }

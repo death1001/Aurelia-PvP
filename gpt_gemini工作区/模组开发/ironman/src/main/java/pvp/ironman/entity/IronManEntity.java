@@ -60,9 +60,10 @@ public class IronManEntity extends PathfinderMob implements GeoEntity, OwnableEn
             SynchedEntityData.defineId(IronManEntity.class, EntityDataSerializers.BOOLEAN);
 
     private int stateTimer = 0;
-    // 技能计时器
-    private int attackTimer = 0, fullpowerTimer = 0, spinTimer = 0, missileTimer = 0;
+    // 技能计时器：初始值错开，避免刚生成第 1 tick 就释放 AOE
+    private int attackTimer = 20, fullpowerTimer = 200, spinTimer = 600, missileTimer = 1200;
     private int discTicks = 0;
+    private int flyTicks = 0;
     private net.minecraft.core.BlockPos discCenter;
     @Nullable private UUID ownerUUID;   // 影子实体绑定的玩家 / 招募它的主人
 
@@ -70,13 +71,14 @@ public class IronManEntity extends PathfinderMob implements GeoEntity, OwnableEn
         super(type, level);
     }
 
-    /** 50 颗心 = 100 点血量；中立生物，不携带攻击属性/AI。 */
+    /** 50 颗心 = 100 点血量；中立生物，近战/护主需要 ATTACK_DAMAGE 否则 doHurtTarget 会抛异常崩溃。 */
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 100.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.22D)
                 .add(Attributes.FOLLOW_RANGE, 32.0D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.4D);
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.4D)
+                .add(Attributes.ATTACK_DAMAGE, 4.0D);
     }
 
     @Override
@@ -210,31 +212,44 @@ public class IronManEntity extends PathfinderMob implements GeoEntity, OwnableEn
             entityData.set(DATA_STATE, isMovingXZ() ? 1 : 0);
         }
 
-        // ===== 钢铁侠技能 =====
+        // ===== 钢铁侠技能：仅在存在战斗目标且非影子实体时释放，避免野生 NPC 原地乱放 AOE =====
         if (!level().isClientSide) {
             LivingEntity tgt = getTarget();
-            // 飞行：有目标时起飞，飞行时缓慢巡航
-            if (tgt != null && !isFlying()) { setFlying(true); entityData.set(DATA_STATE, 4); }
+            boolean combat = tgt != null && !isPlayerControlled();
+            // 飞行：有目标时起飞并限速巡航；失去目标后缓慢降落，不再永久悬空
+            if (combat && !isFlying()) {
+                setFlying(true); entityData.set(DATA_STATE, 4); flyTicks = 0;
+            }
             if (isFlying()) {
+                flyTicks++;
                 var v = getDeltaMovement();
-                if (tgt != null) {
+                if (combat) {
                     var d = tgt.position().subtract(position()).normalize();
-                    setDeltaMovement(v.add(d.scale(0.04)));
-                } else if (v.y < -0.03) setDeltaMovement(v.x, -0.03, v.z);
+                    Vec3 nv = v.add(d.scale(0.04));
+                    double len = nv.length();
+                    if (len > 0.6D) nv = nv.scale(0.6D / len);
+                    setDeltaMovement(nv);
+                } else {
+                    setDeltaMovement(v.x * 0.95D, Math.max(v.y - 0.02D, -0.12D), v.z * 0.95D);
+                }
+                if (!combat && flyTicks > 100) {
+                    setFlying(false); entityData.set(DATA_STATE, 0); flyTicks = 0;
+                }
             }
-            // 普攻掌心炮：每 1.5 秒一次
-            if (--attackTimer <= 0 && tgt != null && distanceTo(tgt) < 16.0D) {
-                attackTimer = 30;
-                emote("repulsor"); // TODO 特效：蓝色激光束从掌心射出
-                tgt.hurt(damageSources().magic(), 4.0F);
+            if (combat) {
+                // 普攻掌心炮：每 1.5 秒一发弹体（不直接穿墙必中、不叠加近战伤害）
+                if (--attackTimer <= 0 && distanceTo(tgt) < 16.0D) {
+                    attackTimer = 30;
+                    fireRepulsor(tgt);
+                }
+                // 10 秒：火力全开，多束激光
+                if (--fullpowerTimer <= 0) { fullpowerTimer = 200; doFullPower(tgt); }
+                // 30 秒：双臂垂直旋转180°发射激光 + 10格红色激光圆盘
+                if (--spinTimer <= 0) { spinTimer = 600; doSpinLaser(tgt); }
+                // 60 秒：导弹齐射（12 枚像素微型导弹）
+                if (--missileTimer <= 0) { missileTimer = 1200; doMissileBarrage(tgt); }
             }
-            // 10 秒：火力全开，多束激光
-            if (--fullpowerTimer <= 0) { fullpowerTimer = 200; if (tgt != null) doFullPower(); }
-            // 30 秒：双臂垂直旋转180°发射激光 + 10格红色激光圆盘
-            if (--spinTimer <= 0) { spinTimer = 600; doSpinLaser(); }
-            // 60 秒：导弹齐射（十几个像素导弹）
-            if (--missileTimer <= 0) { missileTimer = 1200; doMissileBarrage(); }
-            // 激光圆盘持续伤害
+            // 激光圆盘持续伤害（仅针对锁定目标或主动挑衅者）
             if (discTicks > 0) { discTicks--; damageInDisc(); }
         }
         // 低血检测：血量低于 20% 时脱离玩家并逃跑（仅服务端、已招募时触发一次）
@@ -271,46 +286,70 @@ public class IronManEntity extends PathfinderMob implements GeoEntity, OwnableEn
     }
 
     // ===== 钢铁侠技能实现（特效暂不做，注释标注）=====
-    private void doFullPower() {
+    private static final int SPIN_RADIUS = 10;
+
+    /** 朝目标发射一发掌心激光弹体（动画与实弹解耦，带发射者归属与友伤过滤）。 */
+    public void fireRepulsor(@Nullable LivingEntity aim) {
+        if (level().isClientSide) return;
+        Vec3 look = aim != null
+                ? aim.getEyePosition().subtract(getEyePosition()).normalize()
+                : getViewVector(1.0F);
+        Vec3 from = getEyePosition().add(look.scale(0.6D));
+        level().addFreshEntity(new RepulsorBolt(level(), from,
+                look.scale(RepulsorBolt.SPEED / 20.0D), this, 4.0F));
+    }
+
+    private void doFullPower(LivingEntity tgt) {
         entityData.set(DATA_STATE, 6); stateTimer = 60;
         // TODO 特效：双手向前发射多束激光（扇形光束）
-        for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(12))) {
-            if (e != this && canAttack(e)) e.hurt(damageSources().magic(), 8.0F);
+        Vec3 base = tgt.getEyePosition().subtract(getEyePosition()).normalize();
+        for (int i = -1; i <= 1; i++) {
+            Vec3 look = base.yRot(i * 0.09F).normalize();
+            Vec3 from = getEyePosition().add(look.scale(0.6D));
+            level().addFreshEntity(new RepulsorBolt(level(), from,
+                    look.scale(RepulsorBolt.SPEED / 20.0D), this, 3.0F));
         }
     }
-    private void doSpinLaser() {
+
+    private void doSpinLaser(LivingEntity tgt) {
         entityData.set(DATA_STATE, 7); stateTimer = 60; // 快速完成
         discCenter = blockPosition(); discTicks = 100;
         // TODO 特效：10格半径红色细激光快速旋转形成圆盘，范围内生物持续受伤
     }
+
     private void damageInDisc() {
-        if (discCenter == null) return;
+        if (discCenter == null || discTicks % 5 != 0) return;
+        LivingEntity tgt = getTarget();
         for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class,
-                new net.minecraft.world.phys.AABB(discCenter).inflate(10))) {
-            if (e != this && canAttack(e)) e.hurt(damageSources().magic(), 0.5F);
+                new net.minecraft.world.phys.AABB(discCenter).inflate(SPIN_RADIUS))) {
+            if (e == this || !canAttack(e)) continue;
+            // 只伤害锁定目标或主动攻击过自己的敌人，不误伤路过的中立生物
+            if (e != tgt && e.getLastHurtByMob() != this) continue;
+            double dx = e.getX() - discCenter.getX(), dz = e.getZ() - discCenter.getZ();
+            if (dx * dx + dz * dz > SPIN_RADIUS * SPIN_RADIUS) continue;
+            e.invulnerableTime = 0;
+            e.hurt(damageSources().mobAttack(this), 0.5F);
         }
     }
-    private void doMissileBarrage() {
+
+    private void doMissileBarrage(LivingEntity tgt) {
         entityData.set(DATA_STATE, 8); stateTimer = 60;
         // TODO 特效：发射十几个像素方块微型导弹（建模：ironman-missile.html），追踪敌人爆炸
-        for (int i = 0; i < 12; i++) { /* TODO: 生成 12 枚导弹实体 */ }
+        Vec3 base = tgt.getEyePosition().subtract(getEyePosition()).normalize();
+        for (int i = 0; i < 12; i++) {
+            Vec3 dir = base.yRot((i - 5.5F) * 0.07F).add(0, (i % 3 - 1) * 0.04D, 0).normalize();
+            Vec3 from = getEyePosition().add(dir.scale(0.8D));
+            level().addFreshEntity(new MicroMissile(level(), from,
+                    dir.scale(MicroMissile.SPEED / 20.0D), this));
+        }
     }
 
     @Override
     protected void doPush(Entity entity) { /* 不挤开，避免影子实体推玩家 */ }
 
-    // ---------- 触发式滑稽动作 ----------
+    // ---------- 触发式滑稽动作（纯动画，不发射实弹）----------
     public void emote(String name) {
-        // taunt / victory / dance 等在 animation.json 中定义为触发动画
         this.triggerAnim("emotes", name);
-        // repulsor：朝面向方向发射一枚飞牌投射物
-        if ("repulsor".equals(name) && !level().isClientSide) {
-            Vec3 look = this.getViewVector(1.0F);
-            Vec3 from = this.getEyePosition();
-            Vec3 vel = look.scale(1.3D).add(0, 0.15D, 0);
-            RepulsorBolt card = new RepulsorBolt(level(), from.x, from.y, from.z, vel, this);
-            level().addFreshEntity(card);
-        }
     }
 
     // ---------- 右键交互：招募 / 回血 ----------
@@ -375,6 +414,7 @@ public class IronManEntity extends PathfinderMob implements GeoEntity, OwnableEn
     public boolean isFleeing() {
         return entityData.get(DATA_FLEEING);
     }
+    public void setFleeing(boolean v) { entityData.set(DATA_FLEEING, v); }
     public void setTamedBy(Player player) {
         this.ownerUUID = player.getUUID();
         entityData.set(DATA_TAMED, true);
@@ -394,6 +434,7 @@ public class IronManEntity extends PathfinderMob implements GeoEntity, OwnableEn
         tag.putBoolean("Controlled", isPlayerControlled());
         tag.putBoolean("Tamed", isTamed());
         tag.putBoolean("Fleeing", isFleeing());
+        tag.putBoolean("Flying", isFlying());
     }
 
     @Override
@@ -403,6 +444,7 @@ public class IronManEntity extends PathfinderMob implements GeoEntity, OwnableEn
         entityData.set(DATA_PLAYER_CONTROLLED, tag.getBoolean("Controlled"));
         entityData.set(DATA_TAMED, tag.getBoolean("Tamed"));
         entityData.set(DATA_FLEEING, tag.getBoolean("Fleeing"));
+        setFlying(tag.getBoolean("Flying"));
     }
 
     @Override

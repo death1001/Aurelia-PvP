@@ -7,9 +7,8 @@ import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
- * 钢铁侠战衣盔甲材质。
- * 盔甲贴图路径固定为 textures/models/armor/ironman_layer_1.png（头盔/胸甲/靴子）
- * 与 textures/models/armor/ironman_layer_2.png（护腿）。
+ * 钢铁侠战衣盔甲材质：外观由 Geckolib 盔甲建模直接渲染，不再依赖原版盔甲贴图。
+ * 变身时战甲会被打上 Unbreakable，耐久永不消耗。
  */
 public enum IronManArmorMaterial implements ArmorMaterial {
     INSTANCE;
@@ -41,7 +40,7 @@ public enum IronManArmorMaterial implements ArmorMaterial {
 
     @Override
     public SoundEvent getEquipSound() {
-        return SoundEvents.ARMOR_EQUIP_LEATHER;
+        return SoundEvents.ARMOR_EQUIP_IRON;
     }
 
     @Override

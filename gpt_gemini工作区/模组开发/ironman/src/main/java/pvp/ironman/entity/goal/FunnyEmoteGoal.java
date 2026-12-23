@@ -12,7 +12,7 @@ import java.util.List;
  */
 public class FunnyEmoteGoal extends Goal {
     private final IronManEntity mob;
-    private final String[] emotes = {"taunt", "taunt", "victory", "angry", "confused", "repulsor"};
+    private final String[] emotes = {"taunt", "taunt", "victory", "angry", "confused"};
     private int cooldown;
 
     public FunnyEmoteGoal(IronManEntity mob) {

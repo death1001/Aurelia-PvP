@@ -65,7 +65,10 @@ public class MicroMissile extends Projectile implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide) return;
+        if (level().isClientSide) {
+            syncRotation();
+            return;
+        }
         if (--life <= 0) {
             discard();
             return;
@@ -91,6 +94,7 @@ public class MicroMissile extends Projectile implements GeoEntity {
         for (LivingEntity candidate : level().getEntitiesOfClass(LivingEntity.class, path)) {
             if (candidate == shooter || !candidate.isAlive() || candidate.isSpectator()) continue;
             if (shooter instanceof ServerPlayer sp && AllyCheck.isFriendly(sp, candidate)) continue;
+            if (shooter instanceof IronManEntity mob && !mob.canAttack(candidate)) continue;
             var hit = LaserDisc.contact(start, nearest, candidate.getBoundingBox());
             if (hit.isPresent()) {
                 nearest = hit.get();
@@ -99,13 +103,18 @@ public class MicroMissile extends Projectile implements GeoEntity {
         }
         setPos(nearest);
         if (hitTarget != null) {
+            // 先检查配额（不计数）；真正扣血成功后再累加，避免无敌帧吞伤害却耗掉命中次数
             if (shooter instanceof ServerPlayer sp
                     && !SkillActions.canMissileHit(sp, hitTarget)) {
                 discard();
                 return;
             }
-            hitTarget.hurt(hitTarget.damageSources().thrown(this, shooter),
+            hitTarget.invulnerableTime = 0;
+            boolean damaged = hitTarget.hurt(hitTarget.damageSources().thrown(this, shooter),
                     SkillActions.MISSILE_DAMAGE);
+            if (damaged && shooter instanceof ServerPlayer sp) {
+                SkillActions.recordMissileHit(sp, hitTarget);
+            }
             discard();
             return;
         }
@@ -120,6 +129,7 @@ public class MicroMissile extends Projectile implements GeoEntity {
                 getBoundingBox().inflate(HOMING_RANGE))) {
             if (e == shooter || !e.isAlive() || e.isSpectator()) continue;
             if (shooter instanceof ServerPlayer sp && AllyCheck.isFriendly(sp, e)) continue;
+            if (shooter instanceof IronManEntity mob && !mob.canAttack(e)) continue;
             double d = distanceToSqr(e);
             if (d < bestDist) {
                 bestDist = d;

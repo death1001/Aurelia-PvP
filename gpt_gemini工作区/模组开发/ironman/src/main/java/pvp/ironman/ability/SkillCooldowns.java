@@ -1,8 +1,13 @@
 package pvp.ironman.ability;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import pvp.ironman.IronManMod;
 
 /** 钢铁侠变身冷却（单位 tick，20 tick = 1 秒）；冷却写入玩家 NBT，重连不可刷新。 */
+@Mod.EventBusSubscriber(modid = IronManMod.MODID)
 public final class SkillCooldowns {
     public static final int PALM_TICKS = 3 * 20;        // 空手右键蓝色激光：3 秒
     public static final int FULLPOWER_TICKS = 10 * 20;  // V 火力全开：10 秒
@@ -32,5 +37,17 @@ public final class SkillCooldowns {
     public static void use(ServerPlayer p, String action, long now) {
         int cd = ticksFor(action);
         if (cd > 0) p.getPersistentData().putLong(PREFIX + action, now + cd);
+    }
+
+    /** 死亡重生时复制冷却，避免通过自杀刷新技能 CD。 */
+    @SubscribeEvent
+    public static void onClone(PlayerEvent.Clone evt) {
+        if (!evt.isWasDeath()) return;
+        var from = evt.getOriginal().getPersistentData();
+        var to = evt.getEntity().getPersistentData();
+        for (String action : new String[]{"palm", "fullpower", "spin", "missile"}) {
+            String key = PREFIX + action;
+            if (from.contains(key)) to.putLong(key, from.getLong(key));
+        }
     }
 }

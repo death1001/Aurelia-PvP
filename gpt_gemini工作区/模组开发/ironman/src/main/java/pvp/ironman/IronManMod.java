@@ -4,7 +4,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
@@ -22,7 +21,6 @@ import pvp.ironman.entity.RepulsorBolt;
 import pvp.ironman.entity.MicroMissile;
 import pvp.ironman.network.ModPackets;
 import pvp.ironman.item.EnergyItem;
-import pvp.ironman.item.EnergyEffect;
 import pvp.ironman.item.ArcReactorItem;
 import pvp.ironman.item.IronManArmorItem;
 import pvp.ironman.item.IronManArmorMaterial;
@@ -35,12 +33,6 @@ public final class IronManMod {
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MODID);
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, MODID);
-    public static final DeferredRegister<MobEffect> EFFECTS =
-            DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, MODID);
-
-    /** 能量棒效果：吃掉能量棒后获得 3 秒，领域内免伤。 */
-    public static final RegistryObject<MobEffect> ENERGY_EFFECT =
-            EFFECTS.register("energy_effect", EnergyEffect::new);
 
     public static final RegistryObject<EntityType<IronManEntity>> IRONMAN =
             ENTITIES.register("ironman", () -> EntityType.Builder
@@ -105,7 +97,6 @@ public final class IronManMod {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(bus);
         ITEMS.register(bus);
-        EFFECTS.register(bus);
         bus.addListener(this::setup);
         bus.addListener(this::createAttributes);
         bus.addListener(this::buildCreativeTabs);

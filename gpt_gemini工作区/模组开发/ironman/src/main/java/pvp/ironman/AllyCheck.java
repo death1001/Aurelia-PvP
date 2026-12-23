@@ -33,7 +33,12 @@ public final class AllyCheck {
             UUID owner = ownable.getOwnerUUID();
             if (caster.getUUID().equals(owner)) return true;
             ServerPlayer ownerPlayer = caster.serverLevel().getServer().getPlayerList().getPlayer(owner);
-            if (ownerPlayer != null && (caster.isAlliedTo(ownerPlayer) || friendlyTeams(caster.getUUID(), owner))) return true;
+            if (ownerPlayer != null) {
+                if (caster.isAlliedTo(ownerPlayer) || friendlyTeams(caster.getUUID(), owner)) return true;
+                for (String tag : TEAM_TAGS) {
+                    if (caster.getTags().contains(tag) && ownerPlayer.getTags().contains(tag)) return true;
+                }
+            }
         }
         // 玩家目标：队伍标签 + FTB Teams
         if (target instanceof ServerPlayer foe) {

@@ -53,6 +53,7 @@ public final class SkillActions {
         Vec3 from = p.getEyePosition().add(look.scale(0.6D));
         Vec3 vel = look.scale(RepulsorBolt.SPEED / 20.0D);
         RepulsorBolt bolt = new RepulsorBolt(p.level(), from, vel, p, damage);
+        bolt.setPierceIFrames(true);
         p.level().addFreshEntity(bolt);
     }
 
@@ -79,7 +80,7 @@ public final class SkillActions {
         }
     }
 
-    /** 导弹命中判定：每目标最多吃 MISSILE_MAX_HITS 发，5 秒后重置统计。 */
+    /** 导弹命中配额检查（不计数）：每目标最多吃 MISSILE_MAX_HITS 发，5 秒后重置统计。 */
     public static boolean canMissileHit(ServerPlayer shooter, LivingEntity target) {
         UUID sid = shooter.getUUID();
         long now = shooter.level().getGameTime();
@@ -88,12 +89,15 @@ public final class SkillActions {
             MISSILE_HITS.put(sid, new HashMap<>());
             MISSILE_HIT_STAMP.put(sid, now);
         }
-        Map<UUID, Integer> hits = MISSILE_HITS.computeIfAbsent(sid, k -> new HashMap<>());
+        int count = MISSILE_HITS.getOrDefault(sid, new HashMap<>()).getOrDefault(target.getUUID(), 0);
+        return count < MISSILE_MAX_HITS;
+    }
+
+    /** 仅在 hurt() 真正造成伤害后累加命中计数，避免无敌帧吞伤害却耗掉配额。 */
+    public static void recordMissileHit(ServerPlayer shooter, LivingEntity target) {
+        Map<UUID, Integer> hits = MISSILE_HITS.computeIfAbsent(shooter.getUUID(), k -> new HashMap<>());
         UUID tid = target.getUUID();
-        int count = hits.getOrDefault(tid, 0);
-        if (count >= MISSILE_MAX_HITS) return false;
-        hits.put(tid, count + 1);
-        return true;
+        hits.put(tid, hits.getOrDefault(tid, 0) + 1);
     }
 
     public static void clearMissileHits(ServerPlayer p) {
