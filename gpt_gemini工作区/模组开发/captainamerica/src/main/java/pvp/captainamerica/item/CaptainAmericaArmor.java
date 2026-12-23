@@ -244,16 +244,24 @@ public final class CaptainAmericaArmor {
         ItemStack s = e.getEntity().getItem();
         if (!locked(s)) return;
         e.setCanceled(true);
-        if (s.getItem() instanceof MorpherItem && e.getPlayer() instanceof ServerPlayer p) {
+        if ((s.getItem() instanceof MorpherItem || s.getItem() instanceof CaptainShieldItem)
+                && e.getPlayer() instanceof ServerPlayer p) {
             var inv = p.getInventory();
             if (inv.items.contains(s) || inv.offhand.contains(s)) return;
             int empty = inv.getFreeSlot();
             if (empty >= 0) inv.setItem(empty, s);
             else if (inv.offhand.get(0).isEmpty()) inv.setItem(40, s);
-            else {
+            else if (s.getItem() instanceof MorpherItem) {
                 stop(p);
                 unlock(s);
                 e.setCanceled(false);
+            } else {
+                // 绑定盾牌绝不允许掉落到地面；背包全满时尝试与主手非锁定物品交换
+                ItemStack cur = inv.getItem(inv.selected);
+                if (!locked(cur)) {
+                    p.drop(cur, false);
+                    inv.setItem(inv.selected, s);
+                }
             }
             p.inventoryMenu.broadcastChanges(); // 取消丢弃并放回后同步客户端，避免幽灵格
         }

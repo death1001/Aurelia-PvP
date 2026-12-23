@@ -13,6 +13,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import pvp.captainamerica.CaptainAmericaMod;
 import pvp.captainamerica.entity.CaptainShieldProjectile;
+import pvp.captainamerica.item.CaptainAmericaArmor;
 
 /**
  * 振金盾牌专属技（Z/X/C，仅变身且手持振金盾牌时释放，服务端 NBT 冷却）：
@@ -29,6 +30,10 @@ public final class ShieldSkills {
     public static void execute(ServerPlayer p, int slot) {
         if (!CaptainAmericaAbilities.isTransformed(p)) {
             p.displayClientMessage(Component.literal("§c未变身，无法使用振金盾牌技！"), true);
+            return;
+        }
+        if (!CaptainAmericaArmor.valid(p, CaptainAmericaAbilities.getSessionToken(p))) {
+            CaptainAmericaArmor.stop(p);
             return;
         }
         ItemStack held = p.getItemInHand(InteractionHand.MAIN_HAND);

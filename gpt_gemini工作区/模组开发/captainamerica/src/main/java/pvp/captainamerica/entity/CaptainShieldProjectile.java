@@ -16,6 +16,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import pvp.captainamerica.AllyCheck;
 import pvp.captainamerica.CaptainAmericaMod;
+import pvp.captainamerica.ability.CaptainAmericaAbilities;
+import pvp.captainamerica.item.CaptainAmericaArmor;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -190,18 +192,73 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
         return best;
     }
 
+    private static boolean matchesSession(ServerPlayer sp, ItemStack stack) {
+        if (!CaptainAmericaAbilities.isTransformed(sp)) return false;
+        UUID token = CaptainAmericaAbilities.getSessionToken(sp);
+        return token != null && stack.hasTag()
+                && stack.getTag().hasUUID(CaptainAmericaArmor.TOKEN)
+                && token.equals(stack.getTag().getUUID(CaptainAmericaArmor.TOKEN));
+    }
+
     private void returnToHand(Player p) {
         if ((mode == MODE_THROW || mode == MODE_BOUNCE) && !carriedStack.isEmpty()) {
-            if (!p.getInventory().add(carriedStack.copy())) {
-                level().addFreshEntity(new ItemEntity(level(), p.getX(), p.getY(), p.getZ(), carriedStack.copy()));
+            ItemStack stack = carriedStack.copy();
+            boolean bound = CaptainAmericaArmor.locked(stack);
+            if (bound) {
+                // 绑定盾牌仅归还给仍处于同一变身会话的玩家，绝不掉地上被 onEntityJoin 吞掉
+                if (!(p instanceof ServerPlayer sp) || !matchesSession(sp, stack)) {
+                    discard();
+                    return;
+                }
+                var inv = sp.getInventory();
+                if (inv.getItem(inv.selected).isEmpty()) {
+                    inv.setItem(inv.selected, stack);
+                } else if (!inv.add(stack)) {
+                    if (inv.offhand.get(0).isEmpty()) {
+                        inv.setItem(40, stack);
+                    } else {
+                        // 背包与副手全满：腾出当前主手（或任一非锁定格）的普通物品，安全归还绑定盾
+                        int targetSlot = !CaptainAmericaArmor.locked(inv.getItem(inv.selected)) ? inv.selected : -1;
+                        if (targetSlot < 0) {
+                            for (int i = 0; i < inv.items.size(); i++) {
+                                if (!CaptainAmericaArmor.locked(inv.items.get(i))) {
+                                    targetSlot = i;
+                                    break;
+                                }
+                            }
+                        }
+                        if (targetSlot >= 0) {
+                            ItemStack displaced = inv.getItem(targetSlot);
+                            if (!displaced.isEmpty()) sp.drop(displaced, false);
+                            inv.setItem(targetSlot, stack);
+                        }
+                    }
+                }
+                sp.inventoryMenu.broadcastChanges();
+            } else {
+                var inv = p.getInventory();
+                if (inv.getItem(inv.selected).isEmpty()) {
+                    inv.setItem(inv.selected, stack);
+                } else if (!inv.add(stack)) {
+                    level().addFreshEntity(new ItemEntity(level(), p.getX(), p.getY(), p.getZ(), stack));
+                }
+                if (p instanceof ServerPlayer sp) sp.inventoryMenu.broadcastChanges();
             }
         }
         discard();
     }
 
     private void dropOrDiscard() {
-        // 只归还原绑定盾牌，绝不凭空生成新普通盾（防止无限刷史诗武器）
+        // 绑定盾牌绝不在地面生成 ItemEntity（会被 onEntityJoin 拦截吞掉）；主人仍在变身则直接安全回手，否则直接销毁
         if ((mode == MODE_THROW || mode == MODE_BOUNCE) && !carriedStack.isEmpty()) {
+            if (CaptainAmericaArmor.locked(carriedStack)) {
+                if (getOwner() instanceof ServerPlayer sp && sp.isAlive() && matchesSession(sp, carriedStack)) {
+                    returnToHand(sp);
+                    return;
+                }
+                discard();
+                return;
+            }
             level().addFreshEntity(new ItemEntity(level(), getX(), Math.max(getY(), level().getMinBuildHeight() + 2),
                     getZ(), carriedStack.copy()));
         }

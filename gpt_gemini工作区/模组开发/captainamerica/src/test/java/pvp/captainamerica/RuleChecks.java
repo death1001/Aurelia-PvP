@@ -72,6 +72,8 @@ public final class RuleChecks {
         check(proj.contains("setCarriedStack") && proj.contains("carriedStack.copy()")
                 && !proj.contains("new ItemStack(CaptainAmericaMod.SHIELD.get())"),
                 "return/drop gives back original bound shield only");
+        check(proj.contains("matchesSession") && proj.contains("sp.inventoryMenu.broadcastChanges()"),
+                "bound shield never dropped as swallowed ItemEntity and syncs on return");
 
         String body = src("ability/BodySkills.java");
         check(body != null && body.contains("damageSources().playerAttack(p)"), "body skills bind attacker");
@@ -85,6 +87,8 @@ public final class RuleChecks {
         String shield = src("ability/ShieldSkills.java");
         check(shield != null && shield.contains("held.is(CaptainAmericaMod.SHIELD.get())"),
                 "shield skills require holding shield");
+        check(shield.contains("CaptainAmericaArmor.valid(p, CaptainAmericaAbilities.getSessionToken(p))"),
+                "shield skills validate armor session token");
         check(shield.contains("src.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile"),
                 "wall blocks projectiles");
         check(shield.contains("CaptainAmericaAbilities.wallProtects(target)"), "wall protects allies");
@@ -103,7 +107,11 @@ public final class RuleChecks {
         check(armor.contains("devices == 1 && shields <= 1"), "TOKEN anti-dupe covers shield");
         check(armor.contains("CaptainShieldProjectile.class") && armor.contains("proj.discard()"),
                 "stop destroys in-flight shields");
+        check(armor.contains("s.getItem() instanceof CaptainShieldItem") && armor.contains("onItemToss"),
+                "onItemToss returns bound shield instead of deleting it");
         check(!armor.contains("钢铁侠"), "no ironman comment residue");
+        String net = src("network/ModPackets.java");
+        check(net != null && net.contains("PROTOCOL = \"2\""), "ModPackets protocol bumped after adding ShieldCooldownPacket");
         String abilities = src("ability/CaptainAmericaAbilities.java");
         check(abilities != null && abilities.contains("caster.level() != target.level()"),
                 "wall protection checks same dimension");
