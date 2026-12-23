@@ -22,6 +22,7 @@ import net.minecraftforge.fml.common.Mod;
 import pvp.classskills.ClassSkillsAPI;
 import pvp.ironman.IronManMod;
 import pvp.ironman.ability.IronManAbilities;
+import pvp.ironman.ability.IronManFx;
 
 import java.util.UUID;
 
@@ -69,6 +70,7 @@ public final class IronManArmor {
     public static void toggle(ServerPlayer p, ItemStack device) {
         if (IronManAbilities.isTransformed(p)) {
             stop(p);
+            IronManFx.playTransform(p, false);
             p.sendSystemMessage(Component.literal("§e已解除钢铁侠变身，卸下钢铁侠盔甲并恢复职业技能。"));
             return;
         }
@@ -96,6 +98,7 @@ public final class IronManArmor {
         device.getOrCreateTag().putUUID(TOKEN, token);
 
         IronManAbilities.activateTransformed(p, token);
+        IronManFx.playTransform(p, true);
         p.inventoryMenu.broadcastChanges();
         p.sendSystemMessage(Component.literal(
                 "§a变身成功！V 火力全开 / B 旋转激光 / R 导弹齐射；双击跳跃喷气飞行5秒，空手右键蓝光；再次右键变身器解除。"));

@@ -55,6 +55,7 @@ public final class SkillActions {
         RepulsorBolt bolt = new RepulsorBolt(p.level(), from, vel, p, damage);
         bolt.setPierceIFrames(true);
         p.level().addFreshEntity(bolt);
+        IronManFx.playLaserShot(p.serverLevel(), from, spreadDeg > 0.0F);
     }
 
     /** R：肩部两侧扇形发射 24 枚横置微型导弹，短距追踪。 */
@@ -78,6 +79,7 @@ public final class SkillActions {
                     dir.scale(MicroMissile.SPEED / 20.0D), p);
             p.level().addFreshEntity(missile);
         }
+        IronManFx.playMissileSalvo(p.serverLevel(), base);
     }
 
     /** 导弹命中配额检查（不计数）：每目标最多吃 MISSILE_MAX_HITS 发，5 秒后重置统计。 */

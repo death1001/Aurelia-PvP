@@ -31,6 +31,7 @@ import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 import pvp.ironman.AllyCheck;
 import pvp.ironman.IronManMod;
+import pvp.ironman.ability.IronManFx;
 import pvp.ironman.entity.goal.FleeOwnerGoal;
 import pvp.ironman.entity.goal.OwnerAssistTargetGoal;
 import pvp.ironman.entity.goal.FollowOwnerGoal;
@@ -315,10 +316,17 @@ public class IronManEntity extends PathfinderMob implements GeoEntity, OwnableEn
         entityData.set(DATA_STATE, 7); stateTimer = 60; // 快速完成
         discCenter = blockPosition(); discTicks = 100;
         // TODO 特效：10格半径红色细激光快速旋转形成圆盘，范围内生物持续受伤
+        if (level() instanceof ServerLevel sl) {
+            IronManFx.playSpinStart(sl, Vec3.atBottomCenterOf(discCenter));
+        }
     }
 
     private void damageInDisc() {
-        if (discCenter == null || discTicks % 5 != 0) return;
+        if (discCenter == null) return;
+        if (level() instanceof ServerLevel sl) {
+            IronManFx.tickSpinDisc(sl, Vec3.atBottomCenterOf(discCenter), SPIN_RADIUS, sl.getGameTime());
+        }
+        if (discTicks % 5 != 0) return;
         LivingEntity tgt = getTarget();
         for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class,
                 new net.minecraft.world.phys.AABB(discCenter).inflate(SPIN_RADIUS))) {

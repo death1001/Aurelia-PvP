@@ -107,6 +107,7 @@ public final class CaptainAmericaAbilities {
     public static void setWall(ServerPlayer p, int ticks) {
         WALL_UNTIL.put(p.getUUID(), p.level().getGameTime() + ticks);
         WALL_CENTER.put(p.getUUID(), p.position());
+        CaptainAmericaFx.playWallStart(p.serverLevel(), p.position());
     }
 
     public static boolean isWallActive(ServerPlayer p) {
@@ -138,9 +139,17 @@ public final class CaptainAmericaAbilities {
             return;
         }
         Long wall = WALL_UNTIL.get(p.getUUID());
-        if (wall != null && p.level().getGameTime() >= wall) {
-            WALL_UNTIL.remove(p.getUUID());
-            WALL_CENTER.remove(p.getUUID());
+        if (wall != null) {
+            long now = p.level().getGameTime();
+            if (now >= wall) {
+                WALL_UNTIL.remove(p.getUUID());
+                WALL_CENTER.remove(p.getUUID());
+            } else {
+                var center = WALL_CENTER.get(p.getUUID());
+                if (center != null) {
+                    CaptainAmericaFx.tickWallBarrier(p.serverLevel(), center, WALL_RADIUS, now);
+                }
+            }
         }
     }
 }

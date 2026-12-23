@@ -1,6 +1,7 @@
 package pvp.ironman.entity;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -13,6 +14,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import pvp.ironman.AllyCheck;
 import pvp.ironman.IronManMod;
+import pvp.ironman.ability.IronManFx;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -99,13 +101,18 @@ public class RepulsorBolt extends Projectile implements GeoEntity {
             }
         }
         setPos(nearest);
+        if (level() instanceof ServerLevel sl) {
+            IronManFx.tickLaserTrail(sl, start, nearest);
+        }
         if (target != null) {
             if (pierceIFrames) target.invulnerableTime = 0;
             target.hurt(target.damageSources().thrown(this, shooter), damage);
+            if (level() instanceof ServerLevel sl) IronManFx.playLaserHit(sl, nearest);
             discard();
             return;
         }
         if (wall.getType() != HitResult.Type.MISS) {
+            if (level() instanceof ServerLevel sl) IronManFx.playLaserHit(sl, nearest);
             discard();
             return;
         }

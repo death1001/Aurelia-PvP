@@ -154,6 +154,12 @@ public final class RuleChecks {
                 StandardCharsets.UTF_8);
         check(readme.contains("钢铁侠") && !readme.contains("方块胖小丑"), "README describes ironman");
 
+        String fx = src("ability/IronManFx.java");
+        check(fx != null && fx.contains("tickSpinDisc") && fx.contains("tickJetpackTrail")
+                && fx.contains("playMissileImpact"), "IronManFx provides spin/jetpack/missile VFX and SFX");
+        check(ab2.contains("IronManFx.tickSpinDisc") && ab2.contains("IronManFx.tickJetpackTrail"),
+                "IronManAbilities renders spin disc and jetpack trail");
+
         System.out.println("RuleChecks: " + checks + " checks passed");
     }
 }

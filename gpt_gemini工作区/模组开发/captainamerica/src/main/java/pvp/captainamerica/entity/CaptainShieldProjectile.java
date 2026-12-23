@@ -1,6 +1,7 @@
 package pvp.captainamerica.entity;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -17,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import pvp.captainamerica.AllyCheck;
 import pvp.captainamerica.CaptainAmericaMod;
 import pvp.captainamerica.ability.CaptainAmericaAbilities;
+import pvp.captainamerica.ability.CaptainAmericaFx;
 import pvp.captainamerica.item.CaptainAmericaArmor;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -119,6 +121,9 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
             Vec3 dir = to.normalize();
             setDeltaMovement(dir.scale(0.75D));
             setPos(position().add(getDeltaMovement())); // 原版 Projectile.tick 不会自动位移，必须显式推进回航位置
+            if (level() instanceof ServerLevel sl) {
+                CaptainAmericaFx.tickShieldTrail(sl, position(), tickCount);
+            }
             syncRotation();
             return;
         }
@@ -153,12 +158,16 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
             }
         }
         setPos(nearest);
+        if (level() instanceof ServerLevel sl) {
+            CaptainAmericaFx.tickShieldTrail(sl, nearest, tickCount);
+        }
         travelled++;
 
         if (target != null) {
             hitIds.add(target.getUUID());
             target.invulnerableTime = 0;
             target.hurt(target.damageSources().thrown(this, shooter), DAMAGE);
+            if (level() instanceof ServerLevel sl) CaptainAmericaFx.playShieldHit(sl, nearest);
             if (mode == MODE_BOUNCE) {
                 bouncesLeft--;
                 if (bouncesLeft <= 0) returning = true;
@@ -235,6 +244,7 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
                     }
                 }
                 sp.inventoryMenu.broadcastChanges();
+                CaptainAmericaFx.playShieldCatch(sp);
             } else {
                 var inv = p.getInventory();
                 if (inv.getItem(inv.selected).isEmpty()) {

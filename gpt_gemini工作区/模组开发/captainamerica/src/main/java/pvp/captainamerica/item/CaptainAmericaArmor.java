@@ -22,6 +22,7 @@ import net.minecraftforge.fml.common.Mod;
 import pvp.classskills.ClassSkillsAPI;
 import pvp.captainamerica.CaptainAmericaMod;
 import pvp.captainamerica.ability.CaptainAmericaAbilities;
+import pvp.captainamerica.ability.CaptainAmericaFx;
 import pvp.captainamerica.entity.CaptainShieldProjectile;
 
 import java.util.UUID;
@@ -74,6 +75,7 @@ public final class CaptainAmericaArmor {
     public static void toggle(ServerPlayer p, ItemStack device) {
         if (CaptainAmericaAbilities.isTransformed(p)) {
             stop(p);
+            CaptainAmericaFx.playTransform(p, false);
             p.sendSystemMessage(Component.literal("§e已解除美国队长变身，卸下战甲与振金盾牌并恢复职业技能。"));
             return;
         }
@@ -111,6 +113,7 @@ public final class CaptainAmericaArmor {
         else inv.setItem(inv.getFreeSlot(), shield);
 
         CaptainAmericaAbilities.activateTransformed(p, token);
+        CaptainAmericaFx.playTransform(p, true);
         p.inventoryMenu.broadcastChanges();
         p.sendSystemMessage(Component.literal(
                 "§a变身成功！V 奔袭擒抱 / B 格斗卸力 / R 集结号令；手持振金盾牌按 Z 回旋飞盾 / X 壁垒护盾 / C 振金弹跳。再次右键变身器解除。"));

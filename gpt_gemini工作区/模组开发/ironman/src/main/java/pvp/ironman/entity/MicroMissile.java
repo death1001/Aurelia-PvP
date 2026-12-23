@@ -1,6 +1,7 @@
 package pvp.ironman.entity;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -14,6 +15,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import pvp.ironman.AllyCheck;
 import pvp.ironman.IronManMod;
+import pvp.ironman.ability.IronManFx;
 import pvp.ironman.ability.SkillActions;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -102,6 +104,9 @@ public class MicroMissile extends Projectile implements GeoEntity {
             }
         }
         setPos(nearest);
+        if (level() instanceof ServerLevel sl) {
+            IronManFx.tickMissileTrail(sl, nearest);
+        }
         if (hitTarget != null) {
             // 先检查配额（不计数）；真正扣血成功后再累加，避免无敌帧吞伤害却耗掉命中次数
             if (shooter instanceof ServerPlayer sp
@@ -115,10 +120,14 @@ public class MicroMissile extends Projectile implements GeoEntity {
             if (damaged && shooter instanceof ServerPlayer sp) {
                 SkillActions.recordMissileHit(sp, hitTarget);
             }
+            if (level() instanceof ServerLevel sl) IronManFx.playMissileImpact(sl, nearest);
             discard();
             return;
         }
-        if (wall.getType() != HitResult.Type.MISS) discard();
+        if (wall.getType() != HitResult.Type.MISS) {
+            if (level() instanceof ServerLevel sl) IronManFx.playMissileImpact(sl, nearest);
+            discard();
+        }
     }
 
     @Nullable

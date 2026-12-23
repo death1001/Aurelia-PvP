@@ -62,6 +62,7 @@ public final class ShieldSkills {
                     p.level(), from, look.scale(speed), p, mode);
             proj.setCarriedStack(held); // 保留原绑定盾 NBT，回手/掉落时原样归还
             p.level().addFreshEntity(proj);
+            CaptainAmericaFx.playShieldThrow(p.serverLevel(), from);
             p.displayClientMessage(Component.literal(slot == 1
                     ? "§b【回旋飞盾】投掷振金盾牌！盾牌将回旋归来！"
                     : "§6【振金弹跳】振金盾牌在敌群间弹跳！"), true);
@@ -85,8 +86,14 @@ public final class ShieldSkills {
         boolean fall = "fall".equals(src.getMsgId());
         if (projectile) {
             evt.setCanceled(true);
+            if (target.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                CaptainAmericaFx.playWallBlock(sl, target.position());
+            }
         } else if (explosion || fall) {
             evt.setAmount(evt.getAmount() * 0.5F);
+            if (target.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                CaptainAmericaFx.playWallBlock(sl, target.position());
+            }
         }
     }
 }

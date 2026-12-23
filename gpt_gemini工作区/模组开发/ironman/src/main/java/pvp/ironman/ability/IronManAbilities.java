@@ -172,6 +172,7 @@ public final class IronManAbilities {
         p.setDeltaMovement(v.x * 1.1, 0.65, v.z * 1.1);
         p.hurtMarked = true;
         p.resetFallDistance();
+        IronManFx.playJetpackStart(p);
     }
 
     public static boolean isFlying(Player p) {
@@ -213,6 +214,7 @@ public final class IronManAbilities {
 
     public static void startSpinDisc(ServerPlayer p, int ticks) {
         SPIN_DISC.put(p.getUUID(), ticks);
+        IronManFx.playSpinStart(p.serverLevel(), p.position());
     }
 
     /** 空手右键：蓝色激光，3 秒冷却。 */
@@ -289,12 +291,14 @@ public final class IronManAbilities {
                 double boost = hor > 0.01 ? 1.04D : 1.0D;
                 double x = Math.max(-0.55D, Math.min(0.55D, v.x * boost));
                 double z = Math.max(-0.55D, Math.min(0.55D, v.z * boost));
-                double y = Boolean.TRUE.equals(FLIGHT_ASCENDING.get(id))
+                boolean ascending = Boolean.TRUE.equals(FLIGHT_ASCENDING.get(id));
+                double y = ascending
                         ? 0.36D : Math.max(v.y - 0.04D, -0.12D);
                 if (Math.abs(v.x - x) > 1.0E-4D || Math.abs(v.y - y) > 1.0E-4D || Math.abs(v.z - z) > 1.0E-4D) {
                     sp.setDeltaMovement(x, y, z);
                     sp.hurtMarked = true;
                 }
+                IronManFx.tickJetpackTrail(sp, ascending, now);
                 sp.resetFallDistance();
             }
         }
@@ -322,6 +326,7 @@ public final class IronManAbilities {
                 SPIN_DISC.remove(id);
             } else {
                 SPIN_DISC.put(id, disc - 1);
+                IronManFx.tickSpinDisc(sp.serverLevel(), sp.position(), SPIN_DISC_RADIUS, now);
                 if (now % SPIN_DISC_DAMAGE_INTERVAL == 0) {
                     double r = SPIN_DISC_RADIUS;
                     AABB area = new AABB(sp.getX() - r, sp.getY() - 4.0D, sp.getZ() - r,

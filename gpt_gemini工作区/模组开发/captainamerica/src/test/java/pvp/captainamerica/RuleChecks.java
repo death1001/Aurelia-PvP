@@ -138,6 +138,11 @@ public final class RuleChecks {
         String readme = new String(Files.readAllBytes(new File("README.md").toPath()), StandardCharsets.UTF_8);
         check(readme.contains("美国队长") && !readme.contains("钢铁侠"), "README describes captain america");
 
+        String fx = src("ability/CaptainAmericaFx.java");
+        check(fx != null && fx.contains("tickWallBarrier") && fx.contains("playParryCounter")
+                && fx.contains("tickShieldTrail"), "CaptainAmericaFx provides barrier/parry/shield VFX and SFX");
+        check(abilities.contains("CaptainAmericaFx.tickWallBarrier"), "wall barrier renders visible dome");
+
         System.out.println("RuleChecks: " + checks + " checks passed");
     }
 }
