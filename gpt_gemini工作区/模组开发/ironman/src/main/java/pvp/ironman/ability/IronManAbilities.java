@@ -107,11 +107,10 @@ public final class IronManAbilities {
         int remFull = (int) SkillCooldowns.remaining(p, "fullpower", now);
         int remSpin = (int) SkillCooldowns.remaining(p, "spin", now);
         int remMissile = (int) SkillCooldowns.remaining(p, "missile", now);
-        // 图标留空：用户明确要求不用图标，由职业栏只显示名称与冷却
         ClassSkillsAPI.setOverride(p, new OverrideLoadout(IronManMod.MODID, List.of(
-                new OverrideSlot("ironman:fullpower", "火力全开", "", remFull, SkillCooldowns.FULLPOWER_TICKS),
-                new OverrideSlot("ironman:spin", "旋转激光", "", remSpin, SkillCooldowns.SPIN_TICKS),
-                new OverrideSlot("ironman:missile", "导弹齐射", "", remMissile, SkillCooldowns.MISSILE_TICKS)
+                new OverrideSlot("ironman:fullpower", "火力全开", "ironman:textures/gui/fullpower.png", remFull, SkillCooldowns.FULLPOWER_TICKS),
+                new OverrideSlot("ironman:spin", "旋转激光", "ironman:textures/gui/spin.png", remSpin, SkillCooldowns.SPIN_TICKS),
+                new OverrideSlot("ironman:missile", "导弹齐射", "ironman:textures/gui/missile.png", remMissile, SkillCooldowns.MISSILE_TICKS)
         ), IronManAbilities::castSlot));
     }
 

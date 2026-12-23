@@ -49,6 +49,9 @@ public final class RuleChecks {
         String missileGeo = res("assets/ironman/geo/entity/micro_missile.json");
         check(missileGeo != null && missileGeo.contains("geometry.micro_missile"), "missile geo bundled");
         check(res("assets/ironman/textures/entity/micro_missile.png") != null, "missile texture bundled");
+        for (String icon : new String[]{"fullpower", "spin", "missile"}) {
+            check(res("assets/ironman/textures/gui/" + icon + ".png") != null, "skill icon bundled: " + icon);
+        }
 
         // 生物实体动画保留 5 个动作
         String anim = res("assets/ironman/animations/entity/ironman.json");
@@ -69,7 +72,9 @@ public final class RuleChecks {
         check(ab != null && ab.contains("startJetpackFlight"), "double-tap jetpack flight implemented");
         check(ab.contains("FLIGHT_LOCK"), "flight locked until landing");
         check(ab.contains("onRightClickEmpty"), "empty-hand right click laser");
-        check(ab.contains("new OverrideSlot(\"ironman:fullpower\", \"火力全开\", \"\""), "skill icons omitted");
+        check(ab.contains("\"ironman:textures/gui/fullpower.png\"")
+                && ab.contains("\"ironman:textures/gui/spin.png\"")
+                && ab.contains("\"ironman:textures/gui/missile.png\""), "skill icons wired to ClassSkillsAPI");
         check(ab.contains("ClassSkillsAPI.setOverride"), "ClassSkillsAPI override used");
 
         // 数值平衡：60 点血上限下，单次三技能全命中不超过 40 点

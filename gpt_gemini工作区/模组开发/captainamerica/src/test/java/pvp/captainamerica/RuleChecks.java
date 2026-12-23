@@ -42,6 +42,9 @@ public final class RuleChecks {
         String anim = res("assets/captainamerica/animations/entity/captain_america.json");
         check(anim != null && anim.contains("attack"), "entity attack animation bundled");
         check(res("assets/captainamerica/geo/item/captainamerica_armor.json") != null, "armor geo bundled");
+        for (String icon : new String[]{"rush", "parry", "rally", "shield_throw", "shield_wall", "shield_bounce"}) {
+            check(res("assets/captainamerica/textures/gui/" + icon + ".png") != null, "skill icon bundled: " + icon);
+        }
 
         // 冷却（服务端 NBT）
         String cd = src("ability/SkillCooldowns.java");
@@ -115,6 +118,12 @@ public final class RuleChecks {
         String abilities = src("ability/CaptainAmericaAbilities.java");
         check(abilities != null && abilities.contains("caster.level() != target.level()"),
                 "wall protection checks same dimension");
+        check(abilities.contains("\"captainamerica:textures/gui/rush.png\"")
+                && abilities.contains("\"captainamerica:textures/gui/parry.png\"")
+                && abilities.contains("\"captainamerica:textures/gui/rally.png\""),
+                "body skill icons wired to ClassSkillsAPI");
+        check(keys.contains("textures/gui/shield_throw.png") && keys.contains("g.blit("),
+                "shield HUD renders custom skill icons");
         java.nio.file.Path csClient = new File("../classskills/src/main/java/pvp/classskills/ClassSkillsClient.java").toPath();
         check(Files.isRegularFile(csClient) && Files.readString(csClient, StandardCharsets.UTF_8)
                 .contains("case \"captainamerica\""), "classskills registers captainamerica title and color");

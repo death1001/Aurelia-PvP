@@ -6,6 +6,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
@@ -29,6 +30,11 @@ import pvp.captainamerica.network.ShieldSkillPacket;
 public final class ShieldKeys {
     public static final String[] NAMES = {"throw", "wall", "bounce"};
     public static final int[] COOLDOWN_SECONDS = {30, 14, 18};
+    private static final ResourceLocation[] ICONS = {
+            CaptainAmericaMod.rl("textures/gui/shield_throw.png"),
+            CaptainAmericaMod.rl("textures/gui/shield_wall.png"),
+            CaptainAmericaMod.rl("textures/gui/shield_bounce.png")
+    };
     private static final int[] CLIENT_CD = new int[3];
 
     private static final IKeyConflictContext CTX = new IKeyConflictContext() {
@@ -106,13 +112,19 @@ public final class ShieldKeys {
     private static void draw(GuiGraphics g, int w, int h) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui || !usable()) return;
-        int x = w - 84, y = h - 40;
-        for (int i = 0; i < 3; i++, x += 26) {
+        int x = w - 90, y = h - 42;
+        for (int i = 0; i < 3; i++, x += 28) {
             boolean cd = CLIENT_CD[i] > 0;
-            int color = cd ? 0xff556070 : 0xff2E66AC;
-            g.fill(x - 1, y - 1, x + 21, y + 21, color);
-            g.drawCenteredString(mc.font, KEYS[i].getTranslatedKeyMessage().getString(), x + 10, y + 7, 0xffffff);
-            if (cd) g.drawCenteredString(mc.font, "" + ((CLIENT_CD[i] + 19) / 20), x + 10, y + 23, 0xffffaa);
+            int border = cd ? 0xFF556070 : 0xFF3B82D6;
+            g.fill(x - 1, y - 1, x + 23, y + 23, border);
+            g.blit(ICONS[i], x, y, 0, 0, 22, 22, 22, 22);
+            if (cd) {
+                int total = COOLDOWN_SECONDS[i] * 20;
+                int maskH = Math.min(22, Math.max(1, (int) Math.ceil(22.0 * CLIENT_CD[i] / total)));
+                g.fill(x, y + (22 - maskH), x + 22, y + 22, 0xAA0A101C);
+                g.drawCenteredString(mc.font, "" + ((CLIENT_CD[i] + 19) / 20), x + 11, y + 7, 0xFFFFEE88);
+            }
+            g.drawCenteredString(mc.font, KEYS[i].getTranslatedKeyMessage().getString(), x + 11, y + 24, 0xFFE6F0FF);
         }
     }
 }

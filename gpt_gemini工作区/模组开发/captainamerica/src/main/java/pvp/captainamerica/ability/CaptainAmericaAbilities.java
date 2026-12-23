@@ -66,11 +66,11 @@ public final class CaptainAmericaAbilities {
     public static void syncClassSkills(ServerPlayer p) {
         long now = p.level().getGameTime();
         ClassSkillsAPI.setOverride(p, new OverrideLoadout(CaptainAmericaMod.MODID, List.of(
-                new OverrideSlot("captainamerica:rush", "奔袭擒抱", "",
+                new OverrideSlot("captainamerica:rush", "奔袭擒抱", "captainamerica:textures/gui/rush.png",
                         (int) SkillCooldowns.remaining(p, "rush", now), SkillCooldowns.RUSH_TICKS),
-                new OverrideSlot("captainamerica:parry", "格斗卸力", "",
+                new OverrideSlot("captainamerica:parry", "格斗卸力", "captainamerica:textures/gui/parry.png",
                         (int) SkillCooldowns.remaining(p, "parry", now), SkillCooldowns.PARRY_TICKS),
-                new OverrideSlot("captainamerica:rally", "集结号令", "",
+                new OverrideSlot("captainamerica:rally", "集结号令", "captainamerica:textures/gui/rally.png",
                         (int) SkillCooldowns.remaining(p, "rally", now), SkillCooldowns.RALLY_TICKS)
         ), CaptainAmericaAbilities::castSlot));
     }
