@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 import pvp.ironman.entity.IronManEntity;
 import pvp.ironman.entity.IronManModel;
 
@@ -16,6 +17,7 @@ public class IronManRenderer extends GeoEntityRenderer<IronManEntity> {
         // 模型 baked 后约 1.44 格宽 × 2.0 格高，碰撞箱为 1.2 宽 × 1.9 高：
         // 垂直 0.95 精确贴合碰撞箱，水平保持 1.0 略宽于碰撞箱以体现胖体型。
         this.withScale(1.0f, 0.95f);
+        this.addRenderLayer(new AutoGlowingGeoLayer<>(this));
     }
 
     /**

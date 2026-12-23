@@ -6,14 +6,17 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import pvp.captainamerica.entity.CaptainShieldProjectile;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** 振金盾牌投射物渲染：entityCutoutNoCull 裁出圆形轮廓，按飞行方向旋转。 */
 public final class CaptainShieldRenderer extends GeoEntityRenderer<CaptainShieldProjectile> {
     public CaptainShieldRenderer(EntityRendererProvider.Context context) {
         super(context, new CaptainShieldModel());
         this.withScale(1.0f);
+        this.addRenderLayer(new AutoGlowingGeoLayer<>(this));
     }
 
     @Override
@@ -25,7 +28,7 @@ public final class CaptainShieldRenderer extends GeoEntityRenderer<CaptainShield
     @Override
     protected void applyRotations(CaptainShieldProjectile entity, PoseStack poseStack,
                                   float ageInTicks, float rotationYaw, float partialTick) {
-        poseStack.mulPose(Axis.YP.rotationDegrees(rotationYaw));
+        poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTick, entity.yRotO, entity.getYRot())));
         poseStack.mulPose(Axis.ZP.rotationDegrees(ageInTicks * 18.0F));
     }
 }

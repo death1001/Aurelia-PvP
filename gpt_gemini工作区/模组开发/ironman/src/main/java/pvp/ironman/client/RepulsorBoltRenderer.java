@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import pvp.ironman.entity.RepulsorBolt;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** 蓝色激光弹体渲染器：按实体 yaw/pitch 旋转，使细长光束始终朝飞行方向。 */
 public class RepulsorBoltRenderer extends GeoEntityRenderer<RepulsorBolt> {
@@ -12,6 +13,7 @@ public class RepulsorBoltRenderer extends GeoEntityRenderer<RepulsorBolt> {
     public RepulsorBoltRenderer(EntityRendererProvider.Context context) {
         super(context, new RepulsorBoltModel());
         this.withScale(1.0f);
+        this.addRenderLayer(new AutoGlowingGeoLayer<>(this));
     }
 
     @Override

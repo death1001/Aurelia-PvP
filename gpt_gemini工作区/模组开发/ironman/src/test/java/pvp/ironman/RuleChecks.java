@@ -159,6 +159,13 @@ public final class RuleChecks {
                 && fx.contains("playMissileImpact"), "IronManFx provides spin/jetpack/missile VFX and SFX");
         check(ab2.contains("IronManFx.tickSpinDisc") && ab2.contains("IronManFx.tickJetpackTrail"),
                 "IronManAbilities renders spin disc and jetpack trail");
+        check(res("assets/ironman/textures/entity/ironman_glowmask.png") != null
+                && res("assets/ironman/textures/entity/laser_bolt_glowmask.png") != null,
+                "GeckoLib glowmasks bundled");
+        check(src("client/IronManArmorRenderer.java").contains("AutoGlowingGeoLayer")
+                && src("client/IronManRenderer.java").contains("AutoGlowingGeoLayer")
+                && src("client/RepulsorBoltRenderer.java").contains("AutoGlowingGeoLayer"),
+                "AutoGlowingGeoLayer attached to IronMan renderers");
 
         System.out.println("RuleChecks: " + checks + " checks passed");
     }

@@ -142,6 +142,13 @@ public final class RuleChecks {
         check(fx != null && fx.contains("tickWallBarrier") && fx.contains("playParryCounter")
                 && fx.contains("tickShieldTrail"), "CaptainAmericaFx provides barrier/parry/shield VFX and SFX");
         check(abilities.contains("CaptainAmericaFx.tickWallBarrier"), "wall barrier renders visible dome");
+        check(res("assets/captainamerica/textures/entity/captain_shield_glowmask.png") != null,
+                "shield glowmask bundled");
+        check(src("client/CaptainShieldRenderer.java").contains("AutoGlowingGeoLayer"),
+                "CaptainShieldRenderer uses AutoGlowingGeoLayer");
+        String efShield = res("data/captainamerica/capabilities/weapons/shield.json");
+        check(efShield != null && efShield.contains("epicfight:sword"),
+                "EpicFight weapon capability datapack bundled for shield");
 
         System.out.println("RuleChecks: " + checks + " checks passed");
     }
