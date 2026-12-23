@@ -20,6 +20,7 @@ public final class MoonFx {
     private static final int ICE=0x78faff,GOLD=0xffcf61,VIOLET=0xbf84ff;
     private static final Map<Integer,Pose> poses=new HashMap<>();
     private static final List<Effect> effects=new ArrayList<>();
+    private static final Map<Integer,Effect> shots=new HashMap<>();
     private static int clock;
     private record Pose(int phase,double from,double target,double start,double duration) {
         double pull(double t){
@@ -37,15 +38,20 @@ public final class MoonFx {
             double t=time();
             if(player==mc.player && CrescentHud.phase()!=0)
                 return new PoseView(CrescentHud.phase(),CrescentHud.pull(),0);
-            return new PoseView(pose.phase(),pose.pull(t),pose.phase()==0 ? LunarMotion.kick(t-pose.start(),pose.from()) : 0);
+            return new PoseView(pose.phase(),pose.pull(t),pose.phase()==0 && action(player.getId(),14)>0 ? LunarMotion.kick(t-pose.start(),pose.from()) : 0);
         }
         return new PoseView(0,0,0);
     }
     record PoseView(int phase,double pull,double kick){}
     static float action(int owner,int kind){
+        if(kind>=12){
+            Effect shot=shots.get(owner);
+            return shot==null || shot.fx.kind()!=kind ? 0 :
+                LunarMotion.sample(kind,(time()-shot.start)/shot.fx.life());
+        }
         for(Effect e:effects)if(e.fx.owner()==owner && e.fx.kind()==kind){
             double q=min(1,(time()-e.start)/e.fx.life());
-            return (float)(kind==11?sin(PI*q):min(1,min(q*6,(1-q)*6)));
+            return LunarMotion.sample(kind,q);
         }
         return 0;
     }
@@ -54,9 +60,13 @@ public final class MoonFx {
         for (Effect e:effects) if (e.fx.kind()==1 && e.fx.owner()==id) return true;
         return false;
     }
-    static void clear(){poses.clear();effects.clear();clock=0;}
+    static void clear(){shots.clear();poses.clear();effects.clear();clock=0;}
     static void tick(){
         clock++;
+        var level=Minecraft.getInstance().level;
+        shots.values().removeIf(e->clock-e.start>=e.fx.life() || level==null ||
+            !(level.getEntity(e.fx.owner()) instanceof net.minecraft.world.entity.player.Player p)
+            || !pvp.crescentbow.BowHand.active(p));
         poses.values().removeIf(v->clock-v.start>12);
         effects.removeIf(e->clock-e.start>=e.fx.life());
     }
@@ -74,6 +84,10 @@ public final class MoonFx {
             poses.put(f.owner(),new Pose(f.stage(),from,f.stage()==3?1:f.radius(),now,f.stage()==3?1:3));
             if(f.stage()==3 && (old==null || old.phase()!=3))sound="resonance";
         }else{
+            if(f.kind()>=12){
+                shots.put(f.owner(),new Effect(f,clock));
+                if(f.kind()==14 && f.stage()==3)return; // perfect already has a release burst
+            }
             if (f.kind()==1) {
                 effects.add(new Effect(new Fx(8,f.owner(),f.pos(),f.axis(),1,8,0),clock));
             }
@@ -159,12 +173,16 @@ public final class MoonFx {
                     for(int sign:new int[]{-1,1})m.rod(tip,tip.add(.22*sign,-.46,0),.067,SkyArt.WHITE);
                 }
             }
-            if(f.kind()==9 || f.kind()==10){
+            if(f.kind()>=12){
+                SkyArt.salvo(m,f.kind(),f.stage(),f.axis(),q,lod);
+            }else if(f.kind()==9 || f.kind()==10){
                 Vec3 axis=f.axis().normalize();
                 if(axis.lengthSqr()>.5)p.mulPose(new org.joml.Quaternionf().rotationTo(0,0,1,(float)axis.x,(float)axis.y,(float)axis.z));
                 boolean hit=f.kind()==10;
                 if(!hit)p.translate(0,0,.25+q*2);
                 double radius=(hit?.95:.55)*sqrt(q)+.06;
+                SkyArt.sparks(m,radius,q,GOLD,lod);
+                if(hit && lod>0)SkyArt.halo(m,0,0,radius*1.7,GOLD,(int)(224*(1-q)));
                 for(int i=0;i<4;i++){
                     double a=i*PI/2;
                     m.arc(radius,a+q,.95*(1-q),9,w,GOLD);
@@ -209,6 +227,7 @@ public final class MoonFx {
                         SkyArt.star(m,.82*cos(a),.82*sin(a),.046,GOLD);
                     }
                 }else if(f.kind()==8){
+                    SkyArt.sparks(m,.6+q,q,ICE,lod);
                     m.band(.4+age*.29,0,2*PI,32,w,ICE);
                     for(int i=0;i<8;i++){
                         double a=i*PI/4;

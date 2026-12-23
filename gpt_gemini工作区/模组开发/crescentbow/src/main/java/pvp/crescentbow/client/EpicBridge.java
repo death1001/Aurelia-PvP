@@ -46,14 +46,14 @@ public final class EpicBridge {
             float u=f.pull(),k=f.recoil(),z=f.leap(),cast=f.cast();
             float pitch=(float)Math.toRadians(Math.max(-78,Math.min(78,p.getXRot())));
             float tilt=pitch*(1-cast)-1.21f*cast;
-            a.adjust(pose,pose,"Chest",-.055f*k-.14f*cast,s*.16f*u,-s*.10f*z);
+            a.adjust(pose,pose,"Chest",-.055f*k-.14f*cast,s*f.twist(),-s*(.10f*z+.18f*f.roll()));
             a.adjust(pose,base,"Shoulder"+bow,-.05f*k,s*.05f*u,0);
-            a.adjust(pose,base,"Arm"+bow,tilt-.09f*k,-s*.08f*u,s*.09f*z);
-            a.adjust(pose,base,"Hand"+bow,-.07f*k,0,-s*.07f*z);
+            a.adjust(pose,base,"Arm"+bow,tilt-.09f*k,-s*.08f*u,s*.43f*f.roll());
+            a.adjust(pose,base,"Hand"+bow,-.07f*k,0,s*.57f*f.roll());
             if(p.getOffhandItem().isEmpty()){
                 a.adjust(pose,base,"Shoulder"+string,0,s*.13f*u,0);
-                a.adjust(pose,base,"Arm"+string,tilt+.14f*k,s*(.35f*(1-u)-.20f*k),0);
-                a.adjust(pose,base,"Hand"+string,-.25f*(1-u),s*.11f*k,0);
+                a.adjust(pose,base,"Arm"+string,tilt+.14f*k,s*(.35f*(1-u)-.20f*k-.30f*f.follow()+.22f*f.bank()),-s*.58f*f.roll());
+                a.adjust(pose,base,"Hand"+string,-.25f*(1-u),s*(.11f*k+.24f*f.follow()),-s*.24f*f.roll());
             }
             if(z>0 && !p.isPassenger()){
                 a.adjust(pose,pose,"Thigh_R",-.73f*z,0,.13f*z);

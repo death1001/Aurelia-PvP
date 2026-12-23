@@ -43,7 +43,10 @@ public final class BanquetBridge {
         for (ServerPlayer candidate : level.getServer().getPlayerList().getPlayers()) {
             if (candidate == caster || candidate.level() != level || !candidate.isAlive()) continue;
             if (!AllyCheck.isFriendlyPlayer(caster, candidate)) continue;
-            if (DomainManager.hasActiveDomainForCaster(candidate.getUUID())) continue;
+            if (DomainManager.hasActiveDomainForCaster(candidate.getUUID())) {
+                LOGGER.info("BanquetBridge.tryFuse: skip partner {} (already in active banquet)", candidate.getName().getString());
+                continue;
+            }
 
             double dist = caster.position().distanceTo(candidate.position());
             boolean partnerTransformed = isJoker ? isSpidermanTransformed(candidate) : isJokerTransformed(candidate);
@@ -51,21 +54,32 @@ public final class BanquetBridge {
             if (BanquetRules.canFuse(true, partnerDomainActive, partnerTransformed, dist) && dist < bestDist) {
                 bestDist = dist;
                 bestPartner = candidate;
+            } else if (partnerTransformed || partnerDomainActive) {
+                LOGGER.info("BanquetBridge.tryFuse({} as {}): ally {} not eligible (partnerTransformed={}, partnerDomainActive={}, dist={})",
+                        caster.getName().getString(), sourceMod, candidate.getName().getString(),
+                        partnerTransformed, partnerDomainActive, String.format("%.2f", dist));
             }
         }
 
         if (bestPartner == null) return false;
 
-        // 只有新领域成功创建后才清除队友的原领域。
-        boolean started = DomainManager.activate(level, caster.position(), BanquetRules.DEFAULT_RADIUS,
+        // 只有新领域成功创建后才清除队友的原领域；若施法者位置无安全落点，依次回退到搭档与两人中点。
+        boolean started = DomainManager.activate(level,
+                List.of(caster.position(), bestPartner.position(), caster.position().lerp(bestPartner.position(), 0.5D)),
+                BanquetRules.DEFAULT_RADIUS,
                 List.of(caster, bestPartner));
         if (started) {
             if (isJoker) removeSpidermanDomain(bestPartner.getUUID());
             else removeJokerDomain(bestPartner.getUUID());
+            LOGGER.info("BanquetBridge.tryFuse: fused {} ({}) + {} into Banquet67",
+                    caster.getName().getString(), sourceMod, bestPartner.getName().getString());
             Component msg = Component.literal("§d§l【双主共鸣】§f" + caster.getName().getString()
                     + " §d与 §f" + bestPartner.getName().getString() + " §d领域融合！展开【67 会员制餐厅】！");
             caster.sendSystemMessage(msg);
             bestPartner.sendSystemMessage(msg);
+        } else {
+            LOGGER.warn("BanquetBridge.tryFuse: fusion with {} failed in DomainManager.activate",
+                    bestPartner.getName().getString());
         }
         return started;
     }
@@ -131,7 +145,7 @@ public final class BanquetBridge {
             Object r = m.invoke(null, arg);
             return Boolean.TRUE.equals(r);
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
-            LOGGER.debug("BanquetBridge reflect {}#{} failed: {}", clsName, methodName, e.getMessage());
+            LOGGER.warn("BanquetBridge reflect {}#{} failed: {}", clsName, methodName, e.toString());
             return false;
         }
     }
@@ -141,7 +155,7 @@ public final class BanquetBridge {
             Method m = Class.forName(clsName).getMethod(methodName, argType);
             m.invoke(null, arg);
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
-            LOGGER.debug("BanquetBridge reflect {}#{} failed: {}", clsName, methodName, e.getMessage());
+            LOGGER.warn("BanquetBridge reflect {}#{} failed: {}", clsName, methodName, e.toString());
         }
     }
 }

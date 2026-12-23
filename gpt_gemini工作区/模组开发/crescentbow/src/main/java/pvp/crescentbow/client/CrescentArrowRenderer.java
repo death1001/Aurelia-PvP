@@ -13,7 +13,7 @@ import pvp.crescentbow.CrescentArrowEntity;
 import static pvp.crescentbow.CrescentArrowEntity.*;
 
 public final class CrescentArrowRenderer extends EntityRenderer<CrescentArrowEntity> {
-    private static final int[] COLOR={0x639dff,0x59ecff,0xffbf38,0x50ffc1,0xb379ff,0xff8052};
+    private static final int[] COLOR={0x639dff,0x59ecff,0xffbf38,0x79ffdf,0xb379ff,0xffdf92};
     private static final int WHITE=0xfffbe8;
 
     public CrescentArrowRenderer(EntityRendererProvider.Context ctx){super(ctx);}
@@ -76,6 +76,8 @@ public final class CrescentArrowRenderer extends EntityRenderer<CrescentArrowEnt
                     last=point;
                 }
             }
+            if(eye.lengthSqr()<32*32 && i<3)
+                strip(trail,a,b,start.scale(2.45),end.scale(2.45),color,(int)(39*k));
             strip(trail,a,b,start,end,color,(int)(140*k));
             strip(trail,a,b,start.scale(.29),end.scale(.29),WHITE,(int)(245*k));
             a=b;

@@ -11,6 +11,6 @@ for i,title in enumerate(['静弦','搭箭','蓄力','黄金弦鸣','过弦']):
     cx=(min(p[0] for p in data)+max(p[0] for p in data))/2
     d.rounded_rectangle(((i*250+4)*s,6*s,(i*250+246)*s,484*s),radius=13*s,fill='#111d36')
     for q in sorted(verts,key=lambda q:sum(p[2] for p in q)):
-        d.polygon([((125+i*250+(x-cx)*375)*s,(220-(y-.7071)*375)*s) for x,y,z,c in q],fill='#%06x'%int(q[0][3]))
+        d.polygon([((125+i*250+(x-cx)*375)*s,(220-(y-.7071)*375)*s) for x,y,z,c,alpha in q],fill='#%06x'%int(q[0][3]))
     d.text(((125+i*250)*s,450*s),title,font=font,anchor='mm',fill='#ffe7a8')
 im.resize((1250,490),Image.Resampling.LANCZOS).save('art/rig-preview.png')

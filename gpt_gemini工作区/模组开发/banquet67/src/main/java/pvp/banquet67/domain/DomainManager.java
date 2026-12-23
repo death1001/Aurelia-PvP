@@ -141,15 +141,33 @@ public final class DomainManager {
 
     /** 阶段 1：启动领域（释放瞬间执行一次）。 */
     public static boolean activate(ServerLevel level, Vec3 center, double radius, Collection<ServerPlayer> casters) {
-        if (level == null || casters == null || casters.isEmpty()) return false;
+        return activate(level, List.of(center), radius, casters);
+    }
+
+    /** 阶段 1：按候选中心顺序尝试启动领域，适配双主共振时回退到搭档或中点位置。 */
+    public static boolean activate(ServerLevel level, List<Vec3> candidateCenters, double radius, Collection<ServerPlayer> casters) {
+        if (level == null || candidateCenters == null || candidateCenters.isEmpty() || casters == null || casters.isEmpty()) return false;
         for (ServerPlayer sp : casters) {
             if (hasActiveDomainForCaster(sp.getUUID())) return false;
         }
 
-        center = FieldSpace.centre(level, center);
+        Vec3 center = null;
+        for (Vec3 candidate : candidateCenters) {
+            if (candidate == null) continue;
+            center = FieldSpace.centre(level, candidate);
+            if (center != null) break;
+        }
         if (center == null) {
-            for (ServerPlayer sp : casters)
-                sp.displayClientMessage(Component.literal("§c附近没有放置宴席核心的安全位置，请移至开阔地面。"), true);
+            Vec3 primary = candidateCenters.get(0);
+            com.mojang.logging.LogUtils.getLogger().info(
+                    "Banquet67: activate rejected — no safe core space near ({}, {}, {}) across {} candidate(s)",
+                    String.format("%.1f", primary.x), String.format("%.1f", primary.y), String.format("%.1f", primary.z),
+                    candidateCenters.size());
+            Component warn = Component.literal("§c【双主共宴】附近没有放置宴席核心的安全位置，请移至开阔地面。");
+            for (ServerPlayer sp : casters) {
+                sp.displayClientMessage(warn, true);
+                sp.sendSystemMessage(warn);
+            }
             return false;
         }
         DomainInstance d = new DomainInstance(level, center, radius, casters);

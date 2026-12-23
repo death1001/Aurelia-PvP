@@ -92,7 +92,8 @@ public final class DomainManager {
         try {
             return Boolean.TRUE.equals(Class.forName("pvp.banquet67.BanquetBridge")
                     .getMethod("tryFuse", ServerPlayer.class, String.class).invoke(null, p, "spiderman"));
-        } catch (ReflectiveOperationException | LinkageError | RuntimeException ignored) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            com.mojang.logging.LogUtils.getLogger().warn("Spiderman: BanquetBridge.tryFuse failed", e);
             return false;
         }
     }
@@ -102,7 +103,8 @@ public final class DomainManager {
         try {
             Class.forName("pvp.banquet67.BanquetBridge")
                     .getMethod("notifyPartnerReady", ServerPlayer.class, String.class).invoke(null, p, "spiderman");
-        } catch (ReflectiveOperationException | LinkageError | RuntimeException ignored) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            com.mojang.logging.LogUtils.getLogger().warn("Spiderman: BanquetBridge.notifyPartnerReady failed", e);
         }
     }
 

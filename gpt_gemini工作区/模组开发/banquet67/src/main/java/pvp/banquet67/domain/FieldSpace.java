@@ -44,7 +44,7 @@ final class FieldSpace {
     static Vec3 centre(ServerLevel level, Vec3 origin) {
         if (clear(level,origin,1.24,2.34) && floor(level,origin)) return origin;
         for (int r=0;r<=3;r++) {
-            for (int dy : new int[]{0,-1,1,-2,2,-3}) {
+            for (int dy : new int[]{0,-1,1,-2,2,-3,-4,-5,-6}) {
                 for(int i=-r;i<=r;i++) for(int j=-r;j<=r;j++) {
                     if (Math.max(Math.abs(i),Math.abs(j))!=r) continue;
                     Vec3 q = Vec3.atBottomCenterOf(BlockPos.containing(origin).offset(i,dy,j));

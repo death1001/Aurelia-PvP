@@ -64,7 +64,7 @@ public final class CrescentNet {
             .add();
     }
 
-    // kind 0: bow pose, 1: leap, 2/3: impacts, 4: shards, 5: fan, 6: zone, 7: wave, 9/10: perfect release/hit, 11: starfall opening.
+    // kind 0: bow pose, 1: leap, 2/3: impacts, 4: shards, 5: fan, 6: zone, 7: wave, 9/10: perfect release/hit, 11: starfall opening, 12: fan, 13: ricochet, 14: release.
     public record Fx(int kind, int owner, Vec3 pos, Vec3 axis, float radius, int life, int stage) {
         void encode(FriendlyByteBuf b) {
             b.writeByte(kind).writeInt(owner);

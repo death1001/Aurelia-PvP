@@ -8,7 +8,7 @@ import java.util.*;
 
 public class MeshChecks implements VertexConsumer {
     private float x,y,z;
-    private int color,count;
+    private int color,count,alpha;
     private PrintWriter output;
     public VertexConsumer vertex(double x,double y,double z){
         if(!Double.isFinite(x+y+z)||Math.max(Math.abs(x),Math.max(Math.abs(y),Math.abs(z)))>3)
@@ -16,7 +16,7 @@ public class MeshChecks implements VertexConsumer {
         this.x=(float)x; this.y=(float)y; this.z=(float)z;
         return this;
     }
-    public VertexConsumer color(int r,int g,int b,int a){color=r*65536+g*256+b;return this;}
+    public VertexConsumer color(int r,int g,int b,int a){alpha=a;color=r*65536+g*256+b;return this;}
     public VertexConsumer uv(float u,float v){return this;}
     public VertexConsumer overlayCoords(int u,int v){return this;}
     public VertexConsumer uv2(int u,int v){return this;}
@@ -24,7 +24,7 @@ public class MeshChecks implements VertexConsumer {
     public void defaultColor(int r,int g,int b,int a){}
     public void unsetDefaultColor(){}
     public void endVertex(){
-        if(output!=null)output.println(x+" "+y+" "+z+" "+color);
+        if(output!=null)output.println(x+" "+y+" "+z+" "+color+" "+alpha);
         count++;
     }
     public static void verify() throws Exception {
@@ -44,6 +44,23 @@ public class MeshChecks implements VertexConsumer {
             }
         }
         System.out.println("25 bow meshes passed");
+        for(int i=0;i<=100;i++){
+            double q=i*.01,d=MoonRig.nock(3,q,0);
+            if(Math.abs(MoonRig.halfLength(d,MoonRig.flexion(d))-MoonRig.halfLength(3.6,0))>.002)
+                throw new AssertionError("bowstring length "+d);
+            for(int kind:new int[]{1,11,12,13,14}){
+                float value=LunarMotion.sample(kind,q);
+                if(!Float.isFinite(value)||Math.abs(value)>1.001 || (i==100 && Math.abs(value)>.001))
+                    throw new AssertionError("bad joint sample "+kind);
+                if(kind<12)continue;
+                PoseStack pose=new PoseStack();
+                pose.scale(.15f,.15f,.15f);
+                MeshChecks data=new MeshChecks();
+                SkyArt.salvo(new MoonMesh(pose,data),kind,3,new net.minecraft.world.phys.Vec3(0,1,0),q,i%3);
+                if(!pose.clear() || data.count%4!=0 || data.count==0)throw new AssertionError("salvo");
+            }
+        }
+        System.out.println("101 string lengths, 505 keyframes and 303 shot effects passed");
         int samples=0;
         for(int lod=0;lod<=2;lod++){
             if(SkyArt.quality(2-lod,10,1)!=lod || SkyArt.quality(2-lod,2600,1)!=0)throw new AssertionError();

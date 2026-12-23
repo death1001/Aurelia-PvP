@@ -147,6 +147,7 @@ public final class CrescentEngine {
         double spread = Tuning.FAN_SPREAD_DEG.get();
         double speed = Tuning.FAN_SPEED.get() * BattleAccess.projectileSpeedMultiplier(player);
         Vec3 baseLook = player.getLookAngle().normalize();
+        animate(player,12,9,count);
 
         for (int i = 0; i < count; i++) {
             double offset = count <= 1 ? 0.0 : (i - (count - 1) * 0.5) * spread;
@@ -201,6 +202,7 @@ public final class CrescentEngine {
         Vec3 look = player.getLookAngle().normalize();
         ServerLevel level = player.serverLevel();
 
+        animate(player,14,8,isPerfect?3:isFull?2:1);
         if (isPerfect) {
             spawnArrow(player, CrescentArrowEntity.KIND_PERFECT, look,
                 Tuning.PERFECT_DAMAGE.get().floatValue(),
@@ -279,6 +281,7 @@ public final class CrescentEngine {
             Tuning.RICOCHET_HOMING_DEG.get(), Tuning.RICOCHET_HOMING_CONE.get(), Tuning.RICOCHET_HOMING_RANGE.get(),
             Tuning.HOMING_DELAY_TICKS.get(), 85, 0, 0.2);
 
+        animate(player,13,12,0);
         arrow.configureRicochet(
             Tuning.RICOCHET_MAX_BOUNCES.get(),
             Tuning.RICOCHET_BOUNCE_DAMAGE_BONUS.get().floatValue(),
@@ -513,6 +516,12 @@ public final class CrescentEngine {
                 zone.nextWaveTick = serverTick + zone.waveInterval;
             }
         }
+    }
+
+    // Accepted shots only. The action packet carries no gameplay authority.
+    private static void animate(ServerPlayer player,int kind,int ticks,int stage){
+        CrescentNet.NET.send(net.minecraftforge.network.PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
+            new CrescentNet.Fx(kind,player.getId(),muzzlePos(player),player.getLookAngle(),1,ticks,stage));
     }
 
     private static void syncHud(ServerPlayer player, PlayerState st) {

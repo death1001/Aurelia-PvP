@@ -15,6 +15,61 @@ final class SkyArt {
         m.vertex(x,y+size*1.65,0,WHITE,0,1);
     }
 
+    // Soft radial falloff drawn with vertex alpha, independent of shader bloom.
+    static void halo(MoonMesh m,double x,double y,double r,int c,int opacity){
+        int saved=m.alpha;
+        for(int i=0;i<12;i++){
+            double a=i*PI/6,b=a+PI/6;
+            m.alpha=opacity;
+            m.vertex(x,y,0,c,0,0);
+            m.alpha=0;
+            m.vertex(x+r*cos(a),y+r*sin(a),0,c,1,0);
+            m.vertex(x+r*cos(b),y+r*sin(b),0,c,1,1);
+            m.alpha=opacity;
+            m.vertex(x,y,0,c,0,1);
+        }
+        m.alpha=saved;
+    }
+
+    static void salvo(MoonMesh m,int kind,int count,net.minecraft.world.phys.Vec3 axis,double q,int lod){
+        var p=m.pose;
+        p.pushPose();
+        double yaw=atan2(axis.x,axis.z),pitch=atan2(axis.y,hypot(axis.x,axis.z));
+        p.mulPose(Axis.YP.rotation((float)yaw));
+        p.mulPose(Axis.XP.rotation((float)-pitch));
+        p.translate(0,0,.25+q*1.6);
+        int c=kind==13?VIOLET:kind==12?0x79ffdf:ICE;
+        double r=.12+sqrt(q)*(kind==12?.94:.55);
+        m.alpha=(int)(225*(1-q));
+        if(kind==12){
+            for(int i=0;i<2;i++)m.band(r,i*PI+.38,PI-.76,20,.048,c);
+        }else{
+            for(int i=0;i<3;i++)m.band(r,2*PI*i/3+q*3,1.68,12,.032,c);
+        }
+        int n=kind==12?min(7,max(1,count)):kind==13?2:1;
+        for(int i=0;i<n;i++){
+            double a=kind==13?q*7+i*PI:0;
+            double x=kind==12?(i-(n-1)*.5)*r*.48:.8*r*cos(a),y=.8*r*sin(a);
+            if(lod>0)halo(m,x,y,.32,c,(int)(132*(1-q)));
+            star(m,x,y,.055,WHITE);
+        }
+        sparks(m,r,q,c,lod);
+        m.alpha=255;
+        p.popPose();
+    }
+
+    static void sparks(MoonMesh m,double r,double q,int c,int lod){
+        int saved=m.alpha;
+        m.alpha=(int)(220*(1-q));
+        for(int i=0;i<lod*13;i++){
+            double a=i*2.4+q*.6,d=r*(.7+.7*abs(sin(i*7.31)));
+            double x=d*cos(a),y=d*sin(a);
+            star(m,x,y,.014+.037*abs(cos(i)),i%3==0?WHITE:c);
+            if(i%5==0)halo(m,x,y,r*.17,c,m.alpha/2);
+        }
+        m.alpha=saved;
+    }
+
     static void wings(MoonMesh m,double q,double t,double yaw,double pull,double kick,int lod){
         var p=m.pose;
         p.pushPose();
@@ -31,6 +86,13 @@ final class SkyArt {
             p.mulPose(Axis.ZP.rotation((float)(.12*sin(t*.36)+.23*kick)));
             for(int i=0;i<2+lod;i++){
                 double x=1.86-i*.22,y=1.14-i*.43;
+                if(lod>0){
+                    halo(m,x,y,.35,ICE,120);
+                    for(int j=1;j<=6;j++){
+                        double u=j/7.;
+                        star(m,x*u+.23,y*u+.13*sin(u*PI+t*.2),.022,WHITE);
+                    }
+                }
                 m.alpha=158;
                 m.blade(.28,-.13-i*.055,x,y,.14,.004,.016,i%2==0?ICE:0x507cdc,WHITE);
                 m.alpha=245;
@@ -46,6 +108,8 @@ final class SkyArt {
         var p=m.pose;
         double scatter=pow(max(0,(q-.36)/.64),2);
         int color=second?GOLD:VIOLET;
+        sparks(m,.65+q,q,color,lod);
+        if(lod>0)halo(m,0,0,1.09,color,(int)(180*(1-q)));
         m.band(.48+q,0,2*PI,24,.04*(1-q),color);
         for(int i=0;i<6;i++){
             p.pushPose();
@@ -69,7 +133,7 @@ final class SkyArt {
     // Coordinates lie in the horizontal plane, negative Z is up.
     static void sky(MoonMesh m,int stage,double r,double q,double t,int lod){
         var p=m.pose;
-        int c=switch(stage){case 2->WHITE;case 3->VIOLET;case 4->0xff8356;case 5->GOLD;default->ICE;};
+        int c=switch(stage){case 1->WHITE;case 2->ICE;case 3->VIOLET;case 4->GOLD;case 5->0xffecab;default->ICE;};
         boolean end=stage==5;
         if(end){
             m.alpha=(int)(220*(1-q));
@@ -81,6 +145,23 @@ final class SkyArt {
         p.scale((float)size,(float)size,1);
         m.alpha=end?(int)(255*(1-q)):223;
         int n=16+lod*12;
+        if(lod>0){
+            halo(m,0,0,r*1.21,c,(int)(m.alpha*.42));
+            for(int i=0;i<12;i++){
+                double a=i*PI/6-t*.023;
+                double x=r*.55*cos(a),y=r*.55*sin(a);
+                star(m,x,y,r*.019,WHITE);
+                m.band(.56*r,a+.06,.38,5,.025,c);
+                if(lod>1){
+                    halo(m,x,y,r*.145,c,(int)(m.alpha*.55));
+                    double h=(t*.055+i*.618)%1;
+                    p.pushPose();
+                    p.translate(0,0,h*3);
+                    star(m,x*1.66,y*1.66,.09*(1-h),WHITE);
+                    p.popPose();
+                }
+            }
+        }
         if(end){
             for(int i=0;i<12;i++){
                 double a=PI*i/6+t*.03;
