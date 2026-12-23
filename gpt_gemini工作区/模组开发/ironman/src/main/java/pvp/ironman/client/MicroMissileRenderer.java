@@ -1,0 +1,26 @@
+package pvp.ironman.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import pvp.ironman.entity.MicroMissile;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
+
+/** 横置微型导弹渲染器：按实体 yaw/pitch 旋转，使弹头始终朝飞行与追踪方向。 */
+public class MicroMissileRenderer extends GeoEntityRenderer<MicroMissile> {
+
+    public MicroMissileRenderer(EntityRendererProvider.Context context) {
+        super(context, new MicroMissileModel());
+        this.withScale(1.0f);
+    }
+
+    @Override
+    protected void applyRotations(MicroMissile entity, PoseStack poseStack,
+                                  float ageInTicks, float rotationYaw, float partialTick) {
+        // 非 LivingEntity 的 rotationYaw 形参可能为 0，直接读实体插值后的 yaw/pitch
+        poseStack.mulPose(Axis.YP.rotationDegrees(
+                net.minecraft.util.Mth.lerp(partialTick, entity.yRotO, entity.getYRot())));
+        poseStack.mulPose(Axis.XP.rotationDegrees(
+                net.minecraft.util.Mth.lerp(partialTick, entity.xRotO, entity.getXRot())));
+    }
+}

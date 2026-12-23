@@ -182,6 +182,8 @@ public final class ClassSkillsClient {
     private static int classAccentColor(String cls) {
         return switch (cls) {
             case "witherstorm" -> 0xFFD08AFF;
+            case "ironman" -> 0xFFE34A4A;
+            case "captainamerica" -> 0xFF2E66AC;
             case "warrior" -> 0xFFE59A2B;
             case "mage" -> 0xFFB86BFF;
             case "archer" -> 0xFF4BE08A;
@@ -193,6 +195,8 @@ public final class ClassSkillsClient {
     private static String classShortTitle(String cls) {
         return switch (cls) {
             case "witherstorm" -> "凋零风暴";
+            case "ironman" -> "钢铁侠";
+            case "captainamerica" -> "美国队长";
             case "warrior" -> "战士技能";
             case "mage" -> "法师技能";
             case "archer" -> "弓手技能";

@@ -1,0 +1,22 @@
+{
+  "entity.ironman.ironman": "IronMan",
+  "entity.ironman.laser": "Blue Laser",
+  "entity.ironman.micro_missile": "Micro Missile",
+  "item.ironman.spawn_egg": "IronMan Spawn Egg",
+  "item.ironman.energy": "Energy Bar",
+  "item.ironman.energy.desc": "Right-click to tame or heal your IronMan; eat it for 3s of Energy Effect",
+  "item.ironman.helmet": "IronMan Helmet",
+  "item.ironman.chestplate": "IronMan Chestplate",
+  "item.ironman.leggings": "IronMan Leggings",
+  "item.ironman.boots": "IronMan Boots",
+  "effect.ironman.energy_effect": "Energy Effect",
+  "command.ironman.usage": "Usage: /ironman <taunt|victory|angry|confused|repulsor|reset>",
+  "subtitle.ironman.taunt": "IronMan: armor display",
+  "key.ironman.fullpower": "V Full Power: 20 consecutive blue lasers (10s cooldown)",
+  "key.ironman.spin": "B Spin Laser: 180-degree arm spin, 10-block laser disc (15s cooldown)",
+  "key.ironman.missile": "R Missile Barrage: 24 short-range homing micro missiles (30s cooldown)",
+  "key.ironman.flight": "Double-tap Jump: 5s jetpack flight (ground required before reuse)",
+  "key.ironman.palm": "Empty-hand Right-click: blue laser (3s cooldown)",
+  "key.categories.ironman": "IronMan Abilities",
+  "item.ironman.transformer": "IronMan Transformer"
+}

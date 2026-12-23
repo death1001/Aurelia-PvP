@@ -1,0 +1,48 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="All Rights Reserved"
+issueTrackerURL=""
+
+[[mods]]
+modId="captainamerica"
+version="1.0.0"
+displayName="美国队长 | Captain America"
+description='''
+美国队长生物 NPC 与玩家变身盔甲，含 V/B/R 身体技与史诗战斗振金盾牌 Z/X/C 技能。Powered by GeckoLib & ClassSkills & EpicFight.
+'''
+
+[[dependencies.captainamerica]]
+modId="forge"
+mandatory=true
+versionRange="[47.4.10,48)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.captainamerica]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.captainamerica]]
+modId="geckolib"
+mandatory=true
+versionRange="[4.8,5)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.captainamerica]]
+modId="classskills"
+mandatory=true
+versionRange="[1.0.0,)"
+ordering="AFTER"
+side="BOTH"
+
+# 振金盾牌作为史诗战斗武器：装了 EpicFight 时自动启用武器动作兼容与 Z/X/C 技能
+[[dependencies.captainamerica]]
+modId="epicfight"
+mandatory=false
+versionRange="[20.14.0,)"
+ordering="AFTER"
+side="BOTH"

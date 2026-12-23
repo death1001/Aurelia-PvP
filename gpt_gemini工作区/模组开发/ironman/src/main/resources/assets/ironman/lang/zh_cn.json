@@ -1,0 +1,22 @@
+{
+  "entity.ironman.ironman": "钢铁侠",
+  "entity.ironman.laser": "蓝色激光",
+  "entity.ironman.micro_missile": "微型导弹",
+  "item.ironman.spawn_egg": "钢铁侠 刷怪蛋",
+  "item.ironman.energy": "能量棒",
+  "item.ironman.energy.desc": "手持时钢铁侠会跟随讨食；右键未招募钢铁侠可招募，右键自己的钢铁侠回血12点；自己吃下可获得3秒能量效果",
+  "item.ironman.helmet": "钢铁侠头盔",
+  "item.ironman.chestplate": "钢铁侠胸甲",
+  "item.ironman.leggings": "钢铁侠护腿",
+  "item.ironman.boots": "钢铁侠战靴",
+  "effect.ironman.energy_effect": "能量效果",
+  "command.ironman.usage": "用法: /ironman <taunt|victory|angry|confused|repulsor|reset>",
+  "subtitle.ironman.taunt": "钢铁侠：展示战甲",
+  "key.ironman.fullpower": "V 火力全开：向前连续发射20道蓝色激光（冷却10秒）",
+  "key.ironman.spin": "B 旋转激光：双臂垂直旋转180°，10格激光圆盘（冷却15秒）",
+  "key.ironman.missile": "R 导弹齐射：24枚短距追踪微型导弹（冷却30秒）",
+  "key.ironman.flight": "双击跳跃：喷气飞行5秒（落地前不可再次起飞）",
+  "key.ironman.palm": "空手右键：蓝色激光（冷却3秒）",
+  "key.categories.ironman": "钢铁侠能力",
+  "item.ironman.transformer": "钢铁侠变身器"
+}

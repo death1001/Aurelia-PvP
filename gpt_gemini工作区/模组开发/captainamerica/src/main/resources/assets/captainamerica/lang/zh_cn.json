@@ -1,0 +1,20 @@
+{
+  "itemGroup.captainamerica": "美国队长",
+  "item.captainamerica.morpher": "美国队长变身器",
+  "item.captainamerica.ration": "能量棒",
+  "item.captainamerica.shield": "振金盾牌（史诗战斗武器）",
+  "item.captainamerica.spawn_egg": "美国队长刷怪蛋",
+  "entity.captainamerica.captain_america": "美国队长",
+  "entity.captainamerica.captain_shield": "振金盾牌",
+  "key.categories.captainamerica.shield": "美国队长 · 盾牌技能",
+  "key.captainamerica.throw": "回旋飞盾 (Z)",
+  "key.captainamerica.wall": "壁垒护盾 (X)",
+  "key.captainamerica.bounce": "振金弹跳 (C)",
+  "skill.captainamerica.rush": "奔袭擒抱",
+  "skill.captainamerica.parry": "格斗卸力",
+  "skill.captainamerica.rally": "集结号令",
+  "skill.captainamerica.throw": "回旋飞盾",
+  "skill.captainamerica.wall": "壁垒护盾",
+  "skill.captainamerica.bounce": "振金弹跳",
+  "tip.captainamerica.shield": "§e持盾按 Z / X / C 释放振金盾牌技；未持盾按 V / B / R 释放身体格斗技"
+}

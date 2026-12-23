@@ -1,0 +1,40 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="All Rights Reserved"
+issueTrackerURL=""
+
+[[mods]]
+modId="ironman"
+version="1.2.0"
+displayName="钢铁侠 | IronMan"
+description='''
+钢铁侠生物 NPC 与玩家变身盔甲，含喷气飞行、蓝色激光、旋转激光与微型导弹齐射。Powered by GeckoLib & ClassSkills.
+'''
+
+[[dependencies.ironman]]
+modId="forge"
+mandatory=true
+versionRange="[47.4.10,48)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.ironman]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.ironman]]
+modId="geckolib"
+mandatory=true
+versionRange="[4.8,5)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.ironman]]
+modId="classskills"
+mandatory=true
+versionRange="[1.0.0,)"
+ordering="AFTER"
+side="BOTH"
