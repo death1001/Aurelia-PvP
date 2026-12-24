@@ -106,14 +106,14 @@ public final class BodySkills {
         p.moveTo(end.x, end.y, end.z, p.getYRot(), p.getXRot());
         p.hurtMarked = true;
         p.resetFallDistance();
-        CaptainAmericaFx.playRush(p.serverLevel(), start, end);
+        CaptainAmericaFx.playRush(p.serverLevel(), p, start, end);
         return true;
     }
 
     /** 9 格球形友方增益 + 敌方轻震退。 */
     private static void rally(ServerPlayer p) {
         Vec3 c = p.position();
-        CaptainAmericaFx.playRally(p.serverLevel(), c, RALLY_RADIUS);
+        CaptainAmericaFx.playRally(p.serverLevel(), p, c, RALLY_RADIUS);
         for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class,
                 new AABB(c, c).inflate(RALLY_RADIUS))) {
             if (e == p || !e.isAlive() || e.isSpectator()) continue;
@@ -121,7 +121,7 @@ public final class BodySkills {
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, RALLY_TICKS, 0));
                 e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, RALLY_TICKS, 0));
                 e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, RALLY_TICKS, 0));
-                CaptainAmericaFx.playRallyBuffTarget(p.serverLevel(), e.position());
+                CaptainAmericaFx.playRallyBuffTarget(p.serverLevel(), e);
             } else {
                 Vec3 diff = e.position().subtract(c);
                 Vec3 away = new Vec3(diff.x, 0.0D, diff.z).normalize();
@@ -153,7 +153,7 @@ public final class BodySkills {
         attacker.setDeltaMovement(away.scale(0.55D).add(0, 0.2D, 0));
         attacker.hurtMarked = true;
         attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
-        CaptainAmericaFx.playParryCounter(p.serverLevel(), p.position());
+        CaptainAmericaFx.playParryCounter(p.serverLevel(), p, p.position(), attacker.position());
     }
 
     @SubscribeEvent
@@ -166,6 +166,7 @@ public final class BodySkills {
         long now = p.level().getGameTime();
         if (now >= until) {
             PARRY_WINDOW.remove(id);
+            CaptainAmericaFx.playParryEnd(p);
             if (!Boolean.TRUE.equals(PARRY_HIT.remove(id))) {
                 SkillCooldowns.refundHalf(p, "parry", now); // 未受击返还一半冷却
                 CaptainAmericaAbilities.syncClassSkills(p); // 同步职业栏 B 技能倒计时

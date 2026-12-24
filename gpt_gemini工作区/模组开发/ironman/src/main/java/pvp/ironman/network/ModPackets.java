@@ -5,9 +5,9 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 import pvp.ironman.IronManMod;
 
-/** 客户端 <-> 服务端网络包注册：双击跳跃飞行请求 + 变身状态同步。 */
+/** 客户端 <-> 服务端网络包注册：双击跳跃飞行请求 + 变身状态同步 + 技能 VFX 同步。 */
 public final class ModPackets {
-    private static final String PROTOCOL = "5";
+    private static final String PROTOCOL = "6";
     public static SimpleChannel CHANNEL;
 
     private ModPackets() {}
@@ -34,5 +34,9 @@ public final class ModPackets {
                 .encoder(FlightControlPacket::encode)
                 .decoder(FlightControlPacket::decode)
                 .consumerMainThread(FlightControlPacket::handle).add();
+        CHANNEL.messageBuilder(IronManVfxPacket.class, id++)
+                .encoder(IronManVfxPacket::encode)
+                .decoder(IronManVfxPacket::decode)
+                .consumerMainThread(IronManVfxPacket::handle).add();
     }
 }

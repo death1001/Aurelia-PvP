@@ -91,6 +91,7 @@ public final class IronManAbilities {
         SPIN_DISC.remove(p.getUUID());
         SkillActions.clearMissileHits(p);
         if (had) {
+            IronManFx.clearOwner(p);
             ClassSkillsAPI.clearOverride(p, IronManMod.MODID);
             ModPackets.CHANNEL.send(
                     PacketDistributor.PLAYER.with(() -> p),
@@ -214,7 +215,7 @@ public final class IronManAbilities {
 
     public static void startSpinDisc(ServerPlayer p, int ticks) {
         SPIN_DISC.put(p.getUUID(), ticks);
-        IronManFx.playSpinStart(p.serverLevel(), p.position());
+        IronManFx.playSpinStart(p, SPIN_DISC_RADIUS, ticks);
     }
 
     /** 空手右键：蓝色激光，3 秒冷却。 */
@@ -272,7 +273,9 @@ public final class IronManAbilities {
         Long start = FLIGHT_START.get(id);
         boolean inGrace = start != null && now - start < FLIGHT_GRACE_TICKS;
         if (p.onGround() && !inGrace) {
-            FLIGHT_UNTIL.remove(id);
+            if (FLIGHT_UNTIL.remove(id) != null) {
+                IronManFx.stopJetpack(sp);
+            }
             FLIGHT_START.remove(id);
             FLIGHT_LOCK.remove(id);
         }
@@ -283,6 +286,7 @@ public final class IronManAbilities {
             if (now >= until) {
                 FLIGHT_UNTIL.remove(id);
                 FLIGHT_START.remove(id);
+                IronManFx.stopJetpack(sp);
             } else {
                 // 防止 allow-flight=false 的服务器以「Flying is not enabled」踢出玩家
                 resetAboveGroundTicks(sp);
@@ -319,11 +323,12 @@ public final class IronManAbilities {
             }
         }
 
-        // 旋转激光圆盘：半径 10 格，每 5 tick 造成 0.5 点伤害（特效不做）
+        // 旋转激光圆盘：半径 10 格，每 5 tick 造成 0.5 点伤害
         Integer disc = SPIN_DISC.get(id);
         if (disc != null) {
             if (disc <= 1) {
                 SPIN_DISC.remove(id);
+                IronManFx.playSpinStop(sp);
             } else {
                 SPIN_DISC.put(id, disc - 1);
                 IronManFx.tickSpinDisc(sp.serverLevel(), sp.position(), SPIN_DISC_RADIUS, now);

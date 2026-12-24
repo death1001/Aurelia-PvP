@@ -5,13 +5,15 @@ import com.mojang.math.Axis;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import pvp.ironman.entity.MicroMissile;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
-/** 横置微型导弹渲染器：按实体 yaw/pitch 旋转，使弹头始终朝飞行与追踪方向。 */
+/** 横置微型导弹渲染器：按实体 yaw/pitch 旋转，并挂载尾喷口/导引头自发光层。 */
 public class MicroMissileRenderer extends GeoEntityRenderer<MicroMissile> {
 
     public MicroMissileRenderer(EntityRendererProvider.Context context) {
         super(context, new MicroMissileModel());
         this.withScale(1.0f);
+        this.addRenderLayer(new AutoGlowingGeoLayer<>(this));
     }
 
     @Override

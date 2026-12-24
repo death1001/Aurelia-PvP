@@ -28,7 +28,9 @@ public final class CaptainShieldRenderer extends GeoEntityRenderer<CaptainShield
     @Override
     protected void applyRotations(CaptainShieldProjectile entity, PoseStack poseStack,
                                   float ageInTicks, float rotationYaw, float partialTick) {
+        // 先对齐飞行方向，再放平为略前倾 8° 的水平飞盘姿态，仅绕盾面法线 Z 轴单轴高速平旋
         poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTick, entity.yRotO, entity.getYRot())));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(ageInTicks * 18.0F));
+        poseStack.mulPose(Axis.XP.rotationDegrees(82.0F));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(ageInTicks * 38.0F));
     }
 }

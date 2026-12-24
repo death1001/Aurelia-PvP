@@ -54,6 +54,8 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
     private int maxRange = 16;
     private int life = 120;
     private boolean returning = false;
+    /** 上一次发射/命中位置，用于 C 振金弹跳渲染链式折线光轨。 */
+    private Vec3 lastBounceFrom = null;
     /** 投掷时从玩家主手取下的原绑定盾牌（含 BOUND/TOKEN/Unbreakable），回手/掉落时原样归还，杜绝刷盾。 */
     private ItemStack carriedStack = ItemStack.EMPTY;
 
@@ -76,6 +78,7 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
         this.bouncesLeft = mode == MODE_BOUNCE ? 4 : 0;
         this.maxRange = mode == MODE_THROW ? 8 : (mode == MODE_NPC ? 16 : 24);
         this.life = mode == MODE_NPC ? 60 : 140;
+        this.lastBounceFrom = from;
         syncRotation();
     }
 
@@ -99,7 +102,8 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
     public void tick() {
         super.tick();
         if (level().isClientSide) {
-            setYRot(getYRot() + 18.0F); // 盾牌飞行自转
+            // 仅对齐飞行方向，高速平旋由 CaptainShieldRenderer 单轴插值完成（修复双轴乱翻滚）
+            syncRotation();
             return;
         }
         if (--life <= 0 || position().y < -64.0D) {
@@ -167,7 +171,10 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
             hitIds.add(target.getUUID());
             target.invulnerableTime = 0;
             target.hurt(target.damageSources().thrown(this, shooter), DAMAGE);
-            if (level() instanceof ServerLevel sl) CaptainAmericaFx.playShieldHit(sl, nearest);
+            if (level() instanceof ServerLevel sl) {
+                CaptainAmericaFx.playShieldHit(sl, nearest, lastBounceFrom, mode == MODE_BOUNCE);
+            }
+            lastBounceFrom = nearest;
             if (mode == MODE_BOUNCE) {
                 bouncesLeft--;
                 if (bouncesLeft <= 0) returning = true;

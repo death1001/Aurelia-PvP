@@ -5,9 +5,9 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 import pvp.captainamerica.CaptainAmericaMod;
 
-/** 客户端 <-> 服务端网络包：变身状态同步 + 振金盾牌 Z/X/C 技能请求。 */
+/** 客户端 <-> 服务端网络包：变身状态同步 + 振金盾牌 Z/X/C 技能请求 + 技能 VFX 同步。 */
 public final class ModPackets {
-    private static final String PROTOCOL = "2";
+    private static final String PROTOCOL = "3";
     public static SimpleChannel CHANNEL;
 
     private ModPackets() {}
@@ -30,5 +30,9 @@ public final class ModPackets {
                 .encoder(ShieldCooldownPacket::encode)
                 .decoder(ShieldCooldownPacket::decode)
                 .consumerMainThread(ShieldCooldownPacket::handle).add();
+        CHANNEL.messageBuilder(CapVfxPacket.class, id++)
+                .encoder(CapVfxPacket::encode)
+                .decoder(CapVfxPacket::decode)
+                .consumerMainThread(CapVfxPacket::handle).add();
     }
 }

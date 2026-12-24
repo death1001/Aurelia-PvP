@@ -80,6 +80,8 @@ public final class ShieldSkills {
     public static void onWallHurt(LivingHurtEvent evt) {
         LivingEntity target = evt.getEntity();
         if (!CaptainAmericaAbilities.wallProtects(target)) return;
+        Vec3 wallCenter = CaptainAmericaAbilities.findWallCenter(target);
+        if (wallCenter == null) wallCenter = target.position();
         DamageSource src = evt.getSource();
         boolean projectile = src.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile;
         boolean explosion = src.getMsgId().startsWith("explosion");
@@ -87,12 +89,12 @@ public final class ShieldSkills {
         if (projectile) {
             evt.setCanceled(true);
             if (target.level() instanceof net.minecraft.server.level.ServerLevel sl) {
-                CaptainAmericaFx.playWallBlock(sl, target.position());
+                CaptainAmericaFx.playWallBlock(sl, target.position(), wallCenter);
             }
         } else if (explosion || fall) {
             evt.setAmount(evt.getAmount() * 0.5F);
             if (target.level() instanceof net.minecraft.server.level.ServerLevel sl) {
-                CaptainAmericaFx.playWallBlock(sl, target.position());
+                CaptainAmericaFx.playWallBlock(sl, target.position(), wallCenter);
             }
         }
     }

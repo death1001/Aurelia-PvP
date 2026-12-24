@@ -160,12 +160,20 @@ public final class RuleChecks {
         check(ab2.contains("IronManFx.tickSpinDisc") && ab2.contains("IronManFx.tickJetpackTrail"),
                 "IronManAbilities renders spin disc and jetpack trail");
         check(res("assets/ironman/textures/entity/ironman_glowmask.png") != null
-                && res("assets/ironman/textures/entity/laser_bolt_glowmask.png") != null,
+                && res("assets/ironman/textures/entity/laser_bolt_glowmask.png") != null
+                && res("assets/ironman/textures/entity/micro_missile_glowmask.png") != null,
                 "GeckoLib glowmasks bundled");
+        check(res("assets/ironman/textures/vfx/ironman_vfx.png") != null,
+                "IronMan 4x4 VFX atlas bundled");
         check(src("client/IronManArmorRenderer.java").contains("AutoGlowingGeoLayer")
                 && src("client/IronManRenderer.java").contains("AutoGlowingGeoLayer")
-                && src("client/RepulsorBoltRenderer.java").contains("AutoGlowingGeoLayer"),
+                && src("client/RepulsorBoltRenderer.java").contains("AutoGlowingGeoLayer")
+                && src("client/MicroMissileRenderer.java").contains("AutoGlowingGeoLayer"),
                 "AutoGlowingGeoLayer attached to IronMan renderers");
+        check(src("client/IronManVfxClient.java") != null
+                && src("client/IronManDraw.java") != null
+                && src("network/IronManVfxPacket.java") != null,
+                "Client S2C VFX renderer pipeline present");
 
         System.out.println("RuleChecks: " + checks + " checks passed");
     }

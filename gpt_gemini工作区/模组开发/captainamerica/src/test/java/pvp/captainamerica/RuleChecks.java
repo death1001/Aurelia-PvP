@@ -114,7 +114,7 @@ public final class RuleChecks {
                 "onItemToss returns bound shield instead of deleting it");
         check(!armor.contains("钢铁侠"), "no ironman comment residue");
         String net = src("network/ModPackets.java");
-        check(net != null && net.contains("PROTOCOL = \"2\""), "ModPackets protocol bumped after adding ShieldCooldownPacket");
+        check(net != null && net.contains("PROTOCOL = \"3\""), "ModPackets protocol bumped after adding CapVfxPacket");
         String abilities = src("ability/CaptainAmericaAbilities.java");
         check(abilities != null && abilities.contains("caster.level() != target.level()"),
                 "wall protection checks same dimension");
@@ -144,8 +144,17 @@ public final class RuleChecks {
         check(abilities.contains("CaptainAmericaFx.tickWallBarrier"), "wall barrier renders visible dome");
         check(res("assets/captainamerica/textures/entity/captain_shield_glowmask.png") != null,
                 "shield glowmask bundled");
-        check(src("client/CaptainShieldRenderer.java").contains("AutoGlowingGeoLayer"),
-                "CaptainShieldRenderer uses AutoGlowingGeoLayer");
+        check(res("assets/captainamerica/textures/vfx/cap_vfx.png") != null,
+                "CaptainAmerica 4x4 VFX atlas bundled");
+        check(src("client/CaptainShieldRenderer.java").contains("AutoGlowingGeoLayer")
+                && src("client/CaptainShieldRenderer.java").contains("Axis.XP.rotationDegrees(82.0F)"),
+                "CaptainShieldRenderer uses AutoGlowingGeoLayer and flat horizontal spin");
+        check(!proj.contains("setYRot(getYRot() + 18.0F)"),
+                "shield projectile no longer double-axis tumbles on client");
+        check(src("client/CapVfxClient.java") != null
+                && src("client/CapDraw.java") != null
+                && src("network/CapVfxPacket.java") != null,
+                "Client S2C VFX renderer pipeline present");
         String efShield = res("data/captainamerica/capabilities/weapons/shield.json");
         check(efShield != null && efShield.contains("epicfight:sword"),
                 "EpicFight weapon capability datapack bundled for shield");

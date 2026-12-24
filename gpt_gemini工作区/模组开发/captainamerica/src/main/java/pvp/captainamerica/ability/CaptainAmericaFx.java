@@ -1,23 +1,24 @@
 package pvp.captainamerica.ability;
 
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
+import pvp.captainamerica.network.CapVfxPacket;
+
+import javax.annotation.Nullable;
+
+import static pvp.captainamerica.network.CapVfxPacket.*;
 
 /**
- * 美国队长技能视觉特效与音效（服务端下发原版粒子与音效，联机双端可见、零额外依赖）。
+ * 美国队长技能视觉特效与音效调度层：
+ *  - 视觉主体已全面升级为客户端 S2C 事件包（CapVfxPacket -> CapVfxClient 60/144Hz 合批自发光渲染）；
+ *  - 彻底废除服务端逐 tick 广播红石粉点阵与村民绿星，联机流畅且 Oculus 光影兼容。
  */
 public final class CaptainAmericaFx {
-    public static final DustParticleOptions CAP_BLUE = new DustParticleOptions(new Vector3f(0.18F, 0.52F, 0.95F), 1.1F);
-    public static final DustParticleOptions CAP_WHITE = new DustParticleOptions(new Vector3f(0.95F, 0.97F, 1.0F), 1.0F);
-    public static final DustParticleOptions CAP_RED = new DustParticleOptions(new Vector3f(0.88F, 0.18F, 0.2F), 1.05F);
-    public static final DustParticleOptions CAP_GOLD = new DustParticleOptions(new Vector3f(0.98F, 0.82F, 0.32F), 1.15F);
-    public static final DustParticleOptions BARRIER_CYAN = new DustParticleOptions(new Vector3f(0.32F, 0.82F, 1.0F), 1.1F);
 
     private CaptainAmericaFx() {}
 
@@ -25,140 +26,167 @@ public final class CaptainAmericaFx {
         ServerLevel sl = p.serverLevel();
         if (on) {
             sl.playSound(null, p.getX(), p.getY(), p.getZ(),
-                    SoundEvents.ARMOR_EQUIP_DIAMOND, SoundSource.PLAYERS, 1.0F, 1.1F);
+                    SoundEvents.ARMOR_EQUIP_DIAMOND, SoundSource.PLAYERS, 1.0F, 1.12F);
             sl.playSound(null, p.getX(), p.getY(), p.getZ(),
-                    SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.8F, 1.25F);
-            DustParticleOptions[] cols = {CAP_BLUE, CAP_WHITE, CAP_RED};
-            for (int i = 0; i < 24; i++) {
-                double ang = (Math.PI * 2.0D * i) / 24.0D;
-                sl.sendParticles(cols[i % 3],
-                        p.getX() + Math.cos(ang) * 0.9D, p.getY() + 0.95D, p.getZ() + Math.sin(ang) * 0.9D,
-                        1, 0.0D, 0.12D, 0.0D, 0.02D);
-            }
+                    SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.85F, 1.28F);
+            sl.playSound(null, p.getX(), p.getY(), p.getZ(),
+                    SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.55F, 1.35F);
+            sendNear(sl, p.position(), new CapVfxPacket(
+                    p.getUUID(), p.getId(), TRANSFORM_ON, p.position(), Vec3.ZERO, 1.0F));
         } else {
             sl.playSound(null, p.getX(), p.getY(), p.getZ(),
-                    SoundEvents.ARMOR_EQUIP_IRON, SoundSource.PLAYERS, 0.8F, 0.85F);
+                    SoundEvents.ARMOR_EQUIP_IRON, SoundSource.PLAYERS, 0.8F, 0.88F);
+            sendNear(sl, p.position(), new CapVfxPacket(
+                    p.getUUID(), p.getId(), TRANSFORM_OFF, p.position(), Vec3.ZERO, 0.0F));
         }
     }
 
+    public static void clearOwner(ServerPlayer p) {
+        sendNear(p.serverLevel(), p.position(), new CapVfxPacket(
+                p.getUUID(), p.getId(), CLEAR_OWNER, p.position(), Vec3.ZERO, 0.0F));
+    }
+
     public static void playRush(ServerLevel sl, Vec3 start, Vec3 end) {
+        playRush(sl, null, start, end);
+    }
+
+    public static void playRush(ServerLevel sl, @Nullable ServerPlayer p, Vec3 start, Vec3 end) {
         sl.playSound(null, end.x, end.y, end.z,
-                SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 0.95F, 1.05F);
+                SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 0.95F, 1.08F);
         sl.playSound(null, end.x, end.y, end.z,
-                SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.7F, 1.1F);
-        Vec3 diff = end.subtract(start);
-        int steps = Math.max(4, (int) Math.ceil(diff.length() * 3.0D));
-        for (int i = 0; i <= steps; i++) {
-            double t = i / (double) steps;
-            sl.sendParticles(i % 2 == 0 ? CAP_BLUE : CAP_WHITE,
-                    start.x + diff.x * t, start.y + 0.9D, start.z + diff.z * t,
-                    2, 0.18D, 0.25D, 0.18D, 0.02D);
-        }
-        sl.sendParticles(ParticleTypes.CLOUD, end.x, end.y + 0.3D, end.z, 10, 0.45D, 0.15D, 0.45D, 0.06D);
+                SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.78F, 1.15F);
+        sendNear(sl, end, new CapVfxPacket(
+                p != null ? p.getUUID() : EMPTY_UUID,
+                p != null ? p.getId() : -1,
+                RUSH, start, end, 1.0F));
     }
 
     public static void playParryStart(ServerPlayer p) {
         ServerLevel sl = p.serverLevel();
         sl.playSound(null, p.getX(), p.getY(), p.getZ(),
-                SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.8F, 1.35F);
-        for (int i = 0; i < 12; i++) {
-            double ang = (Math.PI * 2.0D * i) / 12.0D;
-            sl.sendParticles(i % 2 == 0 ? CAP_GOLD : CAP_BLUE,
-                    p.getX() + Math.cos(ang) * 0.85D, p.getY() + 1.0D, p.getZ() + Math.sin(ang) * 0.85D,
-                    1, 0.0D, 0.02D, 0.0D, 0.0D);
-        }
+                SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.85F, 1.38F);
+        sl.playSound(null, p.getX(), p.getY(), p.getZ(),
+                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.45F, 1.45F);
+        sendNear(sl, p.position(), new CapVfxPacket(
+                p.getUUID(), p.getId(), PARRY_START, p.position(), Vec3.ZERO, BodySkills.PARRY_WINDOW_TICKS));
+    }
+
+    public static void playParryEnd(ServerPlayer p) {
+        sendNear(p.serverLevel(), p.position(), new CapVfxPacket(
+                p.getUUID(), p.getId(), PARRY_END, p.position(), Vec3.ZERO, 0.0F));
     }
 
     public static void playParryCounter(ServerLevel sl, Vec3 at) {
+        playParryCounter(sl, null, at, at);
+    }
+
+    public static void playParryCounter(ServerLevel sl, @Nullable ServerPlayer defender, Vec3 at, Vec3 attackerPos) {
         sl.playSound(null, at.x, at.y, at.z,
-                SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.55F, 1.75F);
+                SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.58F, 1.72F);
         sl.playSound(null, at.x, at.y, at.z,
                 SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1.0F, 1.25F);
-        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + 1.0D, at.z, 16, 0.45D, 0.4D, 0.45D, 0.18D);
-        sl.sendParticles(ParticleTypes.CRIT, at.x, at.y + 1.0D, at.z, 10, 0.35D, 0.35D, 0.35D, 0.12D);
+        sl.playSound(null, at.x, at.y, at.z,
+                SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.55F, 1.45F);
+        sendNear(sl, at, new CapVfxPacket(
+                defender != null ? defender.getUUID() : EMPTY_UUID,
+                defender != null ? defender.getId() : -1,
+                PARRY_COUNTER, at, attackerPos, 1.0F));
+        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + 1.0D, at.z, 4, 0.3D, 0.3D, 0.3D, 0.14D);
     }
 
     public static void playRally(ServerLevel sl, Vec3 center, double radius) {
+        playRally(sl, null, center, radius);
+    }
+
+    public static void playRally(ServerLevel sl, @Nullable ServerPlayer p, Vec3 center, double radius) {
         sl.playSound(null, center.x, center.y, center.z,
-                SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.9F, 1.2F);
+                SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.95F, 1.22F);
         sl.playSound(null, center.x, center.y, center.z,
-                SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8F, 1.1F);
-        for (double r : new double[]{radius * 0.5D, radius}) {
-            int pts = (int) (r * 5);
-            for (int i = 0; i < pts; i++) {
-                double ang = (Math.PI * 2.0D * i) / pts;
-                sl.sendParticles(r > radius * 0.6D ? CAP_GOLD : CAP_BLUE,
-                        center.x + Math.cos(ang) * r, center.y + 0.35D, center.z + Math.sin(ang) * r,
-                        1, 0.0D, 0.08D, 0.0D, 0.02D);
-            }
-        }
+                SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.72F, 1.35F);
+        sendNear(sl, center, new CapVfxPacket(
+                p != null ? p.getUUID() : EMPTY_UUID,
+                p != null ? p.getId() : -1,
+                RALLY, center, Vec3.ZERO, (float) radius));
     }
 
     public static void playRallyBuffTarget(ServerLevel sl, Vec3 at) {
-        sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, at.x, at.y + 1.4D, at.z, 6, 0.35D, 0.35D, 0.35D, 0.04D);
+        sendNear(sl, at, new CapVfxPacket(EMPTY_UUID, -1, RALLY_BUFF, at, Vec3.ZERO, 1.0F));
+    }
+
+    public static void playRallyBuffTarget(ServerLevel sl, LivingEntity target) {
+        sendNear(sl, target.position(), new CapVfxPacket(
+                target.getUUID(), target.getId(), RALLY_BUFF, target.position(), Vec3.ZERO, 1.0F));
     }
 
     public static void playWallStart(ServerLevel sl, Vec3 center) {
-        sl.playSound(null, center.x, center.y, center.z,
-                SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.85F, 1.35F);
-        sl.playSound(null, center.x, center.y, center.z,
-                SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.9F, 1.1F);
+        playWallStart(sl, null, center, CaptainAmericaAbilities.WALL_RADIUS, ShieldSkills.WALL_TICKS);
     }
 
-    /** 绘制 6 格半径蓝白能量半球屏障（地面圆环 + 拱形穹顶，确保敌我清晰可见）。 */
+    public static void playWallStart(ServerLevel sl, @Nullable ServerPlayer p, Vec3 center, double radius, int ticks) {
+        sl.playSound(null, center.x, center.y, center.z,
+                SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.9F, 1.35F);
+        sl.playSound(null, center.x, center.y, center.z,
+                SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.95F, 1.12F);
+        sendNear(sl, center, new CapVfxPacket(
+                p != null ? p.getUUID() : EMPTY_UUID,
+                p != null ? p.getId() : -1,
+                WALL_START, center, new Vec3(radius, ticks, 0.0D), 1.0F));
+    }
+
+    public static void playWallStop(ServerPlayer p) {
+        sendNear(p.serverLevel(), p.position(), new CapVfxPacket(
+                p.getUUID(), p.getId(), WALL_STOP, p.position(), Vec3.ZERO, 0.0F));
+    }
+
+    /** 6 格能量半球穹顶由客户端 CapVfxClient 平滑合批渲染，服务端仅维持微弱屏障嗡鸣。 */
     public static void tickWallBarrier(ServerLevel sl, Vec3 center, double radius, long now) {
-        if (now % 2 != 0) return;
-        int basePts = 28;
-        for (int i = 0; i < basePts; i++) {
-            double ang = (Math.PI * 2.0D * i) / basePts;
-            sl.sendParticles(i % 2 == 0 ? BARRIER_CYAN : CAP_WHITE,
-                    center.x + Math.cos(ang) * radius, center.y + 0.25D, center.z + Math.sin(ang) * radius,
-                    1, 0.0D, 0.0D, 0.0D, 0.0D);
-        }
-        // 两道交叉半圆穹顶弧线（随时间缓慢旋转）
-        double rot = (now * 0.08D) % (Math.PI * 2.0D);
-        for (int arc = 0; arc < 2; arc++) {
-            double yaw = rot + arc * (Math.PI * 0.5D);
-            double cy = Math.cos(yaw), sy = Math.sin(yaw);
-            for (int k = 1; k <= 11; k++) {
-                double elev = (Math.PI * k) / 12.0D;
-                double horiz = Math.cos(elev) * radius;
-                double h = Math.sin(elev) * (radius * 0.72D);
-                sl.sendParticles(k % 2 == 0 ? BARRIER_CYAN : CAP_BLUE,
-                        center.x + cy * horiz, center.y + h, center.z + sy * horiz,
-                        1, 0.0D, 0.0D, 0.0D, 0.0D);
-            }
+        if (now % 15 == 0) {
+            sl.playSound(null, center.x, center.y, center.z,
+                    SoundEvents.BEACON_AMBIENT, SoundSource.PLAYERS, 0.30F, 1.55F);
         }
     }
 
     public static void playWallBlock(ServerLevel sl, Vec3 at) {
-        sl.playSound(null, at.x, at.y, at.z,
-                SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.9F, 1.45F);
-        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + 1.0D, at.z, 10, 0.35D, 0.35D, 0.35D, 0.12D);
+        playWallBlock(sl, at, at);
+    }
+
+    public static void playWallBlock(ServerLevel sl, Vec3 hitPos, Vec3 wallCenter) {
+        sl.playSound(null, hitPos.x, hitPos.y, hitPos.z,
+                SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.92F, 1.48F);
+        sl.playSound(null, hitPos.x, hitPos.y, hitPos.z,
+                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.45F, 1.75F);
+        sendNear(sl, hitPos, new CapVfxPacket(EMPTY_UUID, -1, WALL_BLOCK, hitPos, wallCenter, 1.0F));
+        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, hitPos.x, hitPos.y + 1.0D, hitPos.z, 3, 0.2D, 0.2D, 0.2D, 0.1D);
     }
 
     public static void playShieldThrow(ServerLevel sl, Vec3 at) {
         sl.playSound(null, at.x, at.y, at.z,
-                SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 0.95F, 1.25F);
+                SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 0.95F, 1.28F);
     }
 
+    /** 飞盾红白蓝三色流光丝带拖尾已迁移至客户端渲染。 */
     public static void tickShieldTrail(ServerLevel sl, Vec3 at, int tick) {
-        DustParticleOptions col = switch (tick % 3) {
-            case 0 -> CAP_BLUE;
-            case 1 -> CAP_WHITE;
-            default -> CAP_RED;
-        };
-        sl.sendParticles(col, at.x, at.y, at.z, 1, 0.04D, 0.04D, 0.04D, 0.0D);
+        // no-op: rendered smoothly at 60/144Hz on client
     }
 
     public static void playShieldHit(ServerLevel sl, Vec3 at) {
+        playShieldHit(sl, at, null, false);
+    }
+
+    public static void playShieldHit(ServerLevel sl, Vec3 at, @Nullable Vec3 prevFrom, boolean bounce) {
         sl.playSound(null, at.x, at.y, at.z,
-                SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.45F, 1.85F);
-        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 8, 0.2D, 0.2D, 0.2D, 0.1D);
+                SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.48F, bounce ? 1.95F : 1.78F);
+        sl.playSound(null, at.x, at.y, at.z,
+                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.35F, bounce ? 1.85F : 1.55F);
+        sendNear(sl, at, new CapVfxPacket(EMPTY_UUID, -1, SHIELD_HIT,
+                at, prevFrom != null ? prevFrom : at, bounce ? 1.0F : 0.0F));
+        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 3, 0.16D, 0.16D, 0.16D, 0.08D);
     }
 
     public static void playShieldCatch(ServerPlayer p) {
         p.serverLevel().playSound(null, p.getX(), p.getY(), p.getZ(),
-                SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.55F, 1.5F);
+                SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.6F, 1.52F);
+        sendNear(p.serverLevel(), p.position(), new CapVfxPacket(
+                p.getUUID(), p.getId(), SHIELD_CATCH, p.position(), Vec3.ZERO, 1.0F));
     }
 }

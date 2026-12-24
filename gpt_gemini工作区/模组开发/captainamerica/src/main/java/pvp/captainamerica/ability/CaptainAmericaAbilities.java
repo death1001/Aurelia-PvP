@@ -49,6 +49,7 @@ public final class CaptainAmericaAbilities {
         WALL_CENTER.remove(p.getUUID());
         BodySkills.clear(p);
         if (had) {
+            CaptainAmericaFx.clearOwner(p);
             ClassSkillsAPI.clearOverride(p, CaptainAmericaMod.MODID);
             ModPackets.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p),
                     new AbilityStatePacket(p.getUUID(), false));
@@ -107,7 +108,7 @@ public final class CaptainAmericaAbilities {
     public static void setWall(ServerPlayer p, int ticks) {
         WALL_UNTIL.put(p.getUUID(), p.level().getGameTime() + ticks);
         WALL_CENTER.put(p.getUUID(), p.position());
-        CaptainAmericaFx.playWallStart(p.serverLevel(), p.position());
+        CaptainAmericaFx.playWallStart(p.serverLevel(), p, p.position(), WALL_RADIUS, ticks);
     }
 
     public static boolean isWallActive(ServerPlayer p) {
@@ -117,6 +118,12 @@ public final class CaptainAmericaAbilities {
 
     /** 目标是否处于任一活跃壁垒保护范围内且为施法者友方。 */
     public static boolean wallProtects(net.minecraft.world.entity.LivingEntity target) {
+        return findWallCenter(target) != null;
+    }
+
+    /** 查找正在保护 target 的活跃壁垒中心点，供格挡涟漪精准贴合在半球壳上。 */
+    @javax.annotation.Nullable
+    public static net.minecraft.world.phys.Vec3 findWallCenter(net.minecraft.world.entity.LivingEntity target) {
         for (Map.Entry<UUID, Long> e : WALL_UNTIL.entrySet()) {
             if (e.getValue() <= target.level().getGameTime()) continue;
             var caster = target.level() instanceof net.minecraft.server.level.ServerLevel sl
@@ -124,9 +131,9 @@ public final class CaptainAmericaAbilities {
             var center = WALL_CENTER.get(e.getKey());
             if (caster == null || center == null || caster.level() != target.level()) continue;
             if (center.distanceToSqr(target.position()) <= WALL_RADIUS * WALL_RADIUS
-                    && AllyCheck.isFriendly(caster, target)) return true;
+                    && AllyCheck.isFriendly(caster, target)) return center;
         }
-        return false;
+        return null;
     }
 
     @SubscribeEvent
@@ -144,6 +151,7 @@ public final class CaptainAmericaAbilities {
             if (now >= wall) {
                 WALL_UNTIL.remove(p.getUUID());
                 WALL_CENTER.remove(p.getUUID());
+                CaptainAmericaFx.playWallStop(p);
             } else {
                 var center = WALL_CENTER.get(p.getUUID());
                 if (center != null) {
