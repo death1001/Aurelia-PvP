@@ -64,6 +64,9 @@ public final class BattleManager {
     private static final Map<UUID, Integer> KILLS = new HashMap<>();
     private static final Map<UUID, String> KNOWN_NAMES = new HashMap<>();
     private static final Map<UUID, Integer> KNOWN_TEAM_IDX = new HashMap<>();
+    private static final Map<UUID, Integer> INITIAL_MATCH_TEAMS = new HashMap<>();
+    private static final Map<UUID, String> INITIAL_MATCH_NAMES = new HashMap<>();
+    private static final Map<UUID, Integer> PENDING_TEAM_RESTORE = new HashMap<>();
     private static final Map<UUID, Long> DISCONNECTED_AT = new HashMap<>();
     private static final Map<UUID, String> DISCONNECTED_TEAM = new HashMap<>();
     private static boolean dirtySync = false;
@@ -142,6 +145,10 @@ public final class BattleManager {
     }
     static void noteScrollLogin(ServerPlayer p) {
         UUID id = p.getUUID();
+        Integer pendingRestore = PENDING_TEAM_RESTORE.remove(id);
+        if (pendingRestore != null && mode == MODE_IDLE && p.server != null) {
+            LobbyTeamManager.setTeamTagAndScoreboard(p.server, p, pendingRestore);
+        }
         boolean wasDisconnected = DISCONNECTED_AT.remove(id) != null;
         String savedTeamKey = DISCONNECTED_TEAM.remove(id);
         if (mode != MODE_IDLE) {
@@ -258,12 +265,165 @@ public final class BattleManager {
         KNOWN_TEAM_IDX.put(sp.getUUID(), teamIndexOf(sp));
     }
 
-    private static int teamIndexOf(ServerPlayer p) {
+    static int teamIndexOf(ServerPlayer p) {
         if (p.getTags().contains("al_t1")) return 1;
         if (p.getTags().contains("al_t2")) return 2;
         if (p.getTags().contains("al_t3")) return 3;
         if (p.getTags().contains("al_t4")) return 4;
+        if (p.server != null) {
+            var pt = p.server.getScoreboard().getPlayersTeam(p.getScoreboardName());
+            if (pt != null) {
+                switch (pt.getName()) {
+                    case "al_t1" -> { return 1; }
+                    case "al_t2" -> { return 2; }
+                    case "al_t3" -> { return 3; }
+                    case "al_t4" -> { return 4; }
+                }
+            }
+        }
         return 0;
+    }
+
+    static boolean canCastSwap(ServerPlayer p) {
+        if (p == null || !p.isAlive() || p.isRemoved() || p.isSpectator() || p.isSleeping() || p.isPassenger()) {
+            return false;
+        }
+        if (!isRunning()) {
+            if (p.server != null) {
+                Integer albaState = albaScore(p.server, "#state");
+                if (albaState != null && (albaState == 1 || albaState == 2)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return (livePhase() || mode == MODE_FINAL_CLOSED) && inCombatArea(p) && scrollView(p).actor();
+    }
+
+    static boolean isValidSwapTarget(ServerPlayer caster, ServerPlayer target) {
+        if (caster == null || target == null || target == caster) return false;
+        if (caster.level() != target.level()) return false;
+        if (!target.isAlive() || target.isRemoved() || target.isSpectator() || target.isSleeping()) return false;
+        if (!isRunning()) {
+            return true;
+        }
+        return inCombatArea(target) && scrollView(target).actor();
+    }
+
+    private static int parseTeamIdxKey(String key) {
+        if (key == null) return 0;
+        return switch (key) {
+            case "t1" -> 1;
+            case "t2" -> 2;
+            case "t3" -> 3;
+            case "t4" -> 4;
+            default -> 0;
+        };
+    }
+
+    static boolean canJoinTeamBySwap(MinecraftServer server, int targetTeamIdx, ServerPlayer incoming) {
+        if (server == null || targetTeamIdx < 1 || targetTeamIdx > 4) return true;
+        int cap = Math.max(1, PvpBattleConfig.MAX_PLAYERS_PER_TEAM.get());
+        if (!isRunning()) {
+            Set<String> roster = LobbyTeamManager.collectRosterNames(server, targetTeamIdx);
+            if (incoming != null) {
+                roster.remove(incoming.getScoreboardName());
+            }
+            return roster.size() < cap;
+        }
+        Set<UUID> members = new HashSet<>();
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            if (sp.isSpectator() || ELIMINATED.contains(sp.getUUID())) continue;
+            if (teamIndexOf(sp) == targetTeamIdx) {
+                members.add(sp.getUUID());
+            }
+        }
+        for (Map.Entry<UUID, String> en : DISCONNECTED_TEAM.entrySet()) {
+            if (!ELIMINATED.contains(en.getKey()) && parseTeamIdxKey(en.getValue()) == targetTeamIdx) {
+                members.add(en.getKey());
+            }
+        }
+        if (incoming != null) {
+            members.remove(incoming.getUUID());
+        }
+        return members.size() < cap;
+    }
+
+    static int pickBestTeamForNewPair(MinecraftServer server, int excludeTeamIdx) {
+        int[] counts = new int[5];
+        if (!isRunning()) {
+            for (int i = 1; i <= 4; i++) {
+                counts[i] = LobbyTeamManager.collectRosterNames(server, i).size();
+            }
+        } else {
+            for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+                if (sp.isSpectator() || ELIMINATED.contains(sp.getUUID())) continue;
+                int idx = teamIndexOf(sp);
+                if (idx >= 1 && idx <= 4) counts[idx]++;
+            }
+            for (Map.Entry<UUID, String> en : DISCONNECTED_TEAM.entrySet()) {
+                if (!ELIMINATED.contains(en.getKey())) {
+                    int idx = parseTeamIdxKey(en.getValue());
+                    if (idx >= 1 && idx <= 4) counts[idx]++;
+                }
+            }
+            for (Map.Entry<UUID, String> en : SCROLL_ROSTER.entrySet()) {
+                if (ELIMINATED.contains(en.getKey()) && SCROLL_DEATHS.containsKey(en.getKey())) {
+                    int idx = parseTeamIdxKey(en.getValue());
+                    if (idx >= 1 && idx <= 4) counts[idx]++;
+                }
+            }
+        }
+        for (int i = 1; i <= 4; i++) {
+            if (counts[i] == 0 && i != excludeTeamIdx) return i;
+        }
+        for (int i = 1; i <= 4; i++) {
+            if (counts[i] == 0) return i;
+        }
+        // All 4 teams are occupied; do not force a new pair into an existing hostile team.
+        return 0;
+    }
+
+    static void applySwapTeamChanges(MinecraftServer server, Map<ServerPlayer, Integer> changes) {
+        if (server == null || changes == null || changes.isEmpty()) return;
+        for (Map.Entry<ServerPlayer, Integer> entry : changes.entrySet()) {
+            ServerPlayer sp = entry.getKey();
+            int newIdx = Math.max(0, Math.min(4, entry.getValue()));
+            LobbyTeamManager.setTeamTagAndScoreboard(server, sp, newIdx);
+            if (!isRunning()) {
+                sp.removeTag("al_ready");
+            }
+            if (isRunning()) {
+                UUID uid = sp.getUUID();
+                if (SCROLL_ROSTER.containsKey(uid) || !sp.isSpectator()) {
+                    SCROLL_ROSTER.put(uid, teamKeyOf(sp));
+                }
+                KNOWN_TEAM_IDX.put(uid, newIdx);
+                BattleScrolls.invalidate(uid);
+            }
+        }
+        if (isRunning()) {
+            FtbTeamSync.clearOpposingRelations(server, buildRosterTeamMap(server));
+            if (!multiTeamMatch) {
+                Set<String> distinct = new HashSet<>();
+                for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+                    if (!sp.isSpectator() && !ELIMINATED.contains(sp.getUUID()) && sp.isAlive()) {
+                        distinct.add(teamKeyOf(sp));
+                    }
+                }
+                if (distinct.size() >= 2) {
+                    multiTeamMatch = true;
+                }
+            }
+            if (mode != MODE_VICTORY) {
+                checkVictory(server);
+            }
+            syncAll(server);
+        } else {
+            for (ServerPlayer sp : changes.keySet()) {
+                LobbyTeamManager.refreshAlbaHud(server, sp);
+            }
+        }
     }
 
     private static String detectClassShort(ServerPlayer p) {
@@ -288,7 +448,10 @@ public final class BattleManager {
             var gm=p.gameMode.getGameModeForPlayer();
             if (p.serverLevel()!=server.overworld() || !p.isAlive() || (gm!=GameType.ADVENTURE && gm!=GameType.SURVIVAL)
                 || !albaRoundAtStart.equals(albaScore(server,p.getScoreboardName()))) return false;
-            SCROLL_ROSTER.putIfAbsent(id,teamKeyOf(p)); return true;
+            SCROLL_ROSTER.putIfAbsent(id,teamKeyOf(p));
+            INITIAL_MATCH_TEAMS.putIfAbsent(id, teamIndexOf(p));
+            INITIAL_MATCH_NAMES.putIfAbsent(id, p.getScoreboardName());
+            return true;
         });
         if (admitted) {
             FtbTeamSync.clearOpposingRelations(server, buildRosterTeamMap(server));
@@ -364,7 +527,7 @@ public final class BattleManager {
         return PvpBattleConfig.STORM_DPS.get().get(Math.min(p - 1, phaseCount() - 1)).doubleValue();
     }
 
-    private static void sendTitle(ServerPlayer p, String title, String subtitle) {
+    static void sendTitle(ServerPlayer p, String title, String subtitle) {
         p.connection.send(new ClientboundSetTitlesAnimationPacket(8, 50, 12));
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(title)));
         p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(subtitle)));
@@ -417,6 +580,9 @@ public final class BattleManager {
         KILLS.clear();
         KNOWN_NAMES.clear();
         KNOWN_TEAM_IDX.clear();
+        INITIAL_MATCH_TEAMS.clear();
+        INITIAL_MATCH_NAMES.clear();
+        PENDING_TEAM_RESTORE.clear();
         DISCONNECTED_AT.clear();
         DISCONNECTED_TEAM.clear();
         dirtySync = false;
@@ -439,6 +605,8 @@ public final class BattleManager {
         Set<String> teams = new HashSet<>();
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
             START_PRESENT.add(sp.getUUID());
+            INITIAL_MATCH_TEAMS.put(sp.getUUID(), teamIndexOf(sp));
+            INITIAL_MATCH_NAMES.put(sp.getUUID(), sp.getScoreboardName());
             rememberPlayer(sp);
             if (!sp.isSpectator()) {
                 teams.add(teamKeyOf(sp));
@@ -545,9 +713,29 @@ public final class BattleManager {
                 }
             }
 
+            if (!INITIAL_MATCH_TEAMS.isEmpty()) {
+                for (Map.Entry<UUID, Integer> en : INITIAL_MATCH_TEAMS.entrySet()) {
+                    UUID uid = en.getKey();
+                    int origTeam = en.getValue();
+                    ServerPlayer sp = server.getPlayerList().getPlayer(uid);
+                    if (sp != null) {
+                        if (origTeam != teamIndexOf(sp)) {
+                            LobbyTeamManager.setTeamTagAndScoreboard(server, sp, origTeam);
+                        }
+                    } else {
+                        String sbName = INITIAL_MATCH_NAMES.get(uid);
+                        if (sbName != null) {
+                            LobbyTeamManager.setScoreboardTeamOffline(server, sbName, origTeam);
+                        }
+                        PENDING_TEAM_RESTORE.put(uid, origTeam);
+                    }
+                }
+            }
             if (returnToHall) {
                 runSilent(server, "function alba:reset");
             }
+            INITIAL_MATCH_TEAMS.clear();
+            INITIAL_MATCH_NAMES.clear();
 
             syncAll(server);
         } finally {

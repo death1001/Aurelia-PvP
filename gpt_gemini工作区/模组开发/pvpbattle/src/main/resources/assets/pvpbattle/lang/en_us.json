@@ -21,5 +21,14 @@
   "scroll.pvpbattle.root_immune": "That player is bound or briefly immune to binding.",
   "scroll.pvpbattle.bound_target": "Violet vines bind you for 3s. You can still look around and attack.",
   "scroll.pvpbattle.no_in_range": "No eligible enemy in range. Your scroll was not spent.",
-  "scroll.pvpbattle.rooted_cannot_blink": "You cannot blink while bound."
+  "scroll.pvpbattle.rooted_cannot_blink": "You cannot blink while bound.",
+  "item.pvpbattle.swap_scroll": "Swap Scroll",
+  "item.pvpbattle.swap_scroll.hint": "Hold right-click on a player and scroll the mouse wheel to pick a mode; release to cast.",
+  "item.pvpbattle.swap_scroll.modes": "Modes: 1) Join Target's Team  2) Swap Teams  3) Pull Target to Your Team",
+  "item.pvpbattle.swap_scroll.cancel": "Left-click while holding right-click to cancel.",
+  "scroll.pvpbattle.swap_aim": "Aim at an unobstructed player within %s blocks before releasing (scroll not spent).",
+  "scroll.pvpbattle.swap_same_team": "That player is already on your team. Scroll not spent.",
+  "scroll.pvpbattle.swap_both_solo": "Both players are solo; swapping teams has no effect (pick mode 1 or 3 instead).",
+  "scroll.pvpbattle.swap_team_full": "Target team is already full (%s players max). Try mode 2 (Swap Teams) instead; scroll not spent.",
+  "scroll.pvpbattle.swap_no_empty_team": "All 4 teams are currently occupied; cannot form a new team. Scroll not spent."
 }

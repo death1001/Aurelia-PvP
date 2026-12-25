@@ -34,6 +34,7 @@ final class BattleScrolls {
     static final RegistryObject<Item> REVIVAL=ITEMS.register("revival_scroll", () -> new Scroll(Kind.REVIVAL));
     static final RegistryObject<Item> BINDING=ITEMS.register("binding_scroll", () -> new Scroll(Kind.BINDING));
     static final RegistryObject<Item> DEMON=ITEMS.register("demon_scroll", () -> new Scroll(Kind.DEMON));
+    static final RegistryObject<Item> SWAP=ITEMS.register("swap_scroll", SwapScroll::new);
     private static final ScrollTimers TIMERS=new ScrollTimers();
     private static final ScrollRules.Book<Menu> MENUS = new ScrollRules.Book<>();
     // A failed terrain search must not debit the item. Bound the cost of repeated input separately
@@ -86,9 +87,24 @@ final class BattleScrolls {
     }
     private static void charge(ServerPlayer p,ItemStack stack,ScrollTimers.Kind kind) {
         Item item=stack.getItem();
-        stack.shrink(1);
+        if (!p.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
         TIMERS.success(p.getUUID(),kind,now(p));
         p.getCooldowns().addCooldown(item,ScrollTimers.COOLDOWN);
+        p.inventoryMenu.broadcastChanges();
+    }
+    static boolean swapCooldownBlocked(ServerPlayer p) {
+        return TIMERS.blocked(p.getUUID(),Kind.SWAP,now(p)) || p.getCooldowns().isOnCooldown(SWAP.get());
+    }
+    static void chargeSwap(ServerPlayer p,ItemStack stack) {
+        int cdTicks=Math.max(20,PvpBattleConfig.SWAP_COOLDOWN_SECONDS.get()*20);
+        Item item=stack.getItem();
+        if (!p.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
+        TIMERS.success(p.getUUID(),Kind.SWAP,now(p),cdTicks);
+        p.getCooldowns().addCooldown(item,cdTicks);
         p.inventoryMenu.broadcastChanges();
     }
     private static boolean teleport(ServerPlayer p,ItemStack stack) {
@@ -163,6 +179,7 @@ final class BattleScrolls {
                 case REVIVAL -> open(p,hand,stack);
                 case BINDING -> ScrollRules.commit(() -> CombatScrolls.bind(p,clicked), () -> charge(p,stack,kind));
                 case DEMON -> ScrollRules.commit(() -> CombatScrolls.demon(p), () -> charge(p,stack,kind));
+                case SWAP -> false;
             };
         }
         @Override public InteractionResultHolder<ItemStack> use(Level level,Player user,InteractionHand hand) {

@@ -7,8 +7,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -24,14 +27,16 @@ import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Mod(PvpBattleMod.MOD_ID)
 public final class PvpBattleMod {
     public static final String MOD_ID = "pvpbattle";
 
-    private static final String PROTOCOL = "5"; // Expanded HUD sync packet (killboard + remaining squad rosters + own squad card).
+    private static final String PROTOCOL = "7"; // Protocol 7: C2S Swap Scroll packet includes optional hinted target UUID.
     public static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(MOD_ID, "main"),
         () -> PROTOCOL,
@@ -231,9 +236,29 @@ public final class PvpBattleMod {
         }
     }
 
+    public record C2SCastSwapScrollPacket(int mode, int handIdx, @Nullable UUID targetId) {
+        public static void encode(C2SCastSwapScrollPacket m, FriendlyByteBuf buf) {
+            buf.writeByte(m.mode);
+            buf.writeByte(m.handIdx);
+            buf.writeBoolean(m.targetId != null);
+            if (m.targetId != null) {
+                buf.writeUUID(m.targetId);
+            }
+        }
+
+        public static C2SCastSwapScrollPacket decode(FriendlyByteBuf buf) {
+            int mode = buf.readByte();
+            int handIdx = buf.readByte();
+            UUID targetId = buf.readBoolean() ? buf.readUUID() : null;
+            return new C2SCastSwapScrollPacket(mode, handIdx, targetId);
+        }
+    }
+
     public PvpBattleMod() {
-        net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus().addListener(GauntletIntegration::offer);
-        BattleScrolls.register(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus());
+        var modBus = net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus();
+        modBus.addListener(GauntletIntegration::offer);
+        modBus.addListener(this::onBuildCreativeTab);
+        BattleScrolls.register(modBus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, PvpBattleConfig.COMMON_SPEC);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, PvpBattleConfig.CLIENT_SPEC);
 
@@ -243,7 +268,29 @@ public final class PvpBattleMod {
             .consumerMainThread((m, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> PvpBattleClient.handleSync(m)))
             .add();
 
+        NET.messageBuilder(C2SCastSwapScrollPacket.class, 1, NetworkDirection.PLAY_TO_SERVER)
+            .encoder(C2SCastSwapScrollPacket::encode)
+            .decoder(C2SCastSwapScrollPacket::decode)
+            .consumerMainThread((m, ctx) -> {
+                ServerPlayer sender = ctx.get().getSender();
+                if (sender != null) {
+                    InteractionHand hand = m.handIdx() == 1 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+                    SwapScroll.executeFromPacket(sender, m.mode(), hand, m.targetId());
+                }
+            })
+            .add();
+
         MinecraftForge.EVENT_BUS.register(this);
+    }
+
+    private void onBuildCreativeTab(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.COMBAT) {
+            event.accept(BattleScrolls.TELEPORT);
+            event.accept(BattleScrolls.REVIVAL);
+            event.accept(BattleScrolls.BINDING);
+            event.accept(BattleScrolls.DEMON);
+            event.accept(BattleScrolls.SWAP);
+        }
     }
 
     @SubscribeEvent

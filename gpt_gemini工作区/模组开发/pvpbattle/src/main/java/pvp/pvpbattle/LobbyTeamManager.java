@@ -96,7 +96,7 @@ final class LobbyTeamManager {
     }
 
     /** 统计某小队所有成员名（原版计分板队伍含离线成员 + 在线带标签成员） */
-    private static Set<String> collectRosterNames(MinecraftServer server, int teamIdx) {
+    static Set<String> collectRosterNames(MinecraftServer server, int teamIdx) {
         Set<String> names = new LinkedHashSet<>();
         if (teamIdx < 1 || teamIdx > 4) return names;
         String id = TEAM_IDS[teamIdx];
@@ -112,7 +112,7 @@ final class LobbyTeamManager {
         return names;
     }
 
-    private static void ensureVanillaTeams(MinecraftServer server) {
+    static void ensureVanillaTeams(MinecraftServer server) {
         Scoreboard board = server.getScoreboard();
         for (int i = 1; i <= 4; i++) {
             PlayerTeam pt = board.getPlayerTeam(TEAM_IDS[i]);
@@ -125,6 +125,54 @@ final class LobbyTeamManager {
         }
     }
 
+    static void setTeamTagAndScoreboard(MinecraftServer server, ServerPlayer sp, int idx) {
+        ensureVanillaTeams(server);
+        Scoreboard board = server.getScoreboard();
+        String name = sp.getScoreboardName();
+        for (int i = 1; i <= 4; i++) {
+            sp.removeTag(TEAM_IDS[i]);
+            PlayerTeam old = board.getPlayerTeam(TEAM_IDS[i]);
+            if (old != null && old.getPlayers().contains(name)) {
+                board.removePlayerFromTeam(name, old);
+            }
+        }
+        if (idx >= 1 && idx <= 4) {
+            sp.addTag(TEAM_IDS[idx]);
+            PlayerTeam target = board.getPlayerTeam(TEAM_IDS[idx]);
+            if (target != null) {
+                board.addPlayerToTeam(name, target);
+            }
+        }
+    }
+
+    static void setScoreboardTeamOffline(MinecraftServer server, String scoreboardName, int idx) {
+        if (server == null || scoreboardName == null || scoreboardName.isEmpty()) return;
+        ensureVanillaTeams(server);
+        Scoreboard board = server.getScoreboard();
+        for (int i = 1; i <= 4; i++) {
+            PlayerTeam old = board.getPlayerTeam(TEAM_IDS[i]);
+            if (old != null && old.getPlayers().contains(scoreboardName)) {
+                board.removePlayerFromTeam(scoreboardName, old);
+            }
+        }
+        if (idx >= 1 && idx <= 4) {
+            PlayerTeam target = board.getPlayerTeam(TEAM_IDS[idx]);
+            if (target != null) {
+                board.addPlayerToTeam(scoreboardName, target);
+            }
+        }
+    }
+
+    static String formattedTeamName(int idx) {
+        return switch (idx) {
+            case 1 -> "§c赤焰小队";
+            case 2 -> "§b苍蓝小队";
+            case 3 -> "§2翠影小队";
+            case 4 -> "§d星辉小队";
+            default -> "§e自由冒险者";
+        };
+    }
+
     private static void runSilent(MinecraftServer server, String cmd) {
         try {
             server.getCommands().performPrefixedCommand(
@@ -133,7 +181,7 @@ final class LobbyTeamManager {
         } catch (Exception ignored) {}
     }
 
-    private static void refreshAlbaHud(MinecraftServer server, ServerPlayer sp) {
+    static void refreshAlbaHud(MinecraftServer server, ServerPlayer sp) {
         runSilent(server, "function alba:count");
         if (sp != null) {
             runSilent(server, "execute as " + sp.getScoreboardName() + " run function alba:status");

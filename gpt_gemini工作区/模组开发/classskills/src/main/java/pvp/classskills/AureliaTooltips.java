@@ -140,6 +140,14 @@ public final class AureliaTooltips {
         put("pvpbattle:demon_scroll", "§c恶魔卷轴 · 高风险高回报战术卷轴", List.of(
                 "§e机制：§f右键释放恶魔契约效果，大幅强化爆发或对敌方施加诅咒压制"
         ));
+        put("pvpbattle:swap_scroll", "§d交换卷轴 · 阵营改写战术卷轴", List.of(
+                "§e机制：§f按住右键瞄准 24 格内玩家并用滚轮切模式，松开右键生效并全图播报",
+                "§7· ① 加入对方队伍  ② 交换对方队伍  ③ 将对方拉入己方队伍（左键取消）"
+        ));
+        put("flashbang:flashbang", "§e闪光蛋 · 战术致盲投掷物", List.of(
+                "§e机制：§f右键投掷，碰墙反弹并在落地约 1 秒后引爆（最长 3 秒保险引爆）",
+                "§7· 32 格内直视起爆点触发随机全屏画面与音效，背身或掩体后可躲避"
+        ));
 
         put("geminiitems:pill", "§d神秘药丸 · 概率赌命强化道具", List.of(
                 "§e右键服用触发随机判定（对局结束自动重置）：",

@@ -24,6 +24,9 @@ public class FlashbangItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(stack);
+        }
         level.playSound(
                 null,
                 player.getX(),
@@ -35,9 +38,8 @@ public class FlashbangItem extends Item {
                 0.9F / (level.getRandom().nextFloat() * 0.25F + 0.85F)
         );
 
-        player.getCooldowns().addCooldown(this, FlashbangConfig.COMMON.throwCooldownTicks.get());
-
         if (!level.isClientSide) {
+            player.getCooldowns().addCooldown(this, FlashbangConfig.COMMON.throwCooldownTicks.get());
             FlashbangEntity entity = new FlashbangEntity(level, player);
             entity.setItem(stack);
             float velocity = FlashbangConfig.COMMON.throwVelocity.get().floatValue();

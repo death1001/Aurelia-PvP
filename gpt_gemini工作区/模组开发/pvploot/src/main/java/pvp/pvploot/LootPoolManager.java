@@ -260,26 +260,29 @@ public final class LootPoolManager {
                       ]
                     },
                     {
-                      "_comment": "绿箱 45% 概率额外刷出 1 件随机战术卷轴/道具（含药丸，不含复活卷轴）",
-                      "chance": 0.45,
+                      "_comment": "[6A. 自制道具 - 战术道具] 绿箱 55% 概率刷出 1 件常规战术卷轴/药丸/闪光蛋",
+                      "chance": 0.55,
                       "minRolls": 1,
                       "maxRolls": 1,
                       "unique": true,
                       "entries": [
-                        {"item": "pvpbattle:teleport_scroll", "weight": 26, "minCount": 1, "maxCount": 1},
-                        {"item": "pvpbattle:binding_scroll", "weight": 26, "minCount": 1, "maxCount": 1},
-                        {"item": "pvpbattle:demon_scroll", "weight": 23, "minCount": 1, "maxCount": 1},
-                        {"item": "geminiitems:pill", "weight": 25, "minCount": 1, "maxCount": 1}
+                        {"item": "pvpbattle:teleport_scroll", "weight": 21, "minCount": 1, "maxCount": 1},
+                        {"item": "pvpbattle:binding_scroll", "weight": 21, "minCount": 1, "maxCount": 1},
+                        {"item": "pvpbattle:demon_scroll", "weight": 18, "minCount": 1, "maxCount": 1},
+                        {"item": "geminiitems:pill", "weight": 18, "minCount": 1, "maxCount": 1},
+                        {"item": "flashbang:flashbang", "weight": 10, "minCount": 1, "maxCount": 2}
                       ]
                     },
                     {
-                      "_comment": "绿箱复活卷轴独立小概率（固定 2.5%，严格个位数）",
-                      "chance": 0.025,
+                      "_comment": "[6B. 自制道具 - 稀有战术道具] 绿箱独立 7.5% 概率刷出 1 件（复活卷轴/交换卷轴/魔导机械勾爪等权，各 2.5%）",
+                      "chance": 0.075,
                       "minRolls": 1,
                       "maxRolls": 1,
                       "unique": true,
                       "entries": [
-                        {"item": "pvpbattle:revival_scroll", "weight": 100, "minCount": 1, "maxCount": 1}
+                        {"item": "pvpbattle:revival_scroll", "weight": 10, "minCount": 1, "maxCount": 1},
+                        {"item": "pvpbattle:swap_scroll", "weight": 10, "minCount": 1, "maxCount": 1},
+                        {"item": "arcanegrapple:grapple", "weight": 10, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {
@@ -371,6 +374,7 @@ public final class LootPoolManager {
                     {"item": "pvpbattle:teleport_scroll", "weight": 7, "minCount": 1, "maxCount": 1},
                     {"item": "pvpbattle:binding_scroll", "weight": 7, "minCount": 1, "maxCount": 1},
                     {"item": "pvpbattle:demon_scroll", "weight": 7, "minCount": 1, "maxCount": 1},
+                    {"item": "pvpbattle:swap_scroll", "weight": 5, "minCount": 1, "maxCount": 1},
                     {"item": "geminiitems:pill", "weight": 7, "minCount": 1, "maxCount": 1},
                     {"item": "infinitygauntlet:power_stone", "weight": 1, "minCount": 1, "maxCount": 1},
                     {"item": "infinitygauntlet:space_stone", "weight": 1, "minCount": 1, "maxCount": 1},
@@ -409,26 +413,29 @@ public final class LootPoolManager {
                       ]
                     },
                     {
-                      "_comment": "紫箱 70% 概率额外刷出 1 件随机战术卷轴/道具（含药丸，不含复活卷轴）",
-                      "chance": 0.7,
+                      "_comment": "[6A. 自制道具 - 战术道具] 紫箱 85% 概率刷出 1~2 件不重复常规战术卷轴/药丸/闪光蛋",
+                      "chance": 0.85,
                       "minRolls": 1,
-                      "maxRolls": 1,
+                      "maxRolls": 2,
                       "unique": true,
                       "entries": [
-                        {"item": "pvpbattle:teleport_scroll", "weight": 26, "minCount": 1, "maxCount": 1},
-                        {"item": "pvpbattle:binding_scroll", "weight": 26, "minCount": 1, "maxCount": 1},
-                        {"item": "pvpbattle:demon_scroll", "weight": 23, "minCount": 1, "maxCount": 1},
-                        {"item": "geminiitems:pill", "weight": 25, "minCount": 1, "maxCount": 1}
+                        {"item": "pvpbattle:teleport_scroll", "weight": 21, "minCount": 1, "maxCount": 1},
+                        {"item": "pvpbattle:binding_scroll", "weight": 21, "minCount": 1, "maxCount": 1},
+                        {"item": "pvpbattle:demon_scroll", "weight": 18, "minCount": 1, "maxCount": 1},
+                        {"item": "geminiitems:pill", "weight": 18, "minCount": 1, "maxCount": 1},
+                        {"item": "flashbang:flashbang", "weight": 6, "minCount": 1, "maxCount": 3}
                       ]
                     },
                     {
-                      "_comment": "紫箱复活卷轴独立小概率（固定 5.0%，严格个位数）",
-                      "chance": 0.05,
+                      "_comment": "[6B. 自制道具 - 稀有战术道具] 紫箱独立 15.0% 概率刷出 1 件（复活卷轴/交换卷轴/魔导机械勾爪等权，各 5.0%）",
+                      "chance": 0.15,
                       "minRolls": 1,
                       "maxRolls": 1,
                       "unique": true,
                       "entries": [
-                        {"item": "pvpbattle:revival_scroll", "weight": 100, "minCount": 1, "maxCount": 1}
+                        {"item": "pvpbattle:revival_scroll", "weight": 10, "minCount": 1, "maxCount": 1},
+                        {"item": "pvpbattle:swap_scroll", "weight": 10, "minCount": 1, "maxCount": 1},
+                        {"item": "arcanegrapple:grapple", "weight": 10, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {
@@ -520,6 +527,7 @@ public final class LootPoolManager {
                     {"item": "pvpbattle:teleport_scroll", "weight": 8, "minCount": 1, "maxCount": 1},
                     {"item": "pvpbattle:binding_scroll", "weight": 8, "minCount": 1, "maxCount": 1},
                     {"item": "pvpbattle:demon_scroll", "weight": 8, "minCount": 1, "maxCount": 1},
+                    {"item": "pvpbattle:swap_scroll", "weight": 6, "minCount": 1, "maxCount": 1},
                     {"item": "geminiitems:pill", "weight": 8, "minCount": 1, "maxCount": 1},
                     {"item": "infinitygauntlet:power_stone", "weight": 2, "minCount": 1, "maxCount": 1},
                     {"item": "infinitygauntlet:space_stone", "weight": 2, "minCount": 1, "maxCount": 1},
@@ -558,26 +566,28 @@ public final class LootPoolManager {
                       ]
                     },
                     {
-                      "_comment": "金箱 90% 概率额外刷出 1~2 件随机战术卷轴/道具（含药丸，不含复活卷轴）",
-                      "chance": 0.9,
+                      "_comment": "[6A. 自制道具 - 战术道具] 金箱 100% 必出 1~2 件不重复常规战术卷轴/药丸/闪光蛋",
+                      "chance": 1.0,
                       "minRolls": 1,
                       "maxRolls": 2,
                       "unique": true,
                       "entries": [
-                        {"item": "pvpbattle:teleport_scroll", "weight": 26, "minCount": 1, "maxCount": 1},
-                        {"item": "pvpbattle:binding_scroll", "weight": 25, "minCount": 1, "maxCount": 1},
-                        {"item": "pvpbattle:demon_scroll", "weight": 24, "minCount": 1, "maxCount": 1},
-                        {"item": "geminiitems:pill", "weight": 25, "minCount": 1, "maxCount": 2}
+                        {"item": "pvpbattle:teleport_scroll", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "pvpbattle:binding_scroll", "weight": 20, "minCount": 1, "maxCount": 1},
+                        {"item": "pvpbattle:demon_scroll", "weight": 18, "minCount": 1, "maxCount": 1},
+                        {"item": "geminiitems:pill", "weight": 20, "minCount": 1, "maxCount": 2},
+                        {"item": "flashbang:flashbang", "weight": 5, "minCount": 2, "maxCount": 3}
                       ]
                     },
                     {
-                      "_comment": "金箱复活卷轴独立小概率（固定 8.0%，严格个位数）",
-                      "chance": 0.08,
+                      "_comment": "[6B. 自制道具 - 稀有战术道具] 金箱独立 16.0% 概率刷出 1 件（复活卷轴/交换卷轴等权，各 8.0%，金箱不刷勾爪）",
+                      "chance": 0.16,
                       "minRolls": 1,
                       "maxRolls": 1,
                       "unique": true,
                       "entries": [
-                        {"item": "pvpbattle:revival_scroll", "weight": 100, "minCount": 1, "maxCount": 1}
+                        {"item": "pvpbattle:revival_scroll", "weight": 50, "minCount": 1, "maxCount": 1},
+                        {"item": "pvpbattle:swap_scroll", "weight": 50, "minCount": 1, "maxCount": 1}
                       ]
                     },
                     {
@@ -668,6 +678,7 @@ public final class LootPoolManager {
                     {"item": "pvpbattle:teleport_scroll", "weight": 9, "minCount": 1, "maxCount": 1},
                     {"item": "pvpbattle:binding_scroll", "weight": 9, "minCount": 1, "maxCount": 1},
                     {"item": "pvpbattle:demon_scroll", "weight": 8, "minCount": 1, "maxCount": 1},
+                    {"item": "pvpbattle:swap_scroll", "weight": 7, "minCount": 1, "maxCount": 1},
                     {"item": "geminiitems:pill", "weight": 9, "minCount": 1, "maxCount": 2},
                     {"item": "infinitygauntlet:power_stone", "weight": 3, "minCount": 1, "maxCount": 1},
                     {"item": "infinitygauntlet:space_stone", "weight": 3, "minCount": 1, "maxCount": 1},

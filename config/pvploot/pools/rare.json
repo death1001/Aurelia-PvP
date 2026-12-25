@@ -74,27 +74,29 @@
       ]
     },
     {
-      "_comment": "[6A. 自制道具 - 战术道具] 紫箱 85% 概率刷出 1~2 件不重复战术卷轴/药丸/魔导勾爪",
+      "_comment": "[6A. 自制道具 - 战术道具] 紫箱 85% 概率刷出 1~2 件不重复常规战术卷轴/药丸/闪光蛋",
       "chance": 0.85,
       "minRolls": 1,
       "maxRolls": 2,
       "unique": true,
       "entries": [
-        { "item": "pvpbattle:teleport_scroll", "weight": 22, "minCount": 1, "maxCount": 1 },
-        { "item": "pvpbattle:binding_scroll", "weight": 22, "minCount": 1, "maxCount": 1 },
-        { "item": "pvpbattle:demon_scroll", "weight": 20, "minCount": 1, "maxCount": 1 },
-        { "item": "geminiitems:pill", "weight": 21, "minCount": 1, "maxCount": 1 },
-        { "item": "arcanegrapple:grapple", "weight": 15, "minCount": 1, "maxCount": 1 }
+        { "item": "pvpbattle:teleport_scroll", "weight": 21, "minCount": 1, "maxCount": 1 },
+        { "item": "pvpbattle:binding_scroll", "weight": 21, "minCount": 1, "maxCount": 1 },
+        { "item": "pvpbattle:demon_scroll", "weight": 18, "minCount": 1, "maxCount": 1 },
+        { "item": "geminiitems:pill", "weight": 18, "minCount": 1, "maxCount": 1 },
+        { "item": "flashbang:flashbang", "weight": 6, "minCount": 1, "maxCount": 3 }
       ]
     },
     {
-      "_comment": "[6B. 自制道具 - 复活卷轴] 紫箱独立 5.0% 概率",
-      "chance": 0.05,
+      "_comment": "[6B. 自制道具 - 稀有战术道具] 紫箱独立 15.0% 概率刷出 1 件（复活卷轴/交换卷轴/魔导机械勾爪等权，各 5.0%）",
+      "chance": 0.15,
       "minRolls": 1,
       "maxRolls": 1,
       "unique": true,
       "entries": [
-        { "item": "pvpbattle:revival_scroll", "weight": 100, "minCount": 1, "maxCount": 1 }
+        { "item": "pvpbattle:revival_scroll", "weight": 10, "minCount": 1, "maxCount": 1 },
+        { "item": "pvpbattle:swap_scroll", "weight": 10, "minCount": 1, "maxCount": 1 },
+        { "item": "arcanegrapple:grapple", "weight": 10, "minCount": 1, "maxCount": 1 }
       ]
     },
     {
@@ -114,14 +116,27 @@
       ]
     },
     {
-      "_comment": "[6D. 自制道具 - 刷怪蛋] 紫箱 10% 概率刷出 1 颗刷怪蛋（小丑/蜘蛛侠各 5.0%，固定 1 颗）",
-      "chance": 0.1,
+      "_comment": "[6D. 自制道具 - 刷怪蛋] 紫箱 16% 概率刷出 1 颗刷怪蛋（小丑/蜘蛛侠/钢铁侠/美国队长各 4.0%，固定 1 颗）",
+      "chance": 0.16,
       "minRolls": 1,
       "maxRolls": 1,
       "unique": true,
       "entries": [
-        { "item": "joker:spawn_egg", "weight": 50, "minCount": 1, "maxCount": 1 },
-        { "item": "spiderman:spawn_egg", "weight": 50, "minCount": 1, "maxCount": 1 }
+        { "item": "joker:spawn_egg", "weight": 25, "minCount": 1, "maxCount": 1 },
+        { "item": "spiderman:spawn_egg", "weight": 25, "minCount": 1, "maxCount": 1 },
+        { "item": "ironman:spawn_egg", "weight": 25, "minCount": 1, "maxCount": 1 },
+        { "item": "captainamerica:spawn_egg", "weight": 25, "minCount": 1, "maxCount": 1 }
+      ]
+    },
+    {
+      "_comment": "[6E. 自制道具 - 伙伴招募能量棒] 紫箱 18% 概率刷出 1 种招募能量棒（钢铁侠/美国队长各 9.0%，1~3 根）",
+      "chance": 0.18,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "unique": true,
+      "entries": [
+        { "item": "ironman:energy", "weight": 50, "minCount": 1, "maxCount": 3 },
+        { "item": "captainamerica:ration", "weight": 50, "minCount": 1, "maxCount": 3 }
       ]
     },
     {

@@ -1,5 +1,6 @@
 package pvp.flashbang;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -9,11 +10,23 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.network.PacketDistributor;
 
+import java.lang.reflect.Method;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 public final class FlashbangExplosion {
+    private static final boolean FTB_LOADED = ModList.get().isLoaded("ftbteams");
+    private static volatile boolean ftbBound = false;
+    private static Method ftbApiMethod;
+    private static Method ftbIsManagerLoaded;
+    private static Method ftbGetManager;
+    private static Method ftbArePlayersInSameTeam;
+
     private FlashbangExplosion() {}
 
     public static void detonate(FlashbangEntity grenade) {
@@ -21,7 +34,9 @@ public final class FlashbangExplosion {
             return;
         }
 
-        Vec3 origin = grenade.position().add(0.0, 0.25, 0.0);
+        // Use bounding-box center (y + 0.125) instead of y + 0.25 so ceiling/low-gap detonations
+        // do not poke into the block above and self-occlude.
+        Vec3 origin = resolveSafeOrigin(level, grenade);
         double radius = FlashbangConfig.COMMON.radius.get();
         int baseDurationTicks = FlashbangConfig.COMMON.durationTicks.get();
         double holdRatio = FlashbangConfig.COMMON.holdRatio.get();
@@ -56,7 +71,7 @@ public final class FlashbangExplosion {
             if (!affectSelf && player == owner) {
                 continue;
             }
-            if (!affectTeammates && owner != null && player != owner && player.isAlliedTo(owner)) {
+            if (!affectTeammates && owner != null && player != owner && isTeammate(player, owner)) {
                 continue;
             }
 
@@ -67,7 +82,7 @@ public final class FlashbangExplosion {
                 continue;
             }
 
-            // Line-of-sight check: solid blocks shield the player, glass/bars/air do not.
+            // Line-of-sight check: solid visual blocks shield the player, transparent glass/air do not.
             if (distance > 0.35 && isOccluded(level, eyePos, origin, grenade)) {
                 continue;
             }
@@ -90,6 +105,72 @@ public final class FlashbangExplosion {
                     PacketDistributor.PLAYER.with(() -> player),
                     new FlashEffectS2CPacket(variantIndex, totalTicks, holdTicks, maxAlpha, soundVolume)
             );
+        }
+    }
+
+    private static Vec3 resolveSafeOrigin(ServerLevel level, FlashbangEntity grenade) {
+        Vec3 center = grenade.getBoundingBox().getCenter();
+        if (!isInsideVisualSolid(level, center)) {
+            return center;
+        }
+        Vec3 base = grenade.position().add(0.0, 0.05, 0.0);
+        if (!isInsideVisualSolid(level, base)) {
+            return base;
+        }
+        return center;
+    }
+
+    private static boolean isInsideVisualSolid(ServerLevel level, Vec3 pos) {
+        BlockPos bp = BlockPos.containing(pos);
+        var shape = level.getBlockState(bp).getVisualShape(level, bp, CollisionContext.empty());
+        if (shape.isEmpty()) {
+            return false;
+        }
+        Vec3 local = pos.subtract(bp.getX(), bp.getY(), bp.getZ());
+        for (AABB box : shape.toAabbs()) {
+            if (box.contains(local)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isTeammate(ServerPlayer player, Entity owner) {
+        if (player.isAlliedTo(owner) || owner.isAlliedTo(player)) {
+            return true;
+        }
+        if (owner instanceof ServerPlayer ownerPlayer) {
+            return isFtbSameTeam(player.getUUID(), ownerPlayer.getUUID());
+        }
+        return false;
+    }
+
+    private static boolean isFtbSameTeam(UUID a, UUID b) {
+        if (!FTB_LOADED) {
+            return false;
+        }
+        try {
+            if (!ftbBound) {
+                ftbBound = true;
+                Class<?> apiCls = Class.forName("dev.ftb.mods.ftbteams.api.FTBTeamsAPI");
+                ftbApiMethod = apiCls.getMethod("api");
+                Class<?> apiRet = ftbApiMethod.getReturnType();
+                ftbIsManagerLoaded = apiRet.getMethod("isManagerLoaded");
+                ftbGetManager = apiRet.getMethod("getManager");
+                Class<?> mgrCls = ftbGetManager.getReturnType();
+                ftbArePlayersInSameTeam = mgrCls.getMethod("arePlayersInSameTeam", UUID.class, UUID.class);
+            }
+            if (ftbArePlayersInSameTeam == null) {
+                return false;
+            }
+            Object apiObj = ftbApiMethod.invoke(null);
+            if (!(boolean) ftbIsManagerLoaded.invoke(apiObj)) {
+                return false;
+            }
+            Object manager = ftbGetManager.invoke(apiObj);
+            return (boolean) ftbArePlayersInSameTeam.invoke(manager, a, b);
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 

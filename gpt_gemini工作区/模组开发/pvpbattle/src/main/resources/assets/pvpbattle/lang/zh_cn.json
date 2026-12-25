@@ -21,5 +21,14 @@
   "scroll.pvpbattle.root_immune": "对方仍在禁锢或短暂免控期间。",
   "scroll.pvpbattle.bound_target": "紫藤缠住了你！3 秒内不能移动，仍可转头和攻击。",
   "scroll.pvpbattle.no_in_range": "范围内没有有效敌人，卷轴未消耗。",
-  "scroll.pvpbattle.rooted_cannot_blink": "被禁锢时不能使用传送卷轴。"
+  "scroll.pvpbattle.rooted_cannot_blink": "被禁锢时不能使用传送卷轴。",
+  "item.pvpbattle.swap_scroll": "交换卷轴",
+  "item.pvpbattle.swap_scroll.hint": "按住右键瞄准目标并滚动滚轮选择模式，松开右键生效并全图播报。",
+  "item.pvpbattle.swap_scroll.modes": "模式：① 加入对方队伍  ② 交换对方队伍  ③ 将对方加入队伍",
+  "item.pvpbattle.swap_scroll.cancel": "按住右键期间点击左键可取消施法。",
+  "scroll.pvpbattle.swap_aim": "请将准星对准 %s 格内无遮挡的玩家后再松开右键（卷轴未消耗）。",
+  "scroll.pvpbattle.swap_same_team": "对方已经与你在同一小队，卷轴未消耗。",
+  "scroll.pvpbattle.swap_both_solo": "双方均为自由冒险者，互换队伍无变化（可滚轮改选模式 1 或 3），卷轴未消耗。",
+  "scroll.pvpbattle.swap_team_full": "目标小队人数已达上限（%s 人），无法再加入成员（可改选模式 2 互换队伍），卷轴未消耗。",
+  "scroll.pvpbattle.swap_no_empty_team": "当前 4 支小队均已有成员，无法组建新小队，卷轴未消耗。"
 }

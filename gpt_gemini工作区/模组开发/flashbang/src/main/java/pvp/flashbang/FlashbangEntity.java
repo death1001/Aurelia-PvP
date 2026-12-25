@@ -31,6 +31,8 @@ public class FlashbangEntity extends ThrowableItemProjectile {
 
     private int ageTicks = 0;
     private int armedTicks = 0;
+    private int lastBounceSoundTick = -10;
+    private Vec3 pendingPostTickVel = null;
 
     public FlashbangEntity(EntityType<? extends FlashbangEntity> type, Level level) {
         super(type, level);
@@ -72,9 +74,21 @@ public class FlashbangEntity extends ThrowableItemProjectile {
     @Override
     public void tick() {
         if (isResting()) {
-            this.setDeltaMovement(Vec3.ZERO);
+            // If supporting block underneath was broken, resume falling.
+            if (level().noCollision(this, this.getBoundingBox().move(0.0, -0.08, 0.0))) {
+                this.entityData.set(DATA_RESTING, false);
+            } else {
+                this.setDeltaMovement(Vec3.ZERO);
+            }
         }
+        pendingPostTickVel = null;
         super.tick();
+        if (pendingPostTickVel != null) {
+            // Apply post-bounce velocity for next tick so ThrowableProjectile.tick() cannot
+            // advance into an adjacent wall/floor without collision checks on the bounce tick.
+            this.setDeltaMovement(pendingPostTickVel);
+            pendingPostTickVel = null;
+        }
 
         ageTicks++;
         if (isArmed()) {
@@ -129,13 +143,17 @@ public class FlashbangEntity extends ThrowableItemProjectile {
 
         if (face == Direction.UP && nextVel.lengthSqr() < REST_SPEED_SQ) {
             this.setDeltaMovement(Vec3.ZERO);
+            this.pendingPostTickVel = Vec3.ZERO;
             this.entityData.set(DATA_RESTING, true);
             this.entityData.set(DATA_ARMED, true);
         } else {
-            this.setDeltaMovement(nextVel);
+            // Defer applying bounced velocity until after ThrowableProjectile.tick() finishes its move step.
+            this.setDeltaMovement(Vec3.ZERO);
+            this.pendingPostTickVel = nextVel;
         }
 
-        if (!level().isClientSide && vel.lengthSqr() > 0.015) {
+        if (!level().isClientSide && vel.lengthSqr() > 0.015 && ageTicks - lastBounceSoundTick >= 3) {
+            lastBounceSoundTick = ageTicks;
             float pitch = 0.95F + random.nextFloat() * 0.2F;
             level().playSound(
                     null,
@@ -153,10 +171,14 @@ public class FlashbangEntity extends ThrowableItemProjectile {
         if (result.getEntity() == this.getOwner() && ageTicks < 5) {
             return;
         }
-        // Bounce lightly off entities instead of vanishing.
+        // Bounce lightly off entities instead of vanishing, without tunneling through walls on the same tick.
         Vec3 vel = this.getDeltaMovement();
-        this.setDeltaMovement(-vel.x * 0.35, Math.max(0.15, Math.abs(vel.y) * 0.35), -vel.z * 0.35);
-        if (!level().isClientSide) {
+        Vec3 hitLoc = result.getLocation();
+        this.setPos(hitLoc.x, hitLoc.y, hitLoc.z);
+        this.setDeltaMovement(Vec3.ZERO);
+        this.pendingPostTickVel = new Vec3(-vel.x * 0.35, Math.max(0.15, Math.abs(vel.y) * 0.35), -vel.z * 0.35);
+        if (!level().isClientSide && ageTicks - lastBounceSoundTick >= 3) {
+            lastBounceSoundTick = ageTicks;
             level().playSound(
                     null,
                     getX(), getY(), getZ(),

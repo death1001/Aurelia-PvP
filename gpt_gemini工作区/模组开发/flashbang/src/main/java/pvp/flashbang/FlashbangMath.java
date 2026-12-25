@@ -91,4 +91,43 @@ public final class FlashbangMath {
     public static double clamp01(double v) {
         return Math.max(0.0, Math.min(1.0, v));
     }
+
+    /**
+     * Decides whether a new flash should override an active flash, and if so, merges duration/hold/alpha
+     * monotonically so a weak secondary flash can never shorten or weaken an ongoing strong flash.
+     *
+     * @return null if the incoming flash is strictly weaker and shorter than the active flash (ignore it);
+     *         otherwise merged {totalTicks, holdTicks, maxAlphaScaledBy10000}.
+     */
+    public static int[] mergeFlash(
+            boolean currentlyActive,
+            int currentElapsedTicks,
+            int currentTotalTicks,
+            int currentHoldTicks,
+            float currentMaxAlpha,
+            int newTotalTicks,
+            int newHoldTicks,
+            float newMaxAlpha
+    ) {
+        int safeNewTotal = Math.max(1, newTotalTicks);
+        int safeNewHold = Math.max(0, Math.min(safeNewTotal, newHoldTicks));
+        float safeNewAlpha = (float) clamp01(newMaxAlpha);
+
+        if (!currentlyActive || currentTotalTicks <= 0 || currentElapsedTicks >= currentTotalTicks) {
+            return new int[]{safeNewTotal, safeNewHold, Math.round(safeNewAlpha * 10000.0F)};
+        }
+
+        int remainingTotal = Math.max(0, currentTotalTicks - currentElapsedTicks);
+        int remainingHold = Math.max(0, currentHoldTicks - currentElapsedTicks);
+        float currentAlpha = computeOverlayAlpha(currentElapsedTicks, currentTotalTicks, currentHoldTicks, currentMaxAlpha);
+
+        if (safeNewAlpha < currentAlpha - 0.05F && safeNewTotal <= remainingTotal) {
+            return null;
+        }
+
+        int mergedTotal = Math.max(safeNewTotal, remainingTotal);
+        int mergedHold = Math.min(mergedTotal, Math.max(safeNewHold, remainingHold));
+        float mergedAlpha = Math.max(safeNewAlpha, currentAlpha);
+        return new int[]{mergedTotal, mergedHold, Math.round(mergedAlpha * 10000.0F)};
+    }
 }

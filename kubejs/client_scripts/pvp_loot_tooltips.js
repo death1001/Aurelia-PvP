@@ -158,4 +158,26 @@ ItemEvents.tooltip(function (event) {
         addIfMissing(text, '  §6[X] 壁垒护盾 §7(14s CD) §f— 2s 半径 6 格半球屏障，挡弹幕、友军爆炸/坠落减半', '14s CD');
         addIfMissing(text, '  §6[C] 振金弹跳 §7(18s CD) §f— 最多 4 敌链式弹跳（5 伤）后回手', '18s CD');
     });
+
+    // 16. 钢铁侠 刷怪蛋 & 能量棒（区分同名“能量棒”并补全招募/回血说明）
+    event.addAdvanced('ironman:spawn_egg', function (item, advanced, text) {
+        addIfMissing(text, '§6右键地面：§f召唤 1 名中立的钢铁侠', '中立的钢铁侠');
+        addIfMissing(text, '§a招募方式：§f手持【钢铁侠能量棒】右键即可招募为己方战友（再次右键回血 12 点）', '钢铁侠能量棒');
+    });
+    event.addAdvanced('ironman:energy', function (item, advanced, text) {
+        addIfMissing(text, '§b所属伙伴：§f钢铁侠专用招募 / 回血道具', '钢铁侠专用');
+        addIfMissing(text, '§6手持交互：§f吸引未招募的钢铁侠前来跟随', '吸引未招募的钢铁侠');
+        addIfMissing(text, '§a右键钢铁侠：§f未招募时招募为己方战友；已招募时回复 12 点生命', '招募为己方战友');
+    });
+
+    // 17. 美国队长 刷怪蛋 & 能量棒（区分同名“能量棒”并补全招募/回血说明）
+    event.addAdvanced('captainamerica:spawn_egg', function (item, advanced, text) {
+        addIfMissing(text, '§6右键地面：§f召唤 1 名中立的美国队长', '中立的美国队长');
+        addIfMissing(text, '§a招募方式：§f手持【美国队长能量棒】右键即可招募为己方战友（再次右键回血 12 点）', '美国队长能量棒');
+    });
+    event.addAdvanced('captainamerica:ration', function (item, advanced, text) {
+        addIfMissing(text, '§b所属伙伴：§f美国队长专用招募 / 回血道具', '美国队长专用');
+        addIfMissing(text, '§6手持交互：§f吸引未招募的美国队长前来跟随', '吸引未招募的美国队长');
+        addIfMissing(text, '§a右键美国队长：§f未招募时招募为己方战友；已招募时回复 12 点生命', '招募为己方战友');
+    });
 });

@@ -19,6 +19,7 @@ public final class FlashbangClient {
 
         MinecraftForge.EVENT_BUS.addListener(FlashbangClient::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(FlashbangClient::onClientLogout);
+        MinecraftForge.EVENT_BUS.addListener(FlashbangClient::onClientRespawn);
     }
 
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -34,6 +35,12 @@ public final class FlashbangClient {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !mc.player.isAlive() || mc.player.isSpectator()) {
+            if (FlashOverlayState.isActive()) {
+                FlashOverlayState.reset();
+            }
+            return;
+        }
         if (mc.isPaused()) {
             return;
         }
@@ -41,6 +48,10 @@ public final class FlashbangClient {
     }
 
     private static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        FlashOverlayState.reset();
+    }
+
+    private static void onClientRespawn(ClientPlayerNetworkEvent.Clone event) {
         FlashOverlayState.reset();
     }
 }

@@ -8,6 +8,9 @@ import net.minecraft.sounds.SoundEvent;
 import pvp.flashbang.FlashbangMath;
 import pvp.flashbang.FlashbangMod;
 import pvp.flashbang.FlashbangSounds;
+import pvp.flashbang.FlashbangVariants;
+
+import java.util.List;
 
 public final class FlashOverlayState {
     private static int variantIndex = 0;
@@ -31,12 +34,32 @@ public final class FlashOverlayState {
 
     private FlashOverlayState() {}
 
+    private static int resolveLocalVariant(int requested) {
+        List<Integer> localPool = FlashbangVariants.getAvailableVariants();
+        if (localPool != null && !localPool.isEmpty()) {
+            if (localPool.contains(requested)) {
+                return requested;
+            }
+            return localPool.get(Math.floorMod(requested, localPool.size()));
+        }
+        return Math.max(0, Math.min(FlashbangSounds.MAX_VARIANTS - 1, requested));
+    }
+
     public static void trigger(int variant, int durationTicks, int holdDurationTicks, float peakAlpha, float soundVolume) {
-        variantIndex = Math.max(0, Math.min(FlashbangSounds.MAX_VARIANTS - 1, variant));
-        totalTicks = Math.max(1, durationTicks);
-        holdTicks = Math.max(0, Math.min(totalTicks, holdDurationTicks));
+        int[] merged = FlashbangMath.mergeFlash(
+                active, elapsedTicks, totalTicks, holdTicks, maxAlpha,
+                durationTicks, holdDurationTicks, peakAlpha
+        );
+        if (merged == null) {
+            // Incoming flash is strictly weaker and shorter than the ongoing strong flash.
+            return;
+        }
+
+        variantIndex = resolveLocalVariant(variant);
+        totalTicks = merged[0];
+        holdTicks = merged[1];
         elapsedTicks = 0;
-        maxAlpha = Math.max(0.0F, Math.min(1.0F, peakAlpha));
+        maxAlpha = merged[2] / 10000.0F;
         active = true;
 
         Minecraft mc = Minecraft.getInstance();
@@ -58,10 +81,7 @@ public final class FlashOverlayState {
         }
         elapsedTicks++;
         if (elapsedTicks >= totalTicks) {
-            active = false;
-            elapsedTicks = 0;
-            totalTicks = 0;
-            maxAlpha = 0.0F;
+            reset();
         }
     }
 

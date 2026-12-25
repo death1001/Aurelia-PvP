@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw
 assets=Path(__file__).resolve().parent/'src/main/resources/assets/pvpbattle'
 out=assets/'textures/item'
 out.mkdir(parents=True,exist_ok=True)
-for name,colors in [('teleport','211740 452184 7342dc b48cff 67efff'),('revival','102d31 105344 079867 56e388 dfff86'),('binding','270f42 591880 a242df ed8fff ffeaff'),('demon','340919 771328 c82a36 ff603b ffd15b')]:
+for name,colors in [('teleport','211740 452184 7342dc b48cff 67efff'),('revival','102d31 105344 079867 56e388 dfff86'),('binding','270f42 591880 a242df ed8fff ffeaff'),('demon','340919 771328 c82a36 ff603b ffd15b'),('swap','12253d 1b527a 2895b8 6de6ff ffe46b')]:
     im=Image.new('RGBA',(32,32))
     d=ImageDraw.Draw(im)
     ink,deep,mid,light,shine=['#'+c for c in colors.split()]
@@ -47,6 +47,15 @@ for name,colors in [('teleport','211740 452184 7342dc b48cff 67efff'),('revival'
             box(x,15,x+1,16,ink)
             box(x,15,x+1,15,shine)
         box(16,18,16,19,deep)
+    elif name=='swap':
+        # Top arrow pointing right (gold shine)
+        d.line((11,13,19,13),shine,2)
+        poly([(18,10),(22,13),(18,16)],shine)
+        # Bottom arrow pointing left (bright cyan)
+        d.line((13,18,21,18),light,2)
+        poly([(14,15),(10,18),(14,21)],light)
+        box(19,12,20,13,'white')
+        box(12,18,13,19,'white')
     else:
         poly([(16,16),(16,13),(18,11),(21,11),(20,15),(17,16),(16,20),(15,20),(15,17),(12,16),(11,13),(14,13)],light)
         d.line((15,17,20,12),shine)

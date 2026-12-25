@@ -12,28 +12,86 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.scores.Team;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Mod.EventBusSubscriber(modid = PvpBattleMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class PvpBattleClient {
     private static PvpBattleMod.S2CSyncBattlePacket state = null;
     private static long lastSyncMs = 0L;
 
+    private static int swapSelectedMode = SwapScroll.MODE_JOIN_TARGET;
+    private static InteractionHand swapActiveHand = InteractionHand.MAIN_HAND;
+    private static boolean swapCanceled = false;
+    private static boolean swapRightSuppressed = false;
+
+    private static final String[] SWAP_MODE_TITLES = {
+        "1. 加入对方队伍",
+        "2. 交换对方队伍",
+        "3. 将对方加入队伍"
+    };
+    private static final String[] SWAP_MODE_TAGS = {
+        "我→对方队",
+        "我↔对方",
+        "对方→我队"
+    };
+
     private PvpBattleClient() {}
+
+    static boolean isSwapRightClickSuppressed() {
+        return swapRightSuppressed;
+    }
+
+    static void onStartAimingSwapScroll(InteractionHand hand) {
+        swapActiveHand = hand == null ? InteractionHand.MAIN_HAND : hand;
+        swapCanceled = false;
+    }
+
+    static void onReleaseSwapScroll(Player player) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || player != mc.player) return;
+        if (swapCanceled) {
+            swapCanceled = false;
+            return;
+        }
+        if (mc.screen != null) {
+            // Opening pause menu / inventory / chat interrupted item use: treat as cancel instead of misfiring.
+            swapRightSuppressed = true;
+            mc.player.displayClientMessage(Component.literal("§7已取消交换卷轴施法"), true);
+            return;
+        }
+        boolean matchActive = state != null && state.mode() != BattleManager.MODE_IDLE;
+        Player aimed = SwapScroll.aimPlayer(player, SwapScroll.maxRange(), matchActive);
+        UUID targetId = aimed != null ? aimed.getUUID() : null;
+        int handIdx = swapActiveHand == InteractionHand.OFF_HAND ? 1 : 0;
+        PvpBattleMod.NET.sendToServer(new PvpBattleMod.C2SCastSwapScrollPacket(swapSelectedMode, handIdx, targetId));
+    }
+
+    private static boolean isAimingSwapScroll(LocalPlayer p) {
+        return p != null && p.isUsingItem() && p.getUseItem().is(BattleScrolls.SWAP.get());
+    }
 
     public static void handleSync(PvpBattleMod.S2CSyncBattlePacket pkt) {
         if (pkt.mode() == BattleManager.MODE_IDLE) {
@@ -47,7 +105,99 @@ public final class PvpBattleClient {
     @SubscribeEvent
     public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
         event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "battle_royale_hud", BR_HUD_OVERLAY);
+        event.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(), "swap_scroll_hud", SWAP_SCROLL_HUD_OVERLAY);
     }
+
+    private static int clientTeamIdxOf(Player p) {
+        if (p == null) return 0;
+        Team t = p.getTeam();
+        if (t != null) {
+            return switch (t.getName()) {
+                case "al_t1" -> 1;
+                case "al_t2" -> 2;
+                case "al_t3" -> 3;
+                case "al_t4" -> 4;
+                default -> 0;
+            };
+        }
+        return 0;
+    }
+
+    private static final IGuiOverlay SWAP_SCROLL_HUD_OVERLAY = (ForgeGui gui, GuiGraphics gg, float partialTick, int screenWidth, int screenHeight) -> {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = mc.player;
+        if (p == null || mc.options.hideGui || mc.screen != null || !isAimingSwapScroll(p)) return;
+        Font font = mc.font;
+
+        double range = SwapScroll.maxRange();
+        boolean matchActive = state != null && state.mode() != BattleManager.MODE_IDLE;
+        Player aimed = SwapScroll.aimPlayer(p, range, matchActive);
+
+        final int w = 148;
+        final int pad = 6;
+        final int headerH = 16;
+        final int targetH = 14;
+        final int rowH = 14;
+        final int footerH = 13;
+        final int totalH = headerH + targetH + 4 + rowH * SwapScroll.MODE_COUNT + footerH + 3;
+
+        int x = Math.min(screenWidth - w - 8, screenWidth / 2 + 16);
+        int y = Math.max(24, Math.min(screenHeight - totalH - 24, screenHeight / 2 - totalH / 2));
+
+        // 背景与边框
+        gg.fill(x, y, x + w, y + totalH, 0xD40E121B);
+        gg.fill(x, y, x + w, y + 2, 0xFFD946EF);
+        gg.fill(x, y + totalH - 1, x + w, y + totalH, 0x994B5563);
+        gg.fill(x, y, x + 1, y + totalH, 0x994B5563);
+        gg.fill(x + w - 1, y, x + w, y + totalH, 0x994B5563);
+
+        // 标题栏
+        gg.fill(x + 1, y + 2, x + w - 1, y + headerH, 0xCC1C142B);
+        gg.drawString(font, "§d✦ 交换卷轴", x + pad, y + 5, 0xFFFFFFFF, true);
+        String scrollTip = "§7滚轮切换";
+        gg.drawString(font, scrollTip, x + w - pad - font.width(scrollTip), y + 5, 0xFFFFFFFF, false);
+
+        // 目标预览栏
+        int ty = y + headerH + 3;
+        if (aimed != null) {
+            int myTeam = clientTeamIdxOf(p);
+            int targetTeam = clientTeamIdxOf(aimed);
+            boolean sameTeam = myTeam > 0 && myTeam == targetTeam;
+            String badge = targetTeam > 0
+                ? teamColor(targetTeam) + "[" + teamShortName(targetTeam) + "]"
+                : "§e[自由人]";
+            String suffix = sameTeam ? " §c(同队)" : "";
+            int maxNameW = w - pad * 2 - font.width("§a目标: ") - font.width(badge) - font.width(suffix) - 2;
+            String tLine = "§a目标: §f" + truncateToWidth(font, aimed.getName().getString(), maxNameW) + " " + badge + suffix;
+            gg.drawString(font, tLine, x + pad, ty, 0xFFFFFFFF, false);
+        } else {
+            String noTarget = "§7瞄准玩家 (≤" + (int) Math.round(range) + "格)";
+            gg.drawString(font, noTarget, x + pad, ty, 0xFF9CA3AF, false);
+        }
+
+        // 分割线
+        int listY = y + headerH + targetH + 2;
+        gg.fill(x + pad, listY - 2, x + w - pad, listY - 1, 0x664B5563);
+
+        // 三个选项
+        for (int i = 0; i < SwapScroll.MODE_COUNT; i++) {
+            int ry = listY + i * rowH;
+            boolean sel = (i == swapSelectedMode);
+            if (sel) {
+                gg.fill(x + 3, ry, x + w - 3, ry + rowH - 1, 0x66D946EF);
+                gg.fill(x + 3, ry, x + 5, ry + rowH - 1, 0xFFFACC15);
+            }
+            String left = (sel ? "§e▶ §f" : "§7  ") + SWAP_MODE_TITLES[i];
+            String right = (sel ? "§b" : "§8") + SWAP_MODE_TAGS[i];
+            gg.drawString(font, left, x + pad, ry + 3, 0xFFFFFFFF, sel);
+            gg.drawString(font, right, x + w - pad - font.width(right), ry + 3, 0xFFFFFFFF, false);
+        }
+
+        // 底部提示
+        int fy = listY + rowH * SwapScroll.MODE_COUNT + 2;
+        String footer = "§a松开右键释放 §8| §7左键取消";
+        gg.drawString(font, footer, x + (w - font.width(footer)) / 2, fy, 0xFFFFFFFF, false);
+    };
 
     private static String fmtTime(int ticks) {
         int sec = Math.max(0, (ticks + 19) / 20);
@@ -525,6 +675,69 @@ public final class PvpBattleClient {
         @SubscribeEvent
         public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) {
             state = null;
+            swapCanceled = false;
+            swapRightSuppressed = false;
+        }
+
+        @SubscribeEvent
+        public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
+            if (event.isCanceled()) return;
+            Minecraft mc = Minecraft.getInstance();
+            LocalPlayer p = mc.player;
+            if (mc.screen != null || !isAimingSwapScroll(p)) return;
+            event.setCanceled(true);
+            double delta = event.getScrollDelta();
+            if (delta == 0.0D) return;
+            int step = delta > 0.0D ? -1 : 1;
+            swapSelectedMode = (swapSelectedMode + step + SwapScroll.MODE_COUNT) % SwapScroll.MODE_COUNT;
+            p.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.45F, 1.2F + swapSelectedMode * 0.14F);
+        }
+
+        private static void cancelSwapAim(Minecraft mc, LocalPlayer p) {
+            swapCanceled = true;
+            swapRightSuppressed = true;
+            if (mc.gameMode != null) {
+                mc.gameMode.releaseUsingItem(p);
+            }
+            p.displayClientMessage(Component.literal("§7已取消交换卷轴施法"), true);
+            p.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.45F, 0.75F);
+        }
+
+        @SubscribeEvent
+        public static void onMouseButton(InputEvent.MouseButton.Pre event) {
+            if (event.isCanceled()) return;
+            Minecraft mc = Minecraft.getInstance();
+            LocalPlayer p = mc.player;
+            if (mc.screen != null || !isAimingSwapScroll(p)) return;
+            if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT && event.getAction() == GLFW.GLFW_PRESS) {
+                event.setCanceled(true);
+                cancelSwapAim(mc, p);
+            }
+        }
+
+        @SubscribeEvent
+        public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
+            if (event.isCanceled() || !event.isAttack()) return;
+            Minecraft mc = Minecraft.getInstance();
+            LocalPlayer p = mc.player;
+            if (mc.screen != null || !isAimingSwapScroll(p)) return;
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            cancelSwapAim(mc, p);
+        }
+
+        @SubscribeEvent
+        public static void onClientTick(TickEvent.ClientTickEvent event) {
+            if (event.phase != TickEvent.Phase.END) return;
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null) {
+                swapCanceled = false;
+                swapRightSuppressed = false;
+                return;
+            }
+            if (swapRightSuppressed && !mc.options.keyUse.isDown()) {
+                swapRightSuppressed = false;
+            }
         }
 
         @SubscribeEvent

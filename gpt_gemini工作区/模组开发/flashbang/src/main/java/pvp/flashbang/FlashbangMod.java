@@ -41,7 +41,7 @@ public final class FlashbangMod {
             () -> EntityType.Builder.<FlashbangEntity>of(FlashbangEntity::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F)
                     .clientTrackingRange(4)
-                    .updateInterval(10)
+                    .updateInterval(2)
                     .build("flashbang")
     );
 

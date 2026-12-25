@@ -5,6 +5,7 @@ public final class FlashbangUnitTests {
         testBounce();
         testGazeAndDistance();
         testAlphaCurve();
+        testFlashMerge();
         System.out.println("FlashbangUnitTests PASSED");
     }
 
@@ -43,6 +44,24 @@ public final class FlashbangUnitTests {
             throw new AssertionError("Expected smooth mid fade, got " + mid);
         }
         assertNear(FlashbangMath.computeOverlayAlpha(80.0F, 80.0F, 36.0F, 1.0F), 0.0, 1e-5, "ended");
+    }
+
+    private static void testFlashMerge() {
+        // Weak short flash cannot shorten or weaken an active full flash.
+        int[] weakIgnored = FlashbangMath.mergeFlash(true, 10, 80, 36, 1.0F, 30, 12, 0.65F);
+        if (weakIgnored != null) {
+            throw new AssertionError("Expected weak secondary flash to be ignored");
+        }
+        // Longer secondary flash keeps peak alpha and at least the remaining hold/duration.
+        int[] merged = FlashbangMath.mergeFlash(true, 10, 80, 36, 1.0F, 75, 20, 0.70F);
+        if (merged == null || merged[0] != 75 || merged[1] != 26 || merged[2] != 10000) {
+            throw new AssertionError("Unexpected merged flash values");
+        }
+        // Fresh flash when inactive works normally.
+        int[] fresh = FlashbangMath.mergeFlash(false, 0, 0, 0, 0.0F, 50, 22, 0.85F);
+        if (fresh == null || fresh[0] != 50 || fresh[1] != 22 || fresh[2] != 8500) {
+            throw new AssertionError("Unexpected fresh flash values");
+        }
     }
 
     private static void assertNear(double actual, double expected, double eps, String msg) {

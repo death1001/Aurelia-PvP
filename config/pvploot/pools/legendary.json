@@ -73,27 +73,28 @@
       ]
     },
     {
-      "_comment": "[6A. 自制道具 - 战术道具] 金箱 100% 必出 1~2 件不重复战术卷轴/药丸/魔导勾爪",
+      "_comment": "[6A. 自制道具 - 战术道具] 金箱 100% 必出 1~2 件不重复常规战术卷轴/药丸/闪光蛋",
       "chance": 1.0,
       "minRolls": 1,
       "maxRolls": 2,
       "unique": true,
       "entries": [
-        { "item": "pvpbattle:teleport_scroll", "weight": 21, "minCount": 1, "maxCount": 1 },
-        { "item": "pvpbattle:binding_scroll", "weight": 21, "minCount": 1, "maxCount": 1 },
-        { "item": "pvpbattle:demon_scroll", "weight": 19, "minCount": 1, "maxCount": 1 },
-        { "item": "geminiitems:pill", "weight": 21, "minCount": 1, "maxCount": 2 },
-        { "item": "arcanegrapple:grapple", "weight": 18, "minCount": 1, "maxCount": 1 }
+        { "item": "pvpbattle:teleport_scroll", "weight": 20, "minCount": 1, "maxCount": 1 },
+        { "item": "pvpbattle:binding_scroll", "weight": 20, "minCount": 1, "maxCount": 1 },
+        { "item": "pvpbattle:demon_scroll", "weight": 18, "minCount": 1, "maxCount": 1 },
+        { "item": "geminiitems:pill", "weight": 20, "minCount": 1, "maxCount": 2 },
+        { "item": "flashbang:flashbang", "weight": 5, "minCount": 2, "maxCount": 3 }
       ]
     },
     {
-      "_comment": "[6B. 自制道具 - 复活卷轴] 金箱独立 8.0% 概率",
-      "chance": 0.08,
+      "_comment": "[6B. 自制道具 - 稀有战术道具] 金箱独立 16.0% 概率刷出 1 件（复活卷轴/交换卷轴等权，各 8.0%，金箱不刷勾爪）",
+      "chance": 0.16,
       "minRolls": 1,
       "maxRolls": 1,
       "unique": true,
       "entries": [
-        { "item": "pvpbattle:revival_scroll", "weight": 100, "minCount": 1, "maxCount": 1 }
+        { "item": "pvpbattle:revival_scroll", "weight": 50, "minCount": 1, "maxCount": 1 },
+        { "item": "pvpbattle:swap_scroll", "weight": 50, "minCount": 1, "maxCount": 1 }
       ]
     },
     {
@@ -113,14 +114,16 @@
       ]
     },
     {
-      "_comment": "[6D. 自制道具 - 刷怪蛋] 金箱 14% 概率刷出 1 颗刷怪蛋（小丑/蜘蛛侠各 7.0%，固定 1 颗）",
-      "chance": 0.14,
+      "_comment": "[6D. 自制道具 - 刷怪蛋] 金箱 22% 概率刷出 1 颗刷怪蛋（小丑/蜘蛛侠/钢铁侠/美国队长各 5.5%，固定 1 颗）",
+      "chance": 0.22,
       "minRolls": 1,
       "maxRolls": 1,
       "unique": true,
       "entries": [
-        { "item": "joker:spawn_egg", "weight": 50, "minCount": 1, "maxCount": 1 },
-        { "item": "spiderman:spawn_egg", "weight": 50, "minCount": 1, "maxCount": 1 }
+        { "item": "joker:spawn_egg", "weight": 25, "minCount": 1, "maxCount": 1 },
+        { "item": "spiderman:spawn_egg", "weight": 25, "minCount": 1, "maxCount": 1 },
+        { "item": "ironman:spawn_egg", "weight": 25, "minCount": 1, "maxCount": 1 },
+        { "item": "captainamerica:spawn_egg", "weight": 25, "minCount": 1, "maxCount": 1 }
       ]
     },
     {
@@ -131,6 +134,17 @@
       "unique": true,
       "entries": [
         { "item": "banquet67:banquet_invitation", "weight": 100, "minCount": 1, "maxCount": 1 }
+      ]
+    },
+    {
+      "_comment": "[6F. 自制道具 - 伙伴招募能量棒] 金箱 24% 概率刷出 1 种招募能量棒（钢铁侠/美国队长各 12.0%，2~4 根）",
+      "chance": 0.24,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "unique": true,
+      "entries": [
+        { "item": "ironman:energy", "weight": 50, "minCount": 2, "maxCount": 4 },
+        { "item": "captainamerica:ration", "weight": 50, "minCount": 2, "maxCount": 4 }
       ]
     },
     {

@@ -7,7 +7,8 @@ import java.util.function.IntUnaryOperator;
 final class BonusScrollRoll {
     private BonusScrollRoll() {}
     static final List<String> IDS=List.of("pvpbattle:teleport_scroll","pvpbattle:revival_scroll",
-                                           "pvpbattle:binding_scroll","pvpbattle:demon_scroll");
+                                           "pvpbattle:binding_scroll","pvpbattle:demon_scroll",
+                                           "pvpbattle:swap_scroll");
     static int percent(LootTier tier) {
         return switch(tier) { case COMMON -> 5; case RARE -> 12; case LEGENDARY -> 22; };
     }

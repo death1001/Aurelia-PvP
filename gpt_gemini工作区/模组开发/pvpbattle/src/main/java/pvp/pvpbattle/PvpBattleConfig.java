@@ -7,6 +7,8 @@ import java.util.List;
 public final class PvpBattleConfig {
     public static final ForgeConfigSpec COMMON_SPEC;
     public static final ForgeConfigSpec.DoubleValue DEMON_RADIUS;
+    public static final ForgeConfigSpec.DoubleValue SWAP_RANGE;
+    public static final ForgeConfigSpec.IntValue SWAP_COOLDOWN_SECONDS;
     public static final ForgeConfigSpec.IntValue GRACE_SECONDS;
     public static final ForgeConfigSpec.IntValue RESPAWN_CUTOFF_PHASE;
     public static final ForgeConfigSpec.IntValue VICTORY_RESET_SECONDS;
@@ -45,6 +47,8 @@ public final class PvpBattleConfig {
 
         b.push("scrolls");
         DEMON_RADIUS=b.comment("恶魔卷轴的三维球形半径（格）").defineInRange("demonRadius",8.0D,1.0D,32.0D);
+        SWAP_RANGE=b.comment("交换卷轴准星瞄准的最大射程（格）").defineInRange("swapRange",24.0D,6.0D,64.0D);
+        SWAP_COOLDOWN_SECONDS=b.comment("交换卷轴成功施放后的冷却时间（秒）").defineInRange("swapCooldownSeconds",10,1,120);
         b.pop();
 
         b.push("phases");
