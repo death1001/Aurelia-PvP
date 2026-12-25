@@ -39,6 +39,10 @@
   - `textures/models/armor/taotie_layer_1.png`、`taotie_layer_2.png`（同时供 `ShadowEchoClient` 渲染噬影残影）
 - **四件绑定战甲物品图标**：
   - `textures/item/taotie_{helmet,chestplate,leggings,boots}.png`
+- **炼狱爪 3D 武器模型与 Epic Fight 适配**：
+  - `models/item/inferno_claw.json`（148 部件加长版 3D 手持模型）+ `textures/item/inferno_claw.png`
+  - `item_skins/inferno_claw.json`（Epic Fight 原生拳套手持渲染 `alwaysInHand=true`）
+  - `data/taotie/capabilities/weapons/inferno_claw.json`（Epic Fight `epicfight:fist` 拳套动作配置，`impact=0.7`）
 - **六技能 HUD 图标**：
   - 炼狱爪武器技（`TaotieClient.renderHud`）：`rending_dash.png`（Z）、`claw_waves.png`（X）、`inferno_flurry.png`（C）
   - 职业覆盖技（`TaotieSkills.sync`）：`soul_devour.png`（V 饕餮噬魂）、`shadow_step.png`（B 噬影·夺步）、`heavenly_hunger.png`（R 天饥·夺势）
