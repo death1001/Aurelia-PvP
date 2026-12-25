@@ -137,7 +137,7 @@ public final class TaotieMod {
             tip.add(Component.literal("被动·万兵吞噬：禁用一切其它武器，且不吃任何职业加成").withStyle(ChatFormatting.GOLD));
             tip.add(Component.literal("手持自制模组武器按住右键 1.2s 吞噬，每层永久获得：").withStyle(ChatFormatting.GRAY));
             tip.add(Component.literal(" +2血 / +1甲 / +0.6%移速 / +0.4%吸血 / +1%双抗 / +3%双伤 / +0.5%暴率 / +1.5%暴伤").withStyle(ChatFormatting.YELLOW));
-            tip.add(Component.literal("职业技(V/B/R)：饕餮噬魂 / 魔躯焚狱 / 万兵归墟").withStyle(ChatFormatting.LIGHT_PURPLE));
+            tip.add(Component.translatable("item.taotie.morpher.skills").withStyle(ChatFormatting.LIGHT_PURPLE));
             tip.add(Component.literal("武器技(Z/X/C)：狱炎裂爪 / 魔爪贯空 / 炼狱乱舞").withStyle(ChatFormatting.AQUA));
         }
     }

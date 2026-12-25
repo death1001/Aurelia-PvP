@@ -23,7 +23,7 @@ import java.util.function.Supplier;
 public final class TaotieNet {
     private TaotieNet() {}
 
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
     public static final SimpleChannel BUS = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(TaotieMod.MOD_ID, "main"),
         () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals
@@ -125,7 +125,7 @@ public final class TaotieNet {
         }
         static void handle(VfxS2C msg, Supplier<NetworkEvent.Context> ctx) {
             if (ctx.get().getDirection() == NetworkDirection.PLAY_TO_CLIENT) {
-                ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> TaotieVfx.playClient(msg)));
+                ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> TaotieClientVfx.playClient(msg)));
             }
             ctx.get().setPacketHandled(true);
         }

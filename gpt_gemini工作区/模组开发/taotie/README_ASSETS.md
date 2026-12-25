@@ -16,7 +16,7 @@
 
 ## 2. 特效挂载点（`pvp.taotie.TaotieVfx`）
 
-在 `TaotieVfx.playClient(TaotieNet.VfxS2C msg)` 中已为以下 16 个阶段预留了独立 `effectId`（按本仓库 `docs/VFX_WORKFLOW.md` 制作 AAA Particles `.efkefc` 或 Photon 特效后，直接按 ID 替换即可）：
+在 `TaotieClientVfx.playClient(TaotieNet.VfxS2C msg)` 中已为以下阶段预留了独立 `effectId`（按本仓库 `docs/VFX_WORKFLOW.md` 制作 AAA Particles `.efkefc` 或 Photon 特效后，直接按 ID 替换即可）：
 
 - `1: AWAKEN` —— 右键不可逆觉醒爆发
 - `2: DEVOUR_CHANNEL` —— 按住右键吞噬自制武器的吸力引导
@@ -26,8 +26,18 @@
 - `6: CLAW_X_CAST` / `7: CLAW_X_HIT` —— `[X]` 魔爪贯空起手与命中
 - `8: CLAW_C_START` / `9: CLAW_C_SLASH` / `10: CLAW_C_SLAM` —— `[C]` 炼狱乱舞四连斩与重爪地裂
 - `11: SKILL_V_DEVOUR` —— `[V]` 饕餮噬魂吞噬漩涡牵引
-- `12: SKILL_B_MAGMA_START` / `13: SKILL_B_MAGMA_TICK` —— `[B]` 魔躯焚狱开启与周身魔焰
-- `14: SKILL_R_DOMAIN_START` / `15: SKILL_R_DOMAIN_TICK` / `16: SKILL_R_DOMAIN_BURST` —— `[R]` 万兵归墟 9m 领域展开、脉冲与坍缩终爆
+- 12–16 是旧版保留号；不要将旧美术绑定到新技能。两端同时升级到 taotie 网络协议 2。
+- `17: SKILL_B_ECHO`：原点角色皮肤及甲片的短时站姿/步态剪影；方向字段为施放前 yaw、pitch，extra 为施法者实体 ID。运行时无实体无物品；原点可加暗紫拖影，勿遮蔽轮廓。
+- `18: SKILL_B_ARRIVE`：目标背后的落脚裂缝与收束光，不要复用开盾动画。
+- `19: SKILL_R_SIPHON`：每项成功移除的增益一条从原持有者到施法者的粒子轨迹；方向为位移向量，不是单位向量。
+- `20: SKILL_R_ABSORB`：施法者一次红紫收束；extra 是本次势能 1–6；不是地面伤害领域。
+
+### 可换职业 HUD 图标
+分支附带两张原创 32×32 透明像素图标；ClassSkills 的覆盖栏直接读取：
+- `textures/gui/skills/shadow_step.png`：错位双影和一道切线（B 噬影·夺步）
+- `textures/gui/skills/heavenly_hunger.png`：兽口吞吸层叠增益光点（R 天饥·夺势）
+
+替换时保持路径、透明 RGBA、1:1。四件战甲、原 V 和 Z/X/C 图标或模型都不用重做；旧 B/R 的盾/领域图案不再对应本版机制。详见 [规则和验收](SKILL_BR.md)。
 
 ## 3. 打包与安装命令
 
@@ -37,4 +47,4 @@
 .\gradlew.bat build
 ```
 
-生成的混淆后 JAR 位于 `build/libs/taotie-1.0.0.jar`，复制到整合包 `mods/` 目录，并按需将 `taotie:taotie_morpher` 加入 `config/pvploot/pools/{rare,legendary}.json` 的 `[5. 变身器]` 分组即可。
+生成的混淆后 JAR 位于 `build/libs/taotie-1.1.0.jar`，客户端和服务端均用此文件替换原 1.0.0（`mods/` 不可并存两份饕餮），并按需将 `taotie:taotie_morpher` 加入 `config/pvploot/pools/{rare,legendary}.json` 的 `[5. 变身器]` 分组即可。

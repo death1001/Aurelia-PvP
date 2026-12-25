@@ -22,7 +22,6 @@ import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.item.ItemTossEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.*;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -278,6 +277,7 @@ public final class TaotieManager {
             state.close();
         }
         TaotieStats.clearDevourAttributes(p);
+        TaotieStats.clearHarvest(p);
         p.getPersistentData().remove(NBT_DEVOUR_STACKS);
 
         var inv = p.getInventory();
@@ -468,16 +468,6 @@ public final class TaotieManager {
         }
     }
 
-    /** 魔躯焚狱减伤（职业 B 技能生效期间额外减免 25% 伤害） */
-    @SubscribeEvent(priority = EventPriority.NORMAL)
-    public static void onLivingHurt(LivingHurtEvent e) {
-        if (!(e.getEntity() instanceof ServerPlayer p)) return;
-        TaotieSkills state = ACTIVE.get(p.getUUID());
-        if (state != null && state.isMagmaBodyActive()) {
-            e.setAmount(e.getAmount() * 0.75F);
-        }
-    }
-
     @SubscribeEvent
     public static void onItemToss(ItemTossEvent e) {
         ItemStack s = e.getEntity().getItem();
@@ -540,6 +530,7 @@ public final class TaotieManager {
     public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent e) {
         if (e.getEntity() instanceof ServerPlayer p && ACTIVE.containsKey(p.getUUID())) {
             TaotieSkills st = ACTIVE.get(p.getUUID());
+            st.endHarvest();
             st.level = p.serverLevel();
             st.sync();
             syncHud(p, st);

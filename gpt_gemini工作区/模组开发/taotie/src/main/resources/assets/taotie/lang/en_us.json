@@ -9,5 +9,10 @@
   "key.categories.taotie": "Demon-Martial Taotie",
   "key.taotie.claw_z": "Weapon Skill [Z] Rending Dash",
   "key.taotie.claw_x": "Weapon Skill [X] Claw Waves",
-  "key.taotie.claw_c": "Weapon Skill [C] Inferno Flurry"
+  "key.taotie.claw_c": "Weapon Skill [C] Inferno Flurry",
+  "item.taotie.morpher.skills": "Class skills (V/B/R): Soul Devour / Shadowstep / Heavenly Hunger",
+  "skill.taotie.no_target": "Shadowstep: no visible enemy under the crosshair",
+  "skill.taotie.no_landing": "Shadowstep: no safe landing behind your target",
+  "skill.taotie.no_buffs": "Heavenly Hunger: no stealable combat buffs nearby",
+  "skill.taotie.harvest_gain": "Heavenly Hunger: devoured %s buffs for %s power (6 seconds)"
 }
