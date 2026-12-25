@@ -2,7 +2,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '6.0.54'
 }
 
-version = '1.0.0'
+version = '1.1.0'
 group = 'pvp.taotie'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -11,8 +11,22 @@ minecraft {
     mappings channel: 'official', version: '1.20.1'
 }
 
+repositories {
+    flatDir { dirs '../../../mods' }
+    maven { url = 'https://maven.aliyun.com/repository/public' }
+    maven { url = 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+    maven { url = 'https://maven.minecraftforge.net/' }
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroup 'software.bernie.geckolib' }
+    }
+}
+
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
+    implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.20.1:4.8.6')
+    compileOnly fg.deobf('local:aaa_particles-forge-1.20.1:2.2.3')
     compileOnly files('../classskills/build/classes/java/main')
 }
 
@@ -25,3 +39,20 @@ jar {
 }
 
 jar.finalizedBy('reobfJar')
+
+// QA entry point is opt-in; normal builds never contain the isolated-world probe.
+if (providers.gradleProperty('taotieForgeProbe').isPresent()) {
+    sourceSets.main.java.srcDir 'src/forgeProbe/java'
+    tasks.named('jar') { archiveClassifier.set('qa') }
+}
+tasks.register('verifyShadowHungerRules', JavaExec) {
+    dependsOn testClasses
+    classpath = files(sourceSets.test.output.classesDirs, sourceSets.main.output.classesDirs, sourceSets.main.output.resourcesDir)
+    mainClass.set('pvp.taotie.ShadowHungerRuleChecks')
+}
+tasks.register('verifyTaotieRules', JavaExec) {
+    dependsOn testClasses, processResources
+    classpath = files(sourceSets.test.output.classesDirs, sourceSets.main.output.classesDirs, sourceSets.main.output.resourcesDir)
+    mainClass.set('pvp.taotie.TaotieRuleChecks')
+}
+tasks.named('check') { dependsOn tasks.named('verifyShadowHungerRules'), tasks.named('verifyTaotieRules') }

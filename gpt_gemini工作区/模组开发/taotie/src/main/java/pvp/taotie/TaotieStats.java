@@ -50,9 +50,24 @@ public final class TaotieStats {
     private static final UUID MOD_CRIT_CHANCE = modUuid("crit_chance");
     private static final UUID MOD_CRIT_DAMAGE = modUuid("crit_damage");
 
-    // 职业二技能「魔躯焚狱」临时属性 UUID
-    public static final UUID MOD_MAGMA_SPEED = modUuid("magma_body_speed");
-    public static final UUID MOD_MAGMA_KB_RES = modUuid("magma_body_kb_res");
+    private static final UUID HUNGER_DAMAGE = modUuid("hunger_damage");
+    private static final UUID HUNGER_ARMOR = modUuid("hunger_armor");
+    private static final UUID HUNGER_SPEED = modUuid("hunger_speed");
+    static void applyHarvest(ServerPlayer player,int power) {
+        int n = Math.max(0,Math.min(HungerRules.MAX_POWER,power));
+        if (n == 0) { clearHarvest(player); return; }
+        setModifier(player,Attributes.ATTACK_DAMAGE,HUNGER_DAMAGE,"taotie_hunger_damage",n,AttributeModifier.Operation.ADDITION);
+        setModifier(player,Attributes.ARMOR,HUNGER_ARMOR,"taotie_hunger_armor",n,AttributeModifier.Operation.ADDITION);
+        setModifier(player,Attributes.MOVEMENT_SPEED,HUNGER_SPEED,"taotie_hunger_speed",.02D*n,AttributeModifier.Operation.MULTIPLY_BASE);
+        syncPlayerStatsPanel(player);
+    }
+
+    static void clearHarvest(ServerPlayer player) {
+        removeModifier(player,Attributes.ATTACK_DAMAGE,HUNGER_DAMAGE);
+        removeModifier(player,Attributes.ARMOR,HUNGER_ARMOR);
+        removeModifier(player,Attributes.MOVEMENT_SPEED,HUNGER_SPEED);
+        syncPlayerStatsPanel(player);
+    }
 
     private static final String ATTR_LIFE_STEAL = "puffish_attributes:life_steal";
     private static final String ATTR_MAGIC_RES = "puffish_attributes:magic_resistance";
@@ -108,8 +123,6 @@ public final class TaotieStats {
         removeModifier(player, Attributes.MAX_HEALTH, MOD_HEALTH);
         removeModifier(player, Attributes.ARMOR, MOD_ARMOR);
         removeModifier(player, Attributes.MOVEMENT_SPEED, MOD_SPEED);
-        removeModifier(player, Attributes.MOVEMENT_SPEED, MOD_MAGMA_SPEED);
-        removeModifier(player, Attributes.KNOCKBACK_RESISTANCE, MOD_MAGMA_KB_RES);
 
         removeModifierById(player, ATTR_LIFE_STEAL, MOD_LIFESTEAL);
         removeModifierById(player, ATTR_WEAPON_RES, MOD_WEAPON_RES);

@@ -9,5 +9,11 @@
   "key.categories.taotie": "魔武饕餮 · 炼狱爪",
   "key.taotie.claw_z": "武器技[Z] 狱炎裂爪",
   "key.taotie.claw_x": "武器技[X] 魔爪贯空",
-  "key.taotie.claw_c": "武器技[C] 炼狱乱舞"
+  "key.taotie.claw_c": "武器技[C] 炼狱乱舞",
+  "item.taotie.morpher.skills": "职业技(V/B/R)：饕餮噬魂 / 噬影·夺步 / 天饥·夺势",
+  "skill.taotie.no_target": "噬影·夺步：准星内没有可见敌人",
+  "skill.taotie.no_landing": "噬影·夺步：无法安全落在目标背后",
+  "skill.taotie.rooted": "噬影·夺步：定身期间无法位移",
+  "skill.taotie.no_buffs": "天饥·夺势：附近没有可吞噬的战斗增益",
+  "skill.taotie.harvest_gain": "天饥·夺势：吞噬 %s 项增益，获得 %s 点势能（6 秒）"
 }

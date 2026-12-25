@@ -3,7 +3,9 @@ package pvp.taotie;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,6 +18,7 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
@@ -27,6 +30,7 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
@@ -34,6 +38,12 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+import software.bernie.geckolib.animatable.GeoItem;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * 魔武饕餮（taotie）模组主入口：
@@ -75,6 +85,7 @@ public final class TaotieMod {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ITEMS.register(modBus);
         ENTITIES.register(modBus);
+        TaotieSounds.SOUNDS.register(modBus);
         modBus.addListener(this::addCreative);
         TaotieNet.init();
     }
@@ -100,7 +111,9 @@ public final class TaotieMod {
         @Override public float getKnockbackResistance() { return 0.05F; } // 4 件共 20% 抗击退
     };
 
-    public static final class TaotieArmorItem extends ArmorItem {
+    public static final class TaotieArmorItem extends ArmorItem implements GeoItem {
+        private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+
         public TaotieArmorItem(ArmorItem.Type type) {
             super(TAOTIE_ARMOR_MATERIAL, type, new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC));
         }
@@ -108,8 +121,32 @@ public final class TaotieMod {
         @Override public boolean isDamageable(ItemStack stack) { return false; }
 
         @Override
+        public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+            consumer.accept(new IClientItemExtensions() {
+                private TaotieArmorRenderer renderer;
+
+                @Override
+                public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack,
+                                                              EquipmentSlot slot, HumanoidModel<?> base) {
+                    if (renderer == null) renderer = new TaotieArmorRenderer();
+                    renderer.prepForRender(entity, stack, slot, base);
+                    return renderer;
+                }
+            });
+        }
+
+        @Override
+        public void registerControllers(AnimatableManager.ControllerRegistrar registrar) {
+            registrar.add(new AnimationController<>(this, "armor", 20, state -> PlayState.CONTINUE));
+        }
+
+        @Override
+        public AnimatableInstanceCache getAnimatableInstanceCache() {
+            return cache;
+        }
+
+        @Override
         public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
-            // TODO [GPT ART]: 后续可替换为 GeckoLib/自定义 3D 战甲渲染器，或替换以下贴图文件
             return slot == EquipmentSlot.LEGS
                 ? MOD_ID + ":textures/models/armor/taotie_layer_2.png"
                 : MOD_ID + ":textures/models/armor/taotie_layer_1.png";
@@ -137,7 +174,7 @@ public final class TaotieMod {
             tip.add(Component.literal("被动·万兵吞噬：禁用一切其它武器，且不吃任何职业加成").withStyle(ChatFormatting.GOLD));
             tip.add(Component.literal("手持自制模组武器按住右键 1.2s 吞噬，每层永久获得：").withStyle(ChatFormatting.GRAY));
             tip.add(Component.literal(" +2血 / +1甲 / +0.6%移速 / +0.4%吸血 / +1%双抗 / +3%双伤 / +0.5%暴率 / +1.5%暴伤").withStyle(ChatFormatting.YELLOW));
-            tip.add(Component.literal("职业技(V/B/R)：饕餮噬魂 / 魔躯焚狱 / 万兵归墟").withStyle(ChatFormatting.LIGHT_PURPLE));
+            tip.add(Component.translatable("item.taotie.morpher.skills").withStyle(ChatFormatting.LIGHT_PURPLE));
             tip.add(Component.literal("武器技(Z/X/C)：狱炎裂爪 / 魔爪贯空 / 炼狱乱舞").withStyle(ChatFormatting.AQUA));
         }
     }

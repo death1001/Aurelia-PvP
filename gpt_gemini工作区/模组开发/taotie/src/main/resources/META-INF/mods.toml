@@ -4,7 +4,7 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="taotie"
-version="1.0.0"
+version="1.1.0"
 displayName="Demon-Martial Taotie"
 description="魔武饕餮不可逆变身器、自制武器吞噬成长系统与自带武器炼狱爪"
 
@@ -20,6 +20,13 @@ modId="minecraft"
 mandatory=true
 versionRange="[1.20.1]"
 ordering="NONE"
+side="BOTH"
+
+[[dependencies.taotie]]
+modId="geckolib"
+mandatory=true
+versionRange="[4.8,5)"
+ordering="AFTER"
 side="BOTH"
 
 [[dependencies.taotie]]
