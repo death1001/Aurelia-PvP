@@ -1,0 +1,34 @@
+{
+  "transform": {
+    "subtitle": "subtitles.thanos.transform",
+    "sounds": [{ "name": "thanos:transform", "stream": false }]
+  },
+  "power_punch": {
+    "subtitle": "subtitles.thanos.power_punch",
+    "sounds": [{ "name": "thanos:power_punch", "stream": false }]
+  },
+  "space_blink": {
+    "subtitle": "subtitles.thanos.space_blink",
+    "sounds": [{ "name": "thanos:space_blink", "stream": false }]
+  },
+  "time_dodge": {
+    "subtitle": "subtitles.thanos.time_dodge",
+    "sounds": [{ "name": "thanos:time_dodge", "stream": false }]
+  },
+  "reality_clone": {
+    "subtitle": "subtitles.thanos.reality_clone",
+    "sounds": [{ "name": "thanos:reality_clone", "stream": false }]
+  },
+  "six_beam": {
+    "subtitle": "subtitles.thanos.six_beam",
+    "sounds": [{ "name": "thanos:six_beam", "stream": false }]
+  },
+  "snap": {
+    "subtitle": "subtitles.thanos.snap",
+    "sounds": [{ "name": "thanos:snap", "stream": false }]
+  },
+  "blocked": {
+    "subtitle": "subtitles.thanos.blocked",
+    "sounds": [{ "name": "thanos:blocked", "stream": false }]
+  }
+}

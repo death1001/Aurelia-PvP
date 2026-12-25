@@ -1,0 +1,76 @@
+plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
+
+version = '1.0.0'
+group = 'pvp'
+archivesBaseName = 'thanos'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    runs {
+        client {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            mods { thanos { source sourceSets.main } }
+        }
+        server {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            mods { thanos { source sourceSets.main } }
+        }
+    }
+}
+
+repositories {
+    maven { url = 'https://maven.aliyun.com/repository/public' }
+    maven { url = 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+    maven { url = 'https://maven.minecraftforge.net/' }
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroup 'software.bernie.geckolib' }
+    }
+    flatDir { dirs '../../../mods' }
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
+    implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.20.1:4.8.6')
+    compileOnly fg.deobf('local:aaa_particles-forge-1.20.1:2.2.3')
+    compileOnly files('../classskills/build/classes/java/main')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+jar {
+    manifest {
+        attributes([
+            'Specification-Title'     : 'thanos',
+            'Specification-Vendor'    : 'pvp',
+            'Specification-Version'   : '1',
+            'Implementation-Title'    : project.name,
+            'Implementation-Version'  : project.jar.archiveVersion,
+            'Implementation-Vendor'   : 'pvp',
+            'MixinConfigs'            : 'thanos.mixins.json'
+        ])
+    }
+}
+
+jar.finalizedBy('reobfJar')
+
+tasks.named('test') { enabled = false }
+
+tasks.register('ruleChecks', JavaExec) {
+    dependsOn 'compileTestJava', 'processResources'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'pvp.thanos.RuleChecks'
+}
+check.dependsOn 'ruleChecks'

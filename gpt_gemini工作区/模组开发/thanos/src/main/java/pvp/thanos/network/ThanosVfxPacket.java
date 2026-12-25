@@ -1,0 +1,81 @@
+package pvp.thanos.network;
+
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.network.PacketDistributor;
+import pvp.thanos.client.ThanosVfxClient;
+
+import java.util.function.Supplier;
+
+/**
+ * 服务端 -> 客户端广播灭霸技能视觉特效（含六宝石汇聚主射线、Effekseer 1.70e 触发与粒子/震屏）。
+ */
+public record ThanosVfxPacket(
+        int type,
+        double x, double y, double z,
+        double x2, double y2, double z2,
+        float scale,
+        int durationTicks,
+        boolean flag
+) {
+    public static final int TYPE_TRANSFORM     = 1;
+    public static final int TYPE_POWER_IMPACT  = 2;
+    public static final int TYPE_BLINK_OUT     = 3;
+    public static final int TYPE_BLINK_IN      = 4;
+    public static final int TYPE_TIME_DODGE    = 5;
+    public static final int TYPE_REALITY_CLONE = 6;
+    public static final int TYPE_SIX_BEAM      = 7;
+    public static final int TYPE_SNAP_BURST    = 8;
+
+    public static void encode(ThanosVfxPacket p, FriendlyByteBuf buf) {
+        buf.writeVarInt(p.type);
+        buf.writeDouble(p.x);
+        buf.writeDouble(p.y);
+        buf.writeDouble(p.z);
+        buf.writeDouble(p.x2);
+        buf.writeDouble(p.y2);
+        buf.writeDouble(p.z2);
+        buf.writeFloat(p.scale);
+        buf.writeVarInt(p.durationTicks);
+        buf.writeBoolean(p.flag);
+    }
+
+    public static ThanosVfxPacket decode(FriendlyByteBuf buf) {
+        return new ThanosVfxPacket(
+                buf.readVarInt(),
+                buf.readDouble(), buf.readDouble(), buf.readDouble(),
+                buf.readDouble(), buf.readDouble(), buf.readDouble(),
+                buf.readFloat(),
+                buf.readVarInt(),
+                buf.readBoolean());
+    }
+
+    public static void handle(ThanosVfxPacket msg, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() ->
+                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ThanosVfxClient.receive(msg)));
+        ctx.get().setPacketHandled(true);
+    }
+
+    public static void sendToTracking(ServerLevel level, Vec3 pos, int type, float scale, Vec3 dir) {
+        Vec3 d = dir != null ? dir : new Vec3(0, 0, 1);
+        ThanosVfxPacket pkt = new ThanosVfxPacket(type, pos.x, pos.y, pos.z, d.x, d.y, d.z, scale, 0, false);
+        ModPackets.CHANNEL.send(
+                PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(
+                        pos.x, pos.y, pos.z, 72.0D, level.dimension())),
+                pkt);
+    }
+
+    public static void sendBeamToTracking(ServerLevel level, Vec3 start, Vec3 end, boolean hitBlock, int durationTicks) {
+        ThanosVfxPacket pkt = new ThanosVfxPacket(
+                TYPE_SIX_BEAM, start.x, start.y, start.z, end.x, end.y, end.z, 1.0F, durationTicks, hitBlock);
+        Vec3 mid = start.add(end).scale(0.5D);
+        ModPackets.CHANNEL.send(
+                PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(
+                        mid.x, mid.y, mid.z, 72.0D, level.dimension())),
+                pkt);
+    }
+}

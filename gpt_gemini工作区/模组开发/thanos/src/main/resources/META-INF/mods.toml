@@ -1,0 +1,46 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="thanos"
+version="1.0.0"
+displayName="Thanos Boss & Morph"
+description='''
+灭霸角色模组：3 格高宇宙级单体 Boss（可由小浣熊的浮木驯服）、现实虚影、GeckoLib 全骨骼变身形态、纯宝石空手战斗锁死机制与六大无限宝石主动技能。
+'''
+
+[[dependencies.thanos]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.thanos]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.thanos]]
+modId="geckolib"
+mandatory=true
+versionRange="[4.4,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.thanos]]
+modId="classskills"
+mandatory=true
+versionRange="[1.0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.thanos]]
+modId="aaa_particles"
+mandatory=false
+versionRange="[1.20.1-2.0,)"
+ordering="AFTER"
+side="BOTH"
