@@ -30,6 +30,7 @@ public final class TaotieRuleChecks {
             "assets/taotie/textures/item/taotie_chestplate.png",
             "assets/taotie/textures/item/taotie_leggings.png",
             "assets/taotie/textures/item/taotie_boots.png",
+            "assets/taotie/textures/item/taotie_morpher.png",
             "assets/taotie/models/item/inferno_claw.json",
             "assets/taotie/textures/item/inferno_claw.png",
             "assets/taotie/item_skins/inferno_claw.json",
