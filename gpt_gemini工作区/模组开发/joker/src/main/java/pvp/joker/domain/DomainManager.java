@@ -253,7 +253,17 @@ public final class DomainManager {
             if (e instanceof OwnableEntity ownable && caster.getUUID().equals(ownable.getOwnerUUID())) continue;
             if (horizontalDist(e.position(), center) > RADIUS) continue;
             if (e.hasEffect(JokerMod.CHOCOLATE_EFFECT.get())) continue; // 有效果：仅免疫领域伤害
-            boolean hurt = e.hurt(level.damageSources().indirectMagic(caster, caster), 2.0F);
+            var pd = caster.getPersistentData();
+            net.minecraft.nbt.Tag prevCat = pd.get("pvp_skill_damage_cat");
+            if (prevCat != null) prevCat = prevCat.copy();
+            pd.putString("pvp_skill_damage_cat", "none");
+            boolean hurt;
+            try {
+                hurt = e.hurt(level.damageSources().indirectMagic(caster, caster), 2.0F);
+            } finally {
+                if (prevCat == null) pd.remove("pvp_skill_damage_cat");
+                else pd.put("pvp_skill_damage_cat", prevCat);
+            }
             if (hurt) pvp.joker.network.ShowCue.send(e,pvp.joker.network.ShowCue.CRUMBS);
             if (hurt && e instanceof ServerPlayer p && p.isAlive()) {
                 p.displayClientMessage(Component.literal("§c没有巧克力效果，每秒失去 1 颗心！"), true);

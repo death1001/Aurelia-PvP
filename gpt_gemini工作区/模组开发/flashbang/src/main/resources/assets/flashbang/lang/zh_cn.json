@@ -1,0 +1,9 @@
+{
+  "item.flashbang.flashbang": "闪光蛋",
+  "item.flashbang.flashbang.tooltip.1": "右键投掷，碰墙可反弹，落地约 1 秒后引爆",
+  "item.flashbang.flashbang.tooltip.2": "对 32 格内目视起爆点的玩家触发随机画面与音效（背身可躲）",
+  "entity.flashbang.flashbang": "闪光蛋",
+  "subtitles.flashbang.bounce": "闪光蛋弹跳",
+  "subtitles.flashbang.detonate": "闪光蛋引爆",
+  "subtitles.flashbang.flash": "闪光致盲"
+}

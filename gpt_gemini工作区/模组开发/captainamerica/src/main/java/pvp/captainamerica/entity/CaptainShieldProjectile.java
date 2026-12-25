@@ -44,7 +44,7 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
     public static final int MODE_NPC = 0;
     public static final int MODE_THROW = 1;
     public static final int MODE_BOUNCE = 2;
-    public static final float DAMAGE = 5.0F;
+    public static final float DAMAGE = 7.5F;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final Set<UUID> hitIds = new HashSet<>();

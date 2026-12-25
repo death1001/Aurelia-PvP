@@ -1,0 +1,30 @@
+package pvp.taotie;
+
+/**
+ * 纯 Java 规则与数值断言校验（可在无游戏环境下快速回归验证）。
+ */
+public final class TaotieRuleChecks {
+    public static void main(String[] args) {
+        assertClose(TaotieStats.bonusHealth(20), 40.0, "20 stacks health");
+        assertClose(TaotieStats.bonusArmor(20), 20.0, "20 stacks armor");
+        assertClose(TaotieStats.bonusSpeed(20), 0.12, "20 stacks speed");
+        assertClose(TaotieStats.bonusLifesteal(20), 0.08, "20 stacks lifesteal");
+        assertClose(TaotieStats.bonusDualResist(20), 0.20, "20 stacks dual resist");
+        assertClose(TaotieStats.bonusDualDamage(20), 0.60, "20 stacks dual damage");
+        assertClose(TaotieStats.bonusCritChance(20), 0.10, "20 stacks crit chance");
+        assertClose(TaotieStats.bonusCritDamage(20), 0.30, "20 stacks crit damage");
+
+        // 超过上限 40 层必须被安全钳制
+        assertClose(TaotieStats.bonusHealth(99), 80.0, "capped health");
+        assertClose(TaotieStats.bonusDualResist(99), 0.40, "capped dual resist");
+        assertClose(TaotieStats.bonusSpeed(99), 0.24, "capped speed");
+
+        System.out.println("TaotieRuleChecks PASSED.");
+    }
+
+    private static void assertClose(double actual, double expected, String label) {
+        if (Math.abs(actual - expected) > 1e-6) {
+            throw new AssertionError(label + ": expected " + expected + ", got " + actual);
+        }
+    }
+}

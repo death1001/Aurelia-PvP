@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "pvp.taotie.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "MenuMixin",
+    "CreativeMixin",
+    "InventoryHandlerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

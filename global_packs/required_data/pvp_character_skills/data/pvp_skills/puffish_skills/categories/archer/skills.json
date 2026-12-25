@@ -112,5 +112,35 @@
     "x": 68,
     "y": -156,
     "root": false
+  },
+  "archer_critdmg_1": {
+    "definition": "archer_critdmg_1",
+    "x": -216,
+    "y": 120,
+    "root": false
+  },
+  "archer_critdmg_2": {
+    "definition": "archer_critdmg_2",
+    "x": -288,
+    "y": 84,
+    "root": false
+  },
+  "archer_lifesteal": {
+    "definition": "archer_lifesteal",
+    "x": -216,
+    "y": -120,
+    "root": false
+  },
+  "archer_evade_1": {
+    "definition": "archer_evade_1",
+    "x": 216,
+    "y": -96,
+    "root": false
+  },
+  "archer_evade_2": {
+    "definition": "archer_evade_2",
+    "x": 288,
+    "y": 0,
+    "root": false
   }
 }

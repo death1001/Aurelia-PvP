@@ -1,0 +1,10 @@
+{
+  "blender": "D:/MC_VFX_Tools/Blender/blender-4.2.9-windows-x64/blender.exe",
+  "effekseer": "D:/MC_VFX_Tools/Effekseer/Tool/Effekseer.exe",
+  "effekseer_model_converter": "D:/MC_VFX_Tools/Effekseer/Tool/tools/fbxToEffekseerModelConverter.exe",
+  "effekseer_curve_converter": "D:/MC_VFX_Tools/Effekseer/Tool/tools/fbxToEffekseerCurveConverter.exe",
+  "effekseer_samples": "D:/MC_VFX_Tools/Effekseer/Sample",
+  "ffmpeg": "ffmpeg",
+  "effekseer_target_version": "1.70e",
+  "aaa_particles_version": "2.2.3"
+}

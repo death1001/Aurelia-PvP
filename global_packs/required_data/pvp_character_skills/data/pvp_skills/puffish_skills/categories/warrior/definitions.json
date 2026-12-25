@@ -112,7 +112,7 @@
         "data": {
           "attribute": "puffish_attributes:life_steal",
           "value": 0.06,
-          "operation": "addition"
+          "operation": "multiply_base"
         }
       },
       {
@@ -197,7 +197,7 @@
         "data": {
           "attribute": "puffish_attributes:magic_resistance",
           "value": 0.05,
-          "operation": "addition"
+          "operation": "multiply_base"
         }
       }
     ]
@@ -255,7 +255,7 @@
         "data": {
           "attribute": "puffish_attributes:magic_resistance",
           "value": 0.05,
-          "operation": "addition"
+          "operation": "multiply_base"
         }
       }
     ]
@@ -300,7 +300,7 @@
         "data": {
           "attribute": "puffish_attributes:magic_resistance",
           "value": 0.05,
-          "operation": "addition"
+          "operation": "multiply_base"
         }
       }
     ],
@@ -445,6 +445,168 @@
         "data": {
           "attribute": "minecraft:generic.movement_speed",
           "value": 0.12,
+          "operation": "multiply_base"
+        }
+      }
+    ]
+  },
+  "warrior_crit_1": {
+    "title": "狂战暴击",
+    "description": "全武器/技能暴击率 +6%，暴击伤害 +15%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:iron_axe"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:crit_chance",
+          "value": 0.06,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:crit_damage",
+          "value": 0.15,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "warrior_crit_2": {
+    "title": "致命重斩",
+    "description": "全武器/技能暴击率 +6%，暴击伤害 +25%，物理伤害 +6%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:diamond_axe"
+      }
+    },
+    "size": 1.1,
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:crit_chance",
+          "value": 0.06,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:crit_damage",
+          "value": 0.25,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:physical_damage_bonus",
+          "value": 0.06,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "warrior_lifesteal_2": {
+    "title": "饮血战魂",
+    "description": "攻击生命偷取 +8%，攻击速度 +8%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:redstone"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:life_steal",
+          "value": 0.08,
+          "operation": "multiply_base"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.attack_speed",
+          "value": 0.08,
+          "operation": "multiply_base"
+        }
+      }
+    ]
+  },
+  "warrior_mit_1": {
+    "title": "金刚不坏",
+    "description": "全伤害减免 +6%，击退抗性 +25%，盔甲韧性 +4。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:netherite_chestplate"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:resistance",
+          "value": 0.06,
+          "operation": "multiply_base"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.knockback_resistance",
+          "value": 0.25,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.armor_toughness",
+          "value": 4,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "warrior_staff_res": {
+    "title": "破魔战甲",
+    "description": "法杖伤害减免 +10%，全伤害减免 +4%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:shield"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:staff_damage_reduction",
+          "value": 0.10,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:resistance",
+          "value": 0.04,
           "operation": "multiply_base"
         }
       }

@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "swordmagic:lan_dao", "required": false },
+    { "id": "alexweapon:alex_axe", "required": false },
+    { "id": "excalibur:excalibur", "required": false },
+    { "id": "guandao:guandao", "required": false },
+    { "id": "thegaze:gaze_staff", "required": false },
+    { "id": "lumenstaff:piercer", "required": false },
+    { "id": "eastaff:ea", "required": false },
+    { "id": "starbolt:starbolt_crossbow", "required": false },
+    { "id": "crescentbow:crescent_bow", "required": false }
+  ]
+}

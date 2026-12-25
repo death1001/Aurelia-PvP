@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="flashbang"
+version="1.0.0"
+displayName="Aurelia: Flashbang"
+description='''
+Bouncing delayed flashbang grenade with line-of-sight gaze check,
+randomized custom PNG fullscreen overlay, and paired native OGG audio.
+'''
+
+[[dependencies.flashbang]]
+modId="forge"
+mandatory=true
+versionRange="[47.4,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.flashbang]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"

@@ -90,12 +90,12 @@ public final class BattleAccess {
         return Double.isFinite(val) && val > 0.05 ? val : 1.0;
     }
 
-    /** Deals non-arrow splash/skill damage cleanly tagged as "bows" for KubeJS weapon scaling. */
+    /** Deals non-arrow splash/skill physical damage cleanly tagged as "bows" for KubeJS weapon scaling. */
     public static boolean dealBowSkillDamage(ServerPlayer caster, LivingEntity target, float amount) {
         if (!Float.isFinite(amount) || amount <= 0f || !validTarget(caster, target)) {
             return false;
         }
-        var source = caster.damageSources().indirectMagic(caster, caster);
+        var source = caster.damageSources().playerAttack(caster);
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(DamageTypeTags.BYPASSES_COOLDOWN)) {
             return false;
         }

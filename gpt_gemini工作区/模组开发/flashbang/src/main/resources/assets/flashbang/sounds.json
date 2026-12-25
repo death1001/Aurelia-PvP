@@ -1,0 +1,41 @@
+{
+  "bounce": {
+    "subtitle": "subtitles.flashbang.bounce",
+    "sounds": [
+      "flashbang:bounce"
+    ]
+  },
+  "detonate": {
+    "subtitle": "subtitles.flashbang.detonate",
+    "sounds": [
+      "flashbang:detonate"
+    ]
+  },
+  "variant_0": {
+    "subtitle": "subtitles.flashbang.flash",
+    "sounds": [
+      {
+        "name": "flashbang:variant_0",
+        "stream": true
+      }
+    ]
+  },
+  "variant_1": {
+    "subtitle": "subtitles.flashbang.flash",
+    "sounds": [
+      {
+        "name": "flashbang:variant_1",
+        "stream": true
+      }
+    ]
+  },
+  "variant_2": {
+    "subtitle": "subtitles.flashbang.flash",
+    "sounds": [
+      {
+        "name": "flashbang:variant_2",
+        "stream": true
+      }
+    ]
+  }
+}

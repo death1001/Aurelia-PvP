@@ -89,7 +89,31 @@ public final class MoonFx {
                 if(f.kind()==14 && f.stage()==3)return; // perfect already has a release burst
             }
             if (f.kind()==1) {
-                effects.add(new Effect(new Fx(8,f.owner(),f.pos(),f.axis(),1,8,0),clock));
+                if (AaaBridge.available()) {
+                    AaaBridge.spawn(level, "leap_burst", f.pos(), Vec3.ZERO, 1.0f);
+                } else {
+                    effects.add(new Effect(new Fx(8,f.owner(),f.pos(),f.axis(),1,8,0),clock));
+                }
+            }
+            if (AaaBridge.available()) {
+                switch (f.kind()) {
+                    case 9 -> AaaBridge.spawn(level, "perfect_release", f.pos(), f.axis(), 0.95f);
+                    case 10 -> AaaBridge.spawn(level, "perfect_impact", f.pos(), f.axis(), 1.0f);
+                    case 12 -> AaaBridge.spawn(level, "fan_slash", f.pos(), f.axis(), 1.05f);
+                    case 2, 3 -> {
+                        Vec3 normal = f.stage() > 0
+                            ? Vec3.atLowerCornerOf(net.minecraft.core.Direction.from3DDataValue(f.stage() - 1).getNormal())
+                            : f.axis();
+                        AaaBridge.spawn(level, "ricochet_mirror", f.pos(), normal, f.kind() == 3 ? 1.15f : 0.95f);
+                    }
+                    case 15 -> AaaBridge.spawn(level, "starfall_impact", f.pos(), Vec3.ZERO, 0.9f);
+                    case 7 -> {
+                        if (f.stage() == 5) {
+                            AaaBridge.spawn(level, "starfall_eclipse", f.pos(), Vec3.ZERO, Math.max(0.85f, f.radius() / 5.5f));
+                        }
+                    }
+                    default -> {}
+                }
             }
             if(f.kind()==7)effects.removeIf(e->e.fx.owner()==f.owner() && e.fx.kind()==11);
             if(f.kind()==6 || f.kind()==1 || f.kind()==7 || f.kind()==11)
@@ -173,38 +197,50 @@ public final class MoonFx {
                     for(int sign:new int[]{-1,1})m.rod(tip,tip.add(.22*sign,-.46,0),.067,SkyArt.WHITE);
                 }
             }
-            if(f.kind()>=12){
-                SkyArt.salvo(m,f.kind(),f.stage(),f.axis(),q,lod);
+            if(f.kind()==15){
+                if(!AaaBridge.available()){
+                    p.translate(0,.08,0);
+                    p.mulPose(Axis.XP.rotationDegrees(90));
+                    m.alpha=(int)(210*(1-q));
+                    m.band(.18+q*.85,0,2*PI,18,.045*(1-q),ICE);
+                    SkyArt.star(m,0,0,.16*(1-q),GOLD);
+                }
+            }else if(f.kind()>=12){
+                if(!(f.kind()==12 && AaaBridge.available()))SkyArt.salvo(m,f.kind(),f.stage(),f.axis(),q,lod);
             }else if(f.kind()==9 || f.kind()==10){
-                Vec3 axis=f.axis().normalize();
-                if(axis.lengthSqr()>.5)p.mulPose(new org.joml.Quaternionf().rotationTo(0,0,1,(float)axis.x,(float)axis.y,(float)axis.z));
-                boolean hit=f.kind()==10;
-                if(!hit)p.translate(0,0,.25+q*2);
-                double radius=(hit?.95:.55)*sqrt(q)+.06;
-                SkyArt.sparks(m,radius,q,GOLD,lod);
-                if(hit && lod>0)SkyArt.halo(m,0,0,radius*1.7,GOLD,(int)(224*(1-q)));
-                for(int i=0;i<4;i++){
-                    double a=i*PI/2;
-                    m.arc(radius,a+q,.95*(1-q),9,w,GOLD);
-                    double len=radius*(hit?1.6:1);
-                    m.line(len*cos(a),len*sin(a),len*q*cos(a),len*q*sin(a),w*.7,0xfffbe4);
+                if(!AaaBridge.available()){
+                    Vec3 axis=f.axis().normalize();
+                    if(axis.lengthSqr()>.5)p.mulPose(new org.joml.Quaternionf().rotationTo(0,0,1,(float)axis.x,(float)axis.y,(float)axis.z));
+                    boolean hit=f.kind()==10;
+                    if(!hit)p.translate(0,0,.25+q*2);
+                    double radius=(hit?.95:.55)*sqrt(q)+.06;
+                    SkyArt.sparks(m,radius,q,GOLD,lod);
+                    if(hit && lod>0)SkyArt.halo(m,0,0,radius*1.7,GOLD,(int)(224*(1-q)));
+                    for(int i=0;i<4;i++){
+                        double a=i*PI/2;
+                        m.arc(radius,a+q,.95*(1-q),9,w,GOLD);
+                        double len=radius*(hit?1.6:1);
+                        m.line(len*cos(a),len*sin(a),len*q*cos(a),len*q*sin(a),w*.7,0xfffbe4);
+                    }
                 }
             }else if(f.kind()==2 || f.kind()==3 || f.kind()==5){
-                Vec3 n=f.axis().normalize();
-                if((f.kind()==2 || f.kind()==3) && f.stage()>0){
-                    var face=net.minecraft.core.Direction.from3DDataValue(f.stage()-1);
-                    Vec3 normal=Vec3.atLowerCornerOf(face.getNormal());
-                    Vec3 incoming=n.subtract(normal.scale(2*n.dot(normal)));
-                    double len=1.42*(1-q);
-                    m.rod(incoming.scale(-len),Vec3.ZERO,w,VIOLET);
-                    m.rod(Vec3.ZERO,n.scale(len),w,f.kind()==3?GOLD:SkyArt.WHITE);
-                    n=normal;
-                }
-                if(n.lengthSqr()>.5)p.mulPose(new org.joml.Quaternionf().rotationTo(0,0,1,(float)n.x,(float)n.y,(float)n.z));
-                if(f.kind()==5){
-                    for(int i=-1;i<=1;i++)m.rod(new Vec3(i*.26,0,0),new Vec3(i*.36,.15,1.6*q),w,0x7cffba);
-                }else{
-                    SkyArt.mirror(m,q,f.kind()==3,lod);
+                if(!(AaaBridge.available() && (f.kind()==2 || f.kind()==3))){
+                    Vec3 n=f.axis().normalize();
+                    if((f.kind()==2 || f.kind()==3) && f.stage()>0){
+                        var face=net.minecraft.core.Direction.from3DDataValue(f.stage()-1);
+                        Vec3 normal=Vec3.atLowerCornerOf(face.getNormal());
+                        Vec3 incoming=n.subtract(normal.scale(2*n.dot(normal)));
+                        double len=1.42*(1-q);
+                        m.rod(incoming.scale(-len),Vec3.ZERO,w,VIOLET);
+                        m.rod(Vec3.ZERO,n.scale(len),w,f.kind()==3?GOLD:SkyArt.WHITE);
+                        n=normal;
+                    }
+                    if(n.lengthSqr()>.5)p.mulPose(new org.joml.Quaternionf().rotationTo(0,0,1,(float)n.x,(float)n.y,(float)n.z));
+                    if(f.kind()==5){
+                        for(int i=-1;i<=1;i++)m.rod(new Vec3(i*.26,0,0),new Vec3(i*.36,.15,1.6*q),w,0x7cffba);
+                    }else{
+                        SkyArt.mirror(m,q,f.kind()==3,lod);
+                    }
                 }
             }else if(f.kind()==4){
                 for(int i=0;i<4;i++){

@@ -51,14 +51,14 @@ public final class Tuning {
 
         b.push("magazine");
         MAX_AMMO = b.defineInRange("maxAmmo", 6, 1, 20);
-        RECHARGE_TICKS = b.defineInRange("rechargeTicks", 16, 4, 200);
-        OVERDRIVE_RECHARGE_TICKS = b.defineInRange("overdriveRechargeTicks", 9, 2, 100);
+        RECHARGE_TICKS = b.defineInRange("rechargeTicks", 8, 4, 200);
+        OVERDRIVE_RECHARGE_TICKS = b.defineInRange("overdriveRechargeTicks", 4, 2, 100);
         RECHARGE_DELAY_TICKS = b.defineInRange("rechargeDelayTicks", 6, 0, 60);
         b.pop();
 
         b.push("lightShot");
         LIGHT_FIRE_INTERVAL = b.defineInRange("fireIntervalTicks", 11, 4, 40);
-        LIGHT_DAMAGE = b.defineInRange("damage", 5.0, 1.0, 40.0);
+        LIGHT_DAMAGE = b.defineInRange("damage", 6.0, 1.0, 40.0);
         LIGHT_SPEED = b.defineInRange("speed", 4.6, 1.5, 10.0);
         LIGHT_GRAVITY = b.defineInRange("gravity", 0.012, 0.0, 0.08);
         LIGHT_HOMING_DEG = b.defineInRange("homingMaxTurnDegPerTick", 3.2, 0.0, 15.0);
@@ -70,7 +70,7 @@ public final class Tuning {
         b.push("heavyShot");
         HEAVY_AMMO_COST = b.defineInRange("ammoCost", 2, 1, 10);
         HEAVY_COOLDOWN_TICKS = b.defineInRange("cooldownTicks", 50, 10, 400);
-        HEAVY_DAMAGE = b.defineInRange("damage", 9.0, 1.0, 60.0);
+        HEAVY_DAMAGE = b.defineInRange("damage", 10.8, 1.0, 60.0);
         HEAVY_SPEED = b.defineInRange("speed", 6.2, 2.0, 12.0);
         HEAVY_GRAVITY = b.defineInRange("gravity", 0.006, 0.0, 0.08);
         HEAVY_HOMING_DEG = b.defineInRange("homingMaxTurnDegPerTick", 1.2, 0.0, 10.0);
@@ -86,7 +86,7 @@ public final class Tuning {
 
         b.push("skillTether");
         TETHER_COOLDOWN_TICKS = b.defineInRange("cooldownTicks", 220, 20, 1200);
-        TETHER_DIRECT_DAMAGE = b.defineInRange("directDamage", 7.0, 0.0, 40.0);
+        TETHER_DIRECT_DAMAGE = b.defineInRange("directDamage", 8.4, 0.0, 40.0);
         TETHER_SPEED = b.defineInRange("speed", 5.2, 1.5, 10.0);
         TETHER_RADIUS = b.defineInRange("radius", 4.2, 1.5, 12.0);
         TETHER_DURATION_TICKS = b.defineInRange("durationTicks", 70, 20, 300);
@@ -98,7 +98,7 @@ public final class Tuning {
         OVERDRIVE_DURATION_TICKS = b.defineInRange("durationTicks", 90, 20, 300);
         OVERDRIVE_AMMO_RESTORE = b.defineInRange("ammoRestore", 2, 0, 20);
         OVERDRIVE_SPLASH_RADIUS = b.defineInRange("splashRadius", 2.6, 0.5, 8.0);
-        OVERDRIVE_SPLASH_DAMAGE = b.defineInRange("splashDamage", 4.5, 0.5, 30.0);
+        OVERDRIVE_SPLASH_DAMAGE = b.defineInRange("splashDamage", 5.4, 0.5, 30.0);
         OVERDRIVE_HOMING_DEG = b.defineInRange("homingMaxTurnDegPerTick", 4.2, 0.0, 15.0);
         b.pop();
 

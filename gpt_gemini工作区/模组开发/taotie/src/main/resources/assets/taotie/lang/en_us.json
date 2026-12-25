@@ -1,0 +1,13 @@
+{
+  "item.taotie.taotie_morpher": "Demon-Martial Taotie Morpher",
+  "item.taotie.inferno_claw": "Inferno Claw",
+  "item.taotie.taotie_helmet": "Taotie Helmet",
+  "item.taotie.taotie_chestplate": "Taotie Chestplate",
+  "item.taotie.taotie_leggings": "Taotie Leggings",
+  "item.taotie.taotie_boots": "Taotie Boots",
+  "entity.taotie.claw_wave": "Claw Wave",
+  "key.categories.taotie": "Demon-Martial Taotie",
+  "key.taotie.claw_z": "Weapon Skill [Z] Rending Dash",
+  "key.taotie.claw_x": "Weapon Skill [X] Claw Waves",
+  "key.taotie.claw_c": "Weapon Skill [C] Inferno Flurry"
+}

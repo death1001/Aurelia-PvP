@@ -13,6 +13,7 @@ import pvp.crescentbow.CrescentArrowEntity;
 import static pvp.crescentbow.CrescentArrowEntity.*;
 
 public final class CrescentArrowRenderer extends EntityRenderer<CrescentArrowEntity> {
+    private static final ResourceLocation TRAIL_TEX = new ResourceLocation("crescentbow", "textures/fx/trail_beam.png");
     private static final int[] COLOR={0x639dff,0x59ecff,0xffbf38,0x79ffdf,0xb379ff,0xffdf92};
     private static final int WHITE=0xfffbe8;
 
@@ -47,10 +48,11 @@ public final class CrescentArrowRenderer extends EntityRenderer<CrescentArrowEnt
             p.mulPose(Axis.XP.rotationDegrees(360f/fins));
         }
         p.popPose();
-        MoonMesh trail=new MoonMesh(p,buffers.getBuffer(RenderType.entityTranslucent(MoonMesh.WHITE)));
+        MoonMesh trail=new MoonMesh(p,buffers.getBuffer(RenderType.entityTranslucent(TRAIL_TEX)));
         Vec3 a=Vec3.ZERO, lastSide=null;
-        int count=perfect?e.historySize():kind==KIND_STARFALL?4:3;
+        int count=perfect?e.historySize():(kind==KIND_STARFALL || kind==KIND_RICOCHET)?6:kind==KIND_FULL?5:4;
         if(eye.lengthSqr()>48*48)count=2;
+        count=Math.min(count,e.historySize());
         for(int i=0;i<count;i++){
             Vec3 sample=e.previousPoint(i);
             if(sample==null)break;
@@ -61,7 +63,9 @@ public final class CrescentArrowRenderer extends EntityRenderer<CrescentArrowEnt
             Vec3 side=delta.cross(eye.subtract(a)).normalize();
             if(side.lengthSqr()<.5)side=delta.cross(Math.abs(delta.normalize().y)>.9?new Vec3(1,0,0):new Vec3(0,1,0)).normalize();
             if(lastSide!=null && side.dot(lastSide)<0)side=side.scale(-1);
-            double k=1.0-i/(double)count;
+            float u0=i/(float)count;
+            float u1=(i+1)/(float)count;
+            double k=1.0-u0;
             Vec3 start=lastSide==null?side.scale(width):lastSide;
             Vec3 end=side.scale(width*(count-i-1)/count);
             if(kind==KIND_RICOCHET && eye.lengthSqr()<32*32){
@@ -76,20 +80,21 @@ public final class CrescentArrowRenderer extends EntityRenderer<CrescentArrowEnt
                     last=point;
                 }
             }
-            if(eye.lengthSqr()<32*32 && i<3)
-                strip(trail,a,b,start.scale(2.45),end.scale(2.45),color,(int)(39*k));
-            strip(trail,a,b,start,end,color,(int)(140*k));
-            strip(trail,a,b,start.scale(.29),end.scale(.29),WHITE,(int)(245*k));
+            if(eye.lengthSqr()<32*32 && i<4)
+                strip(trail,a,b,start.scale(2.6),end.scale(2.6),color,(int)(110*k),u0,u1);
+            strip(trail,a,b,start.scale(1.35),end.scale(1.35),color,(int)(185*k),u0,u1);
+            strip(trail,a,b,start.scale(.42),end.scale(.42),WHITE,(int)(235*k),u0,u1);
             a=b;
             lastSide=end;
         }
     }
 
-    private static void strip(MoonMesh m,Vec3 a,Vec3 b,Vec3 x,Vec3 y,int color,int opacity){
+    private static void strip(MoonMesh m,Vec3 a,Vec3 b,Vec3 x,Vec3 y,int color,int opacity,float u0,float u1){
         m.alpha=opacity;
-        m.point(a.add(x),color);
-        m.point(a.subtract(x),color);
-        m.point(b.subtract(y),color);
-        m.point(b.add(y),color);
+        Vec3 p0=a.add(x), p1=a.subtract(x), p2=b.subtract(y), p3=b.add(y);
+        m.vertex(p0.x,p0.y,p0.z,color,u0,0f);
+        m.vertex(p1.x,p1.y,p1.z,color,u0,1f);
+        m.vertex(p2.x,p2.y,p2.z,color,u1,1f);
+        m.vertex(p3.x,p3.y,p3.z,color,u1,0f);
     }
 }

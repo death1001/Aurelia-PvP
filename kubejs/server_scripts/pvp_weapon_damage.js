@@ -32,6 +32,17 @@ try {
 
 var EXCLUDED_ITEM_ID = 'magicbroom:magic_broom';
 var PVP_DMG_TAG_REGEX = /^pvp_dmg_(weapons|staves|bows)_(\d+)(?:_[a-z0-9_]+)?$/;
+var CAPTAIN_SHIELD_PROJECTILE_TYPE = 'captainamerica:shield_projectile';
+var NON_WEAPON_PROJECTILE_TYPES = {
+    'ironman:laser': true,
+    'ironman:micro_missile': true,
+    'joker:card': true,
+    'spiderman:web': true,
+    'witherstorm:wither_bomb': true,
+    'banquet67:milk_projectile': true,
+    'banquet67:sausage_projectile': true,
+    'banquet67:arctic_shell_projectile': true
+};
 
 // 凝视（thegaze:gaze_staff）延时降罚与受击追踪表
 var gazePendingStrikes = [];
@@ -215,6 +226,17 @@ function hasActiveAlexAxeWindow(player) {
 }
 
 function resolveSpawnedProjectileCategory(entity, owner) {
+    var entityType = String(entity.type);
+    if (NON_WEAPON_PROJECTILE_TYPES[entityType]) {
+        return 'none';
+    }
+    if (entityType === CAPTAIN_SHIELD_PROJECTILE_TYPE) {
+        if (Item.of('captainamerica:shield').hasTag('pvp_skills:weapons')) {
+            return 'weapons';
+        }
+        return null;
+    }
+
     if (entity instanceof ThrownTridentClass) {
         if (Item.of('minecraft:trident').hasTag('pvp_skills:weapons')) {
             return 'weapons';
@@ -259,7 +281,7 @@ EntityEvents.spawned(function (event) {
     if (!owner || !(owner instanceof PlayerClass)) return;
 
     var cat = resolveSpawnedProjectileCategory(entity, owner);
-    if (typeof global.aureliaSignatureArrow === 'function') global.aureliaSignatureArrow(entity, owner, cat);
+    if (typeof global.aureliaSignatureArrow === 'function') global.aureliaSignatureArrow(entity, owner, cat === 'none' ? null : cat);
     if (!cat) return;
 
     entity.persistentData.putString('pvp_weapon_cat', cat);
@@ -390,12 +412,12 @@ global.aureliaOnWeaponHurt = function (event) {
 
     var isGazeDelayedStrike = false;
 
-    // 路径 1：凝视 2 秒延时巨眼降罚（msgId == "magic", entity == null, directEntity == null, 28.0F）
+    // 路径 1：凝视 2 秒延时巨眼降罚（msgId == "magic", entity == null, directEntity == null, 14.0F）
     if (
         srcEntity == null &&
         directEntity == null &&
         String(source.getType()) === 'magic' &&
-        Math.abs(Number(event.amount) - 28.0) < 0.05
+        Math.abs(Number(event.amount) - 14.0) < 0.05
     ) {
         var gazeCaster = resolveGazeStrikeAttacker(target);
         if (gazeCaster) {
@@ -445,8 +467,13 @@ global.aureliaOnWeaponHurt = function (event) {
             }
         }
 
-        if (cat === 'weapons' || cat === 'staves' || cat === 'bows') {
+        var directType = directEntity != null ? String(directEntity.type) : '';
+        if (NON_WEAPON_PROJECTILE_TYPES[directType] || cat === 'none') {
+            weaponCategory = null;
+        } else if (cat === 'weapons' || cat === 'staves' || cat === 'bows') {
             weaponCategory = cat;
+        } else if (directType === CAPTAIN_SHIELD_PROJECTILE_TYPE && Item.of('captainamerica:shield').hasTag('pvp_skills:weapons')) {
+            weaponCategory = 'weapons';
         } else if (directEntity instanceof ThrownTridentClass && Item.of('minecraft:trident').hasTag('pvp_skills:weapons')) {
             weaponCategory = 'weapons';
         }
@@ -480,13 +507,17 @@ global.aureliaOnWeaponHurt = function (event) {
         weaponCategory = getItemWeaponCategory(srcEntity.mainHandItem);
     }
 
-    // 兜底：若由 classskills 主动技能通过 PvpCombatUtil.dealCategoryDamage 显式指定了三分类标签，优先归类
+    // 兜底：若由 classskills / 自制武器 / 变身器通过 pvp_skill_damage_cat 显式指定了分类（或显式 'none' 隔离手持武器标签），优先采纳
+    var explicitNone = false;
     if (attackerPlayer instanceof ServerPlayerClass) {
         try {
             var pdSkill = attackerPlayer.persistentData;
             if (pdSkill && pdSkill.contains('pvp_skill_damage_cat')) {
                 var explicitCat = String(pdSkill.getString('pvp_skill_damage_cat') || '');
-                if (explicitCat === 'weapons' || explicitCat === 'staves' || explicitCat === 'bows') {
+                if (explicitCat === 'none') {
+                    weaponCategory = null;
+                    explicitNone = true;
+                } else if (explicitCat === 'weapons' || explicitCat === 'staves' || explicitCat === 'bows') {
                     weaponCategory = explicitCat;
                 }
             }
@@ -494,7 +525,7 @@ global.aureliaOnWeaponHurt = function (event) {
     }
 
     // 兜底：若为箭矢投射物且尚未归类（例如骷髅射出的箭），归入弓箭类供受击者弓箭减免生效
-    if (!weaponCategory && directEntity instanceof AbstractArrowClass) {
+    if (!weaponCategory && !explicitNone && directEntity instanceof AbstractArrowClass) {
         weaponCategory = 'bows';
     }
 
@@ -557,6 +588,10 @@ global.aureliaOnWeaponHurt = function (event) {
                 if (critChance > 0.0 && critDamage > 1.0 && Math.random() < critChance) {
                     finalAmount *= critDamage;
                     modified = true;
+                    try {
+                        attackerPlayer.persistentData.putLong('pvp_last_crit_tick', getOverworldTick(attackerPlayer.level));
+                        attackerPlayer.persistentData.putString('pvp_last_crit_target', String(target.uuid));
+                    } catch (eCritMark) {}
                     var tLevel = target.level;
                     tLevel.spawnParticles('minecraft:crit', true, target.x, target.y + target.bbHeight * 0.6, target.z, 0.35, 0.35, 0.35, 14, 0.25);
                     tLevel.spawnParticles('minecraft:enchanted_hit', true, target.x, target.y + target.bbHeight * 0.6, target.z, 0.25, 0.25, 0.25, 8, 0.15);

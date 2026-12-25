@@ -131,7 +131,7 @@
         "data": {
           "attribute": "puffish_attributes:magic_resistance",
           "value": 0.12,
-          "operation": "addition"
+          "operation": "multiply_base"
         }
       },
       {
@@ -379,6 +379,176 @@
         "type": "puffish_skills:tag",
         "data": {
           "tag": "pvp_cdr_15_mage_ks"
+        }
+      }
+    ]
+  },
+  "mage_crit_1": {
+    "title": "秘法洞察",
+    "description": "全武器/技能暴击率 +6%，暴击伤害 +20%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:amethyst_shard"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:crit_chance",
+          "value": 0.06,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:crit_damage",
+          "value": 0.20,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "mage_crit_2": {
+    "title": "星辰会心",
+    "description": "全武器/技能暴击率 +8%，暴击伤害 +30%，魔法伤害 +8%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:nether_star"
+      }
+    },
+    "size": 1.1,
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:crit_chance",
+          "value": 0.08,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:crit_damage",
+          "value": 0.30,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:magic_damage",
+          "value": 0.08,
+          "operation": "multiply_base"
+        }
+      }
+    ]
+  },
+  "mage_lifesteal": {
+    "title": "灵魂虹吸",
+    "description": "攻击生命偷取 +7%，魔法伤害 +6%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:ender_eye"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:life_steal",
+          "value": 0.07,
+          "operation": "multiply_base"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:magic_damage",
+          "value": 0.06,
+          "operation": "multiply_base"
+        }
+      }
+    ]
+  },
+  "mage_ward_1": {
+    "title": "奥术护佑",
+    "description": "全伤害减免 +6%，法杖伤害减免 +12%，武器伤害减免 +6%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:enchanted_book"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:resistance",
+          "value": 0.06,
+          "operation": "multiply_base"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:staff_damage_reduction",
+          "value": 0.12,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:weapon_damage_reduction",
+          "value": 0.06,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "mage_ward_2": {
+    "title": "虚空减伤",
+    "description": "全伤害减免 +6%，弓箭伤害减免 +10%，护甲值 +4。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:obsidian"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:resistance",
+          "value": 0.06,
+          "operation": "multiply_base"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:bow_damage_reduction",
+          "value": 0.10,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.armor",
+          "value": 4,
+          "operation": "addition"
         }
       }
     ]

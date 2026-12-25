@@ -106,5 +106,35 @@
     "x": 68,
     "y": -156,
     "root": false
+  },
+  "mage_crit_1": {
+    "definition": "mage_crit_1",
+    "x": -216,
+    "y": -96,
+    "root": false
+  },
+  "mage_crit_2": {
+    "definition": "mage_crit_2",
+    "x": -288,
+    "y": -84,
+    "root": false
+  },
+  "mage_lifesteal": {
+    "definition": "mage_lifesteal",
+    "x": -216,
+    "y": 72,
+    "root": false
+  },
+  "mage_ward_1": {
+    "definition": "mage_ward_1",
+    "x": 216,
+    "y": -96,
+    "root": false
+  },
+  "mage_ward_2": {
+    "definition": "mage_ward_2",
+    "x": 288,
+    "y": 0,
+    "root": false
   }
 }

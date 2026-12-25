@@ -60,10 +60,19 @@ public final class CaptainAmericaMod {
     public static final RegistryObject<Item> RATION =
             ITEMS.register("ration", RationItem::new);
 
-    /** 振金盾牌：EpicFight 武器（SwordItem 类别），持盾按 Z/X/C 释放盾牌专属技。 */
+    /** 振金盾牌：EpicFight 武器（SwordItem 类别），持盾按 Z/X/C 释放盾牌专属技（近战 10.5 点 = 原 7.0 × 1.5）。 */
+    private static final net.minecraft.world.item.Tier VIBRANIUM_SHIELD_TIER = new net.minecraft.world.item.Tier() {
+        @Override public int getUses() { return Tiers.IRON.getUses(); }
+        @Override public float getSpeed() { return Tiers.IRON.getSpeed(); }
+        @Override public float getAttackDamageBonus() { return 2.5F; }
+        @Override public int getLevel() { return Tiers.IRON.getLevel(); }
+        @Override public int getEnchantmentValue() { return Tiers.IRON.getEnchantmentValue(); }
+        @Override public net.minecraft.world.item.crafting.Ingredient getRepairIngredient() { return Tiers.IRON.getRepairIngredient(); }
+    };
+
     public static final RegistryObject<Item> SHIELD =
             ITEMS.register("shield", () -> new CaptainShieldItem(
-                    Tiers.IRON, 4, -2.0F, new Item.Properties().rarity(Rarity.EPIC).stacksTo(1)));
+                    VIBRANIUM_SHIELD_TIER, 7, -2.0F, new Item.Properties().rarity(Rarity.EPIC).stacksTo(1)));
 
     public static final RegistryObject<Item> SPAWN_EGG =
             ITEMS.register("spawn_egg", () -> new ForgeSpawnEggItem(

@@ -84,6 +84,42 @@
       [
         "archer_signature",
         "archer_keystone_skirmisher"
+      ],
+      [
+        "archer_crit_1",
+        "archer_critdmg_1"
+      ],
+      [
+        "archer_crit_2",
+        "archer_critdmg_1"
+      ],
+      [
+        "archer_critdmg_1",
+        "archer_critdmg_2"
+      ],
+      [
+        "archer_dmg_3",
+        "archer_critdmg_2"
+      ],
+      [
+        "archer_dmg_2a",
+        "archer_lifesteal"
+      ],
+      [
+        "archer_dmg_2b",
+        "archer_lifesteal"
+      ],
+      [
+        "archer_vel_1",
+        "archer_evade_1"
+      ],
+      [
+        "archer_hp_2",
+        "archer_evade_1"
+      ],
+      [
+        "archer_hp_2",
+        "archer_evade_2"
       ]
     ]
   }

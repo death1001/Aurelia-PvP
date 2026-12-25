@@ -26,7 +26,7 @@ import net.minecraftforge.registries.*;
 @Mod("thegaze")
 public final class Gaze {
     static final int CHARGE=30, COOLDOWN=2400, DURATION=115, HIT=40;
-    static final float DAMAGE=28.0F;
+    static final float DAMAGE=14.0F;
     static final DeferredRegister<Item> ITEMS=DeferredRegister.create(ForgeRegistries.ITEMS,"thegaze");
     static final RegistryObject<Item> STAFF=ITEMS.register("gaze_staff",Staff::new);
     static final SimpleChannel NET=NetworkRegistry.newSimpleChannel(

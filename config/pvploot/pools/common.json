@@ -58,14 +58,16 @@
       ]
     },
     {
-      "_comment": "[5. 变身器] 绿箱 6% 概率刷出 1 件变身器（蜘蛛侠面具/小丑面具各 3%，绿箱不刷凋零风暴）",
-      "chance": 0.06,
+      "_comment": "[5. 变身器] 绿箱 8% 概率刷出 1 件变身器（蜘蛛侠/小丑/钢铁侠/美国队长各 2.0%，绿箱不刷凋零风暴）",
+      "chance": 0.08,
       "minRolls": 1,
       "maxRolls": 1,
       "unique": true,
       "entries": [
-        { "item": "spiderman:transform_item", "weight": 50, "minCount": 1, "maxCount": 1 },
-        { "item": "joker:joker_mask", "weight": 50, "minCount": 1, "maxCount": 1 }
+        { "item": "spiderman:transform_item", "weight": 25, "minCount": 1, "maxCount": 1 },
+        { "item": "joker:joker_mask", "weight": 25, "minCount": 1, "maxCount": 1 },
+        { "item": "ironman:transformer", "weight": 25, "minCount": 1, "maxCount": 1 },
+        { "item": "captainamerica:morpher", "weight": 25, "minCount": 1, "maxCount": 1 }
       ]
     },
     {
@@ -162,6 +164,25 @@
         { "item": "minecraft:splash_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\"minecraft:weakness\"}" },
         { "item": "minecraft:splash_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\"minecraft:slowness\"}" },
         { "item": "minecraft:splash_potion", "weight": 10, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\"minecraft:harming\"}" }
+      ]
+    },
+    {
+      "_comment": "[10. 饰品] 绿箱 20% 概率小爆 1 件稀有（紫阶）Aurelia 饰品（10 件等权，单件 2.0%）",
+      "chance": 0.2,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "unique": true,
+      "entries": [
+        { "item": "aureliacurios:bloodhunt_ring", "weight": 10, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:timesand_bracelet", "weight": 10, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:shieldbreaker_knuckles", "weight": 10, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:arrowward_brooch", "weight": 10, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:purity_pendant", "weight": 10, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:shadowseer_circlet", "weight": 10, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:windrider_cape", "weight": 10, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:purifier_belt", "weight": 10, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:crimson_bounty_charm", "weight": 10, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:concord_sigil", "weight": 10, "minCount": 1, "maxCount": 1 }
       ]
     }
   ],

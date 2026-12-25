@@ -341,9 +341,18 @@ public final class IronManAbilities {
                         if (AllyCheck.isFriendly(sp, e)) continue;
                         double dx = e.getX() - sp.getX(), dz = e.getZ() - sp.getZ();
                         if (dx * dx + dz * dz > r * r) continue;
-                        // 高频低伤多段技能：清零无敌帧避免伤害被吞，并绑定施法者归属击杀
+                        // 高频低伤多段技能：清零无敌帧避免伤害被吞，绑定施法者归属并隔离手持武器分类标签
                         e.invulnerableTime = 0;
-                        e.hurt(e.damageSources().indirectMagic(sp, sp), SPIN_DISC_DAMAGE);
+                        var pd = sp.getPersistentData();
+                        net.minecraft.nbt.Tag prevCat = pd.get("pvp_skill_damage_cat");
+                        if (prevCat != null) prevCat = prevCat.copy();
+                        pd.putString("pvp_skill_damage_cat", "none");
+                        try {
+                            e.hurt(e.damageSources().indirectMagic(sp, sp), SPIN_DISC_DAMAGE);
+                        } finally {
+                            if (prevCat == null) pd.remove("pvp_skill_damage_cat");
+                            else pd.put("pvp_skill_damage_cat", prevCat);
+                        }
                     }
                 }
             }

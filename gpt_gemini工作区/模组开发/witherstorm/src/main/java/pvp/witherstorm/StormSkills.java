@@ -152,7 +152,16 @@ final class StormSkills {
             e -> e.distanceToSqr(c)<=radius*radius && enemy(e));
     }
     private void damage(LivingEntity e,float value) {
-        e.hurt(level.damageSources().indirectMagic(player,player),value);
+        var pd=player.getPersistentData();
+        net.minecraft.nbt.Tag prev=pd.get("pvp_skill_damage_cat");
+        if (prev!=null) prev=prev.copy();
+        pd.putString("pvp_skill_damage_cat","none");
+        try {
+            e.hurt(level.damageSources().indirectMagic(player,player),value);
+        } finally {
+            if (prev==null) pd.remove("pvp_skill_damage_cat");
+            else pd.put("pvp_skill_damage_cat",prev);
+        }
     }
     void explode(Vec3 c) {
         for (var e:area(c,BOMB_RADIUS)) damage(e,BOMB_DAMAGE);

@@ -59,15 +59,17 @@
       ]
     },
     {
-      "_comment": "[5. 变身器] 金箱 35% 概率刷出 1 件变身器（凋零风暴 17.5%、蜘蛛侠/小丑各 8.75%）",
-      "chance": 0.35,
+      "_comment": "[5. 变身器] 金箱 40% 概率刷出 1 件变身器（凋零风暴 14.4%、蜘蛛侠/小丑/钢铁侠/美国队长各 6.4%）",
+      "chance": 0.4,
       "minRolls": 1,
       "maxRolls": 1,
       "unique": true,
       "entries": [
-        { "item": "witherstorm:wither_storm_morpher", "weight": 50, "minCount": 1, "maxCount": 1 },
-        { "item": "spiderman:transform_item", "weight": 25, "minCount": 1, "maxCount": 1 },
-        { "item": "joker:joker_mask", "weight": 25, "minCount": 1, "maxCount": 1 }
+        { "item": "witherstorm:wither_storm_morpher", "weight": 36, "minCount": 1, "maxCount": 1 },
+        { "item": "spiderman:transform_item", "weight": 16, "minCount": 1, "maxCount": 1 },
+        { "item": "joker:joker_mask", "weight": 16, "minCount": 1, "maxCount": 1 },
+        { "item": "ironman:transformer", "weight": 16, "minCount": 1, "maxCount": 1 },
+        { "item": "captainamerica:morpher", "weight": 16, "minCount": 1, "maxCount": 1 }
       ]
     },
     {
@@ -172,6 +174,35 @@
         { "item": "minecraft:lingering_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\"minecraft:strong_harming\"}" },
         { "item": "minecraft:splash_potion", "weight": 14, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\"minecraft:strong_harming\"}" },
         { "item": "minecraft:splash_potion", "weight": 12, "minCount": 1, "maxCount": 1, "nbt": "{Potion:\"minecraft:strong_slowness\"}" }
+      ]
+    },
+    {
+      "_comment": "[10. 饰品] 金箱 100% 必出 1~2 件不重复 Aurelia 饰品（75% 传说金阶 / 25% 稀有紫阶）",
+      "chance": 1.0,
+      "minRolls": 1,
+      "maxRolls": 2,
+      "unique": true,
+      "entries": [
+        { "item": "aureliacurios:thunder_verdict_ring", "weight": 15, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:astral_echo_bracelet", "weight": 15, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:flamechain_gauntlets", "weight": 15, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:azure_mirror_emblem", "weight": 15, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:desperation_heartlock", "weight": 15, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:starvault_crown", "weight": 15, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:meteor_warcloak", "weight": 15, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:arcane_engine_belt", "weight": 15, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:phantom_decoy_charm", "weight": 15, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:hyper_morph_core", "weight": 15, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:bloodhunt_ring", "weight": 5, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:timesand_bracelet", "weight": 5, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:shieldbreaker_knuckles", "weight": 5, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:arrowward_brooch", "weight": 5, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:purity_pendant", "weight": 5, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:shadowseer_circlet", "weight": 5, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:windrider_cape", "weight": 5, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:purifier_belt", "weight": 5, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:crimson_bounty_charm", "weight": 5, "minCount": 1, "maxCount": 1 },
+        { "item": "aureliacurios:concord_sigil", "weight": 5, "minCount": 1, "maxCount": 1 }
       ]
     }
   ],

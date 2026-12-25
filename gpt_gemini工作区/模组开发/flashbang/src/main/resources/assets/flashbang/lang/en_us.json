@@ -1,0 +1,9 @@
+{
+  "item.flashbang.flashbang": "Flashbang",
+  "item.flashbang.flashbang.tooltip.1": "Right-click to throw. Bounces off walls and detonates ~1s after landing.",
+  "item.flashbang.flashbang.tooltip.2": "Flashes players looking at it within 32 blocks with random PNG + audio.",
+  "entity.flashbang.flashbang": "Flashbang",
+  "subtitles.flashbang.bounce": "Flashbang bounces",
+  "subtitles.flashbang.detonate": "Flashbang detonates",
+  "subtitles.flashbang.flash": "Flashbang blinds"
+}

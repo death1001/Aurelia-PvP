@@ -145,7 +145,18 @@ public final class Effects {
                 sp.level().broadcastEntityEvent(sp,(byte)30);
                 Fx.hit(w,sp.getEyePosition().add(sp.getLookAngle().scale(.45)).add(0,-.4,0),true);
             }
-            if(foe.hurt(p.damageSources().playerAttack(p),Settings.POWER_DAMAGE.get().floatValue())){
+            var pd=p.getPersistentData();
+            net.minecraft.nbt.Tag prevCat=pd.get("pvp_skill_damage_cat");
+            if(prevCat!=null)prevCat=prevCat.copy();
+            pd.putString("pvp_skill_damage_cat","none");
+            boolean hitPower;
+            try{
+                hitPower=foe.hurt(p.damageSources().playerAttack(p),Settings.POWER_DAMAGE.get().floatValue());
+            }finally{
+                if(prevCat==null)pd.remove("pvp_skill_damage_cat");
+                else pd.put("pvp_skill_damage_cat",prevCat);
+            }
+            if(hitPower){
                 foe.knockback(Settings.POWER_PUSH.get(),-delta.x,-delta.z);foe.hurtMarked=true;
                 Fx.hit(w,to,false);
             }

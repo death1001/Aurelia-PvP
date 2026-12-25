@@ -85,5 +85,11 @@ shaderpacks/
 !/gpt_gemini工作区/模组开发/*/src/**/resources/**/textures/
 !/gpt_gemini工作区/模组开发/*/src/**/resources/**/textures/models/
 !/gpt_gemini工作区/模组开发/*/src/**/resources/**/blockstates/
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/sounds/
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/effeks/
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/effeks/models/
 !/gpt_gemini工作区/模组开发/*/src/**/resources/**/*.png
 !/gpt_gemini工作区/模组开发/*/src/**/resources/**/*.nbt
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/*.ogg
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/*.efkefc
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/*.efkmodel

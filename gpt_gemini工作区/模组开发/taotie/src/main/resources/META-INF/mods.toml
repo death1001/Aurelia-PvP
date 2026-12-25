@@ -1,0 +1,30 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="taotie"
+version="1.0.0"
+displayName="Demon-Martial Taotie"
+description="魔武饕餮不可逆变身器、自制武器吞噬成长系统与自带武器炼狱爪"
+
+[[dependencies.taotie]]
+modId="forge"
+mandatory=true
+versionRange="[47.4.10,48)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.taotie]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.taotie]]
+modId="classskills"
+mandatory=true
+versionRange="[1.0.0,)"
+ordering="AFTER"
+side="BOTH"

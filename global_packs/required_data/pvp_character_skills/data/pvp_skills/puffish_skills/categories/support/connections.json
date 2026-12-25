@@ -88,6 +88,38 @@
       [
         "support_signature",
         "support_keystone_commander"
+      ],
+      [
+        "support_dmg_1",
+        "support_crit_1"
+      ],
+      [
+        "support_dmg_2",
+        "support_crit_1"
+      ],
+      [
+        "support_hp_2",
+        "support_lifesteal"
+      ],
+      [
+        "support_hp_3",
+        "support_lifesteal"
+      ],
+      [
+        "support_mit_1",
+        "support_bulwark_1"
+      ],
+      [
+        "support_mit_2",
+        "support_bulwark_1"
+      ],
+      [
+        "support_speed_1",
+        "support_staff_res"
+      ],
+      [
+        "support_aegis",
+        "support_staff_res"
       ]
     ]
   }

@@ -112,5 +112,35 @@
     "x": 68,
     "y": -156,
     "root": false
+  },
+  "warrior_crit_1": {
+    "definition": "warrior_crit_1",
+    "x": -216,
+    "y": -96,
+    "root": false
+  },
+  "warrior_crit_2": {
+    "definition": "warrior_crit_2",
+    "x": -288,
+    "y": -48,
+    "root": false
+  },
+  "warrior_lifesteal_2": {
+    "definition": "warrior_lifesteal_2",
+    "x": -216,
+    "y": 72,
+    "root": false
+  },
+  "warrior_mit_1": {
+    "definition": "warrior_mit_1",
+    "x": 216,
+    "y": -120,
+    "root": false
+  },
+  "warrior_staff_res": {
+    "definition": "warrior_staff_res",
+    "x": 288,
+    "y": 72,
+    "root": false
   }
 }

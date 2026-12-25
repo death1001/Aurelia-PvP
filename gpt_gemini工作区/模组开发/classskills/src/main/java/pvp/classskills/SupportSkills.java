@@ -222,7 +222,7 @@ public final class SupportSkills {
         for (int i = 0; i < candidates.size(); i++) {
             LivingEntity enemy = candidates.get(i);
             rootedIds[i] = enemy.getId();
-            enemy.hurt(caster.damageSources().indirectMagic(caster, caster), RESCUE_DAMAGE);
+            PvpCombatUtil.dealCategoryDamage(caster, enemy, caster.damageSources().indirectMagic(caster, caster), RESCUE_DAMAGE, "staves");
             PvpCombatUtil.applyRoot(enemy, caster.server, RESCUE_ROOT_TICKS);
             if (enemy instanceof ServerPlayer ep) {
                 ep.displayClientMessage(Component.literal("§c你被【星途援护】定身 2.5 秒！"), true);

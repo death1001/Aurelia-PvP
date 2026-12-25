@@ -1,4 +1,4 @@
-// 补全战利品箱子中 12 件自制模组物品缺失/不完整的物品栏悬停描述（Tooltip）
+// 补全战利品箱子中自制模组物品缺失/不完整的物品栏悬停描述（Tooltip）
 // 所有数值均核对自对应模组源码与 saves/Aurelia/serverconfig 配置
 ItemEvents.tooltip(function (event) {
     function hasSubstring(textList, needle) {
@@ -14,6 +14,20 @@ ItemEvents.tooltip(function (event) {
     function addIfMissing(textList, line, uniqueKey) {
         if (!hasSubstring(textList, uniqueKey)) {
             textList.add(Text.of(line));
+        }
+    }
+
+    function removeMatching(textList, needles) {
+        for (var i = textList.size() - 1; i >= 1; i--) {
+            var entry = textList.get(i);
+            if (entry == null) continue;
+            var str = String(entry.getString());
+            for (var j = 0; j < needles.length; j++) {
+                if (str.indexOf(needles[j]) !== -1) {
+                    textList.remove(i);
+                    break;
+                }
+            }
         }
     }
 
@@ -92,5 +106,56 @@ ItemEvents.tooltip(function (event) {
     // 12. 恶魔卷轴（补全具体作用半径）
     event.addAdvanced('pvpbattle:demon_scroll', function (item, advanced, text) {
         addIfMissing(text, '§7生效范围：以自身为中心的 §f8 格 §7球形半径内所有敌方单位', '8 格');
+    });
+
+    // 13. 钢铁侠变身器（补全套装护甲属性、三技能精确数值、空手激光与喷气飞行/免摔说明）
+    event.addAdvanced('ironman:transformer', function (item, advanced, text) {
+        removeMatching(text, [
+            '变身 / 解除钢铁侠',
+            '职业技能替换',
+            '[V] 火力全开',
+            '[B] 旋转激光',
+            '[R] 导弹齐射',
+            '双击跳跃',
+            '空手右键'
+        ]);
+        addIfMissing(text, '§6右键使用：§f变身 / 解除钢铁侠（原护甲自动收入背包）', '变身 / 解除钢铁侠');
+        addIfMissing(text, '§b套装属性：§f总护甲 20 §7(头3/胸8/腿6/脚3) §f· 韧性 0 · 击退抗性 0% §7(全套绑定/无限耐久)', '总护甲 20');
+        addIfMissing(text, '§e职业技能替换（V / B / R）：', '职业技能替换');
+        addIfMissing(text, '  §b[V] 火力全开 §7(10s CD) §f— 向前连发 20 道蓝色激光（1 伤/道，穿透无敌帧，全中 20 伤）', '全中 20 伤');
+        addIfMissing(text, '  §b[B] 旋转激光 §7(15s CD) §f— 展开半径 10 格激光圆盘持续 5s（每 0.25s 造成 0.5 魔伤，全中 10 伤）', '全中 10 伤');
+        addIfMissing(text, '  §b[R] 导弹齐射 §7(30s CD) §f— 发射 24 枚短距追踪微型导弹（1.5 伤/枚，单目标上限 6 枚 = 9 伤）', '单目标上限 6 枚');
+        addIfMissing(text, '§a机动被动：§f双击跳跃喷气飞行 5s（按住上升/松开缓降，落地前不可再起飞）· 免疫摔落伤害', '免疫摔落伤害');
+        addIfMissing(text, '§b空手右键：§f发射蓝色激光（3s CD，2 点伤害）', '3s CD，2 点伤害');
+    });
+
+    // 14. 美国队长变身器（清理原模组复制残留的钢铁侠描述，补全美队战甲、V/B/R 身体技与 Z/X/C 盾牌技）
+    event.addAdvanced('captainamerica:morpher', function (item, advanced, text) {
+        removeMatching(text, [
+            '钢铁侠',
+            '职业技能替换',
+            '火力全开',
+            '旋转激光',
+            '导弹齐射',
+            '喷气飞行',
+            '蓝色激光'
+        ]);
+        addIfMissing(text, '§6右键使用：§f变身 / 解除美国队长（原护甲自动收入背包，并发放绑定振金盾牌）', '变身 / 解除美国队长');
+        addIfMissing(text, '§b套装属性：§f总护甲 20 §7(头3/胸8/腿6/脚3) §f· 韧性 0 · 击退抗性 0% §7(全套绑定/无限耐久)', '总护甲 20');
+        addIfMissing(text, '§e身体格斗技（V / B / R，替换职业技能，无盾可放）：', '身体格斗技');
+        addIfMissing(text, '  §b[V] 奔袭擒抱 §7(7s CD) §f— 水平突进 4 格，造成 6 点伤害并施加 1s 僵直', '奔袭擒抱');
+        addIfMissing(text, '  §b[B] 格斗卸力 §7(9s CD) §f— 1.2s 近战反制（减伤 40%、反伤 50% 并击退减速；未受击返半 CD）', '格斗卸力');
+        addIfMissing(text, '  §b[R] 集结号令 §7(40s CD) §f— 9 格内自身与友方获 18s 速度/力量/抗性 I，轻微震退敌人', '集结号令');
+        addIfMissing(text, '§6振金盾牌技（Z / X / C，变身且主手持盾释放）：', '振金盾牌技');
+        addIfMissing(text, '  §6[Z] 回旋飞盾 §7(30s CD) §f— 飞出 8 格穿透最多 2 敌（5 伤），撞墙或到上限折返回手', '回旋飞盾');
+        addIfMissing(text, '  §6[X] 壁垒护盾 §7(14s CD) §f— 展开 2s 半径 6 格半球屏障，挡弹幕、友军爆炸/坠落伤害减半', '壁垒护盾');
+        addIfMissing(text, '  §6[C] 振金弹跳 §7(18s CD) §f— 盾牌在最多 4 名敌人间链式弹跳（5 伤）后折返回手', '振金弹跳');
+    });
+
+    // 15. 振金盾牌（补全 Z/X/C 盾牌专属技冷却与具体效果）
+    event.addAdvanced('captainamerica:shield', function (item, advanced, text) {
+        addIfMissing(text, '  §6[Z] 回旋飞盾 §7(30s CD) §f— 飞出 8 格穿透最多 2 敌（5 伤）后回手', '30s CD');
+        addIfMissing(text, '  §6[X] 壁垒护盾 §7(14s CD) §f— 2s 半径 6 格半球屏障，挡弹幕、友军爆炸/坠落减半', '14s CD');
+        addIfMissing(text, '  §6[C] 振金弹跳 §7(18s CD) §f— 最多 4 敌链式弹跳（5 伤）后回手', '18s CD');
     });
 });

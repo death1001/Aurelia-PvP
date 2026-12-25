@@ -98,7 +98,7 @@ public final class BodySkills {
         for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, path)) {
             if (e == p || !e.isAlive() || AllyCheck.isFriendly(p, e)) continue;
             e.invulnerableTime = 0;
-            e.hurt(e.damageSources().playerAttack(p), RUSH_DAMAGE);
+            hurtBodySkill(p, e, RUSH_DAMAGE);
             // 大型 BOSS / 铁傀儡仅受伤害，免疫僵直
             boolean large = e.getBbWidth() > 1.4D || e.getMaxHealth() > 100.0F;
             if (!large) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 4));
@@ -147,7 +147,7 @@ public final class BodySkills {
         PARRY_HIT.put(p.getUUID(), true);
         evt.setAmount(evt.getAmount() * 0.6F); // 减免 40%
         attacker.invulnerableTime = 0;
-        attacker.hurt(attacker.damageSources().playerAttack(p), evt.getAmount() * 0.5F);
+        hurtBodySkill(p, attacker, evt.getAmount() * 0.5F);
         Vec3 diff = attacker.position().subtract(p.position());
         Vec3 away = new Vec3(diff.x, 0.0D, diff.z).normalize();
         attacker.setDeltaMovement(away.scale(0.55D).add(0, 0.2D, 0));
@@ -171,6 +171,21 @@ public final class BodySkills {
                 SkillCooldowns.refundHalf(p, "parry", now); // 未受击返还一半冷却
                 CaptainAmericaAbilities.syncClassSkills(p); // 同步职业栏 B 技能倒计时
             }
+        }
+    }
+
+    private static final String SKILL_DAMAGE_CAT = "pvp_skill_damage_cat";
+
+    private static boolean hurtBodySkill(ServerPlayer p, LivingEntity target, float amount) {
+        var data = p.getPersistentData();
+        net.minecraft.nbt.Tag before = data.get(SKILL_DAMAGE_CAT);
+        if (before != null) before = before.copy();
+        data.putString(SKILL_DAMAGE_CAT, "none");
+        try {
+            return target.hurt(target.damageSources().playerAttack(p), amount);
+        } finally {
+            if (before == null) data.remove(SKILL_DAMAGE_CAT);
+            else data.put(SKILL_DAMAGE_CAT, before);
         }
     }
 

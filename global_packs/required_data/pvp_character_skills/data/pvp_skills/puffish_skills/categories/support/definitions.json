@@ -198,7 +198,7 @@
         "data": {
           "attribute": "puffish_attributes:magic_resistance",
           "value": 0.05,
-          "operation": "addition"
+          "operation": "multiply_base"
         }
       }
     ]
@@ -219,7 +219,7 @@
         "data": {
           "attribute": "puffish_attributes:resistance",
           "value": 0.04,
-          "operation": "addition"
+          "operation": "multiply_base"
         }
       }
     ]
@@ -256,7 +256,7 @@
         "data": {
           "attribute": "puffish_attributes:magic_resistance",
           "value": 0.05,
-          "operation": "addition"
+          "operation": "multiply_base"
         }
       }
     ]
@@ -277,7 +277,7 @@
         "data": {
           "attribute": "puffish_attributes:resistance",
           "value": 0.06,
-          "operation": "addition"
+          "operation": "multiply_base"
         }
       }
     ]
@@ -355,7 +355,7 @@
         "data": {
           "attribute": "puffish_attributes:magic_resistance",
           "value": 0.05,
-          "operation": "addition"
+          "operation": "multiply_base"
         }
       }
     ],
@@ -499,6 +499,130 @@
         "type": "puffish_skills:tag",
         "data": {
           "tag": "pvp_cdr_15_support_ks"
+        }
+      }
+    ]
+  },
+  "support_crit_1": {
+    "title": "裁决圣印",
+    "description": "全武器/技能暴击率 +6%，暴击伤害 +20%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:golden_sword"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:crit_chance",
+          "value": 0.06,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:crit_damage",
+          "value": 0.20,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "support_lifesteal": {
+    "title": "圣血汲取",
+    "description": "攻击生命偷取 +8%，自然生命回复 +25%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:glistering_melon_slice"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:life_steal",
+          "value": 0.08,
+          "operation": "multiply_base"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:natural_regeneration",
+          "value": 0.25,
+          "operation": "multiply_base"
+        }
+      }
+    ]
+  },
+  "support_bulwark_1": {
+    "title": "神圣铁壁",
+    "description": "护甲值 +4，盔甲韧性 +4，击退抗性 +30%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:golden_chestplate"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.armor",
+          "value": 4,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.armor_toughness",
+          "value": 4,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.knockback_resistance",
+          "value": 0.30,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "support_staff_res": {
+    "title": "法盾庇护",
+    "description": "法杖伤害减免 +12%，全伤害减免 +5%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:enchanted_golden_apple"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:staff_damage_reduction",
+          "value": 0.12,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:resistance",
+          "value": 0.05,
+          "operation": "multiply_base"
         }
       }
     ]

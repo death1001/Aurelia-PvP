@@ -72,6 +72,10 @@ public final class BattleAccess {
         if(!Float.isFinite(amount)||amount<=0||!target(caster,foe))return false;
         var source=caster.damageSources().indirectMagic(caster,caster);
         if(source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)||source.is(DamageTypeTags.BYPASSES_COOLDOWN))return false;
-        return foe.hurt(source,amount);
+        var data=caster.getPersistentData();Tag before=data.get(CATEGORY);
+        if(before!=null)before=before.copy();
+        data.putString(CATEGORY,"weapons");
+        try{return foe.hurt(source,amount);}
+        finally{if(before==null)data.remove(CATEGORY);else data.put(CATEGORY,before);}
     }
 }

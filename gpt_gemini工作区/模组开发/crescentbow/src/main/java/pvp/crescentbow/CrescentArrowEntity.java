@@ -44,8 +44,8 @@ public final class CrescentArrowEntity extends AbstractArrow {
     private static final EntityDataAccessor<Byte> DATA_KIND =
         SynchedEntityData.defineId(CrescentArrowEntity.class, EntityDataSerializers.BYTE);
 
-    private final Vec3[] history = new Vec3[5];
-    public Vec3 previousPoint(int index) { return history[index]; }
+    private final Vec3[] history = new Vec3[8];
+    public Vec3 previousPoint(int index) { return (index < 0 || index >= history.length) ? null : history[index]; }
     public int historySize() { return history.length; }
     private LivingEntity tracked;
     private int nextScan;
@@ -291,7 +291,10 @@ public final class CrescentArrowEntity extends AbstractArrow {
         ServerLevel sl = (ServerLevel) this.level();
         if (kind == KIND_RICOCHET || kind == KIND_PERFECT || kind == KIND_FAN)
             CrescentNet.burst(sl, hitPos, getDeltaMovement().normalize(), kind == KIND_FAN ? 5 : kind == KIND_PERFECT ? 10 : 4);
-        if (kind == KIND_PERFECT || kind == KIND_RICOCHET) {
+        if (kind == KIND_STARFALL) {
+            CrescentNet.burst(sl, hitPos, Vec3.ZERO, 15);
+            sl.sendParticles(ParticleTypes.END_ROD, hitPos.x, hitPos.y, hitPos.z, 4, 0.18, 0.18, 0.18, 0.08);
+        } else if (kind == KIND_PERFECT || kind == KIND_RICOCHET) {
             sl.sendParticles(ParticleTypes.END_ROD, hitPos.x, hitPos.y, hitPos.z, 10, 0.25, 0.25, 0.25, 0.12);
         } else {
             sl.sendParticles(ParticleTypes.CRIT, hitPos.x, hitPos.y, hitPos.z, 6, 0.2, 0.2, 0.2, 0.10);
@@ -346,7 +349,12 @@ public final class CrescentArrowEntity extends AbstractArrow {
             return;
         }
 
-        sl.sendParticles(ParticleTypes.CRIT, hitPos.x, hitPos.y, hitPos.z, 4, 0.1, 0.1, 0.1, 0.05);
+        if (getKind() == KIND_STARFALL) {
+            CrescentNet.burst(sl, hitPos, Vec3.ZERO, 15);
+            sl.sendParticles(ParticleTypes.END_ROD, hitPos.x, hitPos.y + 0.1, hitPos.z, 3, 0.12, 0.08, 0.12, 0.06);
+        } else {
+            sl.sendParticles(ParticleTypes.CRIT, hitPos.x, hitPos.y, hitPos.z, 4, 0.1, 0.1, 0.1, 0.05);
+        }
         this.discard();
     }
 

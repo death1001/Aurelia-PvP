@@ -80,6 +80,42 @@
       [
         "mage_signature",
         "mage_keystone_astral"
+      ],
+      [
+        "mage_dmg_2a",
+        "mage_crit_1"
+      ],
+      [
+        "mage_dmg_3",
+        "mage_crit_1"
+      ],
+      [
+        "mage_crit_1",
+        "mage_crit_2"
+      ],
+      [
+        "mage_dmg_4",
+        "mage_crit_2"
+      ],
+      [
+        "mage_dmg_2b",
+        "mage_lifesteal"
+      ],
+      [
+        "mage_dmg_3",
+        "mage_lifesteal"
+      ],
+      [
+        "mage_hp_2",
+        "mage_ward_1"
+      ],
+      [
+        "mage_hp_3",
+        "mage_ward_1"
+      ],
+      [
+        "mage_hp_3",
+        "mage_ward_2"
       ]
     ]
   }

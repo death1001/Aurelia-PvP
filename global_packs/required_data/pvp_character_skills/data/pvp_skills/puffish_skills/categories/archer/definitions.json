@@ -397,5 +397,167 @@
         }
       }
     ]
+  },
+  "archer_critdmg_1": {
+    "title": "致命要害 I",
+    "description": "暴击伤害 +20%，暴击率 +3%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:spectral_arrow"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:crit_damage",
+          "value": 0.20,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:crit_chance",
+          "value": 0.03,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "archer_critdmg_2": {
+    "title": "致命要害 II",
+    "description": "暴击伤害 +30%，暴击率 +5%（本路暴伤累计 +50%）。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:tipped_arrow"
+      }
+    },
+    "size": 1.1,
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:crit_damage",
+          "value": 0.30,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:crit_chance",
+          "value": 0.05,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "archer_lifesteal": {
+    "title": "猎血箭矢",
+    "description": "攻击生命偷取 +7%，物理伤害 +6%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:fermented_spider_eye"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:life_steal",
+          "value": 0.07,
+          "operation": "multiply_base"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:physical_damage_bonus",
+          "value": 0.06,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "archer_evade_1": {
+    "title": "轻甲抗性",
+    "description": "全伤害减免 +5%，弓箭伤害减免 +10%，法杖伤害减免 +8%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:leather_chestplate"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:resistance",
+          "value": 0.05,
+          "operation": "multiply_base"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:bow_damage_reduction",
+          "value": 0.10,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:staff_damage_reduction",
+          "value": 0.08,
+          "operation": "addition"
+        }
+      }
+    ]
+  },
+  "archer_evade_2": {
+    "title": "游侠韧性",
+    "description": "全伤害减免 +6%，武器伤害减免 +10%，击退抗性 +20%。",
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:rabbit_foot"
+      }
+    },
+    "cost": 2,
+    "rewards": [
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "puffish_attributes:resistance",
+          "value": 0.06,
+          "operation": "multiply_base"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "playerstats:weapon_damage_reduction",
+          "value": 0.10,
+          "operation": "addition"
+        }
+      },
+      {
+        "type": "puffish_skills:attribute",
+        "data": {
+          "attribute": "minecraft:generic.knockback_resistance",
+          "value": 0.20,
+          "operation": "addition"
+        }
+      }
+    ]
   }
 }

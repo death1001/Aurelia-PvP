@@ -263,7 +263,7 @@ public final class CrescentEngine {
 
         ServerLevel level = player.serverLevel();
         CrescentNet.nearby(level, player, new CrescentNet.Fx(1, player.getId(), player.position(), vel, 1, hoverDur, 0));
-        level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.1, player.getZ(), 14, 0.35, 0.1, 0.35, 0.08);
+        level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 0.15, player.getZ(), 8, 0.35, 0.12, 0.35, 0.08);
         level.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.PLAYERS, 0.85f, 1.55f);
         syncHud(player, st);
     }
