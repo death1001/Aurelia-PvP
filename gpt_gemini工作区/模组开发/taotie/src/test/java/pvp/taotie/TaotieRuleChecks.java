@@ -19,7 +19,32 @@ public final class TaotieRuleChecks {
         assertClose(TaotieStats.bonusDualResist(99), 0.40, "capped dual resist");
         assertClose(TaotieStats.bonusSpeed(99), 0.24, "capped speed");
 
-        System.out.println("TaotieRuleChecks PASSED.");
+        // 焚纹兽铠 3D 模型、贴图、物品图与六技能 HUD 图标资源校验
+        String[] requiredResources = {
+            "assets/taotie/geo/armor/cinder_liturgy.geo.json",
+            "assets/taotie/animations/armor/cinder_liturgy.animation.json",
+            "assets/taotie/textures/entity/armor/cinder_liturgy.png",
+            "assets/taotie/textures/models/armor/taotie_layer_1.png",
+            "assets/taotie/textures/models/armor/taotie_layer_2.png",
+            "assets/taotie/textures/item/taotie_helmet.png",
+            "assets/taotie/textures/item/taotie_chestplate.png",
+            "assets/taotie/textures/item/taotie_leggings.png",
+            "assets/taotie/textures/item/taotie_boots.png",
+            "assets/taotie/textures/gui/skills/rending_dash.png",
+            "assets/taotie/textures/gui/skills/claw_waves.png",
+            "assets/taotie/textures/gui/skills/inferno_flurry.png",
+            "assets/taotie/textures/gui/skills/soul_devour.png",
+            "assets/taotie/textures/gui/skills/shadow_step.png",
+            "assets/taotie/textures/gui/skills/heavenly_hunger.png"
+        };
+        ClassLoader cl = TaotieRuleChecks.class.getClassLoader();
+        for (String res : requiredResources) {
+            if (cl.getResource(res) == null) {
+                throw new AssertionError("Missing required asset resource: " + res);
+            }
+        }
+
+        System.out.println("TaotieRuleChecks PASSED (" + requiredResources.length + " assets verified).");
     }
 
     private static void assertClose(double actual, double expected, String label) {

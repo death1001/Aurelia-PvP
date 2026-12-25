@@ -23,6 +23,13 @@ ordering="NONE"
 side="BOTH"
 
 [[dependencies.taotie]]
+modId="geckolib"
+mandatory=true
+versionRange="[4.8,5)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.taotie]]
 modId="classskills"
 mandatory=true
 versionRange="[1.0.0,)"

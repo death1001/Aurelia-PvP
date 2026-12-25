@@ -1,10 +1,12 @@
 package pvp.taotie;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -52,6 +54,18 @@ public final class TaotieClient {
         new KeyMapping("key.taotie.claw_c", CLAW_CTX, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, "key.categories.taotie")
     };
 
+    private static final ResourceLocation[] CLAW_ICONS = {
+        new ResourceLocation(TaotieMod.MOD_ID, "textures/gui/skills/rending_dash.png"),
+        new ResourceLocation(TaotieMod.MOD_ID, "textures/gui/skills/claw_waves.png"),
+        new ResourceLocation(TaotieMod.MOD_ID, "textures/gui/skills/inferno_flurry.png")
+    };
+
+    private static final int[] CLAW_TOTAL_CDS = {
+        ClawSkills.TOTAL_CD_Z,
+        ClawSkills.TOTAL_CD_X,
+        ClawSkills.TOTAL_CD_C
+    };
+
     @Mod.EventBusSubscriber(modid = TaotieMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
     public static final class ModBusEvents {
         @SubscribeEvent
@@ -61,7 +75,7 @@ public final class TaotieClient {
 
         @SubscribeEvent
         public static void registerOverlays(RegisterGuiOverlaysEvent e) {
-            e.registerAboveAll("taotie_hud", (gui, g, pt, w, h) -> renderHud(g, w, h));
+            e.registerAboveAll("taotie_hud", (gui, g, pt, w, h) -> renderHud(g, pt, w, h));
         }
 
         @SubscribeEvent
@@ -123,22 +137,73 @@ public final class TaotieClient {
         clawCds[0] = clawCds[1] = clawCds[2] = 0;
     }
 
-    private static void renderHud(GuiGraphics g, int width, int height) {
+    private static String shortKeyLabel(KeyMapping key) {
+        String s = key.getTranslatedKeyMessage().getString();
+        if (s == null || s.isEmpty()) return "?";
+        if (s.length() <= 3) return s.toUpperCase();
+        if (s.contains("Button ")) return "M" + s.replaceAll("[^0-9]", "");
+        return s.substring(0, 3).toUpperCase();
+    }
+
+    private static void renderHud(GuiGraphics g, float partialTick, int width, int height) {
         Minecraft mc = Minecraft.getInstance();
         if (!active || mc.player == null || mc.options.hideGui) return;
 
-        // 右下角显示饕餮吞噬层数与炼狱爪 Z/X/C 冷却
-        int baseX = width - 132;
-        int baseY = height - 66;
-        g.fill(baseX - 4, baseY - 4, width - 8, height - 10, 0x8814060A);
-        g.drawString(mc.font, "魔武饕餮 · 吞噬 " + stacks + "/" + TaotieStats.MAX_DEVOUR_STACKS, baseX, baseY, 0xFFFF5555, true);
+        // 右下角显示饕餮吞噬层数与炼狱爪 Z/X/C 技能图标槽
+        int slotSize = 24;
+        int gap = 5;
+        int step = slotSize + gap;
+        int rowW = slotSize * 3 + gap * 2;
+        String title = "魔武饕餮 · 吞噬 " + stacks + "/" + TaotieStats.MAX_DEVOUR_STACKS;
+        int panelW = Math.max(rowW, mc.font.width(title)) + 10;
+        int baseX = width - panelW - 8;
+        int baseY = height - 48;
 
-        String[] labels = { "[Z] 裂爪", "[X] 贯空", "[C] 乱舞" };
+        g.fill(baseX, baseY, baseX + panelW, baseY + 42, 0x9914060A);
+        g.fill(baseX, baseY, baseX + panelW, baseY + 1, 0xB0C93B3B);
+        g.drawString(mc.font, title, baseX + 5, baseY + 3, 0xFFFF6666, true);
+
+        boolean clawHeld = mc.player.getMainHandItem().getItem() instanceof InfernoClawItem;
+        int slotsX = baseX + (panelW - rowW) / 2;
+        int slotsY = baseY + 14;
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+
         for (int i = 0; i < 3; i++) {
-            int y = baseY + 14 + i * 12;
-            String cdText = clawCds[i] > 0 ? String.format("%.1fs", clawCds[i] / 20.0F) : "就绪";
-            int color = clawCds[i] > 0 ? 0xFFAAAAAA : 0xFF55FFAA;
-            g.drawString(mc.font, labels[i] + ": " + cdText, baseX, y, color, true);
+            int x = slotsX + i * step;
+            int y = slotsY;
+            int rem = clawCds[i];
+            int tot = Math.max(1, CLAW_TOTAL_CDS[i]);
+            int border = (rem == 0 && clawHeld) ? 0xFFE5534B : (rem == 0 ? 0xAA9E5A5A : 0x88525866);
+
+            g.fill(x, y, x + slotSize, y + slotSize, 0xCC12090D);
+            g.fill(x, y, x + slotSize, y + 1, border);
+            g.fill(x, y + slotSize - 1, x + slotSize, y + slotSize, border);
+            g.fill(x, y, x + 1, y + slotSize, border);
+            g.fill(x + slotSize - 1, y, x + slotSize, y + slotSize, border);
+
+            g.blit(CLAW_ICONS[i], x + 2, y + 2, 0, 0, 20, 20, 20, 20);
+
+            if (!clawHeld && rem == 0) {
+                g.fill(x + 1, y + 1, x + slotSize - 1, y + slotSize - 1, 0x55000000);
+            }
+            if (rem > 0) {
+                float ratio = Math.min(1.0F, Math.max(0.0F, (rem - partialTick) / (float) tot));
+                int maskH = Math.max(1, (int) Math.ceil((slotSize - 2) * ratio));
+                g.fill(x + 1, y + slotSize - 1 - maskH, x + slotSize - 1, y + slotSize - 1, 0xB8000000);
+                String cdText = rem >= 20
+                    ? String.valueOf((int) Math.ceil(rem / 20.0))
+                    : String.format("%.1f", rem / 20.0F);
+                int tw = mc.font.width(cdText);
+                g.drawString(mc.font, cdText, x + (slotSize - tw) / 2, y + 8, 0xFFFFFFFF, true);
+            }
+
+            String keyLabel = shortKeyLabel(CLAW_KEYS[i]);
+            int kw = mc.font.width(keyLabel);
+            g.fill(x + slotSize - kw - 3, y + slotSize - 9, x + slotSize - 1, y + slotSize - 1, 0xCC0B0D12);
+            g.drawString(mc.font, keyLabel, x + slotSize - kw - 1, y + slotSize - 8,
+                (rem == 0 && clawHeld) ? 0xFFFFFFFF : 0xFFB0B7C3, false);
         }
 
         // 屏幕中央下方显示吞噬引导进度条

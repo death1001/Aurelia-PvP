@@ -32,12 +32,17 @@
 - `19: SKILL_R_SIPHON`：每项成功移除的增益一条从原持有者到施法者的粒子轨迹；方向为位移向量，不是单位向量。
 - `20: SKILL_R_ABSORB`：施法者一次红紫收束；extra 是本次势能 1–6；不是地面伤害领域。
 
-### 可换职业 HUD 图标
-分支附带两张原创 32×32 透明像素图标；ClassSkills 的覆盖栏直接读取：
-- `textures/gui/skills/shadow_step.png`：错位双影和一道切线（B 噬影·夺步）
-- `textures/gui/skills/heavenly_hunger.png`：兽口吞吸层叠增益光点（R 天饥·夺势）
-
-替换时保持路径、透明 RGBA、1:1。四件战甲、原 V 和 Z/X/C 图标或模型都不用重做；旧 B/R 的盾/领域图案不再对应本版机制。详见 [规则和验收](SKILL_BR.md)。
+### 已实装 3D 战甲与技能 HUD 图标（焚纹兽铠 · Cinder Liturgy）
+- **GeckoLib 3D 战甲渲染**（`TaotieArmorRenderer` / `TaotieArmorModel`）：
+  - `geo/armor/cinder_liturgy.geo.json` + `textures/entity/armor/cinder_liturgy.png` + `animations/armor/cinder_liturgy.animation.json`
+- **原版兼容层与 B 残影兜底贴图**：
+  - `textures/models/armor/taotie_layer_1.png`、`taotie_layer_2.png`（同时供 `ShadowEchoClient` 渲染噬影残影）
+- **四件绑定战甲物品图标**：
+  - `textures/item/taotie_{helmet,chestplate,leggings,boots}.png`
+- **六技能 HUD 图标**：
+  - 炼狱爪武器技（`TaotieClient.renderHud`）：`rending_dash.png`（Z）、`claw_waves.png`（X）、`inferno_flurry.png`（C）
+  - 职业覆盖技（`TaotieSkills.sync`）：`soul_devour.png`（V 饕餮噬魂）、`shadow_step.png`（B 噬影·夺步）、`heavenly_hunger.png`（R 天饥·夺势）
+  - `magma_body.png` / `abyss_domain.png` 保留在 `textures/gui/skills/` 归档备用。详见 [规则和验收](SKILL_BR.md)。
 
 ## 3. 打包与安装命令
 

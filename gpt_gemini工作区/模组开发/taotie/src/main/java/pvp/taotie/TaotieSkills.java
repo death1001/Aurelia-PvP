@@ -59,7 +59,7 @@ public final class TaotieSkills {
     /** 注册/刷新覆盖到职业技能栏（V / B / R） */
     public void sync() {
         ClassSkillsAPI.setOverride(player, new OverrideLoadout(TaotieMod.MOD_ID, List.of(
-            new OverrideSlot("taotie:soul_devour", "饕餮噬魂", "taotie:taotie_morpher", cd(KEY_CD_V), CD_V_TICKS),
+            new OverrideSlot("taotie:soul_devour", "饕餮噬魂", "taotie:textures/gui/skills/soul_devour.png", cd(KEY_CD_V), CD_V_TICKS),
             new OverrideSlot("taotie:shadow_step", "噬影·夺步", "taotie:textures/gui/skills/shadow_step.png", cd(KEY_CD_B), CD_B_TICKS),
             new OverrideSlot("taotie:heavenly_hunger", "天饥·夺势", "taotie:textures/gui/skills/heavenly_hunger.png", cd(KEY_CD_R), CD_R_TICKS)
         ), this::cast));
