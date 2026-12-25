@@ -21,7 +21,7 @@
   },
   "support_hp_1": {
     "title": "庇护生机 I",
-    "description": "最大生命值 +10（+5 颗心），同时提升圣辉庇护护盾量。",
+    "description": "最大生命值 +14（+7 颗心），同时提升圣辉庇护护盾量。",
     "icon": {
       "type": "texture",
       "data": {
@@ -34,7 +34,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 10,
+          "value": 14,
           "operation": "addition"
         }
       }
@@ -42,7 +42,7 @@
   },
   "support_hp_2": {
     "title": "庇护生机 II",
-    "description": "最大生命值 +10（+5 颗心）。",
+    "description": "最大生命值 +14（+7 颗心）。",
     "icon": {
       "type": "texture",
       "data": {
@@ -55,7 +55,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 10,
+          "value": 14,
           "operation": "addition"
         }
       }
@@ -94,7 +94,7 @@
   },
   "support_hp_3": {
     "title": "庇护生机 III",
-    "description": "最大生命值 +10（+5 颗心）。",
+    "description": "最大生命值 +14（+7 颗心）。",
     "icon": {
       "type": "texture",
       "data": {
@@ -107,7 +107,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 10,
+          "value": 14,
           "operation": "addition"
         }
       }
@@ -146,7 +146,7 @@
   },
   "support_hp_4": {
     "title": "圣辉体魄",
-    "description": "【汇合大点】最大生命值 +10（累计 +40 血）。",
+    "description": "【汇合大点】最大生命值 +14（累计 +56 血）。",
     "icon": {
       "type": "texture",
       "data": {
@@ -159,7 +159,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 10,
+          "value": 14,
           "operation": "addition"
         }
       }

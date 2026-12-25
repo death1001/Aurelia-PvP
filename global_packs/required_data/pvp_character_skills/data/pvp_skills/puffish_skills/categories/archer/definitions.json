@@ -159,7 +159,7 @@
   },
   "archer_hp_1": {
     "title": "游侠体魄 I",
-    "description": "最大生命值 +10（+5 颗心）。",
+    "description": "最大生命值 +14（+7 颗心）。",
     "icon": {
       "type": "texture",
       "data": {
@@ -172,7 +172,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 10,
+          "value": 14,
           "operation": "addition"
         }
       }
@@ -228,7 +228,7 @@
   },
   "archer_hp_2": {
     "title": "极速体魄",
-    "description": "【汇合大点】最大生命值 +10（累计 +20 血），疾跑速度 +10%。",
+    "description": "【汇合大点】最大生命值 +14（累计 +28 血），疾跑速度 +10%。",
     "icon": {
       "type": "texture",
       "data": {
@@ -241,7 +241,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 10,
+          "value": 14,
           "operation": "addition"
         }
       },

@@ -38,4 +38,10 @@
 	#恶魔卷轴的三维球形半径（格）
 	#Range: 1.0 ~ 32.0
 	demonRadius = 8.0
+	#交换卷轴准星瞄准的最大射程（格）
+	#Range: 6.0 ~ 64.0
+	swapRange = 24.0
+	#交换卷轴成功施放后的冷却时间（秒）
+	#Range: 1 ~ 120
+	swapCooldownSeconds = 10
 

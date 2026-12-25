@@ -144,7 +144,7 @@
   },
   "mage_hp_1": {
     "title": "秘法生机 I",
-    "description": "最大生命值 +6（+3 颗心）。",
+    "description": "最大生命值 +8（+4 颗心）。",
     "icon": {
       "type": "texture",
       "data": {
@@ -157,7 +157,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 6,
+          "value": 8,
           "operation": "addition"
         }
       }
@@ -165,7 +165,7 @@
   },
   "mage_hp_2": {
     "title": "秘法生机 II",
-    "description": "最大生命值 +6（+3 颗心）。",
+    "description": "最大生命值 +8（+4 颗心）。",
     "icon": {
       "type": "texture",
       "data": {
@@ -178,7 +178,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 6,
+          "value": 8,
           "operation": "addition"
         }
       }
@@ -207,7 +207,7 @@
   },
   "mage_hp_3": {
     "title": "星辉护体",
-    "description": "【汇合大点】最大生命值 +8（累计 +20 血），基础移速额外 +5%。",
+    "description": "【汇合大点】最大生命值 +12（累计 +28 血），基础移速额外 +5%。",
     "icon": {
       "type": "texture",
       "data": {
@@ -220,7 +220,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 8,
+          "value": 12,
           "operation": "addition"
         }
       },

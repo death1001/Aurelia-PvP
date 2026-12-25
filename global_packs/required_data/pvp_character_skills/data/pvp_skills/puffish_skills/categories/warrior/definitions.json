@@ -125,7 +125,7 @@
   },
   "warrior_hp_1": {
     "title": "战意体魄 I",
-    "description": "最大生命值 +10（+5 颗心）。",
+    "description": "最大生命值 +14（+7 颗心）。",
     "icon": {
       "type": "texture",
       "data": {
@@ -138,7 +138,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 10,
+          "value": 14,
           "operation": "addition"
         }
       }
@@ -146,7 +146,7 @@
   },
   "warrior_hp_2": {
     "title": "战意体魄 II",
-    "description": "最大生命值 +10（+5 颗心）。",
+    "description": "最大生命值 +14（+7 颗心）。",
     "icon": {
       "type": "texture",
       "data": {
@@ -159,7 +159,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 10,
+          "value": 14,
           "operation": "addition"
         }
       }
@@ -204,7 +204,7 @@
   },
   "warrior_hp_3": {
     "title": "战意体魄 III",
-    "description": "最大生命值 +10（+5 颗心）。",
+    "description": "最大生命值 +14（+7 颗心）。",
     "icon": {
       "type": "texture",
       "data": {
@@ -217,7 +217,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 10,
+          "value": 14,
           "operation": "addition"
         }
       }
@@ -262,7 +262,7 @@
   },
   "warrior_titan": {
     "title": "泰坦重装",
-    "description": "【汇合大点】最大生命值 +10（累计 +40 血），双抗 +5%（累计 15% 双抗）。",
+    "description": "【汇合大点】最大生命值 +14（累计 +56 血），双抗 +5%（累计 15% 双抗）。",
     "icon": {
       "type": "texture",
       "data": {
@@ -275,7 +275,7 @@
         "type": "puffish_skills:attribute",
         "data": {
           "attribute": "minecraft:generic.max_health",
-          "value": 10,
+          "value": 14,
           "operation": "addition"
         }
       },
