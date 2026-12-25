@@ -115,7 +115,7 @@ final class ShadowHunger {
         p.setDeltaMovement(Vec3.ZERO); p.fallDistance = 0; p.hurtMarked = true;
         TaotieVfx.emit(p,TaotieVfx.SKILL_B_ECHO,from,new Vec3(oldYaw,oldPitch,0),p.getId());
         TaotieVfx.emit(p,TaotieVfx.SKILL_B_ARRIVE,to,Vec3.ZERO,0);
-        p.serverLevel().playSound(null,to.x,to.y,to.z,SoundEvents.ENDERMAN_TELEPORT,SoundSource.PLAYERS,.65F,1.28F);
+        p.serverLevel().playSound(null,to.x,to.y,to.z,TaotieSounds.SKILL_B_STEP.get(),SoundSource.PLAYERS,.90F,1.0F);
         return true;
     }
     static List<MobEffectInstance> eligible(LivingEntity e) {
@@ -148,7 +148,7 @@ final class ShadowHunger {
         if (result.removed()==0) hint(p,"no_buffs");
         else {
             TaotieVfx.emit(p,TaotieVfx.SKILL_R_ABSORB,p.position().add(0,1,0),Vec3.ZERO,result.power());
-            p.serverLevel().playSound(null,p.blockPosition(),SoundEvents.SCULK_CATALYST_BLOOM,SoundSource.PLAYERS,.75F,.78F);
+            p.serverLevel().playSound(null,p.blockPosition(),TaotieSounds.SKILL_R_HARVEST.get(),SoundSource.PLAYERS,.92F,1.0F);
             p.displayClientMessage(Component.translatable("skill.taotie.harvest_gain",result.removed(),result.power()),true);
         }
         return result;

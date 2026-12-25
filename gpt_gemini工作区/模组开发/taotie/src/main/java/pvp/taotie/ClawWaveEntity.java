@@ -5,7 +5,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,6 +16,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import pvp.classskills.core.PvpCombatUtil;
 
 /**
@@ -27,6 +28,8 @@ import pvp.classskills.core.PvpCombatUtil;
 public final class ClawWaveEntity extends Projectile {
     private static final int MAX_AGE = 14;
     private static final float BASE_DAMAGE = 8.0F;
+    private static final DustParticleOptions WAVE_VIOLET =
+        new DustParticleOptions(new Vector3f(0.78F, 0.36F, 1.00F), 0.95F);
 
     // 防止同一次施法的 3 道剑气贴脸打满 3 次（限制单目标最多吃 2 道）
     private static final Map<String, Integer> CAST_HIT_COUNT = new HashMap<>();
@@ -65,9 +68,10 @@ public final class ClawWaveEntity extends Projectile {
         this.setPos(this.getX() + vel.x, this.getY() + vel.y, this.getZ() + vel.z);
 
         if (this.level().isClientSide) {
-            // 占位粒子拖尾（后续 GPT 可直接升级为自定义着色器/Effekseer）
-            this.level().addParticle(ParticleTypes.SOUL_FIRE_FLAME, this.getX(), this.getY(), this.getZ(), 0, 0.02, 0);
-            this.level().addParticle(ParticleTypes.FLAME, this.getX(), this.getY(), this.getZ(), 0, 0.01, 0);
+            // 配合 ClawWaveRenderer 三爪紫晶刃体的轻量紫晶拖尾
+            this.level().addParticle(WAVE_VIOLET,
+                this.getX() - vel.x * 0.25, this.getY() + 0.35, this.getZ() - vel.z * 0.25,
+                0.0, 0.01, 0.0);
             return;
         }
 

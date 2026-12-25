@@ -84,6 +84,7 @@ public final class TaotieSkills {
                 if (gain.removed() == 0) return;
                 TaotieStats.applyHarvest(p,gain.power());
                 harvestEnds = t + HungerRules.BUFF_TICKS;
+                TaotieNet.sendToTracking(p, new TaotieNet.HarvestAuraS2C(p.getId(), gain.power(), HungerRules.BUFF_TICKS));
                 p.getPersistentData().putLong(KEY_CD_R, t + CD_R_TICKS);
             }
             default -> { return; }
@@ -100,7 +101,7 @@ public final class TaotieSkills {
 
         PvpCombatUtil.grantCcImmunity(p, 30);
         TaotieVfx.emit(p, TaotieVfx.SKILL_V_DEVOUR, origin, look, devourStacks);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.7F, 0.65F);
+        p.serverLevel().playSound(null, p.blockPosition(), TaotieSounds.SKILL_V_DEVOUR.get(), SoundSource.PLAYERS, 0.95F, 1.0F);
 
         AABB box = p.getBoundingBox().inflate(range);
         float totalHealed = 0F;
@@ -135,8 +136,12 @@ public final class TaotieSkills {
     }
 
     void endHarvest() {
+        boolean had = harvestEnds != 0L;
         TaotieStats.clearHarvest(player);
         harvestEnds = 0L;
+        if (had) {
+            TaotieNet.sendToTracking(player, new TaotieNet.HarvestAuraS2C(player.getId(), 0, 0));
+        }
     }
 
     public void close() {

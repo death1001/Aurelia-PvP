@@ -23,7 +23,7 @@ import java.util.function.Supplier;
 public final class TaotieNet {
     private TaotieNet() {}
 
-    private static final String PROTOCOL = "2";
+    private static final String PROTOCOL = "3";
     public static final SimpleChannel BUS = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(TaotieMod.MOD_ID, "main"),
         () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals
@@ -39,6 +39,7 @@ public final class TaotieNet {
         BUS.registerMessage(id++, DevourHoldC2S.class, DevourHoldC2S::encode, DevourHoldC2S::decode, DevourHoldC2S::handle);
         BUS.registerMessage(id++, HudSyncS2C.class, HudSyncS2C::encode, HudSyncS2C::decode, HudSyncS2C::handle);
         BUS.registerMessage(id++, VfxS2C.class, VfxS2C::encode, VfxS2C::decode, VfxS2C::handle);
+        BUS.registerMessage(id++, HarvestAuraS2C.class, HarvestAuraS2C::encode, HarvestAuraS2C::decode, HarvestAuraS2C::handle);
     }
 
     public static void sendToPlayer(ServerPlayer player, Object packet) {
@@ -126,6 +127,24 @@ public final class TaotieNet {
         static void handle(VfxS2C msg, Supplier<NetworkEvent.Context> ctx) {
             if (ctx.get().getDirection() == NetworkDirection.PLAY_TO_CLIENT) {
                 ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> TaotieClientVfx.playClient(msg)));
+            }
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    /** 服务端 -> 周围观察者及自身：R「天饥·夺势」6 秒势能持续态光环同步（power=0 立即清除） */
+    public record HarvestAuraS2C(int entityId, int power, int durationTicks) {
+        static void encode(HarvestAuraS2C msg, FriendlyByteBuf buf) {
+            buf.writeVarInt(msg.entityId);
+            buf.writeVarInt(msg.power);
+            buf.writeVarInt(msg.durationTicks);
+        }
+        static HarvestAuraS2C decode(FriendlyByteBuf buf) {
+            return new HarvestAuraS2C(buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
+        }
+        static void handle(HarvestAuraS2C msg, Supplier<NetworkEvent.Context> ctx) {
+            if (ctx.get().getDirection() == NetworkDirection.PLAY_TO_CLIENT) {
+                ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> TaotieDynamicVfx.onHarvestAura(msg)));
             }
             ctx.get().setPacketHandled(true);
         }

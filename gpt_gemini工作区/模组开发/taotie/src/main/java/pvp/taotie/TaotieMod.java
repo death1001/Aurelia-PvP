@@ -85,6 +85,7 @@ public final class TaotieMod {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ITEMS.register(modBus);
         ENTITIES.register(modBus);
+        TaotieSounds.SOUNDS.register(modBus);
         modBus.addListener(this::addCreative);
         TaotieNet.init();
     }

@@ -195,7 +195,7 @@ public final class TaotieManager {
         player.inventoryMenu.broadcastChanges();
 
         TaotieVfx.emit(player, TaotieVfx.AWAKEN, player.position().add(0, 1.0, 0), player.getLookAngle(), 0);
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.85F, 0.75F);
+        player.serverLevel().playSound(null, player.blockPosition(), TaotieSounds.AWAKEN.get(), SoundSource.PLAYERS, 0.95F, 1.0F);
         player.displayClientMessage(
             Component.literal("【魔武饕餮】已觉醒！原职业加成已剥离，手持自制武器按住右键即可吞噬成长！").withStyle(ChatFormatting.DARK_RED),
             false
@@ -384,8 +384,7 @@ public final class TaotieManager {
         }
 
         TaotieVfx.emit(p, TaotieVfx.DEVOUR_COMPLETE, p.position().add(0, 1.1, 0), p.getLookAngle(), state.devourStacks);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_BURP, SoundSource.PLAYERS, 0.9F, 0.6F);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 0.45F, 1.35F);
+        p.serverLevel().playSound(null, p.blockPosition(), TaotieSounds.DEVOUR_COMPLETE.get(), SoundSource.PLAYERS, 0.95F, 1.0F);
         syncHud(p, state);
         p.inventoryMenu.broadcastChanges();
     }

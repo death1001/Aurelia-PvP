@@ -69,7 +69,7 @@ public final class ClawSkills {
                 player.getPersistentData().putLong(CD_C, now + TOTAL_CD_C);
                 FLURRY.put(player.getUUID(), new FlurryState());
                 TaotieVfx.emit(player, TaotieVfx.CLAW_C_START, player.position().add(0, 1.0, 0), player.getLookAngle(), 0);
-                player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.PLAYERS, 0.75F, 1.25F);
+                player.serverLevel().playSound(null, player.blockPosition(), TaotieSounds.CLAW_C_START.get(), SoundSource.PLAYERS, 0.90F, 1.0F);
             }
             default -> { return; }
         }
@@ -90,7 +90,7 @@ public final class ClawSkills {
 
         Vec3 end = start.add(horiz.scale(6.0D));
         TaotieVfx.emit(p, TaotieVfx.CLAW_Z_DASH, start.add(0, 1.0, 0), horiz, 0);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0F, 0.7F);
+        p.serverLevel().playSound(null, p.blockPosition(), TaotieSounds.CLAW_Z_DASH.get(), SoundSource.PLAYERS, 0.95F, 1.0F);
 
         AABB search = new AABB(start, end).inflate(3.5D);
         Set<UUID> hit = new HashSet<>();
@@ -113,7 +113,7 @@ public final class ClawSkills {
         double[] yawOffsets = { -14.0D, 0.0D, 14.0D };
 
         TaotieVfx.emit(p, TaotieVfx.CLAW_X_CAST, eye, baseDir, 0);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.9F, 1.2F);
+        p.serverLevel().playSound(null, p.blockPosition(), TaotieSounds.CLAW_X_CAST.get(), SoundSource.PLAYERS, 0.95F, 1.0F);
 
         for (double deg : yawOffsets) {
             double rad = Math.toRadians(deg);
@@ -158,7 +158,7 @@ public final class ClawSkills {
         double range = 4.5D;
 
         TaotieVfx.emit(p, TaotieVfx.CLAW_C_SLASH, origin, look, step);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.85F, 1.1F + step * 0.02F);
+        p.serverLevel().playSound(null, p.blockPosition(), TaotieSounds.CLAW_C_SLASH.get(), SoundSource.PLAYERS, 0.85F, 0.92F + step * 0.015F);
 
         AABB box = p.getBoundingBox().inflate(range);
         float healed = 0F;
@@ -185,7 +185,7 @@ public final class ClawSkills {
         double radius = 4.8D;
 
         TaotieVfx.emit(p, TaotieVfx.CLAW_C_SLAM, slamCenter, look, 0);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.9F, 0.85F);
+        p.serverLevel().playSound(null, p.blockPosition(), TaotieSounds.CLAW_C_SLAM.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
 
         AABB box = new AABB(slamCenter, slamCenter).inflate(radius);
         float healed = 0F;

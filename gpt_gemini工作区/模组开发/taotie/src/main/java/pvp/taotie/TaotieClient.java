@@ -5,7 +5,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -80,8 +79,7 @@ public final class TaotieClient {
 
         @SubscribeEvent
         public static void registerRenderers(EntityRenderersEvent.RegisterRenderers e) {
-            // TODO [GPT ART]: 后续可替换为自定义 3D 剑气波渲染器
-            e.registerEntityRenderer(TaotieMod.CLAW_WAVE.get(), NoopRenderer::new);
+            e.registerEntityRenderer(TaotieMod.CLAW_WAVE.get(), ClawWaveRenderer::new);
         }
     }
 
