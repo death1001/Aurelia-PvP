@@ -20,6 +20,12 @@ final class HungerRules {
     }
     static int candidates() { return ANGLES.length; }
     static boolean eligibleDuration(int ticks, boolean ambient) { return !ambient && ticks >= 20; }
+    static boolean eligibleEffect(int ticks, boolean ambient, int amplifier, boolean isJump, boolean isResistance) {
+        if (!eligibleDuration(ticks, ambient) || amplifier < 0) return false;
+        if (isJump && amplifier >= 128) return false;
+        if (isResistance && amplifier >= 4) return false;
+        return true;
+    }
     static boolean active(long now, long end) { return end > now; }
     static <T,E> Harvest harvest(List<T> nearToFar, Function<T,List<E>> eligibleStrongestFirst,
             java.util.function.BiPredicate<T,E> remove, ToIntFunction<E> amplifier) {

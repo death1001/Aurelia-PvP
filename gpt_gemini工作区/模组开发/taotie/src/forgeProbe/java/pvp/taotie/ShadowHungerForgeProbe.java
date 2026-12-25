@@ -29,6 +29,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import pvp.classskills.ClassSkillsAPI;
 import pvp.classskills.ClassSkillsMod;
+import pvp.classskills.core.PvpCombatUtil;
 
 /** Optional isolated-world fixture. Never package this class into the player-facing jar. */
 @Mod.EventBusSubscriber(modid=TaotieMod.MOD_ID)
@@ -75,6 +76,9 @@ public final class ShadowHungerForgeProbe {
         for(int x=-2;x<=2;x++)for(int z=8;z<=10;z++)w.setBlockAndUpdate(new BlockPos(x,179,z),Blocks.MAGMA_BLOCK.defaultBlockState());
         cast(1);ok(!p.getPersistentData().contains(B),"magma rejected for every candidate");
         for(int x=-2;x<=2;x++)for(int z=8;z<=10;z++)w.setBlockAndUpdate(new BlockPos(x,179,z),Blocks.STONE.defaultBlockState());
+        PvpCombatUtil.applyRoot(p,s,50);cast(1);
+        ok(!p.getPersistentData().contains(B) && p.position().distanceToSqr(O)<.0001,"rooted caster cannot blink or waste B cooldown");
+        PvpCombatUtil.clearRoot(p);
         cast(1);ok(p.getZ()>enemy.getZ()+1 && p.position().distanceToSqr(enemy.position())<3,"lands behind current target yaw after turn");
         ok(p.getPersistentData().getLong(B)-w.getGameTime()==360,"18 s B cooldown only on success");
         Vec3 first=p.position();move(enemy,0,11,90);cast(1);ok(first.distanceToSqr(p.position())<.001,"B repeated during cooldown cannot move");
@@ -83,9 +87,12 @@ public final class ShadowHungerForgeProbe {
         enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,300,0,true,true));
         enemy.addEffect(new MobEffectInstance(MobEffects.POISON,200,0));
         enemy.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION,200,0));
-        enemy.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE,140,1));cast(2);
+        enemy.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE,140,1));
+        PvpCombatUtil.applyRoot(enemy,s,50);
+        enemy.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,60,4,false,true));cast(2);
         ok(!p.getPersistentData().contains(R) && harvestMod(Attributes.ATTACK_DAMAGE)==0,"no eligible buffs: no R cooldown or stats");
-        ok(ally.hasEffect(MobEffects.MOVEMENT_SPEED)&&enemy.hasEffect(MobEffects.FIRE_RESISTANCE)&&enemy.hasEffect(MobEffects.POISON)&&enemy.hasEffect(MobEffects.NIGHT_VISION)&&enemy.hasEffect(MobEffects.MOVEMENT_SPEED)&&enemy.getEffect(MobEffects.FIRE_RESISTANCE).getAmplifier()==1,"ally, layered infinite, ambient, harmful and utility effects retained");
+        ok(ally.hasEffect(MobEffects.MOVEMENT_SPEED)&&enemy.hasEffect(MobEffects.FIRE_RESISTANCE)&&enemy.hasEffect(MobEffects.POISON)&&enemy.hasEffect(MobEffects.NIGHT_VISION)&&enemy.hasEffect(MobEffects.MOVEMENT_SPEED)&&enemy.getEffect(MobEffects.FIRE_RESISTANCE).getAmplifier()==1&&enemy.hasEffect(MobEffects.JUMP)&&enemy.getEffect(MobEffects.JUMP).getAmplifier()==128&&enemy.hasEffect(MobEffects.DAMAGE_RESISTANCE)&&enemy.getEffect(MobEffects.DAMAGE_RESISTANCE).getAmplifier()==4,"ally, layered infinite, ambient, harmful, utility, anti-jump root and respawn protection retained");
+        PvpCombatUtil.clearRoot(enemy);enemy.removeEffect(MobEffects.DAMAGE_RESISTANCE);
         buff(enemy,MobEffects.DAMAGE_BOOST,2);move(enemy,0,9.02,0);cast(2);
         ok(enemy.hasEffect(MobEffects.DAMAGE_BOOST) && !p.getPersistentData().contains(R),"R uses a true 9-block sphere");
         move(enemy,0,3,0);w.setBlockAndUpdate(new BlockPos(0,181,1),Blocks.STONE.defaultBlockState());cast(2);

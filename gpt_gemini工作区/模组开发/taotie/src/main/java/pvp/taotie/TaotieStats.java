@@ -59,12 +59,14 @@ public final class TaotieStats {
         setModifier(player,Attributes.ATTACK_DAMAGE,HUNGER_DAMAGE,"taotie_hunger_damage",n,AttributeModifier.Operation.ADDITION);
         setModifier(player,Attributes.ARMOR,HUNGER_ARMOR,"taotie_hunger_armor",n,AttributeModifier.Operation.ADDITION);
         setModifier(player,Attributes.MOVEMENT_SPEED,HUNGER_SPEED,"taotie_hunger_speed",.02D*n,AttributeModifier.Operation.MULTIPLY_BASE);
+        syncPlayerStatsPanel(player);
     }
 
     static void clearHarvest(ServerPlayer player) {
         removeModifier(player,Attributes.ATTACK_DAMAGE,HUNGER_DAMAGE);
         removeModifier(player,Attributes.ARMOR,HUNGER_ARMOR);
         removeModifier(player,Attributes.MOVEMENT_SPEED,HUNGER_SPEED);
+        syncPlayerStatsPanel(player);
     }
 
     private static final String ATTR_LIFE_STEAL = "puffish_attributes:life_steal";

@@ -36,4 +36,9 @@ tasks.register('verifyShadowHungerRules', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass.set('pvp.taotie.ShadowHungerRuleChecks')
 }
-tasks.named('check') { dependsOn tasks.named('verifyShadowHungerRules') }
+tasks.register('verifyTaotieRules', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass.set('pvp.taotie.TaotieRuleChecks')
+}
+tasks.named('check') { dependsOn tasks.named('verifyShadowHungerRules'), tasks.named('verifyTaotieRules') }

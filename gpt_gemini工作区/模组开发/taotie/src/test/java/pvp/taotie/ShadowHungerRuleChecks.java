@@ -18,6 +18,12 @@ public final class ShadowHungerRuleChecks {
         ok(!HungerRules.eligibleDuration(-1,false),"permanent excluded");
         ok(!HungerRules.eligibleDuration(19,false) && HungerRules.eligibleDuration(20,false),"minimum useful lifetime");
         ok(!HungerRules.eligibleDuration(100,true),"ambient excluded");
+        ok(!HungerRules.eligibleEffect(50,false,128,true,false),"anti-jump root sentinel excluded");
+        ok(HungerRules.eligibleEffect(50,false,127,true,false),"normal jump boost eligible");
+        ok(!HungerRules.eligibleEffect(60,false,4,false,true),"invulnerability-tier resistance V+ excluded");
+        ok(HungerRules.eligibleEffect(60,false,3,false,true),"resistance IV and below eligible");
+        ok(!HungerRules.eligibleEffect(60,false,-1,false,false),"negative amplifier excluded");
+        ok(HungerRules.eligibleEffect(60,false,8,false,false),"high non-jump non-resistance buff eligible");
         var targets=List.of(0,1,2);
         List<Integer> selected=new ArrayList<>();
         var r=HungerRules.harvest(targets,t->List.of(8,1,0),(t,e)->{selected.add(t);return true;},e->e);

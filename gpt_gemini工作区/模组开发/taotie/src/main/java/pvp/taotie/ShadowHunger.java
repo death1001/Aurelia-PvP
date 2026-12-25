@@ -96,11 +96,18 @@ final class ShadowHunger {
         }
         return null;
     }
+    static boolean isRooted(ServerPlayer p) {
+        MobEffectInstance jump = p.getEffect(MobEffects.JUMP);
+        MobEffectInstance slow = p.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        return jump != null && jump.getAmplifier() >= 128 && slow != null && slow.getAmplifier() >= 100;
+    }
     static boolean shadow(ServerPlayer p) {
+        if (isRooted(p)) { hint(p,"rooted"); return false; }
         LivingEntity target = aim(p);
         if (target == null) { hint(p,"no_target"); return false; }
+        if (p.isPassenger() || p.isVehicle() || p.isSleeping()) { hint(p,"no_landing"); return false; }
         Vec3 to = landing(p,target);
-        if (to == null || p.isPassenger() || p.isVehicle() || p.isSleeping()) { hint(p,"no_landing"); return false; }
+        if (to == null) { hint(p,"no_landing"); return false; }
         Vec3 from = p.position(), face = target.position().subtract(to);
         float oldYaw = p.getYRot(), oldPitch = p.getXRot();
         float yaw = (float)Math.toDegrees(Math.atan2(-face.x,face.z));
@@ -117,7 +124,8 @@ final class ShadowHunger {
             MobEffectInstance f=e.getEffect(type);
             // removeEffect removes the whole vanilla chain. Decline layered effects rather than deleting
             // a hidden long-lived potion or beacon layer which does not belong to this cast.
-            if (f!=null && HungerRules.eligibleDuration(f.getDuration(),f.isAmbient())
+            if (f!=null && HungerRules.eligibleEffect(f.getDuration(),f.isAmbient(),f.getAmplifier(),
+                    type==MobEffects.JUMP,type==MobEffects.DAMAGE_RESISTANCE)
                 && !f.save(new CompoundTag()).contains("HiddenEffect",Tag.TAG_COMPOUND)) list.add(f);
         }
         list.sort(Comparator.comparingInt(MobEffectInstance::getAmplifier).reversed()

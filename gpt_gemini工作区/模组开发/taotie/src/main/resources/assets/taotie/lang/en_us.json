@@ -13,6 +13,7 @@
   "item.taotie.morpher.skills": "Class skills (V/B/R): Soul Devour / Shadowstep / Heavenly Hunger",
   "skill.taotie.no_target": "Shadowstep: no visible enemy under the crosshair",
   "skill.taotie.no_landing": "Shadowstep: no safe landing behind your target",
+  "skill.taotie.rooted": "Shadowstep: cannot blink while rooted",
   "skill.taotie.no_buffs": "Heavenly Hunger: no stealable combat buffs nearby",
   "skill.taotie.harvest_gain": "Heavenly Hunger: devoured %s buffs for %s power (6 seconds)"
 }
