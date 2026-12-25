@@ -6,7 +6,8 @@ To keep effects vivid during expansion without double-fading, Color_Easing keeps
 high (210-255) and FadeOut handles the clean tail fade-out.
 """
 
-import re
+import argparse
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -14,7 +15,7 @@ from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parents[3]
 EFFEK_DIR = ROOT / "gpt_gemini工作区/模组开发/crescentbow/src/main/resources/assets/crescentbow/effeks"
-PROJ_DIR = Path("D:/MC_VFX_Tools/downloads/crescentbow_efkproj")
+PROJ_DIR = Path(__file__).resolve().parents[1] / ".work/crescentbow/projects"
 BUILD_TOOL = ROOT / "tools/vfx/effekseer_build.py"
 
 # Palette tuned for vivid readability in daylight + Oculus shaders
@@ -477,39 +478,21 @@ def build_all() -> dict[str, str]:
 
 
 def main() -> int:
-    PROJ_DIR.mkdir(parents=True, exist_ok=True)
-    EFFEK_DIR.mkdir(parents=True, exist_ok=True)
-
-    effects = build_all()
-    for name, xml_text in effects.items():
-        temp_proj = EFFEK_DIR / f"{name}.efkproj"
-        out_efk = EFFEK_DIR / f"{name}.efkefc"
-        temp_proj.write_text(xml_text, encoding="utf-8")
-        try:
-            proc = subprocess.run([sys.executable, str(BUILD_TOOL), "export", str(temp_proj), str(out_efk)])
-            if proc.returncode != 0:
-                print(f"[ERROR] Failed to build {name}", file=sys.stderr)
-                return proc.returncode
-        finally:
-            (PROJ_DIR / f"{name}.efkproj").write_text(xml_text, encoding="utf-8")
-            temp_proj.unlink(missing_ok=True)
-
-        raw = out_efk.read_bytes()
-        refs_set: set[str] = set()
-        for off in (0, 1):
-            u16 = raw[off:].decode("utf-16-le", errors="ignore")
-            refs_set.update(re.findall(r"(?:textures|models)/[A-Za-z0-9_.-]+\.(?:png|efkmodel)", u16))
-        refs = sorted(refs_set)
-        missing = [r for r in refs if not (EFFEK_DIR / r).is_file()]
-        if not refs:
-            print(f"[ERROR] {name}.efkefc has NO embedded texture/model refs!", file=sys.stderr)
-            return 5
-        if missing:
-            print(f"[ERROR] {name}.efkefc has missing refs: {missing}", file=sys.stderr)
-            return 5
-        print(f"  -> verified refs for {name}.efkefc: {refs}")
-
-    print(f"[OK] All {len(effects)} crescentbow .efkefc assets built and verified.")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", type=Path, default=EFFEK_DIR)
+    dest = parser.parse_args().output.resolve()
+    dest.mkdir(parents=True, exist_ok=True)
+    projects = dest.parent / "projects" if dest != EFFEK_DIR else PROJ_DIR
+    projects.mkdir(parents=True, exist_ok=True)
+    for folder in ("models", "textures"):
+        for root in (projects, dest):
+            if root != EFFEK_DIR:
+                shutil.copytree(EFFEK_DIR / folder, root / folder, dirs_exist_ok=True)
+    for name, xml in build_all().items():
+        project = projects / f"{name}.efkproj"
+        project.write_text(xml, encoding="utf-8")
+        subprocess.run([sys.executable, str(BUILD_TOOL), "export",
+                        str(project), str(dest / f"{name}.efkefc")], check=True)
     return 0
 
 

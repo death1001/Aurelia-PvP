@@ -30,7 +30,7 @@ def main() -> int:
         print(f"[ERROR] Blender executable not found: {blender}", file=sys.stderr)
         return 2
 
-    cmd = [str(blender), "--background"]
+    cmd = [str(blender), "--background", "--python-exit-code", "1"]
     if args.blend:
         cmd.append(str(Path(args.blend).resolve()))
     if args.script:

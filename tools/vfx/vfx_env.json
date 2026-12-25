@@ -6,5 +6,13 @@
   "effekseer_samples": "D:/MC_VFX_Tools/Effekseer/Sample",
   "ffmpeg": "ffmpeg",
   "effekseer_target_version": "1.70e",
-  "aaa_particles_version": "2.2.3"
+  "aaa_particles_version": "2.2.3",
+  "sha256": {
+    "Effekseer.exe": "9aaeeb0e20c4fc4cfe368da2bd620cd7843d89f866be11d6638a303f5b0ea9f7",
+    "EffekseerCore.dll": "15f56df48220b80ac2d67a314fb5d4cc9af9d68d396871421f19755289e62a29",
+    "fbxToEffekseerModelConverter.exe": "980da2747a0e87b1cc5ddc23d1d2d8e8ed25795ab8b40cdb495c3bd30e21e578"
+  },
+  "runtime_format": 1710,
+  "photon_version": "1.1.17",
+  "blender_version": "4.2.9"
 }

@@ -44,6 +44,9 @@ poi/
 /*
 !/.gitignore
 !/README.md
+!/AGENTS.md
+/tools/vfx/**/__pycache__/
+/tools/vfx/.work/
 !/Aurelia-PvP.json
 !/Aurelia-PvP边界与坐标.md
 !/gpt_gemini工作区/

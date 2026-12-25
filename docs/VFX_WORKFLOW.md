@@ -1,73 +1,85 @@
-# Aurelia-PvP 技能特效制作标准流程（Gemini / GPT 通用）
+# Aurelia-PvP 技能特效工作流 2.0
 
-本文档为本工作区（MC 1.20.1 Forge）所有 AI 代理（Gemini、GPT 等）制作、修改、升级技能特效时的统一 SOP。
+适用于 Minecraft 1.20.1 Forge。本项目以**无光影**为验收基准。无需开启、切换或测试光影。离线校验、近似预览、无光影实机、多人性能分别记录，未执行的项目明确写“未测”。
 
----
+所有示例从实例根目录运行。工具路径、版本和本机已验证文件的 SHA-256 基线集中于 [vfx_env.json](../tools/vfx/vfx_env.json)。Python 依赖为 NumPy、Pillow、nbtlib。换机器只调整配置中的路径。升级工具先核对来源和版本，单独评审基线变更，禁止遇到哈希不符就自动更新。
 
-## 1. 本地工具链与环境
+## 快速回归
 
-所有工具路径统一维护在 `tools/vfx/vfx_env.json`，**不要在脚本或命令里硬编码其它路径**：
+```powershell
+python tools/vfx/vfx_doctor.py
+python tools/vfx/vfx_check.py
+```
 
-| 工具 | 用途 | 默认路径 / 调用方式 |
-| :--- | :--- | :--- |
-| **Effekseer 1.70e** | 生成与编译 `AAA Particles 2.2.3` 兼容的 `.efkefc` 及 `.efkmodel` | `python tools/vfx/effekseer_build.py ...` |
-| **Blender 4.2.9 LTS** | 无头生成定制 3D 特效网格（刀光弧面、法阵、冲击波、龙卷风等）并展流动 UV | `python tools/vfx/blender_run.py ...` |
-| **Photon NBT 转换器** | 无损解包/打包 Photon `.fx`（NBT ↔ JSON） | `python tools/vfx/photon_fx.py ...` |
-| **程序化贴图生成器** | 生成灰度/RGBA 光晕、刀光梯度、法阵环、无缝噪声贴图 | `python tools/vfx/tex_gen.py ...` |
-| **FFmpeg** | 序列帧合成、预览图/视频处理、`.ogg` 技能音效混音裁剪 | `ffmpeg` |
-| **官方 Effekseer 模板库** | 刀光、雷电、法阵、火球、溶解、龙卷风等现成参考工程与贴图 | `D:/MC_VFX_Tools/Effekseer/Sample/` |
+第二条已包含环境检查。它在独立的 `tools/vfx/.work/check-*/` 下运行单元测试、生成周期噪声、用 Blender 重建四个网格、转换静态模型、编译月弓七个参考工程、验证资源并生成预览和 SHA-256 清单。任何步骤失败都会返回非零值。只将存在完整 `sha256.json` 的本次运行视为成功。回归不会安装模组。每次保留独立结果，按需清理旧目录。
 
-> **版本红线**：本工作区使用 `aaa_particles-forge-1.20.1-2.2.3.jar`，底层运行时为 **Effekseer 1.70x**（`EFKE` 格式）。严禁使用 Effekseer 1.8x 新特性导出 `.efkefc`，必须统一通过 `tools/vfx/effekseer_build.py` 调用 1.70e 导出。
+## 第一步　设计、选型与素材准备
 
----
+新增或大改技能先写设计表，局部修复只更新受影响项。保留本次使用的脚本、参数、随机种子和可编辑工程，禁止把唯一源文件留在忽略目录。
 
-## 2. 技术路线选型
+| 设计项 | 必填内容 |
+| --- | --- |
+| 战斗信息 | 谁在释放、攻击朝向、范围、命中 tick、敌人能做出的反应 |
+| 视觉语言 | 主轮廓、主色与辅助色、亮度峰值、第一人称遮挡限制 |
+| 分层 | 核心形态、表面纹理、辅助结构、次级粒子、环境反馈，按需取舍 |
+| 时间轴 | 分别写蓄力、释放、命中、消散的起止 tick、动作、音效触发点和视觉变化 |
+| 性能预算 | 同屏实例上限、粒子数、最长寿命、最大距离、降级策略、目标帧时间 |
 
-| 需求类型 | 首选方案 | 适用场景 |
-| :--- | :--- | :--- |
-| 华丽 3D 粒子 / 刀光 / 法阵 / 溶解 / 冲击波 | **AAA Particles (`.efkefc`)** + **Blender 网格** | 大招、武器斩击、爆发冲击、领域法阵 |
-| 绑定实体/方块状态的轻量级持续特效 | **Photon (`.fx`)** | 持续光环、武器常驻附魔气场、状态指示 |
-| 实体形态变化 / 召唤物 / 武器骨骼动作 | **GeckoLib / AzureLib** + **Epic Fight** | 召唤巨剑、投射物实体、联动攻击动画 |
+按正常 20 TPS 规划，1 tick 对应 50 ms 或 Effekseer 3 帧（60 帧/秒）。伤害时刻以服务端实际判定为准。检查取消施法、死亡、切换世界时持续效果和声音的停止逻辑。
 
----
+- 爆发、法阵、刀光优先 AAA Particles + Effekseer，可配 Blender。模板目录读取配置的 `effekseer_samples`。
+- 持续状态优先 Photon。实体动作可用 GeckoLib、AzureLib 或 Epic Fight。实时追踪、跨实体连线可用 Java 动态几何，起止点和命中再组合粒子。
+- 优先用一到两层核心轮廓。检查透明叠加、贴图硬边和攻击预警可见性。避免大面积加法混合遮挡目标。
+- 所有工具通过脚手架调用。自定义生成器放在 `tools/vfx/<项目>/`。音频剪辑使用配置的 FFmpeg，记录源素材和偏移量。
 
-## 3. 固定 5 步制作流水线
+```powershell
+python tools/vfx/tex_gen.py slash_gradient tools/vfx/.work/slash.png --size 256
+python tools/vfx/tex_gen.py seamless_noise tools/vfx/.work/noise.png --size 256 --seed 7
+python tools/vfx/blender_run.py --script tools/vfx/crescentbow/gen_meshes.py -- tools/vfx/.work/fbx
+python tools/vfx/effekseer_build.py fbx2model tools/vfx/.work/fbx/slash_arc.fbx --scale 1
+```
 
-### Step 1：程序化素材准备（贴图 + 3D 网格）
-1. **贴图**：优先使用白底+Alpha 灰度图（方便在特效里动态染色），可通过 `tex_gen.py` 或自定义 Python（`Pillow` + `NumPy`）生成：
-   ```powershell
-   python tools/vfx/tex_gen.py slash_gradient <out.png> --size 256
-   python tools/vfx/tex_gen.py seamless_noise <noise.png> --size 256 --seed 7
-   ```
-2. **定制 3D 网格**（刀光弧面、半球波、螺旋风柱等）：写 Blender Python 脚本，确保 UV 沿运动方向平滑展开并导出 `.fbx`，再转为 `.efkmodel`：
-   ```powershell
-   python tools/vfx/blender_run.py --script <gen_mesh.py> -- <out.fbx>
-   python tools/vfx/effekseer_build.py fbx2model <out.fbx> <out.efkmodel> --scale 1.0
-   ```
+检查导出后的 XYZ 跨度、正面朝向、原点、单位、UV 流动方向和接缝。Blender 与导出坐标可能不同，例如月弓 shock_cone 在 Blender 沿 Z，现有模型长轴沿 Y。结合游戏渲染端旋转确认方向。
 
-### Step 2：特效工程构建与编译
-- **AAA Particles 路线**：基于 `D:/MC_VFX_Tools/Effekseer/Sample/` 模板或脚本生成 `.efkproj`（XML），统一编译并校验 `EFKE` 文件头：
-  ```powershell
-  python tools/vfx/effekseer_build.py export <in.efkproj> <out.efkefc>
-  ```
-- **Photon 路线**：严禁手写二进制 `.fx`，先解包为带类型的 JSON，修改后再打包：
-  ```powershell
-  python tools/vfx/photon_fx.py unpack <in.fx> <work.fx.json>
-  python tools/vfx/photon_fx.py pack <work.fx.json> <out.fx>
-  ```
+## 第二步　工程构建与编译
 
-### Step 3：资产自检（禁止“盲交”）
-交付前必须逐项确认：
-- 产出的 `.efkefc` / `.efkmodel` / `.fx` 文件存在且非空；
-- `.efkefc` 头部为 `EFKE`，引用的贴图与 `.efkmodel` 相对路径与目标资源包/模组目录完全一致；
-- 生成的 PNG 贴图若支持视觉检查，先读取查看形状与边缘是否干净无硬边。
+AAA Particles 2.2.3 统一使用 Effekseer 1.70e，禁止用 1.8x 导出。先把依赖按工程相对路径置于目标目录。编译器在源文件旁临时导出，保留资源相对路径，校验目标目录后才替换单个输出。源目录需可写。以下为相互独立的命令，按项目替换路径。
 
-### Step 4：游戏内接入与测试入口
-- 将特效资产放入对应资源包 / `kubejs` / 模组资产目录；
-- 同步提供或挂载**一键实机触发测试指令**（例如通过 KubeJS 命令在玩家前方 3 格处释放技能特效），方便用户进游戏立刻验收。
+```powershell
+python tools/vfx/effekseer_build.py export source/skill.efkproj output/skill.efkefc
+python tools/vfx/photon_fx.py unpack source/aura.fx work/aura.json
+python tools/vfx/photon_fx.py pack work/aura.json output/aura.fx
+```
 
-### Step 5：Oculus 光影适配与视觉迭代闭环
-- 本工作区启用了 **Oculus 光影**：
-  - 使用 **Additive（加法混合）** 时，核心亮度与叠层数量要克制，避免光影 Bloom 下整片过曝发白；
-  - 尽量用 **1~2 层核心主形（3D 网格/大主贴片）+ 少量高辨识度副粒子（火花/烟尘/环波）** 替代海量小粒子堆叠，兼顾 PvP 帧率与视野清晰度。
-- 用户在游戏内验收后，若提供 `screenshots/` 截帧或 2~3 秒录屏，按实机画面反馈（尺寸、持续时间、颜色饱和度、前后摇节奏）继续微调。
+Photon 禁止手写二进制。修改带 NBT 类型的 JSON 后打包，脚本重新读取临时文件并检查类型、内容、根名称和压缩状态。NBT 往返不能证明 Photon 节点语义正确。
+
+## 第三步　资产校验与动态预览
+
+```powershell
+python tools/vfx/vfx_validate.py output
+python tools/vfx/vfx_validate.py tools/vfx/.work/noise.png --tile
+python tools/vfx/vfx_preview.py source/skill.efkproj --out tools/vfx/.work/preview --span 9 --yaw -25
+```
+
+- 对实际交付目录复查。校验器检查 EFKE 分块、INFO 与 BIN_ 中 SKFE 的格式号 1710、相对路径及大小写、PNG 解码、静态 v5 单帧模型的顶点和索引、Photon NBT。资源引用必须位于该特效目录内。其他模型格式需另行验证。未解析完整运行时指令，仍需实机加载。
+- `--tile` 仅用于应平铺的 PNG。逐通道比较接缝与内部平均相邻差，超过内部均值三倍加 1 即报错。查看贴图和滚动效果，留意局部接缝。
+- 预览输入为 XML 工程或包含工程的目录。输出 GIF、六帧 PNG 和逐 tick JSON。使用实际网格、UV 和贴图，固定随机种子，按 60 帧时间轴每三帧取样。检查形状、颜色、节奏、残留和裁切，可调整视野宽度 `--span` 和角度 `--yaw`。
+- CPU 预览面向月弓式单层节点、位置速度加速度、缩放及颜色缓动、普通和加法混合。相机、缓动、生成时间、混合均为近似。未模拟深度、材质、复杂父子关系和引擎所有参数。其他工程或 Photon 改用对应编辑器或无光影实机预览，写清未覆盖项。禁止将近似图标为游戏截图。
+
+## 第四步　游戏接入与无光影验收
+
+将已验证资源放入对应模组、资源包或 KubeJS。重新检查最终包内资源路径和大小写。每个新增技能提供可复现的测试指令或已有触发入口，注明权限、位置、朝向和预期表现。调试入口不得绕过正式服权限。
+
+检查第一人称、第三人称、对手视角与远距离裁剪。对照设计表记录起手、命中、音效同步、消散和打断，保留关键截图或短录屏。只修改工作流时运行离线回归即可，不为此改动游戏配置。
+
+## 第五步　性能复测与归档
+
+保持分辨率、视距、机位、地图与画面设置一致，预热后采集空场、单次、连续十次、四人和八人同时释放的逐帧间隔。每组建议录制 30 秒、重复三次。记录特效结束后的残留、帧时间恢复、实例峰值和观察者视野。多人条件不足时单独标记未测。
+
+```powershell
+python tools/vfx/vfx_benchmark.py idle.csv single.csv repeat.csv four.csv eight.csv --column frame_ms
+```
+
+输入为外部采集的 CSV，每行一个正数毫秒间隔，至少 100 帧。脚本不采集游戏数据。输出平均帧时间、P95、P99、最大值、平均 FPS、最慢 1% 帧平均耗时对应的 FPS 和相对空场的 P99 增量。对照第一步预算判定，超标优先缩小透明覆盖、减少叠层和远距离实例，保留关键预警。
+
+交付时列出源工程或可重建脚本、资产位置、构建命令、版本和清单、预览、实机入口、各项验收结果及已知限制。归档到项目目录，按反馈迭代并重复受影响步骤。

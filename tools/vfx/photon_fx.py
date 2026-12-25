@@ -4,6 +4,7 @@
 import argparse
 import json
 import sys
+from uuid import uuid4
 from pathlib import Path
 
 import nbtlib
@@ -85,7 +86,16 @@ def cmd_pack(args: argparse.Namespace) -> int:
     root = typed_to_nbt(payload["root"])
     nbt_file = nbtlib.File(root, root_name=payload.get("root_name", ""), gzipped=payload.get("gzipped", True))
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    nbt_file.save(str(out_path))
+    temp = out_path.with_name(uuid4().hex + ".fx")
+    try:
+        nbt_file.save(str(temp))
+        loaded = nbtlib.load(str(temp))
+        if (loaded.root_name != nbt_file.root_name or loaded.gzipped != nbt_file.gzipped
+                or nbt_to_typed(loaded) != payload["root"] or not loaded):
+            raise ValueError("Photon round trip changed NBT data")
+        temp.replace(out_path)
+    finally:
+        temp.unlink(missing_ok=True)
     print(f"[OK] Packed {in_path.name} -> {out_path} ({out_path.stat().st_size} bytes)")
     return 0
 

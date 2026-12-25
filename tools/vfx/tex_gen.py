@@ -42,16 +42,23 @@ def make_slash_gradient(size: int) -> Image.Image:
 
 
 def make_seamless_noise(size: int, octaves: int = 4, seed: int = 42) -> Image.Image:
-    """Tileable multi-octave value noise via periodic Fourier synthesis."""
+    """Periodic value noise. Sample pixel centres, wrap both grid axes."""
+    if size < 8 or octaves < 1:
+        raise ValueError("noise requires size >= 8 and at least one octave")
     rng = np.random.default_rng(seed)
     acc = np.zeros((size, size), dtype=np.float64)
-    amp = 1.0
     for o in range(octaves):
-        freq = 4 * (2 ** o)
+        freq = 4 << o
+        if freq > size // 2:
+            break
         grid = rng.random((freq, freq))
-        img = Image.fromarray((grid * 255).astype(np.uint8), mode="L").resize((size, size), Image.Resampling.BICUBIC)
-        acc += np.asarray(img, dtype=np.float64) * amp
-        amp *= 0.5
+        x = (np.arange(size) + 0.5) * freq / size
+        lo = x.astype(int)
+        hi = (lo + 1) % freq
+        t = x - lo
+        w = t * t * (3 - 2 * t)
+        rows = grid[:, lo] * (1 - w) + grid[:, hi] * w
+        acc += (rows[lo] * (1 - w[:, None]) + rows[hi] * w[:, None]) / (2 ** o)
     acc = (acc - acc.min()) / max(acc.max() - acc.min(), 1e-6)
     g = (acc * 255.0).astype(np.uint8)
     return Image.fromarray(np.dstack([g, g, g, g]), mode="RGBA")
@@ -77,7 +84,17 @@ def main() -> int:
     else:
         img = make_seamless_noise(args.size, seed=args.seed)
 
-    img.save(out_path)
+    from uuid import uuid4
+    from vfx_validate import validate
+    if out_path.suffix.lower() != ".png":
+        parser.error("expected PNG output")
+    temp = out_path.with_name(uuid4().hex + ".png")
+    try:
+        img.save(temp)
+        validate(temp, tile=args.kind == "seamless_noise")
+        temp.replace(out_path)
+    finally:
+        temp.unlink(missing_ok=True)
     print(f"[OK] Generated {args.kind} ({args.size}x{args.size}) -> {out_path}")
     return 0
 

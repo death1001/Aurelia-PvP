@@ -169,7 +169,7 @@ def build_hex_shield(out_fbx: Path):
 
 def main():
     argv = sys.argv
-    out_dir = Path(argv[argv.index("--") + 1]) if "--" in argv else Path("D:/MC_VFX_Tools/downloads/crescentbow_fbx")
+    out_dir = Path(argv[argv.index("--") + 1]) if "--" in argv else Path(__file__).resolve().parents[1] / ".work/crescentbow/fbx"
     build_slash_arc(out_dir / "slash_arc.fbx")
     build_shock_cone(out_dir / "shock_cone.fbx")
     build_star_dome(out_dir / "star_dome.fbx")
