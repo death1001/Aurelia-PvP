@@ -1,0 +1,22 @@
+{
+  "transform": {
+    "subtitle": "subtitles.hulk.transform",
+    "sounds": ["hulk:transform"]
+  },
+  "super_jump": {
+    "subtitle": "subtitles.hulk.super_jump",
+    "sounds": ["hulk:super_jump"]
+  },
+  "land_slam": {
+    "subtitle": "subtitles.hulk.land_slam",
+    "sounds": ["hulk:land_slam"]
+  },
+  "smash_rage": {
+    "subtitle": "subtitles.hulk.smash_rage",
+    "sounds": ["hulk:smash_rage"]
+  },
+  "roar": {
+    "subtitle": "subtitles.hulk.roar",
+    "sounds": ["hulk:roar"]
+  }
+}

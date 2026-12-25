@@ -1,0 +1,16 @@
+{
+  "entity.hulk.hulk": "Hulk",
+  "item.hulk.morpher": "Hulk Morpher",
+  "item.hulk.buffet_fried_rice": "Buffet Fried Rice",
+  "item.hulk.spawn_egg": "Hulk Spawn Egg",
+  "item.hulk.helmet": "Hulk Gamma Helm",
+  "item.hulk.chestplate": "Hulk Gamma Chest",
+  "item.hulk.leggings": "Hulk Purple Shorts",
+  "item.hulk.boots": "Hulk Slam Boots",
+  "effect.hulk.rage": "Hulk Rage",
+  "subtitles.hulk.transform": "Hulk transforms",
+  "subtitles.hulk.super_jump": "Hulk super jumps",
+  "subtitles.hulk.land_slam": "Hulk landing shockwave",
+  "subtitles.hulk.smash_rage": "Hulk rage smash",
+  "subtitles.hulk.roar": "Hulk roars"
+}

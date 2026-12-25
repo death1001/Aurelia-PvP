@@ -1,0 +1,40 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="All Rights Reserved"
+issueTrackerURL=""
+
+[[mods]]
+modId="hulk"
+version="1.0.0"
+displayName="浩克 | Hulk"
+description='''
+Wild Hulk entity (tameable with Buffet Fried Rice) and full-skeleton GeckoLib player transformation with Super Jump, Rage Smash, and Hulk Roar.
+'''
+
+[[dependencies.hulk]]
+modId="forge"
+mandatory=true
+versionRange="[47.4.10,48)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.hulk]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.hulk]]
+modId="geckolib"
+mandatory=true
+versionRange="[4.8,5)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.hulk]]
+modId="classskills"
+mandatory=true
+versionRange="[1.0,)"
+ordering="AFTER"
+side="BOTH"

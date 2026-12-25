@@ -1,0 +1,243 @@
+package pvp.hulk.item;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.item.ItemTossEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import pvp.classskills.ClassSkillsAPI;
+import pvp.hulk.HulkMod;
+import pvp.hulk.ability.HulkAbilities;
+
+import java.util.UUID;
+
+/**
+ * 浩克变身护甲收纳与防刷锁死（对齐蜘蛛侠/美队/凋零风暴标准闭环）：
+ *  - 变身前校验背包空位，原护甲全部安全收入背包，4 个护甲槽装备绑定防脱浩克战甲；
+ *  - TOKEN + BOUND/LOCK NBT 与三大 Mixin 联合防止脱甲、丢弃变身器、创造刷出与漏斗抽取；
+ *  - 解除变身、死亡、下线、切维度或 TOKEN 失效时彻底清理并归还职业技能。
+ */
+@Mod.EventBusSubscriber(modid = HulkMod.MODID)
+public final class HulkArmor {
+    public static final String LOCK  = "hulk_locked_morpher";
+    public static final String BOUND = "hulk_bound";
+    public static final String TOKEN = "hulk_session";
+
+    public static final EquipmentSlot[] SLOTS = {
+            EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+    };
+
+    private HulkArmor() {}
+
+    public static boolean locked(ItemStack s) {
+        return s.getItem() instanceof HulkArmorItem
+                || (s.getItem() instanceof HulkMorpherItem && s.hasTag() && s.getTag().getBoolean(LOCK));
+    }
+
+    public static void unlock(ItemStack s) {
+        if (s.getItem() instanceof HulkMorpherItem && s.hasTag()) {
+            s.removeTagKey(LOCK);
+            s.removeTagKey(TOKEN);
+        }
+    }
+
+    public static Item pieceFor(EquipmentSlot slot) {
+        return switch (slot) {
+            case HEAD  -> HulkMod.HELMET.get();
+            case CHEST -> HulkMod.CHESTPLATE.get();
+            case LEGS  -> HulkMod.LEGGINGS.get();
+            case FEET  -> HulkMod.BOOTS.get();
+            default    -> null;
+        };
+    }
+
+    public static void toggle(ServerPlayer p, ItemStack device) {
+        if (HulkAbilities.isTransformed(p)) {
+            stop(p);
+            p.sendSystemMessage(Component.literal("§e已解除浩克变身，恢复原体型与职业技能。"));
+            return;
+        }
+        if (!p.isAlive() || p.isSpectator() || device.getCount() != 1 || locked(device)) return;
+
+        var inv = p.getInventory();
+        long freeSlots = inv.items.stream().filter(ItemStack::isEmpty).count();
+        long wornArmor = inv.armor.stream().filter(s -> !s.isEmpty()).count();
+        if (freeSlots < wornArmor) {
+            p.displayClientMessage(Component.literal("§c背包空位不足，无法收纳原护甲，请先清理背包！"), true);
+            return;
+        }
+
+        UUID token = UUID.randomUUID();
+        for (EquipmentSlot slot : SLOTS) {
+            ItemStack old = p.getItemBySlot(slot);
+            if (!old.isEmpty()) inv.setItem(inv.getFreeSlot(), old);
+            ItemStack piece = new ItemStack(pieceFor(slot));
+            piece.getOrCreateTag().putBoolean(BOUND, true);
+            piece.getOrCreateTag().putUUID(TOKEN, token);
+            p.setItemSlot(slot, piece);
+        }
+        device.getOrCreateTag().putBoolean(LOCK, true);
+        device.getOrCreateTag().putUUID(TOKEN, token);
+
+        HulkAbilities.activateTransformed(p, token, true);
+        p.inventoryMenu.broadcastChanges();
+        p.sendSystemMessage(Component.literal(
+                "§a浩克变身成功！职业技能已替换为 V 超级跳跃 / B 狂暴重击 / R 浩克怒吼；再次右键变身器解除。"));
+    }
+
+    public static boolean valid(ServerPlayer p, UUID token) {
+        if (token == null || !p.isAlive() || p.isSpectator()
+                || !ClassSkillsAPI.hasOverride(p, HulkMod.MODID)) {
+            return false;
+        }
+        if (!HulkAbilities.requiresMorpherDevice(p)) {
+            return true;
+        }
+        int devices = 0;
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (!locked(s)) continue;
+            if (!s.hasTag() || !s.getTag().hasUUID(TOKEN) || !token.equals(s.getTag().getUUID(TOKEN))) {
+                return false;
+            }
+            if (s.getItem() instanceof HulkMorpherItem) {
+                devices++;
+            } else if (i < 36 || i > 39) {
+                return false;
+            }
+        }
+        for (EquipmentSlot slot : SLOTS) {
+            ItemStack s = p.getItemBySlot(slot);
+            if (s.getItem() != pieceFor(slot) || !s.hasTag() || !s.getTag().getBoolean(BOUND)) {
+                return false;
+            }
+        }
+        return devices == 1;
+    }
+
+    public static void stop(ServerPlayer p) {
+        boolean wasActive = HulkAbilities.isTransformed(p);
+        HulkAbilities.deactivateTransformed(p);
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.getItem() instanceof HulkArmorItem) inv.setItem(i, ItemStack.EMPTY);
+            else unlock(s);
+        }
+        ItemStack cursor = p.containerMenu.getCarried();
+        if (cursor.getItem() instanceof HulkArmorItem) p.containerMenu.setCarried(ItemStack.EMPTY);
+        else unlock(cursor);
+        if (wasActive) {
+            p.containerMenu.broadcastChanges();
+        }
+    }
+
+    public static void equipCommandSet(ServerPlayer p, UUID token) {
+        for (EquipmentSlot slot : SLOTS) {
+            ItemStack cur = p.getItemBySlot(slot);
+            if (!cur.isEmpty() && !(cur.getItem() instanceof HulkArmorItem)) {
+                if (!p.getInventory().add(cur)) p.drop(cur, false);
+            }
+            ItemStack piece = new ItemStack(pieceFor(slot));
+            piece.getOrCreateTag().putBoolean(BOUND, true);
+            piece.getOrCreateTag().putUUID(TOKEN, token);
+            p.setItemSlot(slot, piece);
+        }
+    }
+
+    // ---------- 防脱 / 防丢 / 防刷 / 生命周期事件 ----------
+
+    @SubscribeEvent
+    public static void onRightClickItem(PlayerInteractEvent.RightClickItem e) {
+        ItemStack s = e.getItemStack();
+        EquipmentSlot slot = Mob.getEquipmentSlotForItem(s);
+        if (slot.isArmor() && locked(e.getEntity().getItemBySlot(slot))) {
+            e.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock e) {
+        if (locked(e.getItemStack())) {
+            e.setUseBlock(Event.Result.DENY);
+            e.setUseItem(Event.Result.ALLOW);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract e) {
+        if (locked(e.getItemStack())) {
+            e.setCancellationResult(InteractionResult.PASS);
+            e.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific e) {
+        if (locked(e.getItemStack())) {
+            e.setCancellationResult(InteractionResult.PASS);
+            e.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onItemToss(ItemTossEvent e) {
+        ItemStack s = e.getEntity().getItem();
+        if (!locked(s)) return;
+        e.setCanceled(true);
+        if (s.getItem() instanceof HulkMorpherItem && e.getPlayer() instanceof ServerPlayer p) {
+            var inv = p.getInventory();
+            if (inv.items.contains(s) || inv.offhand.contains(s)) return;
+            int empty = inv.getFreeSlot();
+            if (empty >= 0) inv.setItem(empty, s);
+            else if (inv.offhand.get(0).isEmpty()) inv.setItem(40, s);
+            else {
+                stop(p);
+                unlock(s);
+                e.setCanceled(false);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onEntityJoin(EntityJoinLevelEvent e) {
+        if (e.getEntity() instanceof ItemEntity it && it.getItem().getItem() instanceof HulkArmorItem) {
+            e.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDeath(LivingDeathEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) stop(p);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDrops(LivingDropsEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer)) return;
+        e.getDrops().removeIf(it -> it.getItem().getItem() instanceof HulkArmorItem);
+        e.getDrops().forEach(it -> unlock(it.getItem()));
+    }
+
+    @SubscribeEvent public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) { cleanup(e); }
+    @SubscribeEvent public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) { cleanup(e); }
+    @SubscribeEvent public static void onRespawn(PlayerEvent.PlayerRespawnEvent e) { cleanup(e); }
+    @SubscribeEvent public static void onChangeDim(PlayerEvent.PlayerChangedDimensionEvent e) { cleanup(e); }
+
+    private static void cleanup(PlayerEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) stop(p);
+    }
+}

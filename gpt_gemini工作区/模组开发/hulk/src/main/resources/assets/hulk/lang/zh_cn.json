@@ -1,0 +1,16 @@
+{
+  "entity.hulk.hulk": "浩克",
+  "item.hulk.morpher": "浩克变身器",
+  "item.hulk.buffet_fried_rice": "自助餐炒饭",
+  "item.hulk.spawn_egg": "浩克刷怪蛋",
+  "item.hulk.helmet": "浩克战意之冠",
+  "item.hulk.chestplate": "浩克狂暴胸甲",
+  "item.hulk.leggings": "浩克紫裤护腿",
+  "item.hulk.boots": "浩克震地重靴",
+  "effect.hulk.rage": "浩克狂暴",
+  "subtitles.hulk.transform": "浩克：伽马变身",
+  "subtitles.hulk.super_jump": "浩克：超级跳跃",
+  "subtitles.hulk.land_slam": "浩克：落地冲击波",
+  "subtitles.hulk.smash_rage": "浩克：狂暴重击",
+  "subtitles.hulk.roar": "浩克：震天怒吼"
+}
