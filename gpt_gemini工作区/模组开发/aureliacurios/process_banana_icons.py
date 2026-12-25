@@ -192,8 +192,19 @@ def main():
                 icon.save(os.path.join(OUT_DIR, f"{item_id}.png"))
                 processed.append((item_id, icon))
 
-    # Generate visual verification sheet for all processed Banana icons
-    cols = 6
+    # 3. Final 1x2 horizontal sheet (charms)
+    charms_sheet = os.path.join(ARTIFACT_DIR, "bounty_and_phantom_charms_sheet_1798175259923.jpg")
+    if os.path.exists(charms_sheet):
+        cimg = Image.open(charms_sheet)
+        cw, ch = cimg.size
+        halves = [cimg.crop((0, 0, cw // 2, ch)), cimg.crop((cw // 2, 0, cw, ch))]
+        for (item_id, clear_holes), himg in zip([("crimson_bounty_charm", True), ("phantom_decoy_charm", False)], halves):
+            icon = chroma_key_floodfill(himg, mode="green", target_size=64, clear_interior_holes=clear_holes)
+            icon.save(os.path.join(OUT_DIR, f"{item_id}.png"))
+            processed.append((item_id, icon))
+
+    # Generate visual verification sheet for all 20 processed Banana icons
+    cols = 5
     rows = (len(processed) + cols - 1) // cols
     cell = 152
     sheet = Image.new("RGBA", (cols * cell, rows * cell), (30, 32, 40, 255))

@@ -24,16 +24,7 @@
     "subtitle": "subtitles.flashbang.flash",
     "sounds": [
       {
-        "name": "flashbang:variant_1",
-        "stream": true
-      }
-    ]
-  },
-  "variant_2": {
-    "subtitle": "subtitles.flashbang.flash",
-    "sounds": [
-      {
-        "name": "flashbang:variant_2",
+        "name": "flashbang:variant_0",
         "stream": true
       }
     ]

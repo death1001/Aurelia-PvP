@@ -61,6 +61,8 @@ public final class FlashOverlayState {
         elapsedTicks = 0;
         maxAlpha = merged[2] / 10000.0F;
         active = true;
+        FlashbangMod.LOGGER.info("Flashbang overlay triggered: variant={}, texture={}, totalTicks={}, maxAlpha={}",
+                variantIndex, TEXTURE_CACHE[variantIndex], totalTicks, maxAlpha);
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.getSoundManager() != null) {
