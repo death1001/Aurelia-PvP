@@ -1,0 +1,30 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="white_night"
+version="1.0.0"
+displayName="White Night: Vesper Cantor"
+description="白夜·圣骸骑士（V4.1）：三格敏捷中立剑士 Boss，攻击后进入敌对状态；配备六柄独立悬剑系统、圣裁三连斩、六剑成牢、御剑巡猎、白夜反刃、六剑归一与二阶段无冕圣骸。"
+
+[[dependencies.white_night]]
+modId="forge"
+mandatory=true
+versionRange="[47.4.10,48)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.white_night]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.white_night]]
+modId="geckolib"
+mandatory=true
+versionRange="[4.8,5)"
+ordering="AFTER"
+side="BOTH"
