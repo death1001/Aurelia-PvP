@@ -1,0 +1,15 @@
+{
+  "item.saiyan.saiyan_morpher": "Saiyan Morpher",
+  "item.saiyan.moonlight": "Moonlight",
+  "item.saiyan.saiyan_helmet": "Saiyan Battle Aura (Head)",
+  "item.saiyan.saiyan_chestplate": "Saiyan Battle Aura (Chest)",
+  "item.saiyan.saiyan_leggings": "Saiyan Battle Aura (Legs)",
+  "item.saiyan.saiyan_boots": "Saiyan Battle Aura (Feet)",
+  "itemGroup.saiyan": "Saiyan Five Forms",
+  "entity.saiyan.ki_projectile": "Ki Energy Blast",
+  "entity.saiyan.dragon_fist": "Dragon Fist",
+  "key.categories.saiyan": "Saiyan Five Forms Skills",
+  "key.saiyan.slot_z": "Saiyan Skill Z",
+  "key.saiyan.slot_x": "Saiyan Skill X",
+  "key.saiyan.slot_c": "Saiyan Skill C"
+}

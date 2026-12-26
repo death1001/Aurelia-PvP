@@ -1,0 +1,15 @@
+{
+  "item.saiyan.saiyan_morpher": "赛亚人变身器",
+  "item.saiyan.moonlight": "月光",
+  "item.saiyan.saiyan_helmet": "赛亚人战意护甲（头）",
+  "item.saiyan.saiyan_chestplate": "赛亚人战意护甲（胸）",
+  "item.saiyan.saiyan_leggings": "赛亚人战意护甲（腿）",
+  "item.saiyan.saiyan_boots": "赛亚人战意护甲（足）",
+  "itemGroup.saiyan": "赛亚人五形态",
+  "entity.saiyan.ki_projectile": "气功能量弹",
+  "entity.saiyan.dragon_fist": "神龙贯冲",
+  "key.categories.saiyan": "赛亚人五形态技能",
+  "key.saiyan.slot_z": "赛亚人技能 Z",
+  "key.saiyan.slot_x": "赛亚人技能 X",
+  "key.saiyan.slot_c": "赛亚人技能 C"
+}

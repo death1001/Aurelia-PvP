@@ -1,0 +1,39 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="saiyan"
+version="1.0.0"
+displayName="Saiyan Five Forms"
+description='''
+赛亚人五形态变身模组：基础赛亚人至超级赛亚人 4 五档完整 GeckoLib 骨骼替换渲染、怒气系统与竖直 HUD、限时飞行、五档 30 技能与组合连招、外置武器与护甲托管锁死。
+'''
+
+[[dependencies.saiyan]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.saiyan]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.saiyan]]
+modId="geckolib"
+mandatory=true
+versionRange="[4.4,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.saiyan]]
+modId="classskills"
+mandatory=true
+versionRange="[1.0,)"
+ordering="AFTER"
+side="BOTH"
