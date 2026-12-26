@@ -170,9 +170,12 @@ public final class BattleManager {
                         sp.sendSystemMessage(Component.literal("§a[断线重连] §f" + p.getName().getString() + " §7已重连回到战局！"));
                     }
                 }
-            } else if (ELIMINATED.contains(id) && !p.isSpectator()) {
-                p.setGameMode(GameType.SPECTATOR);
-                p.sendSystemMessage(Component.literal("§7你已在本局中被淘汰，当前已进入旁观模式。"));
+            } else if (ELIMINATED.contains(id)) {
+                if (!p.isSpectator()) {
+                    p.setGameMode(GameType.SPECTATOR);
+                    p.sendSystemMessage(Component.literal("§7你已在本局中被淘汰，当前已进入旁观模式。"));
+                }
+                SpectateManager.onEliminatedEnterSpectator(p);
             }
             rememberPlayer(p);
             if (p.server != null) {
@@ -185,6 +188,7 @@ public final class BattleManager {
 
     static void onPlayerLogout(ServerPlayer sp) {
         if (sp == null || sp.server == null) return;
+        SpectateManager.onPlayerLogout(sp);
         UUID id = sp.getUUID();
         int graceSec = PvpBattleConfig.DISCONNECT_GRACE_SECONDS.get();
         if (livePhase() && graceSec > 0 && !sp.isSpectator() && !ELIMINATED.contains(id)
@@ -414,6 +418,7 @@ public final class BattleManager {
         }
         if (isRunning()) {
             FtbTeamSync.clearOpposingRelations(server, buildRosterTeamMap(server));
+            SpectateManager.revalidatePermissions(server);
             if (!multiTeamMatch) {
                 Set<String> distinct = new HashSet<>();
                 for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
@@ -436,7 +441,7 @@ public final class BattleManager {
         }
     }
 
-    private static String detectClassShort(ServerPlayer p) {
+    static String detectClassShort(ServerPlayer p) {
         Set<String> tags = p.getTags();
         if (tags.contains("pvp_class_warrior")) return "战";
         if (tags.contains("pvp_class_mage")) return "法";
@@ -445,9 +450,17 @@ public final class BattleManager {
         return "";
     }
 
-    private static boolean isPlayerAliveInMatch(ServerPlayer sp) {
+    static boolean isPlayerAliveInMatch(ServerPlayer sp) {
         return !sp.isSpectator() && !ELIMINATED.contains(sp.getUUID())
             && (sp.isAlive() || PENDING_SAFE_RESPAWN.contains(sp.getUUID()));
+    }
+
+    static boolean isEliminated(UUID id) {
+        return ELIMINATED.contains(id);
+    }
+
+    static int killsOf(UUID id) {
+        return KILLS.getOrDefault(id, 0);
     }
     private static void admitVerifiedLate(MinecraftServer server) {
         if (CHECK_LATE.isEmpty() || !livePhase() || albaRoundAtStart==null
@@ -493,6 +506,7 @@ public final class BattleManager {
             p.setGameMode(GameType.SPECTATOR);
             return false;
         }
+        SpectateManager.clearSpectator(p);
         ScrollLanding.move(p,to);
         p.setHealth(p.getMaxHealth());
         ELIMINATED.remove(id);
@@ -607,6 +621,7 @@ public final class BattleManager {
         SCROLL_ROSTER.clear();
         SCROLL_DEATHS.clear();
         BattleScrolls.reset();
+        SpectateManager.resetForNewMatch(server);
         ELIMINATED.clear();
         PENDING_SAFE_RESPAWN.clear();
         DEATH_POS.clear();
@@ -715,6 +730,7 @@ public final class BattleManager {
             SCROLL_ROSTER.clear();
             SCROLL_DEATHS.clear();
             BattleScrolls.reset();
+            SpectateManager.clearAll(server);
             ELIMINATED.clear();
             PENDING_SAFE_RESPAWN.clear();
             DEATH_POS.clear();
@@ -806,6 +822,7 @@ public final class BattleManager {
         }
         ticksRemaining = 1;
         advanceIfNeeded(server);
+        SpectateManager.tick(server);
         syncAll(server);
         return getStatusLine(server);
     }
@@ -920,6 +937,7 @@ public final class BattleManager {
         }
 
         advanceIfNeeded(server);
+        SpectateManager.tick(server);
 
         // 每 20 tick（1 秒）结算毒圈真伤 + 断线超时检测 + 胜负检测 + 全员 HUD 同步
         if (tickCounter % 20 == 0) {
@@ -988,8 +1006,10 @@ public final class BattleManager {
                 SCROLL_DEATHS.put(victim.getUUID(),new ScrollDeath(++scrollDeathNumber,prior));
             }
             ELIMINATED.add(victim.getUUID());
+            SpectateManager.noteDeath(victim.getUUID(), killer != null ? killer.getUUID() : null);
             MinecraftServer server = victim.server;
             if (server != null) {
+                SpectateManager.onTargetInvalidated(server, victim.getUUID(), victim.getName().getString());
                 int alive = countAlivePlayers(server);
                 String killerStr = (killer != null && killer != victim) ? (" 被 §e" + killer.getName().getString() + " §c淘汰") : " 已阵亡淘汰";
                 for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
@@ -1015,7 +1035,8 @@ public final class BattleManager {
             if (dp != null) {
                 player.teleportTo(server.overworld(), dp.x, Math.max(70.0D, dp.y + 4.0D), dp.z, player.getYRot(), player.getXRot());
             }
-            player.sendSystemMessage(Component.literal("§7复活已关闭，你已进入旁观模式观战本局决战。"));
+            SpectateManager.onEliminatedEnterSpectator(player);
+            player.sendSystemMessage(Component.literal("§7复活已关闭，你已进入观战模式（§e左/右键§7切换存活玩家，§eV§7切换环视/过肩视角，§e滚轮§7调距，§eShift§7自由飞行）。"));
             syncAll(server);
             return;
         }

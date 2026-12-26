@@ -23,6 +23,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
@@ -105,7 +106,13 @@ public final class PvpBattleClient {
     @SubscribeEvent
     public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
         event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "battle_royale_hud", BR_HUD_OVERLAY);
+        event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "spectate_hud", SpectateClient.SPECTATE_HUD_OVERLAY);
         event.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(), "swap_scroll_hud", SWAP_SCROLL_HUD_OVERLAY);
+    }
+
+    @SubscribeEvent
+    public static void onRegisterKeys(RegisterKeyMappingsEvent event) {
+        event.register(SpectateClient.KEY_TOGGLE_VIEW);
     }
 
     private static int clientTeamIdxOf(Player p) {
@@ -207,12 +214,22 @@ public final class PvpBattleClient {
     }
 
     private static String relativeArrow(LocalPlayer p, double targetX, double targetZ) {
-        double dx = targetX - p.getX();
-        double dz = targetZ - p.getZ();
+        Minecraft mc = Minecraft.getInstance();
+        double refX = p.getX();
+        double refZ = p.getZ();
+        float refYaw = p.getYRot();
+        if (SpectateClient.isAttachedActive() && mc.gameRenderer != null) {
+            Vec3 camPos = mc.gameRenderer.getMainCamera().getPosition();
+            refX = camPos.x;
+            refZ = camPos.z;
+            refYaw = mc.gameRenderer.getMainCamera().getYRot();
+        }
+        double dx = targetX - refX;
+        double dz = targetZ - refZ;
         if (dx * dx + dz * dz < 4.0D) return "◎";
         // MC yaw: 0=+Z(South), 90=-X(West), 180=-Z(North), 270=+X(East)
         double targetYaw = Math.toDegrees(Math.atan2(-dx, dz));
-        double rel = (targetYaw - p.getYRot()) % 360.0D;
+        double rel = (targetYaw - refYaw) % 360.0D;
         if (rel < -180.0D) rel += 360.0D;
         if (rel > 180.0D) rel -= 360.0D;
         // 8 directions
@@ -256,10 +273,12 @@ public final class PvpBattleClient {
         if (p == null || mc.options.hideGui) return;
         Font font = mc.font;
 
+        double refX = mc.getCameraEntity() != null ? mc.getCameraEntity().getX() : p.getX();
+        double refZ = mc.getCameraEntity() != null ? mc.getCameraEntity().getZ() : p.getZ();
         double curX = interpCurX(st);
         double curZ = interpCurZ(st);
         double curR = interpCurR(st);
-        double distToCur = Math.hypot(p.getX() - curX, p.getZ() - curZ);
+        double distToCur = Math.hypot(refX - curX, refZ - curZ);
         boolean outsideStorm = st.mode() != BattleManager.MODE_GRACE && st.mode() != BattleManager.MODE_VICTORY
             && p.level().dimension() == Level.OVERWORLD
             && (st.mode() == BattleManager.MODE_FINAL_CLOSED || distToCur > curR);
@@ -299,7 +318,7 @@ public final class PvpBattleClient {
                     : "§a安全发育期 §7| §f距第 1 圈预告 §e" + fmtTime(st.ticksRemaining()) + " §7| §a死亡可复活";
                 topBorder = 0xFF4BE08A;
             } else {
-                double distToNext = Math.hypot(p.getX() - st.nextX(), p.getZ() - st.nextZ());
+                double distToNext = Math.hypot(refX - st.nextX(), refZ - st.nextZ());
                 boolean inNext = distToNext <= st.nextR();
                 String phaseTag = (st.mode() == BattleManager.MODE_SHRINKING ? "§c缩圈中 " : "§e待缩圈 ") + fmtTime(st.ticksRemaining());
                 if (inNext) {
@@ -337,7 +356,7 @@ public final class PvpBattleClient {
 
     private record SidebarRow(int type, String left, String right, int indent, int bgColor, int height) {}
 
-    private static String teamColor(int teamIdx) {
+    static String teamColor(int teamIdx) {
         return switch (teamIdx) {
             case 1 -> "§c";
             case 2 -> "§b";
@@ -347,7 +366,7 @@ public final class PvpBattleClient {
         };
     }
 
-    private static String teamShortName(int teamIdx) {
+    static String teamShortName(int teamIdx) {
         return switch (teamIdx) {
             case 1 -> "赤焰";
             case 2 -> "苍蓝";
@@ -357,7 +376,7 @@ public final class PvpBattleClient {
         };
     }
 
-    private static int teamAccentColor(int teamIdx) {
+    static int teamAccentColor(int teamIdx) {
         return switch (teamIdx) {
             case 1 -> 0xFFEF4444;
             case 2 -> 0xFF38BDF8;
@@ -477,7 +496,7 @@ public final class PvpBattleClient {
         ps.popPose();
     }
 
-    private static String formatClassBadge(String classShort) {
+    static String formatClassBadge(String classShort) {
         if (classShort == null || classShort.isEmpty()) return "§8[无]";
         return switch (classShort) {
             case "战" -> "§c[战]";
@@ -488,7 +507,7 @@ public final class PvpBattleClient {
         };
     }
 
-    private static String truncateToWidth(Font font, String text, int maxWidth) {
+    static String truncateToWidth(Font font, String text, int maxWidth) {
         if (text == null || text.isEmpty() || maxWidth <= 0) return "";
         if (font.width(text) <= maxWidth) return text;
         String ell = "…";
@@ -766,26 +785,26 @@ public final class PvpBattleClient {
             RenderSystem.depthMask(false);
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
-            // 1. 当前毒圈光幕（仅在玩家距边界 <= 220 格时渲染可见弧段，极低开销，缩圈期间客户端帧间平滑插值）
+            // 1. 当前毒圈光幕（仅在相机距边界 <= 220 格时渲染可见弧段，极低开销，缩圈期间客户端帧间平滑插值）
             double curX = interpCurX(st);
             double curZ = interpCurZ(st);
             double curR = interpCurR(st);
             if (curR > 1.0D && st.mode() != BattleManager.MODE_GRACE) {
-                double distToCenter = Math.hypot(p.getX() - curX, p.getZ() - curZ);
+                double distToCenter = Math.hypot(cam.x - curX, cam.z - curZ);
                 double distToEdge = Math.abs(distToCenter - curR);
                 if (distToEdge <= 220.0D) {
                     float r = st.mode() == BattleManager.MODE_SHRINKING ? 0.88f : 0.45f;
                     float g = st.mode() == BattleManager.MODE_SHRINKING ? 0.16f : 0.32f;
                     float b = st.mode() == BattleManager.MODE_SHRINKING ? 0.56f : 0.96f;
-                    drawCylinderArc(mat, p.getX(), p.getY(), p.getZ(), curX, curZ, curR, r, g, b, 0.24f, 0.85f);
+                    drawCylinderArc(mat, cam.x, cam.y, cam.z, curX, curZ, curR, r, g, b, 0.24f, 0.85f);
                 }
             }
 
             // 2. 等待阶段：淡白色下一安全区预告边界竖线
             if (st.mode() == BattleManager.MODE_WAITING && st.nextR() > 1.0D) {
-                double distToNext = Math.hypot(p.getX() - st.nextX(), p.getZ() - st.nextZ());
+                double distToNext = Math.hypot(cam.x - st.nextX(), cam.z - st.nextZ());
                 if (Math.abs(distToNext - st.nextR()) <= 200.0D) {
-                    drawPreviewRing(mat, p.getX(), p.getY(), p.getZ(), st.nextX(), st.nextZ(), st.nextR());
+                    drawPreviewRing(mat, cam.x, cam.y, cam.z, st.nextX(), st.nextZ(), st.nextR());
                 }
             }
 

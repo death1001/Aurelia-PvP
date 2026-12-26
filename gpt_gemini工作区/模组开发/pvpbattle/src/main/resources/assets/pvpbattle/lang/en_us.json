@@ -30,5 +30,7 @@
   "scroll.pvpbattle.swap_same_team": "That player is already on your team. Scroll not spent.",
   "scroll.pvpbattle.swap_both_solo": "Both players are solo; swapping teams has no effect (pick mode 1 or 3 instead).",
   "scroll.pvpbattle.swap_team_full": "Target team is already full (%s players max). Try mode 2 (Swap Teams) instead; scroll not spent.",
-  "scroll.pvpbattle.swap_no_empty_team": "All 4 teams are currently occupied; cannot form a new team. Scroll not spent."
+  "scroll.pvpbattle.swap_no_empty_team": "All 4 teams are currently occupied; cannot form a new team. Scroll not spent.",
+  "key.categories.pvpbattle": "Aurelia Battle Royale",
+  "key.pvpbattle.spectate_mode": "Spectate Camera Mode / Re-Attach"
 }

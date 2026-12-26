@@ -16,6 +16,7 @@ try {
         'pvp/damagepop/DamageTrackerEvents.class',
         'pvp/damagepop/DamagePopClient.class',
         'pvp/damagepop/DamagePopRenderer.class',
+        'pvp/damagepop/DamageFeedOverlay.class',
         'META-INF/mods.toml',
         'pack.mcmeta',
         'assets/damagepop/lang/zh_cn.json',
@@ -25,6 +26,10 @@ try {
         if ($entries -notcontains $req) {
             throw "Missing required JAR entry: $req"
         }
+    }
+    $forbidden = $entries | Where-Object { $_ -match 'Showcase|Test' }
+    if ($forbidden) {
+        throw "Forbidden test/showcase classes found in release JAR: $($forbidden -join ', ')"
     }
     Copy-Item -LiteralPath $file -Destination ../../../mods/ -Force
     Get-FileHash ../../../mods/damagepop-1.0.0.jar

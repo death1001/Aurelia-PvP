@@ -9,9 +9,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.fml.ModList;
 
@@ -38,7 +38,8 @@ public final class BattleAccess {
             for(String tag:TEAM_TAGS)if(caster.getTags().contains(tag)&&foe.getTags().contains(tag))return false;
             return Ftb.opponents(caster.getUUID(),foe.getUUID());
         }
-        return e instanceof Enemy || (e instanceof Mob mob && mob.getTarget()==caster);
+        if(e instanceof Player)return false;
+        return !(e instanceof ArmorStand);
     }
     /** Optional adapter. Unavailable team data only protects player targets, never disables PvE. */
     private static final class Ftb {

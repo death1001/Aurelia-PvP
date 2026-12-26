@@ -1,0 +1,22 @@
+{
+  "entity.zulan_titan.zulan_titan": "祖蓝泰坦 · 断线守卫",
+  "entity.zulan_titan.zulan_satellite": "祖蓝浮游单元",
+  "item.zulan_titan.zulan_titan_spawn_egg": "祖蓝泰坦刷怪蛋",
+  "bossbar.zulan_titan.normal": "祖蓝泰坦 · 断线守卫",
+  "bossbar.zulan_titan.overload": "祖蓝泰坦 · 协议失控 [过载]",
+  "bossbar.zulan_titan.exposed": "祖蓝泰坦 · 核心过热 [宕机露核]",
+  "subtitles.zulan_titan.wake_alert": "祖蓝泰坦：系统唤醒",
+  "subtitles.zulan_titan.footstep_heavy": "祖蓝泰坦：沉重机甲步伐",
+  "subtitles.zulan_titan.charge_dash": "祖蓝泰坦：破阵冲锋推进",
+  "subtitles.zulan_titan.ground_punch": "祖蓝泰坦：震地重拳",
+  "subtitles.zulan_titan.light_sweep_charge": "祖蓝泰坦：胸核蓄能",
+  "subtitles.zulan_titan.light_sweep_beam": "祖蓝泰坦：光束扫荡",
+  "subtitles.zulan_titan.gravity_pull": "祖蓝泰坦：引力牵引",
+  "subtitles.zulan_titan.gravity_slam": "祖蓝泰坦：引力重击",
+  "subtitles.zulan_titan.deploy_orbs": "祖蓝泰坦：释放浮游单元",
+  "subtitles.zulan_titan.overload_enter": "祖蓝泰坦：协议失控",
+  "subtitles.zulan_titan.overload_exhausted": "祖蓝泰坦：核心泄压宕机",
+  "subtitles.zulan_titan.adaptive_plate": "祖蓝泰坦：自适应装甲启动",
+  "subtitles.zulan_titan.satellite_fire": "浮游单元：能量射击",
+  "subtitles.zulan_titan.death_shutdown": "祖蓝泰坦：机甲停机"
+}

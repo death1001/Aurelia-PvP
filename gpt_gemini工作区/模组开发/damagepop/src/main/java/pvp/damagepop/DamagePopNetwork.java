@@ -11,7 +11,9 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class DamagePopNetwork {
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
+    private static final int MAX_SOURCE_LEN = 48;
+    private static final int MAX_TARGET_LEN = 40;
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(DamagePopMod.MOD_ID, "main"),
@@ -28,8 +30,26 @@ public final class DamagePopNetwork {
         float amount,
         byte kindOrdinal,
         boolean critical,
-        boolean selfFeedback
+        boolean selfFeedback,
+        boolean dealtByViewer,
+        String sourceName,
+        String targetName
     ) {
+        public static S2CPopupPacket worldOnly(
+            int targetEntityId,
+            double x,
+            double y,
+            double z,
+            float amount,
+            byte kindOrdinal,
+            boolean critical,
+            boolean selfFeedback
+        ) {
+            return new S2CPopupPacket(
+                targetEntityId, x, y, z, amount, kindOrdinal, critical, selfFeedback, false, "", ""
+            );
+        }
+
         public static void encode(S2CPopupPacket msg, FriendlyByteBuf buf) {
             buf.writeVarInt(msg.targetEntityId);
             buf.writeDouble(msg.x);
@@ -37,8 +57,14 @@ public final class DamagePopNetwork {
             buf.writeDouble(msg.z);
             buf.writeFloat(msg.amount);
             buf.writeByte(msg.kindOrdinal);
-            byte flags = (byte) ((msg.critical ? 1 : 0) | (msg.selfFeedback ? 2 : 0));
+            byte flags = (byte) ((msg.critical ? 1 : 0)
+                | (msg.selfFeedback ? 2 : 0)
+                | (msg.dealtByViewer ? 4 : 0));
             buf.writeByte(flags);
+            if (msg.dealtByViewer) {
+                buf.writeUtf(msg.sourceName == null ? "" : msg.sourceName, MAX_SOURCE_LEN);
+                buf.writeUtf(msg.targetName == null ? "" : msg.targetName, MAX_TARGET_LEN);
+            }
         }
 
         public static S2CPopupPacket decode(FriendlyByteBuf buf) {
@@ -49,6 +75,11 @@ public final class DamagePopNetwork {
             float amount = buf.readFloat();
             byte kind = buf.readByte();
             byte flags = buf.readByte();
+            boolean critical = (flags & 1) != 0;
+            boolean selfFeedback = (flags & 2) != 0;
+            boolean dealtByViewer = (flags & 4) != 0;
+            String sourceName = dealtByViewer ? buf.readUtf(MAX_SOURCE_LEN) : "";
+            String targetName = dealtByViewer ? buf.readUtf(MAX_TARGET_LEN) : "";
             return new S2CPopupPacket(
                 entityId,
                 x,
@@ -56,8 +87,11 @@ public final class DamagePopNetwork {
                 z,
                 amount,
                 kind,
-                (flags & 1) != 0,
-                (flags & 2) != 0
+                critical,
+                selfFeedback,
+                dealtByViewer,
+                sourceName,
+                targetName
             );
         }
 

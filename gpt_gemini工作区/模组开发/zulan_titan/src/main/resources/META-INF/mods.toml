@@ -1,0 +1,30 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="zulan_titan"
+version="1.0.0"
+displayName="Zulan Titan"
+description="祖蓝泰坦 · 断线守卫：六格高速重装机甲中立 Boss，五主动技能、协议失控过载/露核机制、自适应装甲、浮游单元与高饱和特效系统"
+
+[[dependencies.zulan_titan]]
+modId="forge"
+mandatory=true
+versionRange="[47.4.10,48)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.zulan_titan]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.zulan_titan]]
+modId="geckolib"
+mandatory=true
+versionRange="[4.8,5)"
+ordering="AFTER"
+side="BOTH"

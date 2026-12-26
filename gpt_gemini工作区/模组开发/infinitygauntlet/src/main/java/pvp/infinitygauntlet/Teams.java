@@ -5,7 +5,8 @@ import java.util.UUID;
 import com.mojang.logging.LogUtils;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.*;
-import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.fml.ModList;
 
 /** Explicit game teams, vanilla scoreboard or optional FTB Teams; unknown FTB relation is never hostile or friendly. */
@@ -43,8 +44,13 @@ final class Teams {
             ||a.isAlliedTo(e)||e.isAlliedTo(a))return false;
         if(e instanceof ServerPlayer b)return BattleBridge.scope(a)>=0 && BattleBridge.scope(a)==BattleBridge.scope(b)
             && !b.getAbilities().invulnerable && a.server.isPvpAllowed() && a.canHarmPlayer(b) && relation(a,b)==-1;
-        if(e instanceof OwnableEntity pet && pet.getOwnerUUID()!=null)return false;
-        return e instanceof Enemy || (e instanceof Mob m && m.getTarget()==a);
+        if(e instanceof Player)return false;
+        if(e instanceof OwnableEntity pet && pet.getOwnerUUID()!=null){
+            if(a.getUUID().equals(pet.getOwnerUUID()))return false;
+            var owner=a.server.getPlayerList().getPlayer(pet.getOwnerUUID());
+            return owner!=null && enemy(a,owner);
+        }
+        return !(e instanceof ArmorStand);
     }
     private Teams(){}
 }

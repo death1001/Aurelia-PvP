@@ -1,5 +1,6 @@
 package pvp.damagepop;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -16,7 +17,11 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TridentItem;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
@@ -42,6 +47,8 @@ public final class DamageTrackerEvents {
     private static final ResourceLocation GAZE_STAFF_ID = new ResourceLocation("thegaze", "gaze_staff");
 
     private record CritKey(UUID attackerUuid, int targetId) {}
+
+    private record AttackerResolution(ServerPlayer attacker, boolean fromGaze) {}
 
     private record GazeCast(
         UUID casterUuid,
@@ -179,7 +186,8 @@ public final class DamageTrackerEvents {
         }
 
         DamageSource source = event.getSource();
-        ServerPlayer attacker = resolveAttackerPlayer(target, source);
+        AttackerResolution resolved = resolveAttackerPlayer(target, source);
+        ServerPlayer attacker = resolved.attacker();
         boolean critical = false;
         if (attacker != null) {
             critical = consumeCrit(attacker.getUUID(), target.getId(), target.level().getGameTime());
@@ -190,10 +198,10 @@ public final class DamageTrackerEvents {
 
         DamageKind kind = DamageKind.classify(source);
         double anchorX = target.getX();
-        double anchorY = target.getY() + target.getBbHeight() * 0.72D;
+        double anchorY = target.getY() + target.getBbHeight() * 0.92D;
         double anchorZ = target.getZ();
 
-        DamagePopNetwork.S2CPopupPacket packet = new DamagePopNetwork.S2CPopupPacket(
+        DamagePopNetwork.S2CPopupPacket bystanderPacket = DamagePopNetwork.S2CPopupPacket.worldOnly(
             target.getId(),
             anchorX,
             anchorY,
@@ -204,23 +212,42 @@ public final class DamageTrackerEvents {
             false
         );
 
+        DamagePopNetwork.S2CPopupPacket attackerPacket = null;
+        if (attacker != null && attacker != target) {
+            String sourceName = resolveSourceName(attacker, source, kind, resolved.fromGaze());
+            String targetName = cleanName(target.getDisplayName().getString(), 36);
+            attackerPacket = new DamagePopNetwork.S2CPopupPacket(
+                target.getId(),
+                anchorX,
+                anchorY,
+                anchorZ,
+                amount,
+                (byte) kind.ordinal(),
+                critical,
+                false,
+                true,
+                sourceName,
+                targetName
+            );
+        }
+
         double maxDistSq = maxDistanceSq();
         DamagePopConfig.VisibilityMode mode = DamagePopConfig.visibilityMode();
 
         switch (mode) {
             case SELF_ONLY -> {
-                if (attacker != null && attacker != target && isInRange(attacker, target, maxDistSq)) {
-                    DamagePopNetwork.sendToPlayer(attacker, packet);
+                if (attacker != null && attackerPacket != null && isInRange(attacker, target, maxDistSq)) {
+                    DamagePopNetwork.sendToPlayer(attacker, attackerPacket);
                 }
             }
             case ALL_PLAYERS -> {
                 if (attacker != null && target.level() instanceof ServerLevel level) {
-                    sendToNearbyPlayers(level, target, maxDistSq, packet);
+                    sendToNearbyPlayers(level, target, maxDistSq, attacker, attackerPacket, bystanderPacket);
                 }
             }
             case ALL_ENTITIES -> {
                 if (target.level() instanceof ServerLevel level) {
-                    sendToNearbyPlayers(level, target, maxDistSq, packet);
+                    sendToNearbyPlayers(level, target, maxDistSq, attacker, attackerPacket, bystanderPacket);
                 }
             }
         }
@@ -241,7 +268,7 @@ public final class DamageTrackerEvents {
             return;
         }
 
-        DamagePopNetwork.S2CPopupPacket packet = new DamagePopNetwork.S2CPopupPacket(
+        DamagePopNetwork.S2CPopupPacket packet = DamagePopNetwork.S2CPopupPacket.worldOnly(
             player.getId(),
             player.getX(),
             player.getY() + player.getBbHeight() * 0.78D,
@@ -269,11 +296,11 @@ public final class DamageTrackerEvents {
         }
 
         DamageSource source = event.getDamageSource();
-        ServerPlayer attacker = resolveAttackerPlayer(blocker, source);
+        ServerPlayer attacker = resolveAttackerPlayer(blocker, source).attacker();
         double maxDistSq = maxDistanceSq();
 
         if (attacker != null && attacker != blocker && isInRange(attacker, blocker, maxDistSq)) {
-            DamagePopNetwork.S2CPopupPacket forAttacker = new DamagePopNetwork.S2CPopupPacket(
+            DamagePopNetwork.S2CPopupPacket forAttacker = DamagePopNetwork.S2CPopupPacket.worldOnly(
                 blocker.getId(),
                 blocker.getX(),
                 blocker.getY() + blocker.getBbHeight() * 0.72D,
@@ -287,7 +314,7 @@ public final class DamageTrackerEvents {
         }
 
         if (blocker instanceof ServerPlayer blockerPlayer) {
-            DamagePopNetwork.S2CPopupPacket forBlocker = new DamagePopNetwork.S2CPopupPacket(
+            DamagePopNetwork.S2CPopupPacket forBlocker = DamagePopNetwork.S2CPopupPacket.worldOnly(
                 blockerPlayer.getId(),
                 blockerPlayer.getX(),
                 blockerPlayer.getY() + blockerPlayer.getBbHeight() * 0.75D,
@@ -322,41 +349,163 @@ public final class DamageTrackerEvents {
         gazeTargetLinks.clear();
     }
 
-    private ServerPlayer resolveAttackerPlayer(LivingEntity target, DamageSource source) {
+    private String resolveSourceName(ServerPlayer attacker, DamageSource source, DamageKind kind, boolean fromGaze) {
+        if (fromGaze) {
+            Item gazeItem = ForgeRegistries.ITEMS.getValue(GAZE_STAFF_ID);
+            if (gazeItem != null) {
+                String n = cleanName(gazeItem.getDescription().getString(), 40);
+                if (!n.isEmpty()) {
+                    return n;
+                }
+            }
+            return "凝视法杖";
+        }
+
+        Entity direct = source != null ? source.getDirectEntity() : null;
+        if (direct != null && direct != attacker) {
+            CompoundTag data = direct.getPersistentData();
+            String tagged = firstNonEmpty(
+                data.getString("pvp_skill_name"),
+                data.getString("pvp_weapon_name")
+            );
+            if (!tagged.isEmpty()) {
+                return cleanName(tagged, 40);
+            }
+            if (direct.hasCustomName() && direct.getCustomName() != null) {
+                String custom = cleanName(direct.getCustomName().getString(), 40);
+                if (!custom.isEmpty()) {
+                    return custom;
+                }
+            }
+            if (direct instanceof AbstractArrow) {
+                String rangedWeapon = findHeldRangedOrCustomWeapon(attacker);
+                if (!rangedWeapon.isEmpty()) {
+                    return rangedWeapon;
+                }
+            }
+            ResourceLocation directId = ForgeRegistries.ENTITY_TYPES.getKey(direct.getType());
+            if (directId != null && !"minecraft".equals(directId.getNamespace())) {
+                String modEntityName = cleanName(direct.getName().getString(), 40);
+                if (!modEntityName.isEmpty() && !modEntityName.contains("entity.")) {
+                    return modEntityName;
+                }
+            }
+            String held = heldWeaponName(attacker);
+            if (!held.isEmpty()) {
+                return held;
+            }
+            String directName = cleanName(direct.getName().getString(), 40);
+            if (!directName.isEmpty() && !directName.contains("entity.")) {
+                return directName;
+            }
+        }
+
+        String held = heldWeaponName(attacker);
+        if (!held.isEmpty()) {
+            return held;
+        }
+        return "";
+    }
+
+    private static String findHeldRangedOrCustomWeapon(ServerPlayer attacker) {
+        ItemStack main = attacker.getMainHandItem();
+        if (isRangedOrCustomWeapon(main)) {
+            return cleanName(main.getHoverName().getString(), 40);
+        }
+        ItemStack off = attacker.getOffhandItem();
+        if (isRangedOrCustomWeapon(off)) {
+            return cleanName(off.getHoverName().getString(), 40);
+        }
+        return heldWeaponName(attacker);
+    }
+
+    private static boolean isRangedOrCustomWeapon(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        Item item = stack.getItem();
+        if (item instanceof BowItem || item instanceof CrossbowItem || item instanceof TridentItem) {
+            return true;
+        }
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
+        return id != null && !"minecraft".equals(id.getNamespace());
+    }
+
+    private static String heldWeaponName(ServerPlayer attacker) {
+        ItemStack main = attacker.getMainHandItem();
+        if (!main.isEmpty()) {
+            return cleanName(main.getHoverName().getString(), 40);
+        }
+        ItemStack off = attacker.getOffhandItem();
+        if (!off.isEmpty() && isRangedOrCustomWeapon(off)) {
+            return cleanName(off.getHoverName().getString(), 40);
+        }
+        return "";
+    }
+
+    private static String firstNonEmpty(String a, String b) {
+        if (a != null && !a.isBlank()) {
+            return a;
+        }
+        if (b != null && !b.isBlank()) {
+            return b;
+        }
+        return "";
+    }
+
+    private static String cleanName(String raw, int maxLen) {
+        if (raw == null || raw.isEmpty()) {
+            return "";
+        }
+        String stripped = ChatFormatting.stripFormatting(raw);
+        if (stripped == null) {
+            stripped = raw;
+        }
+        stripped = stripped.replace('\n', ' ').replace('\r', ' ').trim();
+        if (stripped.length() > maxLen) {
+            return stripped.substring(0, maxLen);
+        }
+        return stripped;
+    }
+
+    private AttackerResolution resolveAttackerPlayer(LivingEntity target, DamageSource source) {
         if (source == null) {
-            return null;
+            return new AttackerResolution(null, false);
         }
         Entity srcEntity = source.getEntity();
         Entity directEntity = source.getDirectEntity();
 
         if (srcEntity instanceof ServerPlayer sp) {
-            return sp;
+            return new AttackerResolution(sp, false);
         }
 
         ServerPlayer fromDirectOwner = extractOwnerPlayer(directEntity);
         if (fromDirectOwner != null) {
-            return fromDirectOwner;
+            return new AttackerResolution(fromDirectOwner, false);
         }
 
         ServerPlayer fromSrcOwner = extractOwnerPlayer(srcEntity);
         if (fromSrcOwner != null) {
-            return fromSrcOwner;
+            return new AttackerResolution(fromSrcOwner, false);
         }
 
         ServerPlayer fromDirectPdc = extractShooterFromPersistentData(target, directEntity);
         if (fromDirectPdc != null) {
-            return fromDirectPdc;
+            return new AttackerResolution(fromDirectPdc, false);
         }
 
         ServerPlayer fromSrcPdc = extractShooterFromPersistentData(target, srcEntity);
         if (fromSrcPdc != null) {
-            return fromSrcPdc;
+            return new AttackerResolution(fromSrcPdc, false);
         }
 
         if (srcEntity == null && directEntity == null && "magic".equals(source.getMsgId())) {
-            return resolveGazeAttacker(target);
+            ServerPlayer gaze = resolveGazeAttacker(target);
+            if (gaze != null) {
+                return new AttackerResolution(gaze, true);
+            }
         }
-        return null;
+        return new AttackerResolution(null, false);
     }
 
     private static ServerPlayer extractOwnerPlayer(Entity carrier) {
@@ -490,11 +639,17 @@ public final class DamageTrackerEvents {
         ServerLevel level,
         Entity anchor,
         double maxDistSq,
-        DamagePopNetwork.S2CPopupPacket packet
+        ServerPlayer attacker,
+        DamagePopNetwork.S2CPopupPacket attackerPacket,
+        DamagePopNetwork.S2CPopupPacket bystanderPacket
     ) {
         for (ServerPlayer player : level.players()) {
             if (player.distanceToSqr(anchor) <= maxDistSq) {
-                DamagePopNetwork.sendToPlayer(player, packet);
+                if (attacker != null && attackerPacket != null && player == attacker) {
+                    DamagePopNetwork.sendToPlayer(player, attackerPacket);
+                } else {
+                    DamagePopNetwork.sendToPlayer(player, bystanderPacket);
+                }
             }
         }
     }

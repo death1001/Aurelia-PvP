@@ -118,7 +118,16 @@ def detect_instance_graphics_mode() -> str:
     return "1"
 
 
-def prepare_sandbox(sandbox: Path, mod_jar: Path, world_name: str, graphics_mode: str | None = None):
+def detect_instance_lang() -> str:
+    opts_path = ROOT / "options.txt"
+    if opts_path.exists():
+        for line in opts_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if line.startswith("lang:"):
+                return line.split(":", 1)[1].strip() or "zh_cn"
+    return "en_us"
+
+
+def prepare_sandbox(sandbox: Path, mod_jar: Path, world_name: str, graphics_mode: str | None = None, extra_mods: list[Path] | None = None):
     sandbox.mkdir(parents=True, exist_ok=True)
     mods_dir = sandbox / "mods"
     if mods_dir.exists():
@@ -131,6 +140,11 @@ def prepare_sandbox(sandbox: Path, mod_jar: Path, world_name: str, graphics_mode
         if any(f.name.startswith(pref) for pref in MINIMAL_MOD_PREFIXES):
             shutil.copy2(f, mods_dir / f.name)
             copied.append(f.name)
+    for extra in (extra_mods or []):
+        extra_path = extra.resolve()
+        if extra_path.is_file():
+            shutil.copy2(extra_path, mods_dir / extra_path.name)
+            copied.append(extra_path.name)
     shutil.copy2(mod_jar, mods_dir / mod_jar.name)
     copied.append(mod_jar.name)
     print(f"[INFO] Sandbox mods ({len(copied)}): {', '.join(sorted(copied))}")
@@ -144,9 +158,10 @@ def prepare_sandbox(sandbox: Path, mod_jar: Path, world_name: str, graphics_mode
             shutil.copy2(src_cfg, cfg_dir / fn)
 
     gmode = graphics_mode if graphics_mode is not None else detect_instance_graphics_mode()
-    print(f"[INFO] Sandbox graphicsMode={gmode} (matching real instance options.txt)")
+    lang = detect_instance_lang()
+    print(f"[INFO] Sandbox graphicsMode={gmode}, lang={lang} (matching real instance options.txt)")
 
-    # Clean options.txt: no pause on focus loss, no fullscreen, muted audio, match real graphicsMode
+    # Clean options.txt: no pause on focus loss, no fullscreen, muted audio, match real graphicsMode & lang
     opts = sandbox / "options.txt"
     opts.write_text(
         "\n".join([
@@ -156,6 +171,7 @@ def prepare_sandbox(sandbox: Path, mod_jar: Path, world_name: str, graphics_mode
             "renderDistance:8",
             "simulationDistance:6",
             f"graphicsMode:{gmode}",
+            f"lang:{lang}",
             "guiScale:2",
             "gamma:0.5",
             "fov:0.0",
@@ -195,7 +211,7 @@ def prepare_sandbox(sandbox: Path, mod_jar: Path, world_name: str, graphics_mode
 def run_once(args, out_dir: Path, graphics_mode: str | None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     sandbox = args.sandbox.resolve()
-    prepare_sandbox(sandbox, args.mod_jar.resolve(), args.world, graphics_mode)
+    prepare_sandbox(sandbox, args.mod_jar.resolve(), args.world, graphics_mode, args.extra_mod)
 
     meta = json.loads(VERSION_JSON.read_text(encoding="utf-8"))
     cp = build_classpath(meta)
@@ -283,6 +299,8 @@ def main() -> int:
     parser.add_argument("--dual-graphics", action="store_true",
                         help="Run back-to-back verification in BOTH graphicsMode=1 (Fancy) and graphicsMode=2 (Fabulous)")
     parser.add_argument("--extra-jvm", action="append", default=[])
+    parser.add_argument("--extra-mod", type=Path, action="append", default=[],
+                        help="Optional additional mod JAR(s) to copy into sandbox mods/")
     args = parser.parse_args()
 
     out_root = args.out.resolve()

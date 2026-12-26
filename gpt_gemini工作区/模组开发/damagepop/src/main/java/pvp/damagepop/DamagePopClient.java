@@ -5,7 +5,9 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -31,6 +33,9 @@ public final class DamagePopClient {
             return;
         }
         DamagePopRenderer.onPopup(packet);
+        if (packet.dealtByViewer() && packet.kind().isDamage()) {
+            DamageFeedOverlay.onDamageDealt(packet);
+        }
     }
 
     @Mod.EventBusSubscriber(modid = DamagePopMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
@@ -38,6 +43,11 @@ public final class DamagePopClient {
         @SubscribeEvent
         public static void onRegisterKeys(RegisterKeyMappingsEvent event) {
             event.register(TOGGLE_KEY);
+        }
+
+        @SubscribeEvent
+        public static void onRegisterGuiOverlays(RegisterGuiOverlaysEvent event) {
+            event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "damage_feed", DamageFeedOverlay.OVERLAY);
         }
     }
 
@@ -48,6 +58,8 @@ public final class DamagePopClient {
             if (event.phase != TickEvent.Phase.END) {
                 return;
             }
+            DamageFeedOverlay.tick();
+
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null) {
                 return;
@@ -56,6 +68,7 @@ public final class DamagePopClient {
                 runtimeEnabled = !runtimeEnabled;
                 if (!runtimeEnabled) {
                     DamagePopRenderer.clear();
+                    DamageFeedOverlay.clear();
                 }
                 Component msg = Component.translatable(
                     runtimeEnabled ? "damagepop.toggle.on" : "damagepop.toggle.off"

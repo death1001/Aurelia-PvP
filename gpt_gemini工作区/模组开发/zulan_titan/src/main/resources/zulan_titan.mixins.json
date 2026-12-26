@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "pvp.zulantitan.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "ZulanFabulousDepthFixMixin",
+    "ZulanFabulousCompositeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

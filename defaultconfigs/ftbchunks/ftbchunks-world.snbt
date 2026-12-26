@@ -1,0 +1,23 @@
+# Default config file that will be copied to serverconfig/ftbchunks-world.snbt if it doesn't exist!
+# PvP map preset: press M to open large map, teammates only, no minimap radar, no chunk claiming.
+
+{
+	ally_mode: "forced_none"
+	disable_protection: true
+	force_disable_minimap: true
+	location_mode_override: false
+	long_range_tracker_interval: 20
+	max_claimed_chunks: 0
+	max_force_loaded_chunks: 0
+	pvp_mode: "always"
+	team_prop_defaults: {
+		def_claim_visibility: "private"
+		def_player_visibility: "private"
+		def_pvp: true
+	}
+	waypoint_sharing: {
+		waypoint_sharing_party: true
+		waypoint_sharing_players: false
+		waypoint_sharing_server: false
+	}
+}

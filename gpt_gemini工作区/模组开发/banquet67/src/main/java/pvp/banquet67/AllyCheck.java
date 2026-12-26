@@ -6,9 +6,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
-import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.fml.ModList;
+import pvp.banquet67.entity.BanquetCoreEntity;
+import pvp.banquet67.entity.Performer;
 
 import java.lang.reflect.Method;
 import java.util.Collection;
@@ -62,10 +64,11 @@ public final class AllyCheck {
         return false;
     }
 
-    /** 领域有效敌对目标：仅敌对玩家、敌对怪物（Enemy），排除友好 NPC、本模组实体及友方。 */
+    /** 领域有效敌对目标：敌对玩家及除本模组演出实体/核心/盔甲架/友方外的所有活体目标（含中立生物、假人与 Boss）。 */
     public static boolean isValidDomainTarget(MinecraftServer server, Collection<UUID> casterIds, LivingEntity target) {
         if (target == null || !target.isAlive() || target.isRemoved()) return false;
-        if (!(target instanceof ServerPlayer) && !(target instanceof Enemy)) return false;
+        if (target instanceof BanquetCoreEntity || target instanceof Performer || target instanceof ArmorStand) return false;
+        if (target instanceof Player && !(target instanceof ServerPlayer)) return false;
         return !isFriendlyToAny(server, casterIds, target);
     }
 

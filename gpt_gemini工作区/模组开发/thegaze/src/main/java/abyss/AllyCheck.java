@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.common.ForgeConfigSpec;
@@ -19,15 +20,15 @@ public final class AllyCheck {
     private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
     private static final ForgeConfigSpec.BooleanValue PROTECT_NEUTRAL = BUILDER
         .comment("Protect non-enemy mobs unless targeting the caster or an ally.")
-        .define("protectNeutralMobs", true);
+        .define("protectNeutralMobs", false);
     static final ForgeConfigSpec CONFIG = BUILDER.build();
 
     public static boolean isFriendly(ServerPlayer caster, LivingEntity target) {
-        if (target.isSpectator() || target instanceof Player p && p.isCreative()) return true;
+        if (target.isSpectator() || target instanceof Player p && p.isCreative() || target instanceof ArmorStand) return true;
         if (allied(caster, target)) return true;
         if (target instanceof Player || target instanceof Enemy) return false;
-        if (!(target instanceof Mob mob)) return true;
         if (!PROTECT_NEUTRAL.get()) return false;
+        if (!(target instanceof Mob mob)) return true;
         LivingEntity victim = mob.getTarget();
         // Passive protection alone does not make a mob a teammate.
         return victim == null || !victim.isAlive() || !allied(caster, victim);

@@ -72,7 +72,7 @@ public final class StandaloneForgeTests {
             g.assertTrue(BattleAccess.area(l,new Vec3(13680,80,-2335)),"Old lobby coordinates are allowed");
             var nether=server.getLevel(net.minecraft.world.level.Level.NETHER);
             g.assertTrue(nether!=null && BattleAccess.canCast(actor(nether,at)) && BattleAccess.area(nether,at),"Nether round-free use");
-            g.assertTrue(!BattleAccess.target(caster,caster)&&!BattleAccess.target(caster,cow),"No self/passive damage");
+            g.assertTrue(!BattleAccess.target(caster,caster)&&BattleAccess.target(caster,cow),"No self damage; neutral/passive mobs allowed");
             server.setPvpAllowed(false);
             g.assertTrue(BattleAccess.canCast(caster)&&BattleAccess.target(caster,mob)&&!BattleAccess.target(caster,enemy),"PvP-off PvE/PvP filter");
             server.setPvpAllowed(true);

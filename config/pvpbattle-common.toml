@@ -47,3 +47,14 @@
 	#Range: 1 ~ 120
 	swapCooldownSeconds = 10
 
+[spectate]
+	#淘汰进入旁观模式后是否自动附着到存活玩家背后观战
+	autoAttachOnElimination = true
+	#是否允许淘汰后立即切换观战全场任意存活玩家（false 时有存活队友仅限观战队友，全队团灭后解锁全场）
+	allowAnyAlive = true
+	#是否允许观战者按 Shift 脱离附着进入自由飞行观战
+	allowFreeRoam = true
+	#被观战目标阵亡/离线后停留缓冲 tick 数（20 tick = 1 秒），随后自动切下一位存活玩家
+	#Range: 0 ~ 100
+	deathLingerTicks = 20
+
