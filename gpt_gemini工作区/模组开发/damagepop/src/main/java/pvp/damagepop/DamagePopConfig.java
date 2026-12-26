@@ -27,6 +27,14 @@ public final class DamagePopConfig {
     public static final ForgeConfigSpec.BooleanValue OUTLINED_TEXT;
     public static final ForgeConfigSpec.BooleanValue SEE_THROUGH_WALLS;
 
+    public static final ForgeConfigSpec.BooleanValue FEED_ENABLED;
+    public static final ForgeConfigSpec.IntValue FEED_MAX_ROWS;
+    public static final ForgeConfigSpec.DoubleValue FEED_DURATION_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue FEED_SCALE;
+    public static final ForgeConfigSpec.IntValue FEED_OFFSET_X;
+    public static final ForgeConfigSpec.IntValue FEED_OFFSET_Y;
+    public static final ForgeConfigSpec.BooleanValue FEED_MERGE_COMBO;
+
     static {
         ForgeConfigSpec.Builder cb = new ForgeConfigSpec.Builder();
         cb.push("server");
@@ -54,27 +62,52 @@ public final class DamagePopConfig {
         ForgeConfigSpec.Builder cl = new ForgeConfigSpec.Builder();
         cl.push("visuals");
         CLIENT_ENABLED = cl
-            .comment("客户端伤害飘字总开关")
+            .comment("客户端伤害飘字与播报总开关")
             .define("enabled", true);
         TEXT_SCALE = cl
-            .comment("飘字缩放倍率（偏清爽推荐 0.9 ~ 1.1）")
-            .defineInRange("textScale", 1.0D, 0.5D, 2.0D);
+            .comment("3D 飘字缩放倍率（默认 1.0 已做清晰放大，可按需微调 0.5 ~ 2.5）")
+            .defineInRange("textScale", 1.0D, 0.5D, 2.5D);
         LIFETIME_SCALE = cl
-            .comment("飘字停留时长倍率")
+            .comment("3D 飘字停留时长倍率")
             .defineInRange("lifetimeScale", 1.0D, 0.5D, 2.0D);
         SHOW_DECIMALS = cl
             .comment("非整数伤害是否保留 1 位小数（整数自动省略 .0）")
             .define("showDecimals", true);
         CRIT_PREFIX = cl
-            .comment("暴击数字是否显示轻巧星标前缀 (✦)")
+            .comment("暴击数字是否显示星标前缀 (✦)")
             .define("critPrefix", true);
         OUTLINED_TEXT = cl
-            .comment("是否使用清爽细描边（关闭后降级为单向投影）")
+            .comment("是否使用高对比度全向描边（关闭后降级为单向投影）")
             .define("outlinedText", true);
         SEE_THROUGH_WALLS = cl
             .comment("是否允许隔墙显示飘字（默认 false 以维护 PvP 公平性）")
             .define("seeThroughWalls", false);
         cl.pop();
+
+        cl.push("feed");
+        FEED_ENABLED = cl
+            .comment("是否在屏幕右上角显示精简版伤害播报（仅播报自己打出的伤害，自动避让药水图标与大逃杀侧边栏）")
+            .define("enabled", true);
+        FEED_MAX_ROWS = cl
+            .comment("右上角伤害播报同屏最多显示条数")
+            .defineInRange("maxRows", 5, 1, 8);
+        FEED_DURATION_SECONDS = cl
+            .comment("单条伤害播报停留时长（秒）")
+            .defineInRange("durationSeconds", 3.2D, 1.0D, 8.0D);
+        FEED_SCALE = cl
+            .comment("右上角伤害播报整体缩放倍率")
+            .defineInRange("scale", 1.0D, 0.6D, 1.6D);
+        FEED_OFFSET_X = cl
+            .comment("右上角伤害播报水平微调偏移（像素，负值向左）")
+            .defineInRange("offsetX", 0, -400, 400);
+        FEED_OFFSET_Y = cl
+            .comment("右上角伤害播报垂直微调偏移（像素，正值向下）")
+            .defineInRange("offsetY", 0, -400, 400);
+        FEED_MERGE_COMBO = cl
+            .comment("短时间内（0.55 秒）同一来源连续命中同一目标时自动合并为连击计数 (×N)")
+            .define("mergeCombo", true);
+        cl.pop();
+
         CLIENT_SPEC = cl.build();
     }
 
@@ -130,5 +163,33 @@ public final class DamagePopConfig {
 
     public static boolean seeThroughWalls() {
         return CLIENT_SPEC.isLoaded() && SEE_THROUGH_WALLS.get();
+    }
+
+    public static boolean feedEnabled() {
+        return !CLIENT_SPEC.isLoaded() || FEED_ENABLED.get();
+    }
+
+    public static int feedMaxRows() {
+        return CLIENT_SPEC.isLoaded() ? FEED_MAX_ROWS.get() : 5;
+    }
+
+    public static float feedDurationSeconds() {
+        return CLIENT_SPEC.isLoaded() ? FEED_DURATION_SECONDS.get().floatValue() : 3.2f;
+    }
+
+    public static float feedScale() {
+        return CLIENT_SPEC.isLoaded() ? FEED_SCALE.get().floatValue() : 1.0f;
+    }
+
+    public static int feedOffsetX() {
+        return CLIENT_SPEC.isLoaded() ? FEED_OFFSET_X.get() : 0;
+    }
+
+    public static int feedOffsetY() {
+        return CLIENT_SPEC.isLoaded() ? FEED_OFFSET_Y.get() : 0;
+    }
+
+    public static boolean feedMergeCombo() {
+        return !CLIENT_SPEC.isLoaded() || FEED_MERGE_COMBO.get();
     }
 }

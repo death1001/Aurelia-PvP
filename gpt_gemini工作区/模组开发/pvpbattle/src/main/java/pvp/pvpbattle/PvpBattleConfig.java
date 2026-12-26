@@ -19,6 +19,10 @@ public final class PvpBattleConfig {
     public static final ForgeConfigSpec.BooleanValue TEAM_SPAWN_TOGETHER;
     public static final ForgeConfigSpec.BooleanValue RESPAWN_NEAR_TEAMMATE;
     public static final ForgeConfigSpec.BooleanValue AUTO_START_PVPLOOT;
+    public static final ForgeConfigSpec.BooleanValue AUTO_ATTACH_ON_ELIMINATION;
+    public static final ForgeConfigSpec.BooleanValue SPECTATE_ALLOW_ANY_ALIVE;
+    public static final ForgeConfigSpec.BooleanValue SPECTATE_ALLOW_FREE_ROAM;
+    public static final ForgeConfigSpec.IntValue SPECTATE_DEATH_LINGER_TICKS;
     public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> WAIT_SECONDS;
     public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> SHRINK_SECONDS;
     public static final ForgeConfigSpec.ConfigValue<List<? extends Double>> TARGET_RADII;
@@ -31,6 +35,8 @@ public final class PvpBattleConfig {
     public static final ForgeConfigSpec.IntValue KILL_BOARD_MAX_ROWS;
     public static final ForgeConfigSpec.BooleanValue SHOW_TOP_DIRECTION_BAR;
     public static final ForgeConfigSpec.BooleanValue SHOW_SQUAD_HUD;
+    public static final ForgeConfigSpec.DoubleValue SPECTATE_DEFAULT_DISTANCE;
+    public static final ForgeConfigSpec.DoubleValue SPECTATE_SHOULDER_SMOOTHING;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -45,6 +51,13 @@ public final class PvpBattleConfig {
         TEAM_SPAWN_TOGETHER = b.comment("开局时是否让同一小队成员集结落在同一区域周边（false 则全员各自随机分散）").define("teamSpawnTogether", true);
         RESPAWN_NEAR_TEAMMATE = b.comment("前几圈自然复活时是否优先空投在存活队友附近安全点").define("respawnNearTeammate", true);
         AUTO_START_PVPLOOT = b.comment("开启大逃杀时是否自动执行 /pvploot start 刷新全图宝箱并发罗盘").define("autoStartPvpLoot", true);
+        b.pop();
+
+        b.push("spectate");
+        AUTO_ATTACH_ON_ELIMINATION = b.comment("淘汰进入旁观模式后是否自动附着到存活玩家背后观战").define("autoAttachOnElimination", true);
+        SPECTATE_ALLOW_ANY_ALIVE = b.comment("是否允许淘汰后立即切换观战全场任意存活玩家（false 时有存活队友仅限观战队友，全队团灭后解锁全场）").define("allowAnyAlive", true);
+        SPECTATE_ALLOW_FREE_ROAM = b.comment("是否允许观战者按 Shift 脱离附着进入自由飞行观战").define("allowFreeRoam", true);
+        SPECTATE_DEATH_LINGER_TICKS = b.comment("被观战目标阵亡/离线后停留缓冲 tick 数（20 tick = 1 秒），随后自动切下一位存活玩家").defineInRange("deathLingerTicks", 20, 0, 100);
         b.pop();
 
         b.push("scrolls");
@@ -73,6 +86,11 @@ public final class PvpBattleConfig {
         KILL_BOARD_MAX_ROWS = c.comment("右侧战况栏击杀榜最多显示人数（默认 5）").defineInRange("killBoardMaxRows", 5, 1, 10);
         SHOW_TOP_DIRECTION_BAR = c.comment("是否显示屏幕顶部安全区方向与进圈距离单行栏").define("showTopDirectionBar", true);
         SHOW_SQUAD_HUD = c.comment("是否在屏幕左上角显示己方小队专属状态卡片（队友血量、护盾、方向距离与复活状态）").define("showSquadHud", true);
+        c.pop();
+
+        c.push("spectate");
+        SPECTATE_DEFAULT_DISTANCE = c.comment("附着观战默认后置相机距离（格，滚轮可在 2.5~7.0 间动态调节）").defineInRange("defaultDistance", 4.2D, 2.5D, 7.0D);
+        SPECTATE_SHOULDER_SMOOTHING = c.comment("过肩跟随模式下镜头转向平滑系数（越大跟手越快，越小越柔和防晕）").defineInRange("shoulderSmoothing", 10.0D, 2.0D, 30.0D);
         c.pop();
         CLIENT_SPEC = c.build();
     }

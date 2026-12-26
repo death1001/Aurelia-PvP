@@ -7,4 +7,12 @@ dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+// Explicit Mojmap + SRG selectors replace the annotation processor/refmap.
+jar {
+    manifest.attributes('MixinConfigs': 'pvpbattle.mixins.json')
+}
 jar.finalizedBy('reobfJar')
+
+if (project.hasProperty('spectateShowcase')) {
+    sourceSets.main.java.srcDir 'src/spectateShowcase/java'
+}

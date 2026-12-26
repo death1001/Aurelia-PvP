@@ -10,10 +10,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -60,7 +60,10 @@ public final class BattleAccess {
             }
             return Ftb.opponents(caster.getUUID(), foe.getUUID());
         }
-        return entity instanceof Enemy || (entity instanceof Mob mob && mob.getTarget() == caster);
+        if (entity instanceof Player) {
+            return false;
+        }
+        return !(entity instanceof ArmorStand);
     }
 
     public static boolean insideWorldBorder(ServerLevel level, Vec3 pos) {

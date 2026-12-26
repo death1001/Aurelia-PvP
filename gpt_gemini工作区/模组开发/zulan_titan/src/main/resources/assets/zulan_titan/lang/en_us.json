@@ -1,0 +1,22 @@
+{
+  "entity.zulan_titan.zulan_titan": "Zulan Titan - Disconnected Warden",
+  "entity.zulan_titan.zulan_satellite": "Zulan Floating Satellite",
+  "item.zulan_titan.zulan_titan_spawn_egg": "Zulan Titan Spawn Egg",
+  "bossbar.zulan_titan.normal": "Zulan Titan - Disconnected Warden",
+  "bossbar.zulan_titan.overload": "Zulan Titan - Protocol Override [OVERLOAD]",
+  "bossbar.zulan_titan.exposed": "Zulan Titan - Core Overheated [EXPOSED]",
+  "subtitles.zulan_titan.wake_alert": "Zulan Titan powers online",
+  "subtitles.zulan_titan.footstep_heavy": "Zulan Titan stomps",
+  "subtitles.zulan_titan.charge_dash": "Zulan Titan charges",
+  "subtitles.zulan_titan.ground_punch": "Zulan Titan slams the ground",
+  "subtitles.zulan_titan.light_sweep_charge": "Zulan Titan core charges",
+  "subtitles.zulan_titan.light_sweep_beam": "Zulan Titan sweeps plasma beam",
+  "subtitles.zulan_titan.gravity_pull": "Zulan Titan gravity field",
+  "subtitles.zulan_titan.gravity_slam": "Zulan Titan gravity slam",
+  "subtitles.zulan_titan.deploy_orbs": "Zulan Titan deploys satellites",
+  "subtitles.zulan_titan.overload_enter": "Zulan Titan protocol override",
+  "subtitles.zulan_titan.overload_exhausted": "Zulan Titan vents core",
+  "subtitles.zulan_titan.adaptive_plate": "Zulan Titan adaptive armor",
+  "subtitles.zulan_titan.satellite_fire": "Satellite fires plasma bolt",
+  "subtitles.zulan_titan.death_shutdown": "Zulan Titan shuts down"
+}

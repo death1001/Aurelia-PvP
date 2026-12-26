@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "pvp.pvpbattle.client.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "SpectateCameraMixin",
+    "SpectateMouseMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

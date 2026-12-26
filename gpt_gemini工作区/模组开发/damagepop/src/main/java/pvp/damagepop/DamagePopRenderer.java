@@ -27,13 +27,15 @@ import java.util.concurrent.ThreadLocalRandom;
 @Mod.EventBusSubscriber(modid = DamagePopMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class DamagePopRenderer {
     private static final int MAX_ACTIVE = 64;
-    private static final int OUTLINE_RGB = 0x0B0F17;
-    private static final float OUTLINE_OFFSET_PX = 0.65f;
-    private static final float BASE_WORLD_SCALE = 0.022f;
+    private static final int OUTLINE_RGB = 0x05070C;
+    private static final float OUTLINE_CARDINAL_PX = 0.95f;
+    private static final float OUTLINE_DIAGONAL_PX = 0.68f;
+    private static final float BASE_WORLD_SCALE = 0.032f;
 
     private static final class ActivePopup {
         final int targetEntityId;
         final String text;
+        final float amount;
         final int rgb;
         final DamageKind kind;
         final boolean critical;
@@ -51,6 +53,7 @@ public final class DamagePopRenderer {
         ActivePopup(
             int targetEntityId,
             String text,
+            float amount,
             int rgb,
             DamageKind kind,
             boolean critical,
@@ -68,6 +71,7 @@ public final class DamagePopRenderer {
         ) {
             this.targetEntityId = targetEntityId;
             this.text = text;
+            this.amount = amount;
             this.rgb = rgb;
             this.kind = kind;
             this.critical = critical;
@@ -131,8 +135,8 @@ public final class DamagePopRenderer {
 
         float lifeMul = DamagePopConfig.lifetimeScale();
         int baseLife = switch (kind) {
-            case HEAL, BLOCK -> 20;
-            default -> critical ? 26 : 22;
+            case HEAL, BLOCK -> 22;
+            default -> critical ? 32 : 26;
         };
         int maxTicks = Math.max(8, Math.round(baseLife * lifeMul));
 
@@ -156,11 +160,11 @@ public final class DamagePopRenderer {
         double drag;
 
         if (firstPersonSelf) {
-            double slotOffsetY = (recentSameTarget % 3) * 0.11D;
-            double slotOffsetR = ((recentSameTarget % 2 == 0) ? 0.0D : 0.14D) + rng.nextDouble(-0.03D, 0.03D);
+            double slotOffsetY = (recentSameTarget % 3) * 0.13D;
+            double slotOffsetR = ((recentSameTarget % 2 == 0) ? 0.0D : 0.16D) + rng.nextDouble(-0.03D, 0.03D);
             Vec3 base = camPos
-                .add(forward.scale(1.32D))
-                .add(right.scale(0.50D + slotOffsetR))
+                .add(forward.scale(1.38D))
+                .add(right.scale(0.52D + slotOffsetR))
                 .add(up.scale(-0.20D + slotOffsetY));
             sx = base.x;
             sy = base.y;
@@ -171,30 +175,30 @@ public final class DamagePopRenderer {
             gravity = 0.0004D;
             drag = 0.94D;
         } else {
-            // 轻微向摄像机方向偏移，防止文字埋在大型实体碰撞箱内部被深度裁剪
+            // 向摄像机方向略微拉出，避免大号飘字埋在实体头部/碰撞箱内被深度裁剪
             double toCamX = camPos.x - pkt.x();
             double toCamZ = camPos.z - pkt.z();
             double horizLen = Math.sqrt(toCamX * toCamX + toCamZ * toCamZ);
-            double nudgeX = horizLen > 0.001D ? (toCamX / horizLen) * 0.28D : 0.0D;
-            double nudgeZ = horizLen > 0.001D ? (toCamZ / horizLen) * 0.28D : 0.0D;
+            double nudgeX = horizLen > 0.001D ? (toCamX / horizLen) * 0.58D : 0.0D;
+            double nudgeZ = horizLen > 0.001D ? (toCamZ / horizLen) * 0.58D : 0.0D;
 
-            // 多段连击按交替左右扇形错位，保持画面清爽不重叠
+            // 多段连击按交替左右扇形错位，放大后依旧清晰不互叠
             int side = (recentSameTarget % 2 == 0) ? 1 : -1;
             int tier = recentSameTarget / 2;
-            double lateralSpread = side * (0.14D + Math.min(tier, 3) * 0.11D) + rng.nextDouble(-0.05D, 0.05D);
-            double verticalStagger = (recentSameTarget % 4) * 0.13D + rng.nextDouble(-0.04D, 0.06D);
+            double lateralSpread = side * (0.20D + Math.min(tier, 3) * 0.16D) + rng.nextDouble(-0.05D, 0.05D);
+            double verticalStagger = (recentSameTarget % 4) * 0.18D + rng.nextDouble(-0.04D, 0.06D);
 
             sx = pkt.x() + nudgeX + right.x * lateralSpread;
             sy = pkt.y() + verticalStagger;
             sz = pkt.z() + nudgeZ + right.z * lateralSpread;
 
-            double lateralVel = side * (0.018D + rng.nextDouble(0.004D, 0.014D));
+            double lateralVel = side * (0.022D + rng.nextDouble(0.005D, 0.015D));
             vx = right.x * lateralVel;
             vz = right.z * lateralVel;
             vy = (kind == DamageKind.HEAL || kind == DamageKind.BLOCK)
-                ? 0.058D + rng.nextDouble(0.0D, 0.010D)
-                : (critical ? 0.086D : 0.072D) + rng.nextDouble(0.0D, 0.012D);
-            gravity = (kind == DamageKind.HEAL || kind == DamageKind.BLOCK) ? 0.0026D : 0.0042D;
+                ? 0.060D + rng.nextDouble(0.0D, 0.010D)
+                : (critical ? 0.098D : 0.080D) + rng.nextDouble(0.0D, 0.012D);
+            gravity = (kind == DamageKind.HEAL || kind == DamageKind.BLOCK) ? 0.0026D : 0.0040D;
             drag = 0.945D;
         }
 
@@ -204,6 +208,7 @@ public final class DamagePopRenderer {
         ACTIVE.add(new ActivePopup(
             pkt.targetEntityId(),
             text,
+            pkt.amount(),
             rgb,
             kind,
             critical,
@@ -285,16 +290,20 @@ public final class DamagePopRenderer {
             double dist = Math.max(0.75D, Math.sqrt(dx * dx + dy * dy + dz * dz));
 
             float distComp = popup.firstPersonAnchored
-                ? 0.56f
-                : (float) Mth.clamp(Math.sqrt(dist / 6.5D), 0.78D, 2.25D);
+                ? 0.44f
+                : (float) Mth.clamp(Math.sqrt(dist / 6.0D), 0.85D, 2.55D);
+            float magScale = computeMagnitudeScale(popup.amount, popup.kind);
             float animScale = computePopScale(age, popup.kind, popup.critical);
-            float worldScale = BASE_WORLD_SCALE * userScale * animScale * distComp;
+            float worldScale = BASE_WORLD_SCALE * userScale * magScale * animScale * distComp;
 
             int mainColor = (alphaByte << 24) | (popup.rgb & 0x00FFFFFF);
-            int outlineAlphaByte = Math.round(alpha * 0.78f * 255.0f);
+            int outlineAlphaByte = Math.round(alpha * 0.92f * 255.0f);
             int outlineColor = (outlineAlphaByte << 24) | OUTLINE_RGB;
 
-            float xCenter = -font.width(popup.text) * 0.5f;
+            Component drawComp = popup.critical
+                ? Component.literal(popup.text).withStyle(net.minecraft.ChatFormatting.BOLD)
+                : Component.literal(popup.text);
+            float xCenter = -font.width(drawComp) * 0.5f;
             float yCenter = -font.lineHeight * 0.5f;
 
             poseStack.pushPose();
@@ -304,23 +313,29 @@ public final class DamagePopRenderer {
 
             if (outlined && outlineAlphaByte >= 8) {
                 Matrix4f outlineMatrix = poseStack.last().pose();
-                font.drawInBatch(popup.text, xCenter - OUTLINE_OFFSET_PX, yCenter, outlineColor, false, outlineMatrix, bufferSource, displayMode, 0, LightTexture.FULL_BRIGHT);
-                font.drawInBatch(popup.text, xCenter + OUTLINE_OFFSET_PX, yCenter, outlineColor, false, outlineMatrix, bufferSource, displayMode, 0, LightTexture.FULL_BRIGHT);
-                font.drawInBatch(popup.text, xCenter, yCenter - OUTLINE_OFFSET_PX, outlineColor, false, outlineMatrix, bufferSource, displayMode, 0, LightTexture.FULL_BRIGHT);
-                font.drawInBatch(popup.text, xCenter, yCenter + OUTLINE_OFFSET_PX, outlineColor, false, outlineMatrix, bufferSource, displayMode, 0, LightTexture.FULL_BRIGHT);
+                // 8 方向加厚纯黑描边，在高亮技能粒子或晴天背景下保持极高辨识度
+                font.drawInBatch(drawComp, xCenter - OUTLINE_CARDINAL_PX, yCenter, outlineColor, false, outlineMatrix, bufferSource, displayMode, 0, LightTexture.FULL_BRIGHT);
+                font.drawInBatch(drawComp, xCenter + OUTLINE_CARDINAL_PX, yCenter, outlineColor, false, outlineMatrix, bufferSource, displayMode, 0, LightTexture.FULL_BRIGHT);
+                font.drawInBatch(drawComp, xCenter, yCenter - OUTLINE_CARDINAL_PX, outlineColor, false, outlineMatrix, bufferSource, displayMode, 0, LightTexture.FULL_BRIGHT);
+                font.drawInBatch(drawComp, xCenter, yCenter + OUTLINE_CARDINAL_PX, outlineColor, false, outlineMatrix, bufferSource, displayMode, 0, LightTexture.FULL_BRIGHT);
+
+                font.drawInBatch(drawComp, xCenter - OUTLINE_DIAGONAL_PX, yCenter - OUTLINE_DIAGONAL_PX, outlineColor, false, outlineMatrix, bufferSource, displayMode, 0, LightTexture.FULL_BRIGHT);
+                font.drawInBatch(drawComp, xCenter + OUTLINE_DIAGONAL_PX, yCenter - OUTLINE_DIAGONAL_PX, outlineColor, false, outlineMatrix, bufferSource, displayMode, 0, LightTexture.FULL_BRIGHT);
+                font.drawInBatch(drawComp, xCenter - OUTLINE_DIAGONAL_PX, yCenter + OUTLINE_DIAGONAL_PX, outlineColor, false, outlineMatrix, bufferSource, displayMode, 0, LightTexture.FULL_BRIGHT);
+                font.drawInBatch(drawComp, xCenter + OUTLINE_DIAGONAL_PX, yCenter + OUTLINE_DIAGONAL_PX, outlineColor, false, outlineMatrix, bufferSource, displayMode, 0, LightTexture.FULL_BRIGHT);
 
                 // Camera.forwards 对应局部 +Z，故负向 Z 贴近摄像机，确保主体文字始终在描边前方、无 Z-fighting
-                poseStack.translate(0.0f, 0.0f, -0.03f);
+                poseStack.translate(0.0f, 0.0f, -0.04f);
                 Matrix4f mainMatrix = poseStack.last().pose();
-                font.drawInBatch(popup.text, xCenter, yCenter, mainColor, false, mainMatrix, bufferSource, displayMode, 0, LightTexture.FULL_BRIGHT);
+                font.drawInBatch(drawComp, xCenter, yCenter, mainColor, false, mainMatrix, bufferSource, displayMode, 0, LightTexture.FULL_BRIGHT);
             } else {
                 if (outlineAlphaByte >= 8) {
                     Matrix4f shadowMatrix = poseStack.last().pose();
-                    font.drawInBatch(popup.text, xCenter + 0.85f, yCenter + 0.85f, outlineColor, false, shadowMatrix, bufferSource, displayMode, 0, LightTexture.FULL_BRIGHT);
-                    poseStack.translate(0.0f, 0.0f, -0.03f);
+                    font.drawInBatch(drawComp, xCenter + 1.0f, yCenter + 1.0f, outlineColor, false, shadowMatrix, bufferSource, displayMode, 0, LightTexture.FULL_BRIGHT);
+                    poseStack.translate(0.0f, 0.0f, -0.04f);
                 }
                 Matrix4f mainMatrix = poseStack.last().pose();
-                font.drawInBatch(popup.text, xCenter, yCenter, mainColor, false, mainMatrix, bufferSource, displayMode, 0, LightTexture.FULL_BRIGHT);
+                font.drawInBatch(drawComp, xCenter, yCenter, mainColor, false, mainMatrix, bufferSource, displayMode, 0, LightTexture.FULL_BRIGHT);
             }
 
             poseStack.popPose();
@@ -332,7 +347,7 @@ public final class DamagePopRenderer {
     private static int countRecentForTarget(int targetEntityId) {
         int count = 0;
         for (ActivePopup popup : ACTIVE) {
-            if (popup.targetEntityId == targetEntityId && popup.ageTicks < 10) {
+            if (popup.targetEntityId == targetEntityId && popup.ageTicks < 12) {
                 count++;
             }
         }
@@ -348,12 +363,12 @@ public final class DamagePopRenderer {
             return "+" + formatted;
         }
         if (critical && DamagePopConfig.critPrefix()) {
-            return "\u2726 " + formatted;
+            return "\u2726" + formatted;
         }
         return formatted;
     }
 
-    private static String formatNumber(float value, boolean allowDecimals) {
+    static String formatNumber(float value, boolean allowDecimals) {
         float safe = Math.max(0.1f, value);
         if (!allowDecimals) {
             return Integer.toString(Math.max(1, Math.round(safe)));
@@ -366,33 +381,41 @@ public final class DamagePopRenderer {
         return String.format(Locale.ROOT, "%.1f", roundedTenths);
     }
 
-    private static float computeAlpha(float progress) {
-        if (progress <= 0.65f) {
+    private static float computeMagnitudeScale(float amount, DamageKind kind) {
+        if (!kind.isDamage()) {
             return 1.0f;
         }
-        float fade = (progress - 0.65f) / 0.35f;
+        float t = Mth.clamp((amount - 6.0f) / 19.0f, 0.0f, 1.0f);
+        return 1.0f + 0.18f * t;
+    }
+
+    private static float computeAlpha(float progress) {
+        if (progress <= 0.68f) {
+            return 1.0f;
+        }
+        float fade = (progress - 0.68f) / 0.32f;
         float clamped = Mth.clamp(fade, 0.0f, 1.0f);
         return 1.0f - clamped * clamped;
     }
 
     private static float computePopScale(float ageTicks, DamageKind kind, boolean critical) {
         float settle = (kind == DamageKind.HEAL || kind == DamageKind.BLOCK)
-            ? 0.88f
-            : (critical ? 1.16f : 1.00f);
+            ? 0.90f
+            : (critical ? 1.32f : 1.02f);
         float peak = (kind == DamageKind.HEAL || kind == DamageKind.BLOCK)
-            ? 0.95f
-            : (critical ? 1.32f : 1.07f);
+            ? 1.02f
+            : (critical ? 1.56f : 1.15f);
         float start = (kind == DamageKind.HEAL || kind == DamageKind.BLOCK)
-            ? 0.70f
-            : (critical ? 0.76f : 0.68f);
+            ? 0.72f
+            : (critical ? 0.84f : 0.72f);
 
         if (ageTicks < 2.2f) {
             float u = ageTicks / 2.2f;
             float ease = 1.0f - (1.0f - u) * (1.0f - u);
             return Mth.lerp(ease, start, peak);
         }
-        if (ageTicks < 5.0f) {
-            float u = (ageTicks - 2.2f) / 2.8f;
+        if (ageTicks < 5.5f) {
+            float u = (ageTicks - 2.2f) / 3.3f;
             float ease = 1.0f - (1.0f - u) * (1.0f - u);
             return Mth.lerp(ease, peak, settle);
         }

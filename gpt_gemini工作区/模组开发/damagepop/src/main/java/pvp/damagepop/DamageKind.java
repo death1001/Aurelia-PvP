@@ -4,23 +4,29 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 
 public enum DamageKind {
-    PHYSICAL(0xF8FAFC),
-    CRITICAL(0xFFD166),
-    MAGIC(0xC4B5FD),
-    FIRE(0xFDBA74),
-    LIGHTNING(0xFDE047),
-    FREEZE(0x67E8F9),
-    POISON(0x86EFAC),
-    WITHER(0xA78BFA),
-    TRUE_DAMAGE(0xFDA4AF),
-    HEAL(0x4ADE80),
-    BLOCK(0x93C5FD);
+    PHYSICAL(0xFFFFFF, 0xCBD5E1, "physical"),
+    CRITICAL(0xFFD43B, 0xFFD43B, "physical"),
+    MAGIC(0xC084FC, 0xA855F7, "magic"),
+    FIRE(0xFF922B, 0xF97316, "fire"),
+    LIGHTNING(0xFFE066, 0xFACC15, "lightning"),
+    FREEZE(0x38BDF8, 0x0EA5E9, "freeze"),
+    POISON(0x4ADE80, 0x22C55E, "poison"),
+    WITHER(0xA855F7, 0x9333EA, "wither"),
+    TRUE_DAMAGE(0xFB7185, 0xF43F5E, "true_damage"),
+    HEAL(0x4ADE80, 0x22C55E, "heal"),
+    BLOCK(0x93C5FD, 0x60A5FA, "block");
 
     private static final DamageKind[] VALUES = values();
-    private final int rgb;
+    private static final int MAGIC_CRIT_RGB = 0xF0ABFC;
 
-    DamageKind(int rgb) {
+    private final int rgb;
+    private final int accentRgb;
+    private final String keySlug;
+
+    DamageKind(int rgb, int accentRgb, String keySlug) {
         this.rgb = rgb;
+        this.accentRgb = accentRgb;
+        this.keySlug = keySlug;
     }
 
     public int rgb() {
@@ -28,10 +34,37 @@ public enum DamageKind {
     }
 
     public int displayRgb(boolean critical) {
-        if (critical && this == PHYSICAL) {
-            return CRITICAL.rgb;
+        if (critical) {
+            if (this == PHYSICAL) {
+                return CRITICAL.rgb;
+            }
+            if (this == MAGIC) {
+                return MAGIC_CRIT_RGB;
+            }
         }
         return rgb;
+    }
+
+    public int feedAccentRgb(boolean critical) {
+        if (critical && this == PHYSICAL) {
+            return CRITICAL.accentRgb;
+        }
+        if (critical && this == MAGIC) {
+            return MAGIC_CRIT_RGB;
+        }
+        return accentRgb;
+    }
+
+    public boolean isDamage() {
+        return this != HEAL && this != BLOCK;
+    }
+
+    public String feedTagKey(boolean critical) {
+        return "damagepop.kind." + keySlug + (critical ? "_crit" : "");
+    }
+
+    public String fallbackSourceKey() {
+        return "damagepop.source." + keySlug;
     }
 
     public static DamageKind byOrdinal(int ordinal) {

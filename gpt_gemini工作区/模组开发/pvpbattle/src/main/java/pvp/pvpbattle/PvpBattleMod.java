@@ -2,6 +2,7 @@ package pvp.pvpbattle;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -36,7 +37,7 @@ import java.util.UUID;
 public final class PvpBattleMod {
     public static final String MOD_ID = "pvpbattle";
 
-    private static final String PROTOCOL = "7"; // Protocol 7: C2S Swap Scroll packet includes optional hinted target UUID.
+    private static final String PROTOCOL = "8"; // Protocol 8: S2C/C2S battle spectate attach packets.
     public static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(MOD_ID, "main"),
         () -> PROTOCOL,
@@ -254,6 +255,81 @@ public final class PvpBattleMod {
         }
     }
 
+    public record S2CSpectateSyncPacket(
+        boolean active,
+        boolean attached,
+        int targetEntityId,
+        @Nullable UUID targetUuid,
+        String targetName,
+        int targetTeamIdx,
+        String targetClassShort,
+        float targetHealth,
+        float targetMaxHealth,
+        float targetAbsorption,
+        int targetKills,
+        int targetIndex,
+        int aliveCount,
+        boolean allowFreeRoam
+    ) {
+        public static void encode(S2CSpectateSyncPacket m, FriendlyByteBuf buf) {
+            buf.writeBoolean(m.active);
+            buf.writeBoolean(m.attached);
+            buf.writeVarInt(m.targetEntityId);
+            buf.writeBoolean(m.targetUuid != null);
+            if (m.targetUuid != null) {
+                buf.writeUUID(m.targetUuid);
+            }
+            buf.writeUtf(m.targetName == null ? "" : m.targetName, 32);
+            buf.writeByte(m.targetTeamIdx);
+            buf.writeUtf(m.targetClassShort == null ? "" : m.targetClassShort, 8);
+            buf.writeFloat(m.targetHealth);
+            buf.writeFloat(m.targetMaxHealth);
+            buf.writeFloat(m.targetAbsorption);
+            buf.writeVarInt(m.targetKills);
+            buf.writeVarInt(m.targetIndex);
+            buf.writeVarInt(m.aliveCount);
+            buf.writeBoolean(m.allowFreeRoam);
+        }
+
+        public static S2CSpectateSyncPacket decode(FriendlyByteBuf buf) {
+            boolean active = buf.readBoolean();
+            boolean attached = buf.readBoolean();
+            int targetEntityId = buf.readVarInt();
+            UUID targetUuid = buf.readBoolean() ? buf.readUUID() : null;
+            String targetName = buf.readUtf(32);
+            int targetTeamIdx = buf.readByte();
+            String targetClassShort = buf.readUtf(8);
+            float targetHealth = buf.readFloat();
+            float targetMaxHealth = buf.readFloat();
+            float targetAbsorption = buf.readFloat();
+            int targetKills = buf.readVarInt();
+            int targetIndex = buf.readVarInt();
+            int aliveCount = buf.readVarInt();
+            boolean allowFreeRoam = buf.readBoolean();
+            return new S2CSpectateSyncPacket(
+                active, attached, targetEntityId, targetUuid, targetName,
+                targetTeamIdx, targetClassShort, targetHealth, targetMaxHealth,
+                targetAbsorption, targetKills, targetIndex, aliveCount, allowFreeRoam
+            );
+        }
+    }
+
+    public record C2SSpectateActionPacket(int action, @Nullable UUID targetUuid) {
+        public static void encode(C2SSpectateActionPacket m, FriendlyByteBuf buf) {
+            buf.writeByte(m.action);
+            buf.writeBoolean(m.targetUuid != null);
+            if (m.targetUuid != null) {
+                buf.writeUUID(m.targetUuid);
+            }
+        }
+
+        public static C2SSpectateActionPacket decode(FriendlyByteBuf buf) {
+            int action = buf.readByte();
+            UUID targetUuid = buf.readBoolean() ? buf.readUUID() : null;
+            return new C2SSpectateActionPacket(action, targetUuid);
+        }
+    }
+
     public PvpBattleMod() {
         var modBus = net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus();
         modBus.addListener(GauntletIntegration::offer);
@@ -276,6 +352,23 @@ public final class PvpBattleMod {
                 if (sender != null) {
                     InteractionHand hand = m.handIdx() == 1 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
                     SwapScroll.executeFromPacket(sender, m.mode(), hand, m.targetId());
+                }
+            })
+            .add();
+
+        NET.messageBuilder(S2CSpectateSyncPacket.class, 2, NetworkDirection.PLAY_TO_CLIENT)
+            .encoder(S2CSpectateSyncPacket::encode)
+            .decoder(S2CSpectateSyncPacket::decode)
+            .consumerMainThread((m, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> SpectateClient.handleSync(m)))
+            .add();
+
+        NET.messageBuilder(C2SSpectateActionPacket.class, 3, NetworkDirection.PLAY_TO_SERVER)
+            .encoder(C2SSpectateActionPacket::encode)
+            .decoder(C2SSpectateActionPacket::decode)
+            .consumerMainThread((m, ctx) -> {
+                ServerPlayer sender = ctx.get().getSender();
+                if (sender != null) {
+                    SpectateManager.handleAction(sender, m.action(), m.targetUuid());
                 }
             })
             .add();
@@ -435,6 +528,24 @@ public final class PvpBattleMod {
                         ctx.getSource().sendSuccess(() -> Component.literal(msg), false);
                         return 1;
                     })
+                )
+                .then(Commands.literal("spectate")
+                    .requires(CommandSourceStack::isPlayer)
+                    .executes(ctx -> {
+                        String msg = SpectateManager.commandSpectate(ctx.getSource().getPlayerOrException(), null);
+                        ctx.getSource().sendSuccess(() -> Component.literal(msg), false);
+                        return 1;
+                    })
+                    .then(Commands.argument("target", EntityArgument.player())
+                        .executes(ctx -> {
+                            String msg = SpectateManager.commandSpectate(
+                                ctx.getSource().getPlayerOrException(),
+                                EntityArgument.getPlayer(ctx, "target")
+                            );
+                            ctx.getSource().sendSuccess(() -> Component.literal(msg), false);
+                            return 1;
+                        })
+                    )
                 )
                 .then(Commands.literal("team")
                     .requires(PvpBattleMod::isHostSource)

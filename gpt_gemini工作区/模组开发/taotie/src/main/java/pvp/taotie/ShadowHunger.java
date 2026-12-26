@@ -17,7 +17,8 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
@@ -38,7 +39,7 @@ final class ShadowHunger {
         if (e.level() != p.level() || e.isRemoved() || !e.isAlive() || e.isSpectator() || e == p) return false;
         if (e instanceof ServerPlayer other) {
             if (other.isCreative() || !p.server.isPvpAllowed() || !p.canHarmPlayer(other)) return false;
-        } else if (!(e instanceof Enemy)) return false;
+        } else if (e instanceof Player || e instanceof ArmorStand) return false;
         return !PvpCombatUtil.areAllies(p, e);
     }
     private static BlockHitResult ray(ServerPlayer p, Vec3 start, Vec3 end) {
