@@ -38,7 +38,7 @@ public final class ArcherHands {
         float aim=Math.min(1,f.pull()*1.7f+f.follow()+f.fan()+Math.abs(f.bank())+f.cast());
         float size=.042f;
         p.pushPose();
-        p.translate(s*(.273-.168*aim),-.264+.151*aim+.062*f.cast()+.006*Math.sin(t*.15)-.24*e.getEquipProgress(),
+        p.translate(s*(.273-.106*aim),-.264+.151*aim+.062*f.cast()+.006*Math.sin(t*.15)-.24*e.getEquipProgress(),
             -.59-.107*aim+.026*f.recoil());
         Quaternionf facing=new Quaternionf().rotateX(.67f*f.cast()-.055f*f.leap())
             .rotateZ(s*(.32f-.23f*aim+f.roll())).rotateY((float)(-Math.PI/2-s*(.49-.23*aim)));

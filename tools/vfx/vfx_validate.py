@@ -1,7 +1,9 @@
 """Strict checks for this pack's Effekseer 1.70e output profile."""
 import argparse
 import json
+import re
 import struct
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -43,7 +45,7 @@ def mesh(path):
     return vertices[:, :3], vertices[:, 12:14], indices
 
 
-def dependencies(data):
+def _parse_chunks(data):
     require(data[:8] == b'EFKE\0\0\0\0', 'bad EFKE header')
     chunks = {}
     i = 8
@@ -53,6 +55,43 @@ def dependencies(data):
         require(length and i + length <= len(data) and key not in chunks, 'invalid chunk')
         chunks[key] = data[i:i + length]
         i += length
+    return chunks
+
+
+def _edit_keys(chunks):
+    raw_edit = chunks.get(b'EDIT')
+    if not raw_edit:
+        return None
+    try:
+        raw = zlib.decompress(raw_edit)
+        pos = 0
+        nk, = struct.unpack_from('<H', raw, pos)
+        pos += 2
+        keys = []
+        for _ in range(nk):
+            l, = struct.unpack_from('<H', raw, pos)
+            pos += 2
+            keys.append(raw[pos:pos + l].decode('utf-8', errors='replace'))
+            pos += l + 2
+        return keys
+    except Exception:
+        return None
+
+
+def has_color_keys(data):
+    """Return True if the compiled .efkefc EDIT chunk retains node color keys (not silently dropped)."""
+    chunks = _parse_chunks(data)
+    keys = _edit_keys(chunks)
+    if keys is None:
+        return None
+    color_tags = {'ColorAll', 'ColorAll_Fixed', 'ColorAll_Easing', 'ColorAll_Random',
+                  'Color', 'Color_Fixed', 'Color_Easing', 'Color_Random',
+                  'OuterColor', 'InnerColor', 'CenterColor'}
+    return any(k in color_tags for k in keys)
+
+
+def dependencies(data):
+    chunks = _parse_chunks(data)
     info = chunks.get(b'INFO', b'')
     binary = chunks.get(b'BIN_', b'')
     version, count = struct.unpack_from('<II', info)
@@ -71,15 +110,44 @@ def dependencies(data):
     return names
 
 
-def validate(path, root=None, tile=False):
+def check_efkproj(path):
+    """Static guardrails for Effekseer .efkproj XML before compilation."""
+    text = path.read_text(encoding='utf-8', errors='replace')
+    m_ver = re.search(r'<ToolVersion>\s*([^<\s]+)\s*</ToolVersion>', text)
+    tool_ver = m_ver.group(1) if m_ver else ''
+    uses_legacy_color = bool(re.search(r'<(ColorAll_Easing|Color_Easing|ColorAll_Fixed|Color_Fixed)>', text))
+    if tool_ver.startswith('1.70') and uses_legacy_color:
+        raise ValueError(
+            f'{path.name}: ToolVersion={tool_ver} with 1.6x color tags silently drops all node colors '
+            f'to pure white in Effekseer 1.70e; use <ToolVersion>1.60</ToolVersion>'
+        )
+    # Catch Billboard=3 (RotatedBillboard) mistakenly paired with ~90 deg X rotation for ground rings
+    for node_m in re.finditer(r'<Node>.*?</Node>', text, re.S):
+        blk = node_m.group(0)
+        if '<Billboard>3</Billboard>' in blk and re.search(r'<Rotation>.*?<X>\s*<Center>\s*-?90(?:\.0*)?\s*</Center>', blk, re.S):
+            raise ValueError(
+                f'{path.name}: Sprite uses <Billboard>3</Billboard> (RotatedBillboard) with X=90 ground rotation; '
+                f'use <Billboard>2</Billboard> (Fixed) or a 3D XZ ground_disc.efkmodel'
+            )
+    return f'XML ok (ToolVersion={tool_ver or "unset"})'
+
+
+def validate(path, root=None, tile=False, strict_color=False):
     ext = path.suffix.lower()
+    if ext == '.efkproj':
+        return check_efkproj(path)
     if ext == '.efkefc':
-        refs = dependencies(path.read_bytes())
+        raw = path.read_bytes()
+        refs = dependencies(raw)
         for name in refs:
             dep = resource(root or path.parent, name)
             if dep.suffix.lower() in ('.png', '.efkmodel'):
                 validate(dep)
-        return f'{len(refs)} references'
+        col = has_color_keys(raw)
+        if strict_color:
+            require(col is True, f'no color keys in compiled EDIT chunk (likely silent whiteout): {path.name}')
+        note = '' if col is not False else ' [WARN: no color keys in EDIT chunk]'
+        return f'{len(refs)} references{note}'
     if ext == '.efkmodel':
         xyz, _, faces = mesh(path)
         return f'{len(xyz)} vertices, {len(faces)} triangles, XYZ span {np.ptp(xyz, axis=0).round(3)}'
@@ -108,15 +176,17 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('path', type=Path)
     parser.add_argument('--tile', action='store_true', help='Check PNG edges')
+    parser.add_argument('--strict-color', action='store_true',
+                        help='Fail .efkefc files whose compiled EDIT chunk lacks node color keys')
     args = parser.parse_args()
-    files = sorted(f for f in args.path.rglob('*') if f.suffix.lower() in
-                   ('.efkefc', '.efkmodel', '.fx', '.png')) if args.path.is_dir() else [args.path]
+    valid_exts = ('.efkefc', '.efkmodel', '.efkproj', '.fx', '.png')
+    files = sorted(f for f in args.path.rglob('*') if f.suffix.lower() in valid_exts) if args.path.is_dir() else [args.path]
     if not files:
         parser.error('no assets')
     errors = 0
     for f in files:
         try:
-            print('[OK]', f.name, validate(f, tile=args.tile))
+            print('[OK]', f.name, validate(f, tile=args.tile, strict_color=args.strict_color))
         except Exception as exc:
             print('[ERROR]', f, exc)
             errors += 1

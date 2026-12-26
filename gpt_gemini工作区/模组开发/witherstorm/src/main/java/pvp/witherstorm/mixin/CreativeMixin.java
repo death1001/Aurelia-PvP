@@ -5,7 +5,7 @@ import net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import static pvp.witherstorm.WitherStormManager.locked;
+import static pvp.witherstorm.WitherStormManager.shouldCancelCreativeSlot;
 
 @Mixin(ServerGamePacketListenerImpl.class)
 abstract class CreativeMixin {
@@ -13,9 +13,7 @@ abstract class CreativeMixin {
     private void stormCreative(ServerboundSetCreativeModeSlotPacket packet,CallbackInfo ci) {
         var p=((ServerGamePacketListenerImpl)(Object)this).player;
         if (!p.serverLevel().getServer().isSameThread()) return;
-        int slot=packet.getSlotNum();
-        if (locked(packet.getItem()) || slot>=0 && slot<p.inventoryMenu.slots.size()
-                && locked(p.inventoryMenu.getSlot(slot).getItem())) {
+        if (shouldCancelCreativeSlot(p, packet.getSlotNum(), packet.getItem())) {
             p.inventoryMenu.sendAllDataToRemote();
             ci.cancel();
         }

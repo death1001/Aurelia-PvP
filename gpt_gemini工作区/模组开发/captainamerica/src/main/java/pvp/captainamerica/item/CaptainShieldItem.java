@@ -29,6 +29,11 @@ public final class CaptainShieldItem extends SwordItem {
     }
 
     @Override
+    public boolean onDroppedByPlayer(ItemStack item, Player player) {
+        return !CaptainAmericaArmor.locked(item);
+    }
+
+    @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> tips, TooltipFlag flag) {
         tips.add(Component.literal("§6[Z] 回旋飞盾  [X] 壁垒护盾  [C] 振金弹跳")
                 .withStyle(ChatFormatting.GOLD));

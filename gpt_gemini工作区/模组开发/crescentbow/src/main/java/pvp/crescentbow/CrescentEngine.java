@@ -11,8 +11,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -51,7 +49,6 @@ public final class CrescentEngine {
         boolean drawing;
         int drawTicks;
         int lastPhase;
-        boolean perfectCuePlayed;
         long drawExpiresTick;
         long fanReadyTick;
         int fanTotal = 50;
@@ -101,7 +98,6 @@ public final class CrescentEngine {
         if (st == null || !st.drawing) return;
         st.drawing = false;
         st.drawTicks = 0;
-        st.perfectCuePlayed = false;
         syncHud(player, st);
     }
 
@@ -113,9 +109,6 @@ public final class CrescentEngine {
             if (!st.drawing) {
                 st.drawing = true;
                 st.drawTicks = 0;
-                st.perfectCuePlayed = false;
-                player.serverLevel().playSound(null, player.blockPosition(),
-                    SoundEvents.CROSSBOW_LOADING_START, SoundSource.PLAYERS, 0.55f, 1.35f);
             }
             st.drawExpiresTick = serverTick + HOLD_TIMEOUT_TICKS;
             st.dirty = true;
@@ -135,7 +128,6 @@ public final class CrescentEngine {
         if (st.drawing) {
             st.drawing = false;
             st.drawTicks = 0;
-            st.perfectCuePlayed = false;
         }
 
         int cd = Tuning.FAN_COOLDOWN_TICKS.get();
@@ -158,8 +150,6 @@ public final class CrescentEngine {
                 Tuning.HOMING_DELAY_TICKS.get(), 45, 0, Tuning.FAN_KNOCKBACK.get());
         }
 
-        ServerLevel level = player.serverLevel();
-        level.playSound(null, player.blockPosition(), SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 0.9f, 1.45f);
         syncHud(player, st);
     }
 
@@ -184,7 +174,6 @@ public final class CrescentEngine {
         int ticks = st.drawTicks;
         st.drawing = false;
         st.drawTicks = 0;
-        st.perfectCuePlayed = false;
         st.dirty = true;
 
         if (!BattleAccess.canUse(player) || !BowHand.active(player)) {
@@ -215,10 +204,7 @@ public final class CrescentEngine {
                 Tuning.PERFECT_SHIELD_DISABLE_TICKS.get(), 0.35);
 
             Vec3 muzzle = muzzlePos(player);
-            CrescentNet.burst(level,muzzle,look,9);
-            level.sendParticles(ParticleTypes.END_ROD, muzzle.x, muzzle.y, muzzle.z, 10, 0.15, 0.15, 0.15, 0.12);
-            level.playSound(null, player.blockPosition(), SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 1.0f, 0.82f);
-            level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9f, 1.55f);
+            CrescentNet.nearby(level,player,new CrescentNet.Fx(9,player.getId(),muzzle,look,1,8,0));
         } else if (isFull) {
             spawnArrow(player, CrescentArrowEntity.KIND_FULL, look,
                 Tuning.FULL_DAMAGE.get().floatValue(),
@@ -229,7 +215,6 @@ public final class CrescentEngine {
                 Tuning.FULL_HOMING_RANGE.get(),
                 Tuning.HOMING_DELAY_TICKS.get(), 70, 0, 0.15);
 
-            level.playSound(null, player.blockPosition(), SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 0.95f, 1.05f);
         } else {
             spawnArrow(player, CrescentArrowEntity.KIND_QUICK, look,
                 Tuning.QUICK_DAMAGE.get().floatValue(),
@@ -240,7 +225,6 @@ public final class CrescentEngine {
                 Tuning.QUICK_HOMING_RANGE.get(),
                 Tuning.HOMING_DELAY_TICKS.get(), 55, 0, 0.0);
 
-            level.playSound(null, player.blockPosition(), SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 0.8f, 1.35f);
         }
         syncHud(player, st);
     }
@@ -264,7 +248,6 @@ public final class CrescentEngine {
         ServerLevel level = player.serverLevel();
         CrescentNet.nearby(level, player, new CrescentNet.Fx(1, player.getId(), player.position(), vel, 1, hoverDur, 0));
         level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 0.15, player.getZ(), 8, 0.35, 0.12, 0.35, 0.08);
-        level.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.PLAYERS, 0.85f, 1.55f);
         syncHud(player, st);
     }
 
@@ -290,21 +273,17 @@ public final class CrescentEngine {
 
         ServerLevel level = player.serverLevel();
         Vec3 muzzle = muzzlePos(player);
-        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, muzzle.x, muzzle.y, muzzle.z, 10, 0.15, 0.15, 0.15, 0.12);
-        level.playSound(null, player.blockPosition(), SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 0.95f, 0.9f);
-        level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.85f, 1.7f);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, muzzle.x, muzzle.y, muzzle.z, 3, 0.04, 0.04, 0.04, 0.02);
         syncHud(player, st);
     }
 
     private static void castStarfall(ServerPlayer player, PlayerState st) {
         Vec3 target = resolveStarfallTarget(player, Tuning.STARFALL_CAST_RANGE.get());
-        if (target == null) {
+        if (target == null || !BattleAccess.insideWorldBorder(player.serverLevel(), target)) {
+            CrescentNet.feedback(player,3);
             return;
         }
         ServerLevel level = player.serverLevel();
-        if (!BattleAccess.insideWorldBorder(level, target)) {
-            return;
-        }
 
         int cd = Tuning.STARFALL_COOLDOWN_TICKS.get();
         st.skillTotal[2] = cd;
@@ -323,8 +302,6 @@ public final class CrescentEngine {
 
         CrescentNet.nearby(level, player, new CrescentNet.Fx(6, player.getId(), target, Vec3.ZERO,
             (float) radius, warn + 5, 0));
-        level.playSound(null, target.x, target.y, target.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0f, 1.55f);
-        level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9f, 1.25f);
         syncHud(player, st);
     }
 
@@ -429,11 +406,6 @@ public final class CrescentEngine {
                     if (!hovering && serverTick % 5 == 0) {
                         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 8, 0, true, false, false));
                     }
-                    if (!st.perfectCuePlayed && st.drawTicks >= perfStart) {
-                        st.perfectCuePlayed = true;
-                        player.serverLevel().playSound(null, player.blockPosition(),
-                            SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.65f, 1.65f);
-                    }
                     st.dirty = true;
                 }
             }
@@ -506,8 +478,6 @@ public final class CrescentEngine {
                 level.addFreshEntity(arrow);
             }
 
-            level.playSound(null, zone.center.x, zone.center.y + 4.0, zone.center.z,
-                SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 0.85f, 1.35f);
 
             zone.wavesRemaining--;
             if (zone.wavesRemaining <= 0) {
@@ -535,7 +505,7 @@ public final class CrescentEngine {
         }
         CrescentNet.sendHud(player, new CrescentNet.S2CHudPacket(
             st.drawing ? st.drawTicks : 0,
-            timing.max(),
+            timing.max(), timing.full(),
             timing.start(),
             timing.end(),
             st.drawing, phase,
@@ -587,7 +557,6 @@ public final class CrescentEngine {
         if (st != null) {
             st.drawing = false;
             st.drawTicks = 0;
-            st.perfectCuePlayed = false;
             st.hoverUntilTick = 0;
             st.fallImmuneUntilTick = 0;
             st.dirty = true;

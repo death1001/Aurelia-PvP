@@ -293,7 +293,10 @@ public final class PvpBattleClient {
                 topLine = String.format("§c⚠ 毒圈外！向 §e%s §c奔跑 §f%.0fm §c进圈 §7(§c-%.1f/s§7)", dir, needM, st.stormDps());
                 topBorder = 0xFFFF3B6B;
             } else if (st.mode() == BattleManager.MODE_GRACE) {
-                topLine = "§a安全发育期 §7| §f距第 1 圈预告 §e" + fmtTime(st.ticksRemaining()) + " §7| §a死亡可复活";
+                boolean keepInv = st.respawnAllowed() && PvpBattleConfig.KEEP_INVENTORY_DURING_RESPAWN.get();
+                topLine = keepInv
+                    ? "§a安全发育期 §7| §f距第 1 圈预告 §e" + fmtTime(st.ticksRemaining()) + " §7| §a死亡可复活(保物品)"
+                    : "§a安全发育期 §7| §f距第 1 圈预告 §e" + fmtTime(st.ticksRemaining()) + " §7| §a死亡可复活";
                 topBorder = 0xFF4BE08A;
             } else {
                 double distToNext = Math.hypot(p.getX() - st.nextX(), p.getZ() - st.nextZ());
@@ -527,7 +530,8 @@ public final class PvpBattleClient {
         rows.add(new SidebarRow(ROW_PAIR, "阶段", stageText, 0, 0, rowH));
         rows.add(new SidebarRow(ROW_PAIR, "倒计时", st.mode() == BattleManager.MODE_FINAL_CLOSED ? "§c全域毒圈" : "§f" + fmtTime(st.ticksRemaining()), 0, 0, rowH));
         rows.add(new SidebarRow(ROW_PAIR, "半径", st.mode() == BattleManager.MODE_FINAL_CLOSED ? "§c0m" : String.format("§b%.0f§7→§f%.0fm", st.curR(), st.nextR()), 0, 0, rowH));
-        rows.add(new SidebarRow(ROW_PAIR, "复活", st.respawnAllowed() ? "§a允许" : "§c关闭", 0, 0, rowH));
+        boolean keepInv = st.respawnAllowed() && PvpBattleConfig.KEEP_INVENTORY_DURING_RESPAWN.get();
+        rows.add(new SidebarRow(ROW_PAIR, "复活", st.respawnAllowed() ? (keepInv ? "§a允许·保物" : "§a允许") : "§c关闭·掉落", 0, 0, rowH));
         rows.add(new SidebarRow(ROW_PAIR, "存活", "§e" + st.aliveTotal() + "人", 0, 0, rowH));
         usedH += 5 * rowH;
 

@@ -11,8 +11,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -270,14 +268,21 @@ public final class CrescentArrowEntity extends AbstractArrow {
         }
 
         byte kind = getKind();
+        boolean broke = false;
         if (this.shieldDisableTicks > 0 && target instanceof Player p && p.isBlocking()) {
             p.disableShield(true);
+            broke = true;
             p.getCooldowns().addCooldown(Items.SHIELD, this.shieldDisableTicks);
-            this.level().playSound(null, p.blockPosition(), SoundEvents.SHIELD_BREAK, SoundSource.PLAYERS, 0.9f, 1.15f);
         }
 
         boolean hurt = target.hurt(this.damageSources().arrow(this, caster), this.fixedDamage);
-        if (hurt && this.knockbackStrength > 0.0) {
+        CrescentNet.feedback(caster,broke ? 2 : hurt ? 1 : 4);
+        if (!hurt) {
+            ((ServerLevel)level()).sendParticles(ParticleTypes.SMOKE,hitEntity.getX(),result.getLocation().y,hitEntity.getZ(),3,.06,.06,.06,.01);
+            discard();
+            return;
+        }
+        if (this.knockbackStrength > 0.0) {
             Vec3 push = this.getDeltaMovement();
             Vec3 flat = new Vec3(push.x, 0.0, push.z);
             if (flat.lengthSqr() > 1.0e-5) {
@@ -299,9 +304,6 @@ public final class CrescentArrowEntity extends AbstractArrow {
         } else {
             sl.sendParticles(ParticleTypes.CRIT, hitPos.x, hitPos.y, hitPos.z, 6, 0.2, 0.2, 0.2, 0.10);
         }
-        sl.playSound(null, hitPos.x, hitPos.y, hitPos.z,
-            kind == KIND_PERFECT ? SoundEvents.AMETHYST_CLUSTER_BREAK : SoundEvents.ARROW_HIT,
-            SoundSource.PLAYERS, 0.8f, kind == KIND_PERFECT ? 1.05f : 1.35f);
 
         this.discard();
     }
@@ -314,7 +316,7 @@ public final class CrescentArrowEntity extends AbstractArrow {
         ServerLevel sl = (ServerLevel) this.level();
         Vec3 hitPos = result.getLocation();
 
-        if (getKind()==KIND_PERFECT) CrescentNet.burst(sl,hitPos,getDeltaMovement().normalize(),10);
+        if (getKind()==KIND_PERFECT) sl.sendParticles(ParticleTypes.CRIT,hitPos.x,hitPos.y,hitPos.z,5,.12,.12,.12,.03);
         if (this.remainingBounces > 0) {
             tracked = null;
             nextScan = 0;
@@ -343,8 +345,6 @@ public final class CrescentArrowEntity extends AbstractArrow {
             CrescentNet.nearby(sl,null,new CrescentNet.Fx(++bounceIndex==1?2:3,getId(),nextPos,
                 reflected.normalize(),1,9,face.get3DDataValue()+1));
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, nextPos.x, nextPos.y, nextPos.z, 12, 0.2, 0.2, 0.2, 0.15);
-            sl.playSound(null, nextPos.x, nextPos.y, nextPos.z,
-                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9f, 1.55f);
             applySoftHoming();
             return;
         }

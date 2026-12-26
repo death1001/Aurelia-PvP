@@ -6,12 +6,18 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.item.ItemTossEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.player.PlayerContainerEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.Event;
@@ -22,6 +28,10 @@ import pvp.classskills.ClassSkillsAPI;
 import pvp.hulk.HulkMod;
 import pvp.hulk.ability.HulkAbilities;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -40,11 +50,150 @@ public final class HulkArmor {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
     };
 
+    private static final Map<UUID, List<ItemStack>> CREATIVE_HELD = new HashMap<>();
+
     private HulkArmor() {}
 
+    /** 绑定战甲：绝对不可脱下、移动、交换或覆盖。 */
+    public static boolean armorLocked(ItemStack s) {
+        return !s.isEmpty() && s.getItem() instanceof HulkArmorItem;
+    }
+
+    /** 绑定变身器：允许在玩家自身背包/快捷栏/副手间自由调整位置，但不可丢弃或转入外部容器。 */
+    public static boolean movableBound(ItemStack s) {
+        return !s.isEmpty() && s.getItem() instanceof HulkMorpherItem && s.hasTag() && s.getTag().getBoolean(LOCK);
+    }
+
     public static boolean locked(ItemStack s) {
-        return s.getItem() instanceof HulkArmorItem
-                || (s.getItem() instanceof HulkMorpherItem && s.hasTag() && s.getTag().getBoolean(LOCK));
+        return armorLocked(s) || movableBound(s);
+    }
+
+    public static boolean isPlayerMovableSlot(Slot slot, Player player) {
+        if (slot == null || slot.container != player.getInventory()) return false;
+        int idx = slot.getContainerSlot();
+        return (idx >= 0 && idx <= 35) || idx == 40;
+    }
+
+    public static boolean shouldCancelClick(AbstractContainerMenu menu, int index, int button, ClickType type, Player player) {
+        ItemStack carried = menu.getCarried();
+        Slot slot = (index >= 0 && index < menu.slots.size()) ? menu.getSlot(index) : null;
+        ItemStack slotItem = slot != null ? slot.getItem() : ItemStack.EMPTY;
+        ItemStack swapItem = (type == ClickType.SWAP && button >= 0 && button <= 40)
+                ? player.getInventory().getItem(button) : ItemStack.EMPTY;
+
+        if (armorLocked(carried) || armorLocked(slotItem) || armorLocked(swapItem)) {
+            return true;
+        }
+
+        boolean cMov = movableBound(carried);
+        boolean sMov = movableBound(slotItem);
+        boolean wMov = movableBound(swapItem);
+        if (!cMov && !sMov && !wMov) {
+            return false;
+        }
+
+        return switch (type) {
+            case PICKUP -> !isPlayerMovableSlot(slot, player);
+            case SWAP -> cMov || !isPlayerMovableSlot(slot, player) || !((button >= 0 && button <= 8) || button == 40);
+            case QUICK_MOVE -> sMov && (!(menu instanceof InventoryMenu) || !isPlayerMovableSlot(slot, player));
+            case QUICK_CRAFT -> {
+                if (AbstractContainerMenu.getQuickcraftType(button) == 2) yield true;
+                int header = AbstractContainerMenu.getQuickcraftHeader(button);
+                if (header == 1) yield !isPlayerMovableSlot(slot, player);
+                yield false;
+            }
+            case THROW, CLONE, PICKUP_ALL -> true;
+        };
+    }
+
+    public static boolean shouldCancelCreativeSlot(ServerPlayer p, int slot, ItemStack incoming) {
+        boolean validSlot = slot >= 0 && slot < p.inventoryMenu.slots.size();
+        ItemStack existing = validSlot ? p.inventoryMenu.getSlot(slot).getItem() : ItemStack.EMPTY;
+
+        if (armorLocked(incoming) || armorLocked(existing)) {
+            return true;
+        }
+
+        boolean incMov = movableBound(incoming);
+        boolean extMov = movableBound(existing);
+        if (!incMov && !extMov) {
+            return false;
+        }
+
+        if (slot < 9 || slot > 45) {
+            return true;
+        }
+
+        UUID token = HulkAbilities.getSessionToken(p);
+        if (incMov) {
+            if (incoming.getCount() != 1 || token == null || !incoming.hasTag() || !incoming.getTag().hasUUID(TOKEN)
+                    || !token.equals(incoming.getTag().getUUID(TOKEN))) {
+                return true;
+            }
+        }
+
+        if (extMov && !(incMov && existing.getItem() == incoming.getItem())) {
+            List<ItemStack> held = CREATIVE_HELD.computeIfAbsent(p.getUUID(), k -> new ArrayList<>());
+            held.removeIf(h -> h.getItem() == existing.getItem());
+            held.add(existing.copy());
+        }
+
+        if (incMov) {
+            List<ItemStack> held = CREATIVE_HELD.get(p.getUUID());
+            if (held != null) {
+                held.removeIf(h -> h.getItem() == incoming.getItem());
+                if (held.isEmpty()) CREATIVE_HELD.remove(p.getUUID());
+            }
+            boolean clearedDup = false;
+            for (int i = 9; i <= 45; i++) {
+                if (i == slot) continue;
+                ItemStack other = p.inventoryMenu.getSlot(i).getItem();
+                if (movableBound(other) && other.getItem() == incoming.getItem()) {
+                    p.inventoryMenu.getSlot(i).set(ItemStack.EMPTY);
+                    clearedDup = true;
+                }
+            }
+            if (clearedDup) {
+                p.inventoryMenu.broadcastChanges();
+            }
+        }
+        return false;
+    }
+
+    public static void restoreCreativeHeld(ServerPlayer p) {
+        List<ItemStack> held = CREATIVE_HELD.remove(p.getUUID());
+        if (held == null || held.isEmpty()) return;
+        UUID token = HulkAbilities.getSessionToken(p);
+        if (token == null) return;
+        var inv = p.getInventory();
+        boolean changed = false;
+        for (ItemStack s : held) {
+            if (!movableBound(s) || !s.hasTag() || !s.getTag().hasUUID(TOKEN) || !token.equals(s.getTag().getUUID(TOKEN))) {
+                continue;
+            }
+            boolean exists = movableBound(p.containerMenu.getCarried()) && p.containerMenu.getCarried().getItem() == s.getItem();
+            for (int i = 0; !exists && i < inv.getContainerSize(); i++) {
+                ItemStack cur = inv.getItem(i);
+                if (movableBound(cur) && cur.getItem() == s.getItem()) exists = true;
+            }
+            if (exists) continue;
+            int empty = inv.getFreeSlot();
+            if (empty >= 0) inv.setItem(empty, s);
+            else if (inv.offhand.get(0).isEmpty()) inv.setItem(40, s);
+            else {
+                for (int i = 0; i < inv.items.size(); i++) {
+                    if (!locked(inv.items.get(i))) {
+                        if (!p.isCreative()) p.drop(inv.items.get(i), false);
+                        inv.setItem(i, s);
+                        break;
+                    }
+                }
+            }
+            changed = true;
+        }
+        if (changed) {
+            p.inventoryMenu.sendAllDataToRemote();
+        }
     }
 
     public static void unlock(ItemStack s) {
@@ -106,6 +255,9 @@ public final class HulkArmor {
         if (!HulkAbilities.requiresMorpherDevice(p)) {
             return true;
         }
+        if (!p.isCreative() && CREATIVE_HELD.containsKey(p.getUUID())) {
+            restoreCreativeHeld(p);
+        }
         int devices = 0;
         var inv = p.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
@@ -120,6 +272,25 @@ public final class HulkArmor {
                 return false;
             }
         }
+        ItemStack carried = p.containerMenu.getCarried();
+        if (locked(carried)) {
+            if (armorLocked(carried) || !carried.hasTag() || !carried.getTag().hasUUID(TOKEN)
+                    || !token.equals(carried.getTag().getUUID(TOKEN))) {
+                return false;
+            }
+            if (carried.getItem() instanceof HulkMorpherItem) devices++;
+            else return false;
+        }
+        List<ItemStack> held = CREATIVE_HELD.get(p.getUUID());
+        if (held != null) {
+            for (ItemStack h : held) {
+                if (!movableBound(h) || !h.hasTag() || !h.getTag().hasUUID(TOKEN)
+                        || !token.equals(h.getTag().getUUID(TOKEN))) {
+                    return false;
+                }
+                if (h.getItem() instanceof HulkMorpherItem) devices++;
+            }
+        }
         for (EquipmentSlot slot : SLOTS) {
             ItemStack s = p.getItemBySlot(slot);
             if (s.getItem() != pieceFor(slot) || !s.hasTag() || !s.getTag().getBoolean(BOUND)) {
@@ -130,6 +301,7 @@ public final class HulkArmor {
     }
 
     public static void stop(ServerPlayer p) {
+        CREATIVE_HELD.remove(p.getUUID());
         boolean wasActive = HulkAbilities.isTransformed(p);
         HulkAbilities.deactivateTransformed(p);
         var inv = p.getInventory();
@@ -210,7 +382,13 @@ public final class HulkArmor {
                 unlock(s);
                 e.setCanceled(false);
             }
+            p.inventoryMenu.broadcastChanges();
         }
+    }
+
+    @SubscribeEvent
+    public static void onContainerClose(PlayerContainerEvent.Close e) {
+        if (e.getEntity() instanceof ServerPlayer p) restoreCreativeHeld(p);
     }
 
     @SubscribeEvent

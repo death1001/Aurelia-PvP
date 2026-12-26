@@ -143,6 +143,13 @@ final class MoonRig {
             p.popPose();
             p.popPose();
         }
+        if(phase>0){
+            for(int i=0;i<10;i++){
+                double u=(t*.063+i*.37)%1, a=i*2.4+t*.08;
+                double r=(1-u)*4.1+.5;
+                SkyArt.star(m,-2+r*cos(a),1.85+r*sin(a),.04+.08*u,c);
+            }
+        }
         if(phase==3){
             m.arc(6,PI*.63,PI*.74,26,.12,GOLD);
             m.arc(5.6,PI*.77,PI*.46,18,.07,WHITE);

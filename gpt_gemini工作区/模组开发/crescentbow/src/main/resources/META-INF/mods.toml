@@ -1,10 +1,10 @@
 modLoader="javafml"
 loaderVersion="[47,)"
-license="All Rights Reserved"
+license="All Rights Reserved except third-party sounds (see assets/crescentbow/CREDITS.md)"
 
 [[mods]]
 modId="crescentbow"
-version="2.1.0"
+version="3.0.0"
 displayName="Aurelia: Crescent Moon Divine Bow"
 description='''
 Eastern mythic rhythm-draw sniper bow with high-velocity soft-homing arrows,

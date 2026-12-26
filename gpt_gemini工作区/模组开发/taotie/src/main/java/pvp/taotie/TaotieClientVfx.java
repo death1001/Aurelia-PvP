@@ -88,16 +88,16 @@ final class TaotieClientVfx {
                 }
             }
             case CLAW_C_SLASH -> {
-                // 四连斩按服务端 step (2/7/12/17) 交替切换倾角与递进缩放
+                // 四连斩按服务端 step (2/7/12/17) 交替切换倾角与递进缩放；倾角控制在 ±18° 且略微抬高，避免 4m 宽弧刃一侧插地
                 float rollDeg;
                 float scale;
                 switch (msg.extra()) {
-                    case 2 -> { rollDeg = -28.0F; scale = 0.95F; }
-                    case 7 -> { rollDeg = 28.0F; scale = 1.00F; }
-                    case 12 -> { rollDeg = -8.0F; scale = 1.05F; }
-                    default -> { rollDeg = 42.0F; scale = 1.12F; }
+                    case 2 -> { rollDeg = -14.0F; scale = 0.96F; }
+                    case 7 -> { rollDeg = 14.0F; scale = 1.02F; }
+                    case 12 -> { rollDeg = -7.0F; scale = 1.06F; }
+                    default -> { rollDeg = 18.0F; scale = 1.12F; }
                 }
-                if (!TaotieAaaBridge.spawn(level, "claw_c_slash", pos, dir, (float) Math.toRadians(rollDeg), scale)) {
+                if (!TaotieAaaBridge.spawn(level, "claw_c_slash", pos.add(0.0, 0.35, 0.0), dir, (float) Math.toRadians(rollDeg), scale)) {
                     for (int i = -4; i <= 4; i++) {
                         level.addParticle(CRIMSON, x + dx * 2.2 + i * 0.25, y, z + dz * 2.2 - i * 0.25, 0, 0.03, 0);
                     }

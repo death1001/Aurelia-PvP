@@ -79,6 +79,7 @@ public final class CrescentKeys {
     /** Called by CrescentBowItem.use() on client when right-click did not interact with a block. */
     public static void beginDraw() {
         if (!active()) return;
+        if(!drawArmed) CrescentHud.begin();
         drawArmed = true;
         emitDraw(true, true);
     }
@@ -104,6 +105,7 @@ public final class CrescentKeys {
     private static void emitDraw(boolean canHold, boolean down) {
         int action = DRAW_HOLD.sample(canHold, down, clientTicks);
         if (action == HoldInput.STOP) {
+            CrescentHud.stop();
             drawArmed = false;
         }
         if (action != HoldInput.NONE && Minecraft.getInstance().getConnection() != null) {

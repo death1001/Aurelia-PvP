@@ -4,24 +4,29 @@
       "crescentbow:release"
     ]
   },
-  "impact": {
+  "draw": {
     "sounds": [
-      "crescentbow:impact"
-    ]
-  },
-  "summon": {
-    "sounds": [
-      "crescentbow:summon"
-    ]
-  },
-  "resonance": {
-    "sounds": [
-      "crescentbow:resonance"
+      "crescentbow:draw"
     ]
   },
   "leap": {
     "sounds": [
       "crescentbow:leap"
+    ]
+  },
+  "rain": {
+    "sounds": [
+      "crescentbow:rain"
+    ]
+  },
+  "impact": {
+    "sounds": [
+      "crescentbow:impact"
+    ]
+  },
+  "resonance": {
+    "sounds": [
+      "crescentbow:resonance"
     ]
   },
   "mirror": {
@@ -34,9 +39,19 @@
       "crescentbow:shatter"
     ]
   },
-  "rain": {
+  "confirm": {
     "sounds": [
-      "crescentbow:rain"
+      "crescentbow:confirm"
+    ]
+  },
+  "reject": {
+    "sounds": [
+      "crescentbow:reject"
+    ]
+  },
+  "summon": {
+    "sounds": [
+      "crescentbow:summon"
     ]
   },
   "eclipse": {

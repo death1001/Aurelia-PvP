@@ -155,7 +155,7 @@ public final class TaotieClient {
         String title = "魔武饕餮 · 吞噬 " + stacks + "/" + TaotieStats.MAX_DEVOUR_STACKS;
         int panelW = Math.max(rowW, mc.font.width(title)) + 10;
         int baseX = width - panelW - 8;
-        int baseY = height - 48;
+        int baseY = height - 92;
 
         g.fill(baseX, baseY, baseX + panelW, baseY + 42, 0x9914060A);
         g.fill(baseX, baseY, baseX + panelW, baseY + 1, 0xB0C93B3B);

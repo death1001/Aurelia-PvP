@@ -8,6 +8,10 @@
     "CreativeMixin",
     "InventoryHandlerMixin"
   ],
+  "client": [
+    "FabulousDepthFixMixin",
+    "FabulousCompositeMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

@@ -9,6 +9,7 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -104,6 +105,8 @@ public final class ClawWaveEntity extends Projectile {
             target.setSecondsOnFire(3);
             TaotieManager.dealTaotieDamage(sp, target, true, BASE_DAMAGE);
             TaotieVfx.emit(sp, TaotieVfx.CLAW_X_HIT, target.position().add(0, target.getBbHeight() * 0.5, 0), vel.normalize(), 0);
+            sl.playSound(null, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                TaotieSounds.CLAW_X_HIT.get(), SoundSource.PLAYERS, 0.72F, 0.94F + sl.random.nextFloat() * 0.14F);
         }
     }
 }

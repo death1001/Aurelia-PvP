@@ -151,7 +151,7 @@ public final class Tuning {
         b.push("skillStarfall");
         STARFALL_COOLDOWN_TICKS = b.defineInRange("cooldownTicks", 360, 40, 2400);
         STARFALL_CAST_RANGE = b.defineInRange("castRange", 56.0, 12.0, 120.0);
-        STARFALL_RADIUS = b.defineInRange("radius", 5.5, 2.0, 14.0);
+        STARFALL_RADIUS = b.defineInRange("radius", 11.0, 2.0, 14.0);
         STARFALL_WARNING_TICKS = b.defineInRange("warningTicks", 10, 0, 60);
         STARFALL_WAVES = b.defineInRange("waves", 5, 1, 12);
         STARFALL_WAVE_INTERVAL = b.defineInRange("waveIntervalTicks", 6, 2, 40);

@@ -84,6 +84,39 @@ class Workflow(unittest.TestCase):
         self.assertEqual(result['low_1pct_fps'], 25)
         self.assertAlmostEqual(result['mean_ms'], 10.3)
 
+    def test_efkproj_guardrails(self):
+        bad_ver = self.root / 'bad_ver.efkproj'
+        bad_ver.write_text(
+            '<EffekseerProject><Root><Children><Node><DrawingValues><Sprite>'
+            '<ColorAll_Easing><Start /></ColorAll_Easing></Sprite></DrawingValues>'
+            '</Node></Children></Root><ToolVersion>1.70e</ToolVersion></EffekseerProject>',
+            encoding='utf-8',
+        )
+        with self.assertRaises(ValueError):
+            validate(bad_ver)
+
+        good_ver = self.root / 'good_ver.efkproj'
+        good_ver.write_text(
+            bad_ver.read_text(encoding='utf-8').replace('1.70e', '1.60'),
+            encoding='utf-8',
+        )
+        validate(good_ver)
+
+        bad_bb = self.root / 'bad_bb.efkproj'
+        bad_bb.write_text(
+            '<EffekseerProject><Root><Children><Node><RotationValues><PVA><Rotation>'
+            '<X><Center>90.0000</Center></X></Rotation></PVA></RotationValues>'
+            '<DrawingValues><Sprite><Billboard>3</Billboard></Sprite></DrawingValues>'
+            '</Node></Children></Root><ToolVersion>1.60</ToolVersion></EffekseerProject>',
+            encoding='utf-8',
+        )
+        with self.assertRaises(ValueError):
+            validate(bad_bb)
+
+        taotie_slam = TOOLS.parents[1] / 'gpt_gemini工作区/模组开发/taotie/src/main/resources/assets/taotie/effeks/claw_c_slam.efkefc'
+        if taotie_slam.exists():
+            validate(taotie_slam, strict_color=True)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -6,7 +6,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
-/** 魔武饕餮专属技能音效注册表（由 tools/vfx/taotie/gen_sounds.py + FFmpeg 合成）。 */
+/** 魔武饕餮专属技能音效注册表（CC0 1.0 实录素材，由 tools/vfx/taotie/fetch_sounds.py + gen_sounds.py 经 FFmpeg 分层混音）。 */
 public final class TaotieSounds {
     private TaotieSounds() {}
 
@@ -14,8 +14,10 @@ public final class TaotieSounds {
         DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, TaotieMod.MOD_ID);
 
     public static final RegistryObject<SoundEvent> AWAKEN = reg("awaken");
+    public static final RegistryObject<SoundEvent> DEVOUR_CHANNEL = reg("devour_channel");
     public static final RegistryObject<SoundEvent> CLAW_Z_DASH = reg("claw_z_dash");
     public static final RegistryObject<SoundEvent> CLAW_X_CAST = reg("claw_x_cast");
+    public static final RegistryObject<SoundEvent> CLAW_X_HIT = reg("claw_x_hit");
     public static final RegistryObject<SoundEvent> CLAW_C_START = reg("claw_c_start");
     public static final RegistryObject<SoundEvent> CLAW_C_SLASH = reg("claw_c_slash");
     public static final RegistryObject<SoundEvent> CLAW_C_SLAM = reg("claw_c_slam");

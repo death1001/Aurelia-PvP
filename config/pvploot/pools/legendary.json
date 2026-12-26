@@ -59,17 +59,20 @@
       ]
     },
     {
-      "_comment": "[5. 变身器] 金箱 40% 概率刷出 1 件变身器（凋零风暴 14.4%、蜘蛛侠/小丑/钢铁侠/美国队长各 6.4%）",
-      "chance": 0.4,
+      "_comment": "[5. 变身器] 金箱 45% 概率刷出 1 件变身器（凋零风暴/灭霸各 7.5%、浩克/魔武饕餮各 6.0%、蜘蛛侠/小丑/钢铁侠/美国队长各 4.5%）",
+      "chance": 0.45,
       "minRolls": 1,
       "maxRolls": 1,
       "unique": true,
       "entries": [
-        { "item": "witherstorm:wither_storm_morpher", "weight": 36, "minCount": 1, "maxCount": 1 },
-        { "item": "spiderman:transform_item", "weight": 16, "minCount": 1, "maxCount": 1 },
-        { "item": "joker:joker_mask", "weight": 16, "minCount": 1, "maxCount": 1 },
-        { "item": "ironman:transformer", "weight": 16, "minCount": 1, "maxCount": 1 },
-        { "item": "captainamerica:morpher", "weight": 16, "minCount": 1, "maxCount": 1 }
+        { "item": "witherstorm:wither_storm_morpher", "weight": 25, "minCount": 1, "maxCount": 1 },
+        { "item": "thanos:morpher", "weight": 25, "minCount": 1, "maxCount": 1 },
+        { "item": "hulk:morpher", "weight": 20, "minCount": 1, "maxCount": 1 },
+        { "item": "taotie:taotie_morpher", "weight": 20, "minCount": 1, "maxCount": 1 },
+        { "item": "spiderman:transform_item", "weight": 15, "minCount": 1, "maxCount": 1 },
+        { "item": "joker:joker_mask", "weight": 15, "minCount": 1, "maxCount": 1 },
+        { "item": "ironman:transformer", "weight": 15, "minCount": 1, "maxCount": 1 },
+        { "item": "captainamerica:morpher", "weight": 15, "minCount": 1, "maxCount": 1 }
       ]
     },
     {
@@ -114,16 +117,18 @@
       ]
     },
     {
-      "_comment": "[6D. 自制道具 - 刷怪蛋] 金箱 22% 概率刷出 1 颗刷怪蛋（小丑/蜘蛛侠/钢铁侠/美国队长各 5.5%，固定 1 颗）",
-      "chance": 0.22,
+      "_comment": "[6D. 自制道具 - 刷怪蛋] 金箱 28% 概率刷出 1 颗刷怪蛋（小丑/蜘蛛侠/钢铁侠/美国队长/浩克各 4.8%，灭霸 4.0%）",
+      "chance": 0.28,
       "minRolls": 1,
       "maxRolls": 1,
       "unique": true,
       "entries": [
-        { "item": "joker:spawn_egg", "weight": 25, "minCount": 1, "maxCount": 1 },
-        { "item": "spiderman:spawn_egg", "weight": 25, "minCount": 1, "maxCount": 1 },
-        { "item": "ironman:spawn_egg", "weight": 25, "minCount": 1, "maxCount": 1 },
-        { "item": "captainamerica:spawn_egg", "weight": 25, "minCount": 1, "maxCount": 1 }
+        { "item": "joker:spawn_egg", "weight": 24, "minCount": 1, "maxCount": 1 },
+        { "item": "spiderman:spawn_egg", "weight": 24, "minCount": 1, "maxCount": 1 },
+        { "item": "ironman:spawn_egg", "weight": 24, "minCount": 1, "maxCount": 1 },
+        { "item": "captainamerica:spawn_egg", "weight": 24, "minCount": 1, "maxCount": 1 },
+        { "item": "hulk:spawn_egg", "weight": 24, "minCount": 1, "maxCount": 1 },
+        { "item": "thanos:spawn_egg", "weight": 20, "minCount": 1, "maxCount": 1 }
       ]
     },
     {
@@ -137,14 +142,16 @@
       ]
     },
     {
-      "_comment": "[6F. 自制道具 - 伙伴招募能量棒] 金箱 24% 概率刷出 1 种招募能量棒（钢铁侠/美国队长各 12.0%，2~4 根）",
-      "chance": 0.24,
+      "_comment": "[6F. 自制道具 - 伙伴招募道具] 金箱 36% 概率刷出 1 种招募道具（钢铁侠/美国队长能量棒、自助餐炒饭、小浣熊的浮木各 9.0%）",
+      "chance": 0.36,
       "minRolls": 1,
       "maxRolls": 1,
       "unique": true,
       "entries": [
-        { "item": "ironman:energy", "weight": 50, "minCount": 2, "maxCount": 4 },
-        { "item": "captainamerica:ration", "weight": 50, "minCount": 2, "maxCount": 4 }
+        { "item": "ironman:energy", "weight": 30, "minCount": 2, "maxCount": 4 },
+        { "item": "captainamerica:ration", "weight": 30, "minCount": 2, "maxCount": 4 },
+        { "item": "hulk:buffet_fried_rice", "weight": 30, "minCount": 2, "maxCount": 4 },
+        { "item": "thanos:raccoon_driftwood", "weight": 30, "minCount": 3, "maxCount": 5 }
       ]
     },
     {

@@ -17,11 +17,12 @@ import org.joml.Matrix4f;
 
 /**
  * 炼狱爪 [X] 魔爪贯空剑气波自定义 3D 渲染器：
- * 在无光影环境下以全亮紫晶三爪弯刃形态飞行，贴合碰撞宽度（约 1.6m），末段平滑淡出。
+ * 无光影环境下采用「深渊紫黑实体基底 + 炽紫锋刃 + 立体交叉背鳍」三层结构，
+ * 宽约 1.7m、高约 0.85m，无论背后第三人称还是侧面都能清晰辨识三道魔爪弧刃。
  */
 public final class ClawWaveRenderer extends EntityRenderer<ClawWaveEntity> {
-    private static final ResourceLocation TEX =
-        new ResourceLocation(TaotieMod.MOD_ID, "effeks/textures/claw_4stripe.png");
+    private static final ResourceLocation TEX_VIOLET =
+        new ResourceLocation(TaotieMod.MOD_ID, "effeks/textures/claw_4stripe_violet.png");
 
     public ClawWaveRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -30,7 +31,7 @@ public final class ClawWaveRenderer extends EntityRenderer<ClawWaveEntity> {
 
     @Override
     public ResourceLocation getTextureLocation(ClawWaveEntity entity) {
-        return TEX;
+        return TEX_VIOLET;
     }
 
     @Override
@@ -49,34 +50,41 @@ public final class ClawWaveRenderer extends EntityRenderer<ClawWaveEntity> {
 
         pose.pushPose();
         try {
-            pose.translate(0.0, 0.35, 0.0);
+            pose.translate(0.0, 0.42, 0.0);
             pose.mulPose(Axis.YP.rotationDegrees(yawDeg));
             pose.mulPose(Axis.XP.rotationDegrees(pitchDeg));
-            // 轻微侧倾呼应「魔爪贯空」三束锐刃视觉
-            pose.mulPose(Axis.ZP.rotationDegrees(18.0F));
 
-            VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(TEX));
-            Matrix4f mat = pose.last().pose();
-            Matrix3f norm = pose.last().normal();
+            // 1) 主斜劈弧刃（Alpha 实色基底保证白天高对比，不发白）
+            pose.pushPose();
+            pose.mulPose(Axis.ZP.rotationDegrees(26.0F));
+            VertexConsumer vcBase = buffers.getBuffer(RenderType.entityTranslucent(TEX_VIOLET));
+            Matrix4f matBase = pose.last().pose();
+            Matrix3f normBase = pose.last().normal();
+            drawCrescentBlade(vcBase, matBase, normBase, 1.18F, 1.05F, 0.0F, 0.24F, 1.00F, 0.96F, 1.00F, 0.96F * alpha);
 
-            // 外层深紫刃体 + 内层亮紫白金锋芯（双面绘制）
-            drawCrescentBlade(vc, mat, norm, 0.92F, 0.72F, 0.0F, 0.56F, 0.14F, 0.88F, 0.85F * alpha);
-            drawCrescentBlade(vc, mat, norm, 0.78F, 0.44F, 0.03F, 0.95F, 0.68F, 1.00F, 0.95F * alpha);
-            // 交叉立刃提供立体厚度（第三人称侧面看同样饱满）
-            pose.mulPose(Axis.ZP.rotationDegrees(-62.0F));
-            mat = pose.last().pose();
-            norm = pose.last().normal();
-            drawCrescentBlade(vc, mat, norm, 0.68F, 0.46F, 0.0F, 0.78F, 0.34F, 0.98F, 0.65F * alpha);
+            // 2) 炽紫荧光锋芯（全亮发光层，适度半透避免过曝）
+            VertexConsumer vcGlow = buffers.getBuffer(RenderType.entityTranslucentEmissive(TEX_VIOLET));
+            drawCrescentBlade(vcGlow, matBase, normBase, 1.12F, 0.72F, 0.04F, 0.20F, 0.92F, 0.48F, 1.00F, 0.85F * alpha);
+            pose.popPose();
+
+            // 3) 交叉立刃背鳍（-52 度大倾角，第三人称正后方视野高度饱满！）
+            pose.pushPose();
+            pose.mulPose(Axis.ZP.rotationDegrees(-52.0F));
+            Matrix4f matFin = pose.last().pose();
+            Matrix3f normFin = pose.last().normal();
+            drawCrescentBlade(vcBase, matFin, normFin, 1.02F, 0.88F, 0.0F, 0.22F, 0.92F, 0.85F, 1.00F, 0.88F * alpha);
+            drawCrescentBlade(vcGlow, matFin, normFin, 0.96F, 0.56F, 0.02F, 0.16F, 0.84F, 0.34F, 1.00F, 0.72F * alpha);
+            pose.popPose();
         } finally {
             pose.popPose();
         }
     }
 
     private static void drawCrescentBlade(VertexConsumer vc, Matrix4f mat, Matrix3f norm,
-                                          float radius, float depth, float yOff,
+                                          float radius, float depth, float yOff, float archH,
                                           float r, float g, float b, float a) {
-        int segs = 10;
-        float arc = (float) Math.toRadians(115.0);
+        int segs = 12;
+        float arc = (float) Math.toRadians(125.0);
         for (int i = 0; i < segs; i++) {
             float u0 = i / (float) segs;
             float u1 = (i + 1) / (float) segs;
@@ -87,23 +95,25 @@ public final class ClawWaveRenderer extends EntityRenderer<ClawWaveEntity> {
             float t1 = Mth.sin(u1 * Mth.PI);
             float zLead0 = Mth.cos(a0) * radius;
             float zLead1 = Mth.cos(a1) * radius;
-            float zTail0 = zLead0 - depth * (0.28F + 0.72F * t0);
-            float zTail1 = zLead1 - depth * (0.28F + 0.72F * t1);
+            float zTail0 = zLead0 - depth * (0.24F + 0.76F * t0);
+            float zTail1 = zLead1 - depth * (0.24F + 0.76F * t1);
             float x0 = Mth.sin(a0) * radius;
             float x1 = Mth.sin(a1) * radius;
-            float y0 = yOff + 0.08F * t0;
-            float y1 = yOff + 0.08F * t1;
+            float y0 = yOff + archH * t0;
+            float y1 = yOff + archH * t1;
+            float yTail0 = yOff - archH * 0.35F * t0;
+            float yTail1 = yOff - archH * 0.35F * t1;
 
             // 正面
-            vtx(vc, mat, norm, x0, y0, zLead0, u0, 0.0F, r, g, b, a);
-            vtx(vc, mat, norm, x1, y1, zLead1, u1, 0.0F, r, g, b, a);
-            vtx(vc, mat, norm, x1 * 0.84F, y1, zTail1, u1, 1.0F, r, g, b, a * 0.35F);
-            vtx(vc, mat, norm, x0 * 0.84F, y0, zTail0, u0, 1.0F, r, g, b, a * 0.35F);
+            vtx(vc, mat, norm, x0, y0, zLead0, u0, 0.04F, r, g, b, a);
+            vtx(vc, mat, norm, x1, y1, zLead1, u1, 0.04F, r, g, b, a);
+            vtx(vc, mat, norm, x1 * 0.82F, yTail1, zTail1, u1, 0.96F, r, g, b, a * 0.45F);
+            vtx(vc, mat, norm, x0 * 0.82F, yTail0, zTail0, u0, 0.96F, r, g, b, a * 0.45F);
             // 背面
-            vtx(vc, mat, norm, x0 * 0.84F, y0, zTail0, u0, 1.0F, r, g, b, a * 0.35F);
-            vtx(vc, mat, norm, x1 * 0.84F, y1, zTail1, u1, 1.0F, r, g, b, a * 0.35F);
-            vtx(vc, mat, norm, x1, y1, zLead1, u1, 0.0F, r, g, b, a);
-            vtx(vc, mat, norm, x0, y0, zLead0, u0, 0.0F, r, g, b, a);
+            vtx(vc, mat, norm, x0 * 0.82F, yTail0, zTail0, u0, 0.96F, r, g, b, a * 0.45F);
+            vtx(vc, mat, norm, x1 * 0.82F, yTail1, zTail1, u1, 0.96F, r, g, b, a * 0.45F);
+            vtx(vc, mat, norm, x1, y1, zLead1, u1, 0.04F, r, g, b, a);
+            vtx(vc, mat, norm, x0, y0, zLead0, u0, 0.04F, r, g, b, a);
         }
     }
 

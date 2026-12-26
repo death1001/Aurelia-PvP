@@ -45,6 +45,10 @@ if (providers.gradleProperty('taotieForgeProbe').isPresent()) {
     sourceSets.main.java.srcDir 'src/forgeProbe/java'
     tasks.named('jar') { archiveClassifier.set('qa') }
 }
+if (providers.gradleProperty('taotieVfxShowcase').isPresent()) {
+    sourceSets.main.java.srcDir 'src/vfxShowcase/java'
+    tasks.named('jar') { archiveClassifier.set('vfxshowcase') }
+}
 tasks.register('verifyShadowHungerRules', JavaExec) {
     dependsOn testClasses
     classpath = files(sourceSets.test.output.classesDirs, sourceSets.main.output.classesDirs, sourceSets.main.output.resourcesDir)

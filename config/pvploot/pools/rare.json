@@ -60,13 +60,16 @@
       ]
     },
     {
-      "_comment": "[5. 变身器] 紫箱 25% 概率刷出 1 件变身器（凋零风暴 7.0%、蜘蛛侠/小丑/钢铁侠/美国队长各 4.5%）",
-      "chance": 0.25,
+      "_comment": "[5. 变身器] 紫箱 32% 概率刷出 1 件变身器（凋零风暴/灭霸各 4.8%、浩克/魔武饕餮各 4.0%、蜘蛛侠/小丑/钢铁侠/美国队长各 3.6%）",
+      "chance": 0.32,
       "minRolls": 1,
       "maxRolls": 1,
       "unique": true,
       "entries": [
-        { "item": "witherstorm:wither_storm_morpher", "weight": 28, "minCount": 1, "maxCount": 1 },
+        { "item": "witherstorm:wither_storm_morpher", "weight": 24, "minCount": 1, "maxCount": 1 },
+        { "item": "thanos:morpher", "weight": 24, "minCount": 1, "maxCount": 1 },
+        { "item": "hulk:morpher", "weight": 20, "minCount": 1, "maxCount": 1 },
+        { "item": "taotie:taotie_morpher", "weight": 20, "minCount": 1, "maxCount": 1 },
         { "item": "spiderman:transform_item", "weight": 18, "minCount": 1, "maxCount": 1 },
         { "item": "joker:joker_mask", "weight": 18, "minCount": 1, "maxCount": 1 },
         { "item": "ironman:transformer", "weight": 18, "minCount": 1, "maxCount": 1 },
@@ -116,27 +119,31 @@
       ]
     },
     {
-      "_comment": "[6D. 自制道具 - 刷怪蛋] 紫箱 16% 概率刷出 1 颗刷怪蛋（小丑/蜘蛛侠/钢铁侠/美国队长各 4.0%，固定 1 颗）",
-      "chance": 0.16,
+      "_comment": "[6D. 自制道具 - 刷怪蛋] 紫箱 20% 概率刷出 1 颗刷怪蛋（小丑/蜘蛛侠/钢铁侠/美国队长各 3.6%，浩克 3.2%，灭霸 2.4%）",
+      "chance": 0.2,
       "minRolls": 1,
       "maxRolls": 1,
       "unique": true,
       "entries": [
-        { "item": "joker:spawn_egg", "weight": 25, "minCount": 1, "maxCount": 1 },
-        { "item": "spiderman:spawn_egg", "weight": 25, "minCount": 1, "maxCount": 1 },
-        { "item": "ironman:spawn_egg", "weight": 25, "minCount": 1, "maxCount": 1 },
-        { "item": "captainamerica:spawn_egg", "weight": 25, "minCount": 1, "maxCount": 1 }
+        { "item": "joker:spawn_egg", "weight": 18, "minCount": 1, "maxCount": 1 },
+        { "item": "spiderman:spawn_egg", "weight": 18, "minCount": 1, "maxCount": 1 },
+        { "item": "ironman:spawn_egg", "weight": 18, "minCount": 1, "maxCount": 1 },
+        { "item": "captainamerica:spawn_egg", "weight": 18, "minCount": 1, "maxCount": 1 },
+        { "item": "hulk:spawn_egg", "weight": 16, "minCount": 1, "maxCount": 1 },
+        { "item": "thanos:spawn_egg", "weight": 12, "minCount": 1, "maxCount": 1 }
       ]
     },
     {
-      "_comment": "[6E. 自制道具 - 伙伴招募能量棒] 紫箱 18% 概率刷出 1 种招募能量棒（钢铁侠/美国队长各 9.0%，1~3 根）",
-      "chance": 0.18,
+      "_comment": "[6E. 自制道具 - 伙伴招募道具] 紫箱 30% 概率刷出 1 种招募道具（钢铁侠/美国队长能量棒各 8.4%、自助餐炒饭 7.2%、小浣熊的浮木 6.0%）",
+      "chance": 0.3,
       "minRolls": 1,
       "maxRolls": 1,
       "unique": true,
       "entries": [
-        { "item": "ironman:energy", "weight": 50, "minCount": 1, "maxCount": 3 },
-        { "item": "captainamerica:ration", "weight": 50, "minCount": 1, "maxCount": 3 }
+        { "item": "ironman:energy", "weight": 28, "minCount": 1, "maxCount": 3 },
+        { "item": "captainamerica:ration", "weight": 28, "minCount": 1, "maxCount": 3 },
+        { "item": "hulk:buffet_fried_rice", "weight": 24, "minCount": 2, "maxCount": 3 },
+        { "item": "thanos:raccoon_driftwood", "weight": 20, "minCount": 2, "maxCount": 4 }
       ]
     },
     {

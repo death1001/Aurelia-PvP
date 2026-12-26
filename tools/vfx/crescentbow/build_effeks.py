@@ -51,7 +51,7 @@ def wrap_project(nodes_xml: str, end_frame: int = 80) -> str:
 {nodes_xml}
     </Children>
   </Root>
-  <ToolVersion>1.70e</ToolVersion>
+  <ToolVersion>1.60</ToolVersion>
   <Version>3</Version>
   <StartFrame>0</StartFrame>
   <EndFrame>{end_frame}</EndFrame>
@@ -81,7 +81,7 @@ def sprite_node(
     alpha_start: int = 245,
     color_end=GOLD_DEEP,
     alpha_end: int = 210,
-    billboard: int = 0,  # 0=Billboard, 1=RotatedBillboard, 2=YAxisFixed, 3=Fixed
+    billboard: int = 0,  # 0=Billboard, 1=YAxisFixed, 2=Fixed, 3=RotatedBillboard
     blend: int = 2,      # 1=Alpha, 2=Additive
     fade_in: int = 2,
     fade_out: int = 12,
@@ -130,8 +130,8 @@ def sprite_node(
             <Billboard>{billboard}</Billboard>
             <ColorAll>2</ColorAll>
             <ColorAll_Easing>
-              <Start>{rgb_block(color_start, alpha_start)}</Start>
-              <End>{rgb_block(color_end, alpha_end)}</End>
+              <Start>{rgb_block(color_start, alpha_start if blend==1 else int(alpha_start*.39))}</Start>
+              <End>{rgb_block(color_end, alpha_end if blend==1 else int(alpha_end*.29))}</End>
             </ColorAll_Easing>
           </Sprite>
         </DrawingValues>
@@ -204,8 +204,8 @@ def model_node(
             <Culling>{culling}</Culling>
             <Color>2</Color>
             <Color_Easing>
-              <Start>{rgb_block(color_start, alpha_start)}</Start>
-              <End>{rgb_block(color_end, alpha_end)}</End>
+              <Start>{rgb_block(color_start, alpha_start if blend==1 else int(alpha_start*.39))}</Start>
+              <End>{rgb_block(color_end, alpha_end if blend==1 else int(alpha_end*.29))}</End>
             </Color_Easing>
           </Model>
         </DrawingValues>
@@ -219,36 +219,36 @@ def build_all() -> dict[str, str]:
 
     # 1. perfect_release: Bold golden shockwave cone + dual muzzle rune rings + forward starlight sparks
     effects["perfect_release"] = wrap_project("\n".join([
-        model_node(
-            "ShockConeBase", "models/shock_cone.efkmodel", "textures/slash.png",
-            life=34, pos=(0, 0, 0.2), vel=(0, 0, 0.08), rot_vel=(0, 0, 10),
-            scale_start=(0.75, 0.75, 0.55), scale_end=(2.4, 2.4, 2.6),
-            color_start=GOLD_DEEP, alpha_start=190, color_end=GOLD, alpha_end=150,
-            blend=1, fade_in=2, fade_out=12,
-        ),
-        model_node(
-            "ShockConeGlow", "models/shock_cone.efkmodel", "textures/slash.png",
-            life=30, pos=(0, 0, 0.25), vel=(0, 0, 0.10), rot_vel=(0, 0, -14),
-            scale_start=(0.55, 0.55, 0.45), scale_end=(2.1, 2.1, 2.4),
-            color_start=WHITE_WARM, alpha_start=230, color_end=GOLD, alpha_end=190,
-            blend=2, fade_in=1, fade_out=11,
+        sprite_node(
+            "Moonfront", "textures/ring.png", count=1, life=21, life_var=0,
+            pos=(0, 0, 0.12), vel=(0, 0, 0.16),
+            scale_start=(0.42, 0.42, 0.42), scale_end=(3.5, 3.5, 3.5),
+            color_start=GOLD_DEEP, alpha_start=205, color_end=GOLD, alpha_end=105,
+            billboard=2, blend=1, fade_in=1, fade_out=13,
         ),
         sprite_node(
-            "MuzzleRune", "textures/rune_circle.png", count=1, life=36, life_var=0,
+            "BlueEcho", "textures/ring.png", count=1, life=24, life_var=0,
+            pos=(0, 0, 0.35), vel=(0, 0, 0.21),
+            scale_start=(0.28, 0.28, 0.28), scale_end=(3.0, 3.0, 3.0),
+            color_start=ICE_DEEP, alpha_start=185, color_end=ICE, alpha_end=80,
+            billboard=2, blend=1, fade_in=1, fade_out=14,
+        ),
+        sprite_node(
+            "MuzzleRune", "textures/rune_circle.png", count=1, life=23, life_var=0,
             pos=(0, 0, 0.35), vel=(0, 0, 0.04), rot_vel=(0, 0, 7),
-            scale_start=(0.6, 0.6, 0.6), scale_end=(3.4, 3.4, 3.4),
+            scale_start=(0.6, 0.6, 0.6), scale_end=(2.8, 2.8, 2.8),
             color_start=GOLD, alpha_start=235, color_end=ICE, alpha_end=190,
-            billboard=3, blend=2, fade_in=2, fade_out=14,
+            billboard=2, blend=2, fade_in=2, fade_out=14,
         ),
         sprite_node(
             "StarFlash", "textures/star4.png", count=1, life=28, life_var=0,
             pos=(0, 0, 0.3), rot_vel=(0, 0, 12),
-            scale_start=(0.9, 0.9, 0.9), scale_end=(3.2, 3.2, 3.2),
+            scale_start=(0.9, 0.9, 0.9), scale_end=(1.6, 1.6, 1.6),
             color_start=WHITE_WARM, alpha_start=245, color_end=GOLD, alpha_end=190,
             billboard=0, blend=2, fade_in=1, fade_out=12,
         ),
         sprite_node(
-            "ForwardSparks", "textures/star4.png", count=18, life=38, life_var=8,
+            "ForwardSparks", "textures/star4.png", count=12, life=38, life_var=8,
             pos=(0, 0, 0.25), pos_var=(0.35, 0.35, 0.15),
             vel=(0, 0, 0.16), vel_var=(0.08, 0.08, 0.07),
             scale_start=(0.45, 0.45, 0.45), scale_end=(0.04, 0.04, 0.04),
@@ -269,7 +269,7 @@ def build_all() -> dict[str, str]:
         model_node(
             "ImpactDomeGlow", "models/star_dome.efkmodel", "textures/noise.png",
             life=34, rot=(90, 0, 0), rot_vel=(0, -7, 0),
-            scale_start=(0.5, 0.5, 0.5), scale_end=(3.2, 3.2, 3.2),
+            scale_start=(0.5, 0.5, 0.5), scale_end=(1.6, 1.6, 1.6),
             color_start=GOLD, alpha_start=215, color_end=ICE, alpha_end=170,
             blend=2, fade_in=1, fade_out=12,
         ),
@@ -277,7 +277,7 @@ def build_all() -> dict[str, str]:
             "RuneBurst", "textures/rune_circle.png", count=1, life=44, life_var=0,
             rot_vel=(0, 0, 6), scale_start=(0.8, 0.8, 0.8), scale_end=(4.8, 4.8, 4.8),
             color_start=GOLD, alpha_start=235, color_end=ICE, alpha_end=185,
-            billboard=3, blend=2, fade_in=2, fade_out=16,
+            billboard=2, blend=2, fade_in=2, fade_out=16,
         ),
         sprite_node(
             "CrossFlareMain", "textures/star4.png", count=1, life=36, life_var=0,
@@ -293,7 +293,7 @@ def build_all() -> dict[str, str]:
             billboard=0, blend=2, fade_in=1, fade_out=14,
         ),
         sprite_node(
-            "ImpactSparks", "textures/star4.png", count=26, life=42, life_var=8,
+            "ImpactSparks", "textures/star4.png", count=16, life=42, life_var=8,
             pos_var=(0.2, 0.2, 0.2), vel=(0, 0, 0), vel_var=(0.16, 0.16, 0.16),
             acc=(0, -0.004, 0),
             scale_start=(0.48, 0.48, 0.48), scale_end=(0.04, 0.04, 0.04),
@@ -339,24 +339,24 @@ def build_all() -> dict[str, str]:
     effects["leap_burst"] = wrap_project("\n".join([
         sprite_node(
             "GroundRuneBase", "textures/rune_circle.png", count=1, life=48, life_var=0,
-            pos=(0, 0.09, 0), rot=(90, 0, 0), rot_vel=(0, 0, 4.5),
+            pos=(0, 0.09, 0), rot=(90, 0, 0),
             scale_start=(1.2, 1.2, 1.2), scale_end=(4.8, 4.8, 4.8),
             color_start=ICE_DEEP, alpha_start=190, color_end=GOLD_DEEP, alpha_end=145,
-            billboard=3, blend=1, fade_in=2, fade_out=16,
+            billboard=2, blend=1, fade_in=2, fade_out=16,
         ),
         sprite_node(
             "GroundRuneGlow", "textures/rune_circle.png", count=1, life=46, life_var=0,
-            pos=(0, 0.12, 0), rot=(90, 0, 0), rot_vel=(0, 0, -5.5),
+            pos=(0, 0.12, 0), rot=(90, 0, 0),
             scale_start=(1.1, 1.1, 1.1), scale_end=(4.6, 4.6, 4.6),
             color_start=ICE, alpha_start=235, color_end=GOLD, alpha_end=195,
-            billboard=3, blend=2, fade_in=2, fade_out=16,
+            billboard=2, blend=2, fade_in=2, fade_out=16,
         ),
         sprite_node(
             "ShockRing", "textures/ring.png", count=1, life=36, life_var=0,
             pos=(0, 0.15, 0), vel=(0, 0.04, 0), rot=(90, 0, 0),
             scale_start=(0.8, 0.8, 0.8), scale_end=(5.2, 5.2, 5.2),
             color_start=WHITE_WARM, alpha_start=230, color_end=ICE, alpha_end=180,
-            billboard=3, blend=2, fade_in=1, fade_out=14,
+            billboard=2, blend=2, fade_in=1, fade_out=14,
         ),
         sprite_node(
             "RisingDust", "textures/star4.png", count=24, life=48, life_var=10,
@@ -388,10 +388,10 @@ def build_all() -> dict[str, str]:
             "MirrorRing", "textures/ring.png", count=1, life=34, life_var=0,
             pos=(0, 0, 0.10), scale_start=(0.7, 0.7, 0.7), scale_end=(3.6, 3.6, 3.6),
             color_start=GOLD, alpha_start=235, color_end=VIOLET, alpha_end=185,
-            billboard=3, blend=2, fade_in=1, fade_out=12,
+            billboard=2, blend=2, fade_in=1, fade_out=12,
         ),
         sprite_node(
-            "PrismShards", "textures/star4.png", count=18, life=36, life_var=8,
+            "PrismShards", "textures/star4.png", count=12, life=36, life_var=8,
             pos=(0, 0, 0.12), pos_var=(0.45, 0.45, 0.08),
             vel=(0, 0, 0.12), vel_var=(0.12, 0.12, 0.06),
             scale_start=(0.45, 0.45, 0.45), scale_end=(0.04, 0.04, 0.04),
@@ -407,14 +407,14 @@ def build_all() -> dict[str, str]:
             pos=(0, 0.09, 0), rot=(90, 0, 0),
             scale_start=(0.45, 0.45, 0.45), scale_end=(2.6, 2.6, 2.6),
             color_start=ICE_DEEP, alpha_start=185, color_end=GOLD_DEEP, alpha_end=145,
-            billboard=3, blend=1, fade_in=1, fade_out=10,
+            billboard=2, blend=1, fade_in=1, fade_out=10,
         ),
         sprite_node(
             "GroundRippleGlow", "textures/ring.png", count=1, life=26, life_var=0,
             pos=(0, 0.11, 0), rot=(90, 0, 0),
             scale_start=(0.4, 0.4, 0.4), scale_end=(2.5, 2.5, 2.5),
             color_start=ICE, alpha_start=230, color_end=GOLD, alpha_end=185,
-            billboard=3, blend=2, fade_in=1, fade_out=10,
+            billboard=2, blend=2, fade_in=1, fade_out=10,
         ),
         sprite_node(
             "StarBloom", "textures/star4.png", count=1, life=24, life_var=0,
@@ -424,7 +424,7 @@ def build_all() -> dict[str, str]:
             billboard=0, blend=2, fade_in=1, fade_out=10,
         ),
         sprite_node(
-            "MiniSparks", "textures/star4.png", count=8, life=28, life_var=6,
+            "MiniSparks", "textures/star4.png", count=4, life=24, life_var=6,
             pos=(0, 0.15, 0), vel=(0, 0.11, 0), vel_var=(0.09, 0.06, 0.09),
             acc=(0, -0.006, 0),
             scale_start=(0.36, 0.36, 0.36), scale_end=(0.03, 0.03, 0.03),
@@ -451,20 +451,20 @@ def build_all() -> dict[str, str]:
         ),
         sprite_node(
             "GroundEclipseRune", "textures/rune_circle.png", count=1, life=64, life_var=0,
-            pos=(0, 0.12, 0), rot=(90, 0, 0), rot_vel=(0, 0, 4),
+            pos=(0, 0.12, 0), rot=(90, 0, 0),
             scale_start=(1.8, 1.8, 1.8), scale_end=(8.6, 8.6, 8.6),
             color_start=GOLD, alpha_start=240, color_end=VIOLET, alpha_end=190,
-            billboard=3, blend=2, fade_in=2, fade_out=22,
+            billboard=2, blend=2, fade_in=2, fade_out=22,
         ),
         sprite_node(
             "ZenithFlare", "textures/star4.png", count=1, life=50, life_var=0,
             pos=(0, 1.6, 0), rot_vel=(0, 0, 6),
-            scale_start=(1.8, 1.8, 1.8), scale_end=(7.5, 7.5, 7.5),
+            scale_start=(1.8, 1.8, 1.8), scale_end=(3.6, 3.6, 3.6),
             color_start=WHITE_WARM, alpha_start=245, color_end=GOLD, alpha_end=195,
             billboard=0, blend=2, fade_in=2, fade_out=18,
         ),
         sprite_node(
-            "EclipseStardust", "textures/star4.png", count=36, life=62, life_var=12,
+            "EclipseStardust", "textures/star4.png", count=21, life=62, life_var=12,
             pos=(0, 0.5, 0), pos_var=(2.0, 0.4, 2.0),
             vel=(0, 0.16, 0), vel_var=(0.18, 0.10, 0.18),
             acc=(0, -0.004, 0),

@@ -17,11 +17,14 @@ final class AaaBridge {
     private AaaBridge() {}
 
     static boolean available() {
-        return LOADED;
+        // Fabulous composites a separate particles target. The bundled render stack
+        // can drop AAA even after a successful load. Use MoonMesh for this mode.
+        return LOADED && net.minecraft.client.Minecraft.getInstance().options.graphicsMode().get()
+            != net.minecraft.client.GraphicsStatus.FABULOUS;
     }
 
     static void spawn(Level level, String effectName, Vec3 pos, Vec3 forward, float scale) {
-        if (!LOADED || level == null) return;
+        if (!available() || level == null) return;
         Impl.spawn(level, effectName, pos, forward, scale);
     }
 

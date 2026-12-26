@@ -159,6 +159,11 @@ public final class TaotieMod {
         }
 
         @Override
+        public boolean onDroppedByPlayer(ItemStack item, Player player) {
+            return !TaotieManager.locked(item);
+        }
+
+        @Override
         public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
             ItemStack stack = player.getItemInHand(hand);
             if (!level.isClientSide && player instanceof ServerPlayer sp) {

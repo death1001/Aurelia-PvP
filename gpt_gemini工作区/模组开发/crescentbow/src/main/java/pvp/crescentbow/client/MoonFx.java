@@ -21,7 +21,8 @@ public final class MoonFx {
     private static final Map<Integer,Pose> poses=new HashMap<>();
     private static final List<Effect> effects=new ArrayList<>();
     private static final Map<Integer,Effect> shots=new HashMap<>();
-    private static int clock;
+    private static int clock, impacts;
+    private static long impactTick;
     private record Pose(int phase,double from,double target,double start,double duration) {
         double pull(double t){
             return LunarMotion.pull(phase,from,target,t-start,duration);
@@ -36,6 +37,8 @@ public final class MoonFx {
             if(player.getMainHandItem()!=stack)continue;
             Pose pose=poses.getOrDefault(player.getId(),REST);
             double t=time();
+            if(player==mc.player && CrescentHud.releasing())return new PoseView(0,0,0);
+            if(player==mc.player && CrescentHud.windup()>0)return new PoseView(1,CrescentHud.windup(),0);
             if(player==mc.player && CrescentHud.phase()!=0)
                 return new PoseView(CrescentHud.phase(),CrescentHud.pull(),0);
             return new PoseView(pose.phase(),pose.pull(t),pose.phase()==0 && action(player.getId(),14)>0 ? LunarMotion.kick(t-pose.start(),pose.from()) : 0);
@@ -75,16 +78,21 @@ public final class MoonFx {
         var level=Minecraft.getInstance().level;
         if(level==null)return;
         String sound=null;
-        if(f.kind()==0){
+        if(f.kind()==16){
+            CrescentHud.feedback(f.stage());
+            if(f.stage()==4)return;
+            sound=f.stage()==2?"shatter":f.stage()==3?"reject":"confirm";
+        }else if(f.kind()==0){
             Pose old=poses.get(f.owner());
             double now=time();
             double from=old==null ? 0 : old.pull(now);
             if(f.stage()==0 && Minecraft.getInstance().player!=null && f.owner()==Minecraft.getInstance().player.getId())
                 from=Math.max(from,CrescentHud.pull());
             poses.put(f.owner(),new Pose(f.stage(),from,f.stage()==3?1:f.radius(),now,f.stage()==3?1:3));
+            if(f.stage()==1 && (old==null || old.phase()==0))sound="draw";
             if(f.stage()==3 && (old==null || old.phase()!=3))sound="resonance";
         }else{
-            if(f.kind()>=12){
+            if(f.kind()>=12 && f.kind()<=14){
                 shots.put(f.owner(),new Effect(f,clock));
                 if(f.kind()==14 && f.stage()==3)return; // perfect already has a release burst
             }
@@ -96,20 +104,26 @@ public final class MoonFx {
                 }
             }
             if (AaaBridge.available()) {
+                var client=Minecraft.getInstance();
+                boolean local=client.options.getCameraType().isFirstPerson() && client.player!=null && client.player.getId()==f.owner();
                 switch (f.kind()) {
-                    case 9 -> AaaBridge.spawn(level, "perfect_release", f.pos(), f.axis(), 0.95f);
+                    case 9 -> AaaBridge.spawn(level, "perfect_release", local?f.pos().add(f.axis().scale(1.7)):f.pos(), f.axis(), local?.49f:.95f);
                     case 10 -> AaaBridge.spawn(level, "perfect_impact", f.pos(), f.axis(), 1.0f);
-                    case 12 -> AaaBridge.spawn(level, "fan_slash", f.pos(), f.axis(), 1.05f);
+                    case 12 -> AaaBridge.spawn(level, "fan_slash", local?f.pos().add(f.axis().scale(1.1)):f.pos(), f.axis(), local?.72f:1.15f);
                     case 2, 3 -> {
                         Vec3 normal = f.stage() > 0
                             ? Vec3.atLowerCornerOf(net.minecraft.core.Direction.from3DDataValue(f.stage() - 1).getNormal())
                             : f.axis();
                         AaaBridge.spawn(level, "ricochet_mirror", f.pos(), normal, f.kind() == 3 ? 1.15f : 0.95f);
                     }
-                    case 15 -> AaaBridge.spawn(level, "starfall_impact", f.pos(), Vec3.ZERO, 0.9f);
+                    case 15 -> {
+                        if(level.getGameTime()!=impactTick){impactTick=level.getGameTime(); impacts=0;}
+                        if(impacts++<6 && Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(f.pos())<48*48)
+                            AaaBridge.spawn(level,"starfall_impact",f.pos(),Vec3.ZERO,.85f);
+                    }
                     case 7 -> {
                         if (f.stage() == 5) {
-                            AaaBridge.spawn(level, "starfall_eclipse", f.pos(), Vec3.ZERO, Math.max(0.85f, f.radius() / 5.5f));
+                            AaaBridge.spawn(level, "starfall_eclipse", f.pos(), Vec3.ZERO, Math.min(1.35f, Math.max(0.85f, f.radius() / 8f)));
                         }
                     }
                     default -> {}
@@ -126,7 +140,7 @@ public final class MoonFx {
             }
             effects.add(new Effect(f,clock));
             sound=switch(f.kind()){
-                case 9 -> "release";
+                case 9,12,13,14 -> "release";
                 case 10 -> "impact";
                 case 11 -> "summon";
                 case 1 -> "leap";
@@ -138,6 +152,8 @@ public final class MoonFx {
         }
         if(sound!=null){
             Vec3 p=f.pos();
+            if((f.kind()==11 || f.kind()==7) && Minecraft.getInstance().player!=null && Minecraft.getInstance().player.getId()==f.owner())
+                p=Minecraft.getInstance().player.position().add(f.pos().subtract(Minecraft.getInstance().player.position()).normalize().scale(5));
             level.playLocalSound(p.x,p.y,p.z,SoundEvent.createVariableRangeEvent(new ResourceLocation("crescentbow",sound)),
                 SoundSource.PLAYERS,f.kind()==7?.48f:.68f,f.kind()==3?1.32f:f.kind()==7?.86f+f.stage()*.055f:1f,false);
         }
@@ -148,7 +164,7 @@ public final class MoonFx {
         var mc=Minecraft.getInstance();
         if(mc.level==null)return;
         var buffers=mc.renderBuffers().bufferSource();
-        var type=RenderType.entityTranslucent(MoonMesh.WHITE);
+        var type=net.minecraftforge.client.ForgeRenderTypes.getUnlitTranslucent(MoonMesh.WHITE);
         var p=event.getPoseStack();
         var m=new MoonMesh(p,buffers.getBuffer(type));
         Vec3 camera=event.getCamera().getPosition();
@@ -205,32 +221,66 @@ public final class MoonFx {
                     m.band(.18+q*.85,0,2*PI,18,.045*(1-q),ICE);
                     SkyArt.star(m,0,0,.16*(1-q),GOLD);
                 }
-            }else if(f.kind()>=12){
-                if(!(f.kind()==12 && AaaBridge.available()))SkyArt.salvo(m,f.kind(),f.stage(),f.axis(),q,lod);
+            }else if(f.kind()>=12 && f.kind()<=14){
+                if(f.kind()==12 && !AaaBridge.available()){
+                    Vec3 forward=f.axis().normalize();
+                    Vec3 side=forward.cross(new Vec3(0,1,0)).normalize();
+                    if(side.lengthSqr()<.01)side=new Vec3(1,0,0);
+                    Vec3 origin=forward.scale(1.25+3*q);
+                    double reach=.55+1.8*sqrt(q);
+                    for(int i=-14;i<14;i++){
+                        double u=i/14.,v=(i+1)/14.;
+                        double width=.24*(1-u*u);
+                        Vec3 a=origin.add(side.scale(reach*u)).add(forward.scale(-.64*u*u));
+                        Vec3 b=origin.add(side.scale(reach*v)).add(forward.scale(-.64*v*v));
+                        m.alpha=(int)(220*(1-q));
+                        m.point(a,ICE);m.point(b,ICE);
+                        m.alpha=0;
+                        m.point(b.add(forward.scale(-.24*(1-v*v))),0x316aff);
+                        m.point(a.add(forward.scale(-width)),0x316aff);
+                        m.alpha=(int)(235*(1-q));
+                        m.rod(a,b,.012+.026*(1-u*u),0x88ffda);
+                    }
+                    p.translate(forward.x,forward.y,forward.z);
+                    SkyArt.salvo(m,12,f.stage(),forward,q,lod);
+                }else if(f.kind()!=12)SkyArt.salvo(m,f.kind(),f.stage(),f.axis(),q,lod);
             }else if(f.kind()==9 || f.kind()==10){
+                if(f.kind()==9 && lod>0){
+                    p.pushPose();
+                    var dir=f.axis().normalize();
+                    p.mulPose(new org.joml.Quaternionf().rotationTo(0,0,1,(float)dir.x,(float)dir.y,(float)dir.z));
+                    m.alpha=(int)(205*(1-q));
+                    p.translate(0,0,1.6+q*4);
+                    m.band(.32+q,0,PI*2,32,.027,GOLD);
+                    p.translate(0,0,.5+q);
+                    m.band(.25+q*.7,0,PI*2,32,.019,ICE);
+                    p.popPose();
+                }
                 if(!AaaBridge.available()){
                     Vec3 axis=f.axis().normalize();
                     if(axis.lengthSqr()>.5)p.mulPose(new org.joml.Quaternionf().rotationTo(0,0,1,(float)axis.x,(float)axis.y,(float)axis.z));
                     boolean hit=f.kind()==10;
-                    if(!hit)p.translate(0,0,.25+q*2);
+                    if(!hit)p.translate(0,0,1.75+q*2);
                     double radius=(hit?.95:.55)*sqrt(q)+.06;
                     SkyArt.sparks(m,radius,q,GOLD,lod);
                     if(hit && lod>0)SkyArt.halo(m,0,0,radius*1.7,GOLD,(int)(224*(1-q)));
                     for(int i=0;i<4;i++){
                         double a=i*PI/2;
                         m.arc(radius,a+q,.95*(1-q),9,w,GOLD);
-                        double len=radius*(hit?1.6:1);
+                        if(!hit)continue;
+                        double len=radius*1.6;
                         m.line(len*cos(a),len*sin(a),len*q*cos(a),len*q*sin(a),w*.7,0xfffbe4);
                     }
                 }
             }else if(f.kind()==2 || f.kind()==3 || f.kind()==5){
-                if(!(AaaBridge.available() && (f.kind()==2 || f.kind()==3))){
+                {
                     Vec3 n=f.axis().normalize();
                     if((f.kind()==2 || f.kind()==3) && f.stage()>0){
                         var face=net.minecraft.core.Direction.from3DDataValue(f.stage()-1);
                         Vec3 normal=Vec3.atLowerCornerOf(face.getNormal());
                         Vec3 incoming=n.subtract(normal.scale(2*n.dot(normal)));
-                        double len=1.42*(1-q);
+                        double len=(lod==0?1.5:4.5)*(1-q*q);
+                        m.alpha=(int)(240*(1-q));
                         m.rod(incoming.scale(-len),Vec3.ZERO,w,VIOLET);
                         m.rod(Vec3.ZERO,n.scale(len),w,f.kind()==3?GOLD:SkyArt.WHITE);
                         n=normal;
@@ -239,7 +289,15 @@ public final class MoonFx {
                     if(f.kind()==5){
                         for(int i=-1;i<=1;i++)m.rod(new Vec3(i*.26,0,0),new Vec3(i*.36,.15,1.6*q),w,0x7cffba);
                     }else{
-                        SkyArt.mirror(m,q,f.kind()==3,lod);
+                        if(!AaaBridge.available())SkyArt.mirror(m,q,f.kind()==3,lod);
+                        else {
+                            m.alpha=(int)(245*(1-q*q));
+                            m.band(.72+.14*q,q*.4,PI*2,6,.05,f.kind()==3?GOLD:VIOLET);
+                            for(int i=0;i<6;i++){
+                                double a=i*PI/3+q*.4;
+                                SkyArt.star(m,.8*cos(a),.8*sin(a),.06,ICE);
+                            }
+                        }
                     }
                 }
             }else if(f.kind()==4){
@@ -272,10 +330,21 @@ public final class MoonFx {
                     m.band(.25+age*.24,0,2*PI,32,w,GOLD);
                 }else if(f.kind()==6){
                     int c=f.stage()<0?0xff493c:ICE;
-                    m.band(f.radius()-.06,0,PI*2,32+12*lod,.085,c);
+                    m.band(f.radius()-.17,0,PI*2,52+12*lod,.17,c);
+                    // A narrow upright edge keeps the boundary legible from the ground.
+                    for(int i=0;i<48;i++){
+                        double a=PI*i/24,b=PI*(i+1)/24,r=f.radius();
+                        m.alpha=220;
+                        m.vertex(r*cos(a),r*sin(a),.05,c,0,0);
+                        m.vertex(r*cos(b),r*sin(b),.05,c,1,0);
+                        m.alpha=8;
+                        m.vertex(r*cos(b),r*sin(b),-.34,c,1,1);
+                        m.vertex(r*cos(a),r*sin(a),-.34,c,0,1);
+                    }
+                    m.alpha=255;
                     for(int i=0;i<8;i++){
                         double a=i*PI/4+time()*.027;
-                        m.band(f.radius()*.89,a,.55,6,.035,c);
+                        m.band(f.radius()*.89,a,.55,8,.075,c);
                         if(f.stage()<0)for(int sign:new int[]{-1,1})
                             m.line(f.radius()*.78*cos(a),f.radius()*.78*sin(a),f.radius()*.9*cos(a+.09*sign),f.radius()*.9*sin(a+.09*sign),.065,c);
                         m.line(f.radius()*cos(a),f.radius()*sin(a),f.radius()*.8*cos(a),f.radius()*.8*sin(a),.05,c);

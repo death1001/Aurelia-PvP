@@ -41,7 +41,7 @@ public class BowChecks {
         var fx=new CrescentNet.Fx(6,120,new Vec3(14,55,18),Vec3.ZERO,5,12,-1);
         fx.encode(b);
         check(fx.equals(CrescentNet.Fx.decode(b)) && !b.isReadable());
-        var hud=new CrescentNet.S2CHudPacket(15,28,14,22,true,3,0,30,0,50,1,180,2,200,3,360);
+        var hud=new CrescentNet.S2CHudPacket(15,28,10,14,22,true,3,0,30,0,50,1,180,2,200,3,360);
         hud.encode(b);
         check(hud.equals(CrescentNet.S2CHudPacket.decode(b)) && !b.isReadable());
         b.release();

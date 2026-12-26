@@ -82,6 +82,10 @@ public final class HulkAbilities {
         return REQUIRE_DEVICE.contains(p.getUUID());
     }
 
+    public static UUID getSessionToken(Player p) {
+        return SESSIONS.get(p.getUUID());
+    }
+
     public static void activateTransformed(ServerPlayer p, UUID token, boolean requireDevice) {
         UUID id = p.getUUID();
         boolean added = TRANSFORMED.add(id);

@@ -17,6 +17,7 @@ import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -55,6 +56,7 @@ public final class BattleManager {
     private static double currentDps = 0.0D;
     private static boolean multiTeamMatch = false;
     private static boolean respawnCutoffAnnounced = false;
+    private static Boolean savedKeepInventory = null;
     private static String winnerDisplay = "";
     private static ArenaBounds.MatchAnchor matchAnchor = null;
 
@@ -107,6 +109,11 @@ public final class BattleManager {
         snapBatch=match;
         var origin=victims.get(0).serverLevel();
         long scope=match?scrollRound:0;
+        GameRules.BooleanValue keepRule = s.getGameRules().getRule(GameRules.RULE_KEEPINVENTORY);
+        boolean prevKeep = keepRule.get();
+        if (match && prevKeep) {
+            keepRule.set(false, s);
+        }
         try {
             for(var v:victims) {
                 // A third-party death listener may move another player during this synchronous batch.
@@ -118,6 +125,9 @@ public final class BattleManager {
                 if(v.isAlive())SNAP_WORLD_RESPAWN.remove(v.getUUID()); // another integration vetoed the death
             }
         } finally {
+            if (match && prevKeep) {
+                keepRule.set(isRunning() ? isKeepInventoryActive() : prevKeep, s);
+            }
             snapBatch=false;
             SNAP_FORCED.clear();
             if(match){checkVictory(s);syncAll(s);}
@@ -502,6 +512,29 @@ public final class BattleManager {
             && phase < PvpBattleConfig.RESPAWN_CUTOFF_PHASE.get();
     }
 
+    public static boolean isKeepInventoryActive() {
+        return isRespawnAllowed() && PvpBattleConfig.KEEP_INVENTORY_DURING_RESPAWN.get();
+    }
+
+    private static void syncKeepInventoryRule(MinecraftServer server) {
+        if (server == null || mode == MODE_IDLE) return;
+        boolean desired = isKeepInventoryActive();
+        GameRules.BooleanValue rule = server.getGameRules().getRule(GameRules.RULE_KEEPINVENTORY);
+        if (rule.get() != desired) {
+            rule.set(desired, server);
+        }
+    }
+
+    private static void restoreKeepInventoryRule(MinecraftServer server) {
+        if (server == null || savedKeepInventory == null) return;
+        boolean target = savedKeepInventory;
+        savedKeepInventory = null;
+        GameRules.BooleanValue rule = server.getGameRules().getRule(GameRules.RULE_KEEPINVENTORY);
+        if (rule.get() != target) {
+            rule.set(target, server);
+        }
+    }
+
     private static int phaseCount() {
         int n = Math.min(
             Math.min(PvpBattleConfig.WAIT_SECONDS.get().size(), PvpBattleConfig.SHRINK_SECONDS.get().size()),
@@ -594,6 +627,10 @@ public final class BattleManager {
         ticksRemaining = phaseTotalTicks;
         respawnCutoffAnnounced = false;
         winnerDisplay = "";
+        if (savedKeepInventory == null) {
+            savedKeepInventory = server.getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY);
+        }
+        syncKeepInventoryRule(server);
 
         curX = startX = nextX = ArenaBounds.INITIAL_CENTER_X;
         curZ = startZ = nextZ = ArenaBounds.INITIAL_CENTER_Z;
@@ -646,10 +683,11 @@ public final class BattleManager {
 
         int graceSec = PvpBattleConfig.GRACE_SECONDS.get();
         int cutoff = PvpBattleConfig.RESPAWN_CUTOFF_PHASE.get();
+        String startMsg = PvpBattleConfig.KEEP_INVENTORY_DURING_RESPAWN.get()
+            ? "§6[奥瑞利亚大逃杀] §a对局已开启！发育期 §e" + graceSec + "s§a，第 0~" + (cutoff - 1) + " 圈允许死亡复活（§b保留物品栏§a），第 §c" + cutoff + "§a 圈起禁复活决战（§c不保留物品栏§a）！"
+            : "§6[奥瑞利亚大逃杀] §a对局已开启！发育期 §e" + graceSec + "s§a，第 0~" + (cutoff - 1) + " 圈允许死亡复活，第 §c" + cutoff + "§a 圈起禁复活决战！";
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
-            sp.sendSystemMessage(Component.literal(
-                "§6[奥瑞利亚大逃杀] §a对局已开启！发育期 §e" + graceSec + "s§a，第 0~" + (cutoff - 1) + " 圈允许死亡复活，第 §c" + cutoff + "§a 圈起禁复活决战！"
-            ));
+            sp.sendSystemMessage(Component.literal(startMsg));
         }
 
         syncAll(server);
@@ -686,6 +724,7 @@ public final class BattleManager {
             DISCONNECTED_AT.clear();
             DISCONNECTED_TEAM.clear();
             dirtySync = false;
+            restoreKeepInventoryRule(server);
 
             // 恢复原版 AlbaHall 集结侧边栏
             runSilent(server, "scoreboard objectives setdisplay sidebar al_hud");
@@ -777,6 +816,7 @@ public final class BattleManager {
         phaseTotalTicks = waitSec(phase) * 20;
         ticksRemaining = phaseTotalTicks;
         currentDps = stormDps(phase);
+        syncKeepInventoryRule(server);
 
         startX = curX;
         startZ = curZ;
@@ -791,10 +831,17 @@ public final class BattleManager {
         int cutoff = PvpBattleConfig.RESPAWN_CUTOFF_PHASE.get();
         if (phase >= cutoff && !respawnCutoffAnnounced) {
             respawnCutoffAnnounced = true;
+            boolean dropNow = PvpBattleConfig.KEEP_INVENTORY_DURING_RESPAWN.get();
+            String sub = dropNow
+                ? "§e第 " + phase + " 圈开启，此后阵亡不保留物品栏并将被永久淘汰！"
+                : "§e第 " + phase + " 圈开启，此后阵亡将被永久淘汰！";
+            String warn = dropNow
+                ? "§c[大逃杀警告] 复活窗口已关闭！死亡不再保留物品栏，此后死亡将掉落物品并转为旁观者，直至决出胜者！"
+                : "§c[大逃杀警告] 复活窗口已关闭！此后死亡将转为旁观者，直至决出胜者！";
             for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
-                sendTitle(sp, "§c⚠ 复活已关闭 ⚠", "§e第 " + phase + " 圈开启，此后阵亡将被永久淘汰！");
+                sendTitle(sp, "§c⚠ 复活已关闭 ⚠", sub);
                 sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.55f, 1.15f);
-                sp.sendSystemMessage(Component.literal("§c[大逃杀警告] 复活窗口已关闭！此后死亡将转为旁观者，直至决出胜者！"));
+                sp.sendSystemMessage(Component.literal(warn));
             }
         } else {
             for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
@@ -814,6 +861,7 @@ public final class BattleManager {
         startX = curX;
         startZ = curZ;
         startR = curR;
+        syncKeepInventoryRule(server);
 
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
             sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 0.35f, 1.3f);
@@ -842,6 +890,7 @@ public final class BattleManager {
                     mode = MODE_FINAL_CLOSED;
                     ticksRemaining = 0;
                     phaseTotalTicks = 1;
+                    syncKeepInventoryRule(server);
                     for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
                         sendTitle(sp, "§4☠ 终局闭合 · 全域毒圈 ☠", "§c安全区已彻底消失，持续扣血直至决出胜者！");
                         sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.55f, 0.95f);
@@ -875,6 +924,7 @@ public final class BattleManager {
         // 每 20 tick（1 秒）结算毒圈真伤 + 断线超时检测 + 胜负检测 + 全员 HUD 同步
         if (tickCounter % 20 == 0) {
             dirtySync = false;
+            syncKeepInventoryRule(server);
             applyStormDamage(server);
             checkDisconnectTimeouts(server);
             if (tickCounter % 100 == 0 && livePhase()) {
@@ -924,7 +974,8 @@ public final class BattleManager {
 
         if (!snapped && isRespawnAllowed()) {
             PENDING_SAFE_RESPAWN.add(victim.getUUID());
-            victim.sendSystemMessage(Component.literal("§e你已阵亡（职业与已加技能点已保留），当前处于前 " + (PvpBattleConfig.RESPAWN_CUTOFF_PHASE.get() - 1) + " 圈复活期内，点击重生即可安全返场！"));
+            String keepTip = isKeepInventoryActive() ? "物品栏、职业与已加技能点已保留" : "职业与已加技能点已保留";
+            victim.sendSystemMessage(Component.literal("§e你已阵亡（" + keepTip + "），当前处于前 " + (PvpBattleConfig.RESPAWN_CUTOFF_PHASE.get() - 1) + " 圈复活期内，点击重生即可安全返场！"));
             if (victim.server != null) {
                 syncAll(victim.server);
             }
@@ -1019,9 +1070,10 @@ public final class BattleManager {
             player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 100, 0, false, true));
             player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 4, false, true));
             ensureCompasses(player);
+            String keepTip = isKeepInventoryActive() ? "物品栏、职业与已加技能点已保留" : "职业与已加技能点已保留";
             String respawnTip = anchorAlly != null
-                ? "§a复活返场成功！已空投至队友 §e" + anchorAlly.getName().getString() + " §a附近安全区，附带 3 秒保护（职业与已加技能点已保留）。"
-                : "§a复活返场成功！已补发【寻宝罗盘】与【玩家罗盘】，附带 3 秒保护（职业与已加技能点已保留）。";
+                ? "§a复活返场成功！已空投至队友 §e" + anchorAlly.getName().getString() + " §a附近安全区，附带 3 秒保护（" + keepTip + "）。"
+                : "§a复活返场成功！已安全空投返场，附带 3 秒保护（" + keepTip + "）。";
             player.sendSystemMessage(Component.literal(respawnTip));
             syncAll(server);
         }
@@ -1101,6 +1153,7 @@ public final class BattleManager {
         }
         if (aliveTeams.size() <= 1) {
             mode = MODE_VICTORY;
+            syncKeepInventoryRule(server);
             BattleScrolls.reset();
             phaseTotalTicks = PvpBattleConfig.VICTORY_RESET_SECONDS.get() * 20;
             ticksRemaining = phaseTotalTicks;
@@ -1357,7 +1410,7 @@ public final class BattleManager {
         };
         return String.format(
             "§6[大逃杀] §e%s §7| 剩余 §f%ds §7| 复活: %s §7| 当前(%.0f,%.0f R=%.0f) → 下圈(%.0f,%.0f R=%.0f) | 存活 §e%d",
-            mStr, ticksRemaining / 20, isRespawnAllowed() ? "§a开启" : "§c关闭",
+            mStr, ticksRemaining / 20, isRespawnAllowed() ? (isKeepInventoryActive() ? "§a开启(保物)" : "§a开启") : "§c关闭(掉落)",
             curX, curZ, curR, nextX, nextZ, nextR, countAlivePlayers(server)
         );
     }

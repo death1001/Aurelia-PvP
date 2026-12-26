@@ -155,10 +155,20 @@ flowchart LR
 
 | 验收阶段 | 执行手段 | 达标标准 | 当前状态 |
 | --- | --- | --- | --- |
-| **1. 离线校验** | `python tools/vfx/vfx_validate.py <effeks目录>` + `vfx_validate.py <平铺贴图> --tile` + `vfx_check.py` | 全部 `.efkefc` 格式号 `1710`、路径大小写合法、v5 静态模型与贴图接缝零报错 | 待第一期完成后执行 |
-| **2. 近似预览** | `python tools/vfx/vfx_preview.py <efkproj目录> --out tools/vfx/.work/taotie/preview` | 检查 6 帧静态图 + GIF + 逐 tick JSON 的轮廓、节奏、残留与裁切（**不冒充实机截图**） | 待第一期完成后执行 |
-| **3. 无光影实机** | 启动 1.20.1 客户端（无光影），第一人称 / F5 第三人称 / 对手视角逐技测试 | 无遮挡准星、判定与视觉峰值同步、打断/换维度/死亡无残留、`ClawWaveEntity` 与 `ShadowEchoClient` 渲染清晰 | 待实机验收 |
-| **4. 多人性能** | `python tools/vfx/vfx_benchmark.py idle.csv single.csv repeat.csv four.csv eight.csv --column frame_ms` | 4 人/8 人同时施放 P99 增量可控、释放结束后帧时间完全回落至空场水平 | 待采集 CSV 后执行 |
+| **1. 离线校验** | `python tools/vfx/vfx_validate.py gpt_gemini工作区/模组开发/taotie/src/main/resources/assets/taotie/effeks` + `crackle_noise.png --tile` + `gradle verifyTaotieRules verifyShadowHungerRules` | 全部 11 个 `.efkefc` 格式号 `1710`、7 个 v5 静态模型、9 张 RGBA 贴图与无缝噪声零报错；`735` 条暗影天饥 + `53` 项饕餮规则全过 | **已通过**（v2 重做版，零报错） |
+| **2. 近似预览** | `python tools/vfx/vfx_preview.py tools/vfx/.work/taotie/projects --out tools/vfx/.work/taotie/preview_v2 --span 9 --yaw -25` | 11 套工程均生成 6 帧静态图 + GIF + 逐 tick JSON（**不冒充实机截图**） | **已通过**（产物在 `tools/vfx/.work/taotie/preview_v2`） |
+| **3. 无光影实机** | `python tools/vfx/vfx_ingame_launch.py` 拉起真实无光影 1.20.1 Forge 客户端（含 AAA Particles 2.2.3 + GeckoLib 4.8.6 + Epic Fight + ClassSkills），两轮采集共 13 张 1280×720 实机截图并逐张视觉复核 | 无过曝泛白、地面法阵 100% 贴地、第一人称准星清晰、C 乱舞弧刃双侧完整不插地、裂隙柱顶部羽化、右下角 HUD 不再与 Epic Fight `0` 图标重叠 | **已通过**（首轮问题已全部修复，v2 截图存档于 `tools/vfx/.work/taotie/ingame_after_v2/screenshots/`） |
+| **4. 多人性能** | `python tools/vfx/vfx_benchmark.py idle.csv single.csv repeat.csv four.csv eight.csv --column frame_ms` | 4 人/8 人同时施放 P99 增量可控、释放结束后帧时间完全回落至空场水平 | **未测**（需多人局内采集帧间隔 CSV 后复测） |
+
+### 5.1 v2 实机重做核心修复记录（根因 -> 方案）
+1. **全特效纯白过曝根因**：此前脚本写 `<ToolVersion>1.70e</ToolVersion>` 配合 1.6x 颜色标签，导致 Effekseer 1.70e 编译时静默丢弃全部节点颜色退化为纯白，再叠加纯白贴图与高 Alpha 加法混合形成“白屏闪光弹”。现改为 `<ToolVersion>1.60</ToolVersion>`（实测 `SKFE 1710` 完整保留全部 RGB/Alpha）并改用 9 张多色阶 RGBA 烘焙贴图 + 普通透明主轮廓 + 低 Alpha 加法点缀。
+2. **地面法阵竖立面向镜头根因**：Effekseer 1.70e 中 `<Billboard>3</Billboard>` 为 `RotatedBillboard` 而非固定面（固定面为 `2`）。现全部地面法阵/裂痕/上升光环改用 Blender 生成的真正水平 XZ 网格 `ground_disc.efkmodel` + 3D 冲击波冠 `shock_dome.efkmodel`，任意视角 100% 贴地。
+3. **第三人称薄片/插地/顶边硬切修复**：
+   - `C` 四连斩 `claw_arc_fan` 改为 1.55m 高立体曲面外墙弧刃，并将 `TaotieClientVfx` roll 倾角收敛至 `±18°` 且抬高 `0.35m`，消除半边插地；
+   - `Z` 突进放大 3D 交叉爪痕并追加前冲冲击环，同时保留近脸中空确保第一人称准星清晰；
+   - `Awaken / B / R` 裂隙柱贴图 `rift_mask.png` 增加有机顶部羽化，消除柱顶水平硬边；
+   - `ClawWaveRenderer`（`X` 三波）升级为暗紫基底 + 炽紫锋芯 + 交叉立刃背鳍；`TaotieDynamicVfx`（`R` 抽离光带与 6 秒势能环）升级为双层猩红赤金反旋缎带；
+   - `TaotieClient` 右下角 Z/X/C HUD 上移至 `height - 92`，彻底避让 Epic Fight 右下角图标。
 
 ---
 

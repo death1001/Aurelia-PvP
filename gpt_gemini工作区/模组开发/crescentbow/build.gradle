@@ -1,7 +1,7 @@
 plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
 
 group = 'pvp.crescentbow'
-version = '2.1.0'
+version = '3.0.0'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
@@ -42,3 +42,7 @@ tasks.register('bowChecks', JavaExec) {
     mainClass = 'pvp.crescentbow.BowChecks'
 }
 check.dependsOn bowChecks
+
+if (project.hasProperty('bowShowcase')) {
+    sourceSets.main.java.srcDir 'src/vfxShowcase/java'
+}

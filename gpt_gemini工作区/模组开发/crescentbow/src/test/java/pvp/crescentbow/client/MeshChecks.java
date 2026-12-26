@@ -72,7 +72,7 @@ public class MeshChecks implements VertexConsumer {
                 MoonMesh mesh=new MoonMesh(pose,data);
                 boolean sample=lod==2 && i==5;
                 if(sample)data.output=new PrintWriter("build/sky"+stage+".txt");
-                SkyArt.sky(mesh,stage,6,q,10+i,lod);
+                SkyArt.sky(mesh,stage,11,q,10+i,lod);
                 if(sample){
                     data.output.close();
                     data.output=new PrintWriter("build/mirror.txt");
@@ -104,7 +104,7 @@ public class MeshChecks implements VertexConsumer {
                     m.alpha=255;
                     SkyArt.mirror(m,q,player%2==0,quality);
                     m.alpha=255;
-                    SkyArt.sky(m,(frame/15)%6,6,q,t,quality);
+                    SkyArt.sky(m,(frame/15)%6,11,q,t,quality);
                 }
                 if(!pose.clear())throw new AssertionError("pose stack leak");
                 peak=Math.max(peak,data.count);

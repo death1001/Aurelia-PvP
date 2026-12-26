@@ -12,13 +12,24 @@ import net.minecraftforge.fml.ModList;
  * - 客户端已安装 aaa_particles 时加载播放 assets/taotie/effeks/*.efkefc；
  * - 空白 QA 服或未装 aaa_particles 环境自动返回 false，交由原版粒子优雅回退。
  */
-final class TaotieAaaBridge {
+public final class TaotieAaaBridge {
     private static final boolean LOADED = ModList.get().isLoaded("aaa_particles");
+    private static boolean fabulousNeedsComposite;
 
     private TaotieAaaBridge() {}
 
-    static boolean available() {
+    public static boolean available() {
         return LOADED;
+    }
+
+    public static void markFabulousNeedsComposite() {
+        fabulousNeedsComposite = true;
+    }
+
+    public static boolean consumeFabulousNeedsComposite() {
+        if (!fabulousNeedsComposite) return false;
+        fabulousNeedsComposite = false;
+        return true;
     }
 
     static boolean spawn(Level level, String effectName, Vec3 pos, Vec3 forward, float rollRad, float scale) {

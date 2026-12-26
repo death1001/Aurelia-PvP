@@ -180,4 +180,16 @@ ItemEvents.tooltip(function (event) {
         addIfMissing(text, '§6手持交互：§f吸引未招募的美国队长前来跟随', '吸引未招募的美国队长');
         addIfMissing(text, '§a右键美国队长：§f未招募时招募为己方战友；已招募时回复 12 点生命', '招募为己方战友');
     });
+
+    // 18. 浩克 刷怪蛋（原版 ForgeSpawnEggItem 无自带说明，补全召唤与驯服/回血方式）
+    event.addAdvanced('hulk:spawn_egg', function (item, advanced, text) {
+        addIfMissing(text, '§6右键地面：§f召唤 1 名野生浩克（140 生命，具备狂暴与怒吼击飞）', '野生浩克');
+        addIfMissing(text, '§a招募方式：§f手持【自助餐炒饭】右键驯服（最多 3 次必成功，再次右键回血 25 点）', '自助餐炒饭');
+    });
+
+    // 19. 灭霸 刷怪蛋（原版 ForgeSpawnEggItem 无自带说明，补全召唤与驯服方式）
+    event.addAdvanced('thanos:spawn_egg', function (item, advanced, text) {
+        addIfMissing(text, '§6右键地面：§f召唤 1 名野生灭霸（240 生命，死亡触发亡语打响指）', '野生灭霸');
+        addIfMissing(text, '§a招募方式：§f手持【小浣熊的浮木】右键 30% 概率驯服（失败不激怒，驯服后右键切换坐下/跟随）', '小浣熊的浮木');
+    });
 });

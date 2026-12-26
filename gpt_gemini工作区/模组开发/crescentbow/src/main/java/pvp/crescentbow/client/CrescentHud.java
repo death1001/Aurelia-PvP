@@ -29,6 +29,29 @@ public final class CrescentHud {
         return LunarMotion.pull(1,previous,target,MoonFx.time()-transition,1);
     }
 
+    // Predict only the initial motion. Damage and the gold window always use the server phase.
+    private static double started = -100, released = -100;
+    static void begin(){
+        started=MoonFx.time();
+        released=-100;
+    }
+    static void stop(){
+        started=-100;
+        released=MoonFx.time();
+    }
+    static boolean releasing(){return MoonFx.time()-released<5;}
+    static double windup(){
+        double age=MoonFx.time()-started;
+        return age>=0 && age<6 ? Math.min(.32,(age+1)/Math.max(1,perfectStart)) : 0;
+    }
+
+    private static int fullTicks = 10;
+    private static int feedback, feedbackLife;
+    static void feedback(int code) {
+        if (feedbackLife > 0 && feedback == 2 && code != 3) return;
+        feedback = code;
+        feedbackLife = code == 3 ? 22 : code == 2 ? 12 : 6;
+    }
     private static int drawTicks = 0;
     private static int maxDrawTicks = 28;
     private static int perfectStart = 14;
@@ -45,10 +68,13 @@ public final class CrescentHud {
     private CrescentHud() {}
 
     public static void receive(CrescentNet.S2CHudPacket p) {
-        previous = drawing ? pull() : 0;
+        previous = drawing ? pull() : windup();
+        if(p.drawing())started=-100;
+        if(!p.drawing())released=-100;
         transition = MoonFx.time();
         target = p.phase()==3 ? 1 : Math.min(1.0,(double)p.drawTicks()/Math.max(1,p.perfectStart()));
         drawTicks = p.drawTicks();
+        fullTicks = p.fullTicks();
         maxDrawTicks = Math.max(1, p.maxDrawTicks());
         perfectStart = p.perfectStart();
         perfectEnd = p.perfectEnd();
@@ -67,6 +93,7 @@ public final class CrescentHud {
     }
 
     static void tick() {
+        if (feedbackLife > 0) feedbackLife--;
         for (int i = 0; i < 3; i++) {
             if (skillRem[i] > 0) skillRem[i]--;
         }
@@ -75,6 +102,8 @@ public final class CrescentHud {
     }
 
     static void clear() {
+        started=released=-100;
+        feedbackLife=0;
         previous=target=transition=0;
         drawTicks = 0;
         drawing = false;
@@ -99,7 +128,7 @@ public final class CrescentHud {
 
         if(mc.options.getCameraType().isFirstPerson()){
             int x=w/2,y=h/2;
-            if(drawing){
+            if(drawing && !releasing()){
                 double u=pull();
                 int color=phase==3?0xffffdb56:phase==4?0xffbc91ff:0xff81f4ff;
                 double span=phase==4?1.84:phase==3?Math.PI:.7+2.2*u;
@@ -115,46 +144,44 @@ public final class CrescentHud {
         int baseX = w - 92;
         int baseY = h - 68;
         boolean hovering = hoverRem > 0;
-        boolean inPerfect = perfect();
-        // Top bar: Rhythm draw meter with highlighted golden perfect-release zone
-        int barX = baseX - 2;
-        int barW = 86;
-        int barY = baseY - 18;
-        g.fill(barX, barY, barX + barW, barY + 13, 0xce121622);
-        g.fill(barX, barY, barX + barW, barY + 1, inPerfect ? 0xffffe066 : (hovering ? 0xff7df9ff : 0xffd4af37));
-
-        int innerX = barX + 3;
-        int innerW = barW - 6;
-        int trackY = barY + 3;
-        g.fill(innerX, trackY, innerX + innerW, trackY + 5, 0xff222b3d);
-
-        // Golden perfect-release window highlight
-        int pStartX = innerX + (int) Math.floor(innerW * ((float) perfectStart / maxDrawTicks));
-        int pEndX = innerX + (int) Math.ceil(innerW * ((float) perfectEnd / maxDrawTicks));
-        g.fill(pStartX, trackY, Math.min(innerX + innerW, pEndX), trackY + 5, 0x88ffd85e);
-
-        if (drawing) {
-            float prog = Math.max(0f, Math.min(1f, (float) drawTicks / maxDrawTicks));
-            int fillW = (int) Math.ceil(innerW * prog);
-            int fillColor = inPerfect ? 0xffffe066 : phase == 4 ? 0xffbc91ff : 0xff7df9ff;
-            g.fill(innerX, trackY + 1, innerX + fillW, trackY + 4, fillColor);
-        }
-
-        // Secondary strip: hover remaining or left-click fan cooldown
-        if (hovering) {
-            float prog = Math.max(0f, Math.min(1f, (float) hoverRem / hoverTotal));
-            int fillW = (int) Math.ceil(innerW * prog);
-            g.fill(innerX, barY + 10, innerX + innerW, barY + 11, 0xff1c2b3d);
-            g.fill(innerX, barY + 10, innerX + fillW, barY + 11, 0xff7df9ff);
-        } else if (fanRem > 0) {
-            float prog = 1.0f - Math.max(0f, Math.min(1f, (float) fanRem / fanTotal));
-            int fillW = (int) Math.ceil(innerW * prog);
-            g.fill(innerX, barY + 10, innerX + innerW, barY + 11, 0xff2d2438);
-            g.fill(innerX, barY + 10, innerX + fillW, barY + 11, 0xffffb84d);
-        }
-
-        // Bottom 3 skill slots (spacing 29, matching Aurelia unified HUD)
         var font = mc.font;
+        int cx=w/2, cy=h/2;
+        if(feedbackLife>0){
+            int tint=switch(feedback){case 2 -> 0xffffcb51; case 3 -> 0xffff7766; case 4 -> 0xff9999ad; default -> 0xffedffff;};
+            for(int sign:new int[]{-1,1}) for(int side:new int[]{-1,1})
+                for(int k=4;k<=6;k++)g.fill(cx+k*sign,cy+k*side,cx+k*sign+1,cy+k*side+1,tint);
+            String status=switch(feedback){case 2 -> "破盾"; case 3 -> "未锁定 · 请瞄准目标或地面"; case 4 -> "未造成伤害"; default -> "";};
+            if(!status.isEmpty())g.drawCenteredString(font,status,cx,cy-32,tint);
+        }
+        if(drawing && !releasing()){
+            int left=cx-54, y=cy+24;
+            int start=left+108*perfectStart/maxDrawTicks;
+            int end=left+108*perfectEnd/maxDrawTicks;
+            int full=left+108*fullTicks/maxDrawTicks;
+            int cursor=left+108*Math.min(drawTicks,maxDrawTicks)/maxDrawTicks;
+            boolean ready=perfect(), late=phase==4;
+            int tint=ready?0xffffda54:late?0xffd2a7ff:0xff87edff;
+            String label=ready?(hovering?"踏空 · 松手破盾":"黄金弦鸣 · 松手破盾"):
+                late?"已过黄金区 · 满弦射击":drawTicks>=perfectStart-2?"即将弦鸣":drawTicks>=fullTicks?"已满弦 · 等待金区":"拉弦中 · 金区松手";
+            g.fill(left-4,y-2,left+112,y+18,0xde0b1022);
+            g.drawCenteredString(font,label,cx,y,tint);
+            y+=11;
+            g.fill(left,y,left+108,y+4,0xff304565);
+            g.fill(full,y,start,y+4,0xff447e96);
+            g.fill(start,y,end,y+4,0xffe7aa32);
+            g.fill(end,y,left+108,y+4,0xff64458a);
+            g.fill(left,y+1,cursor,y+3,tint);
+            for(int x:new int[]{start,end})g.fill(x,y-1,x+1,y+5,0xffffe687);
+            g.fill(cursor-2,y-2,cursor+2,y+6,0xff081529);
+            g.fill(cursor-1,y-2,cursor+1,y+6,0xffffffff);
+        }
+        if(hovering || fanRem>0){
+            String note = hovering ? "踏空 " + (hoverRem+1)/2/10.0+"s" : "散射 " + (fanRem+1)/2/10.0+"s";
+            int tint=hovering && hoverRem<=5?0xffffbf52:0xff9ceaff;
+            g.fill(baseX,baseY-14,baseX+82,baseY-2,0xd00b1221);
+            g.drawCenteredString(font,note,baseX+41,baseY-12,tint);
+        }
+
         for (int i = 0; i < 3; i++) {
             int sx = baseX + i * 29;
             int sy = baseY;

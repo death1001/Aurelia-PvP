@@ -6,6 +6,8 @@
 	#从第几圈开始关闭复活（默认 3：第 0~2 圈允许死亡复活，第 3 圈起禁复活转旁观）
 	#Range: 1 ~ 6
 	respawnCutoffPhase = 3
+	#前几圈无限复活期间是否保留物品栏（关闭复活后自动切换为死亡掉落）
+	keepInventoryDuringRespawn = true
 	#吃鸡胜利结算后自动返回白昼圣殿的倒计时（秒）
 	#Range: 3 ~ 60
 	victoryResetSeconds = 10

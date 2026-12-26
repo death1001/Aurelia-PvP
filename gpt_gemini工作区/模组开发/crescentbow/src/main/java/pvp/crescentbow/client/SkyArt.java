@@ -18,8 +18,8 @@ final class SkyArt {
     // Soft radial falloff drawn with vertex alpha, independent of shader bloom.
     static void halo(MoonMesh m,double x,double y,double r,int c,int opacity){
         int saved=m.alpha;
-        for(int i=0;i<12;i++){
-            double a=i*PI/6,b=a+PI/6;
+        for(int i=0;i<8;i++){
+            double a=i*PI/4,b=a+PI/4;
             m.alpha=opacity;
             m.vertex(x,y,0,c,0,0);
             m.alpha=0;
@@ -75,7 +75,7 @@ final class SkyArt {
         p.pushPose();
         p.mulPose(Axis.YP.rotation((float)-yaw));
         p.translate(0,1.16,-.39);
-        double open=min(1,min(q*6,(1-q)*7))*(1+.12*pull+.3*kick);
+        double open=min(1,min(q*6,(1-q)*7))*(1+.18*pull-.22*kick);
         if(open<.001){p.popPose();return;}
         p.scale((float)open,(float)open,1);
         m.band(.64,t*.07,PI*1.48,24,.042,ICE);
@@ -83,6 +83,12 @@ final class SkyArt {
         for(int sign:new int[]{-1,1}){
             p.pushPose();
             p.scale(sign,1,1);
+            p.mulPose(Axis.YP.rotation((float)(.18+.13*sin(t*.27)+.32*kick)));
+            if(q>.76 && lod>0){
+                double drift=(q-.76)*4;
+                for(int i=0;i<6;i++)
+                    star(m,.6+.23*i,.28+.16*i+drift,.064*(1-drift),i%2==0?ICE:GOLD);
+            }
             p.mulPose(Axis.ZP.rotation((float)(.12*sin(t*.36)+.23*kick)));
             for(int i=0;i<2+lod;i++){
                 double x=1.86-i*.22,y=1.14-i*.43;
@@ -144,16 +150,22 @@ final class SkyArt {
         double size=stage==0?.18+.82*sqrt(q):end?1+q*.52:1;
         p.scale((float)size,(float)size,1);
         m.alpha=end?(int)(255*(1-q)):223;
-        int n=16+lod*12;
+        int n=24+lod*8;
+        int opacity=m.alpha;
+        m.alpha=(int)(opacity*.78);
+        m.band(r*.905,0,2*PI,n,.09*r,0x242150);
+        m.band(r*.665,0,2*PI,n,.075*r,0x302264);
+        m.alpha=opacity;
+        p.translate(0,0,.045);
         if(lod>0){
-            halo(m,0,0,r*1.21,c,(int)(m.alpha*.42));
+            halo(m,0,0,r*1.21,c,(int)(m.alpha*.25));
             for(int i=0;i<12;i++){
                 double a=i*PI/6-t*.023;
                 double x=r*.55*cos(a),y=r*.55*sin(a);
                 star(m,x,y,r*.019,WHITE);
                 m.band(.56*r,a+.06,.38,5,.025,c);
                 if(lod>1){
-                    halo(m,x,y,r*.145,c,(int)(m.alpha*.55));
+                    halo(m,x,y,r*.145,c,(int)(m.alpha*.33));
                     double h=(t*.055+i*.618)%1;
                     p.pushPose();
                     p.translate(0,0,h*3);
@@ -168,14 +180,26 @@ final class SkyArt {
                 m.band(r*(.97+q*(i%3)*.13),a,.51*(1-q),4,.091,GOLD);
                 star(m,r*cos(a)*(1+q*.45),r*sin(a)*(1+q*.45),.21*(1-q),WHITE);
             }
-        }else m.band(r*.97,0,2*PI,n,.064,GOLD);
-        m.band(r*.72,t*.064,PI*(stage==1?.65:stage==2?1.3:1.96),n,.086,c);
+        }else m.band(r*.97,0,2*PI,n,.20,GOLD);
+        m.band(r*.72,t*.064,PI*(stage==1?.65:stage==2?1.3:1.96),n,.19,c);
         for(int i=0;i<5;i++){
             double a=i*PI*.4+t*.036,b=a+PI*.8;
             double x=r*.82*cos(a),y=r*.82*sin(a);
             star(m,x,y,r*.052,i<stage?GOLD:c);
-            if(stage>=3 && lod>0)m.line(x,y,r*.82*cos(b),r*.82*sin(b),.032,c);
-            if(lod>0)m.band(r*.89,a+.13,.92,6,.038,c);
+            if(lod>0){
+                int saved=m.alpha;
+                m.alpha=(int)(saved*.53);
+                double reach=stage==0?12*q:12;
+                for(int k=0;k<2;k++){
+                    double z=reach*k/2;
+                    m.alpha=(int)(saved*(.58-.32*k));
+                    m.rod(new net.minecraft.world.phys.Vec3(x,y,z),
+                          new net.minecraft.world.phys.Vec3(x,y,z+reach/2),.064-k*.011,c);
+                }
+                m.alpha=saved;
+            }
+            if(stage>=3 && lod>0)m.line(x,y,r*.82*cos(b),r*.82*sin(b),.085,c);
+            if(lod>0)m.band(r*.89,a+.13,.92,6,.095,c);
             if(end)star(m,x*(1+q),y*(1+q),.14,c);
         }
         if(lod>0){
@@ -185,7 +209,7 @@ final class SkyArt {
             }
         }
         double moon=r*.28;
-        p.translate(0,0,.15);
+        p.translate(0,0,.23);
         m.band(.001,0,2*PI,n,moon,stage==4?0x170e32:stage==5?WHITE:0x253071);
         p.translate(0,0,.025);
         if(stage>=1 && stage<=3){

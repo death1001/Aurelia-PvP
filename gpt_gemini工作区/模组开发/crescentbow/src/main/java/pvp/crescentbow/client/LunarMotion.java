@@ -20,7 +20,7 @@ public final class LunarMotion {
 
     public static double pull(int phase,double from,double to,double age,double duration){
         double t=max(0,age);
-        if(phase==0)return from*exp(-t*1.32)*cos(t*2.75);
+        if(phase==0)return from*exp(-t*1.12)*cos(t*2.95);
         double u=min(1,t/max(.01,duration));
         return from+(to-from)*u;
     }

@@ -11,6 +11,7 @@ public final class PvpBattleConfig {
     public static final ForgeConfigSpec.IntValue SWAP_COOLDOWN_SECONDS;
     public static final ForgeConfigSpec.IntValue GRACE_SECONDS;
     public static final ForgeConfigSpec.IntValue RESPAWN_CUTOFF_PHASE;
+    public static final ForgeConfigSpec.BooleanValue KEEP_INVENTORY_DURING_RESPAWN;
     public static final ForgeConfigSpec.IntValue VICTORY_RESET_SECONDS;
     public static final ForgeConfigSpec.IntValue DISCONNECT_GRACE_SECONDS;
     public static final ForgeConfigSpec.BooleanValue KEEP_TEAMS_ACROSS_ROUNDS;
@@ -36,6 +37,7 @@ public final class PvpBattleConfig {
         b.push("match");
         GRACE_SECONDS = b.comment("阶段 0（落地发育缓冲期）时长（秒），默认 180 秒").defineInRange("graceSeconds", 180, 5, 1200);
         RESPAWN_CUTOFF_PHASE = b.comment("从第几圈开始关闭复活（默认 3：第 0~2 圈允许死亡复活，第 3 圈起禁复活转旁观）").defineInRange("respawnCutoffPhase", 3, 1, 6);
+        KEEP_INVENTORY_DURING_RESPAWN = b.comment("前几圈无限复活期间是否保留物品栏（关闭复活后自动切换为死亡掉落）").define("keepInventoryDuringRespawn", true);
         VICTORY_RESET_SECONDS = b.comment("吃鸡胜利结算后自动返回白昼圣殿的倒计时（秒）").defineInRange("victoryResetSeconds", 10, 3, 60);
         DISCONNECT_GRACE_SECONDS = b.comment("对局中断线重连宽限时间（秒，期间保留小队席位不立即判负；设为 0 则关闭）").defineInRange("disconnectGraceSeconds", 45, 0, 300);
         KEEP_TEAMS_ACROSS_ROUNDS = b.comment("单局结束返回白昼圣殿后是否默认保留上一局小队分队（房主仍可一键清空或均衡重分）").define("keepTeamsAcrossRounds", true);

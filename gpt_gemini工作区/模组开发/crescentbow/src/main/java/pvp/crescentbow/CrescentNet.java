@@ -15,7 +15,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import pvp.crescentbow.client.CrescentHud;
 
 public final class CrescentNet {
-    public static final String PROTO = "2";
+    public static final String PROTO = "3";
     public static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(CrescentBowMod.ID, "net"),
         () -> PROTO, PROTO::equals, PROTO::equals);
@@ -91,6 +91,12 @@ public final class CrescentNet {
         }
     }
 
+    // Private feedback. 1 damage, 2 shield broken, 3 invalid target, 4 blocked.
+    static void feedback(ServerPlayer player, int result) {
+        NET.send(PacketDistributor.PLAYER.with(() -> player),
+            new Fx(16,player.getId(),player.position(),Vec3.ZERO,1,6,result));
+    }
+
     public static void sendHud(ServerPlayer player, S2CHudPacket pkt) {
         if (player == null || player.connection == null) return;
         NET.send(PacketDistributor.PLAYER.with(() -> player), pkt);
@@ -103,7 +109,7 @@ public final class CrescentNet {
     public record C2SSkillPacket(byte slot, byte moveForward, byte moveStrafe) {}
 
     public record S2CHudPacket(
-        int drawTicks, int maxDrawTicks, int perfectStart, int perfectEnd, boolean drawing, int phase,
+        int drawTicks, int maxDrawTicks, int fullTicks, int perfectStart, int perfectEnd, boolean drawing, int phase,
         int hoverRem, int hoverTotal,
         int fanRem, int fanTotal,
         int cd1, int max1, int cd2, int max2, int cd3, int max3
@@ -111,6 +117,7 @@ public final class CrescentNet {
         void encode(FriendlyByteBuf b) {
             b.writeVarInt(drawTicks);
             b.writeVarInt(maxDrawTicks);
+            b.writeVarInt(fullTicks);
             b.writeVarInt(perfectStart);
             b.writeVarInt(perfectEnd);
             b.writeBoolean(drawing);
@@ -129,7 +136,7 @@ public final class CrescentNet {
 
         static S2CHudPacket decode(FriendlyByteBuf b) {
             return new S2CHudPacket(
-                b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readByte(),
+                b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readByte(),
                 b.readVarInt(), b.readVarInt(),
                 b.readVarInt(), b.readVarInt(),
                 b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()

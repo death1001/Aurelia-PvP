@@ -4,6 +4,8 @@ import java.util.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.*;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.network.chat.Component;
@@ -23,9 +25,112 @@ import static pvp.witherstorm.WitherStormMod.*;
 public final class WitherStormManager {
     private static final String LOCK="witherstorm_locked_morpher", BOUND="witherstorm_bound", TOKEN="witherstorm_session";
     private static final Map<UUID,StormSkills> active=new HashMap<>();
+    private static final Map<UUID,List<ItemStack>> CREATIVE_HELD=new HashMap<>();
 
+    public static boolean armorLocked(ItemStack s) {
+        return !s.isEmpty() && s.getItem() instanceof Plate;
+    }
+    public static boolean movableBound(ItemStack s) {
+        return !s.isEmpty() && s.getItem() instanceof Morpher && s.hasTag() && s.getTag().getBoolean(LOCK);
+    }
     public static boolean locked(ItemStack s) {
-        return s.getItem() instanceof Plate || s.getItem() instanceof Morpher && s.hasTag() && s.getTag().getBoolean(LOCK);
+        return armorLocked(s) || movableBound(s);
+    }
+    public static boolean isPlayerMovableSlot(Slot slot, Player player) {
+        if (slot == null || slot.container != player.getInventory()) return false;
+        int idx = slot.getContainerSlot();
+        return (idx >= 0 && idx <= 35) || idx == 40;
+    }
+    public static boolean shouldCancelClick(AbstractContainerMenu menu, int index, int button, ClickType type, Player player) {
+        ItemStack carried = menu.getCarried();
+        Slot slot = (index >= 0 && index < menu.slots.size()) ? menu.getSlot(index) : null;
+        ItemStack slotItem = slot != null ? slot.getItem() : ItemStack.EMPTY;
+        ItemStack swapItem = (type == ClickType.SWAP && button >= 0 && button <= 40)
+            ? player.getInventory().getItem(button) : ItemStack.EMPTY;
+        if (armorLocked(carried) || armorLocked(slotItem) || armorLocked(swapItem)) return true;
+        boolean cMov = movableBound(carried), sMov = movableBound(slotItem), wMov = movableBound(swapItem);
+        if (!cMov && !sMov && !wMov) return false;
+        return switch (type) {
+            case PICKUP -> !isPlayerMovableSlot(slot, player);
+            case SWAP -> cMov || !isPlayerMovableSlot(slot, player) || !((button >= 0 && button <= 8) || button == 40);
+            case QUICK_MOVE -> sMov && (!(menu instanceof InventoryMenu) || !isPlayerMovableSlot(slot, player));
+            case QUICK_CRAFT -> {
+                if (AbstractContainerMenu.getQuickcraftType(button) == 2) yield true;
+                int header = AbstractContainerMenu.getQuickcraftHeader(button);
+                if (header == 1) yield !isPlayerMovableSlot(slot, player);
+                yield false;
+            }
+            case THROW, CLONE, PICKUP_ALL -> true;
+        };
+    }
+    public static boolean shouldCancelCreativeSlot(ServerPlayer p, int slot, ItemStack incoming) {
+        boolean validSlot = slot >= 0 && slot < p.inventoryMenu.slots.size();
+        ItemStack existing = validSlot ? p.inventoryMenu.getSlot(slot).getItem() : ItemStack.EMPTY;
+        if (armorLocked(incoming) || armorLocked(existing)) return true;
+        boolean incMov = movableBound(incoming), extMov = movableBound(existing);
+        if (!incMov && !extMov) return false;
+        if (slot < 9 || slot > 45) return true;
+        StormSkills st = active.get(p.getUUID());
+        UUID token = st != null ? st.token : null;
+        if (incMov) {
+            if (incoming.getCount() != 1 || token == null || !incoming.hasTag() || !incoming.getTag().hasUUID(TOKEN)
+                || !token.equals(incoming.getTag().getUUID(TOKEN))) return true;
+        }
+        if (extMov && !(incMov && existing.getItem() == incoming.getItem())) {
+            List<ItemStack> held = CREATIVE_HELD.computeIfAbsent(p.getUUID(), k -> new ArrayList<>());
+            held.removeIf(h -> h.getItem() == existing.getItem());
+            held.add(existing.copy());
+        }
+        if (incMov) {
+            List<ItemStack> held = CREATIVE_HELD.get(p.getUUID());
+            if (held != null) {
+                held.removeIf(h -> h.getItem() == incoming.getItem());
+                if (held.isEmpty()) CREATIVE_HELD.remove(p.getUUID());
+            }
+            boolean clearedDup = false;
+            for (int i = 9; i <= 45; i++) {
+                if (i == slot) continue;
+                ItemStack other = p.inventoryMenu.getSlot(i).getItem();
+                if (movableBound(other) && other.getItem() == incoming.getItem()) {
+                    p.inventoryMenu.getSlot(i).set(ItemStack.EMPTY);
+                    clearedDup = true;
+                }
+            }
+            if (clearedDup) p.inventoryMenu.broadcastChanges();
+        }
+        return false;
+    }
+    public static void restoreCreativeHeld(ServerPlayer p) {
+        List<ItemStack> held = CREATIVE_HELD.remove(p.getUUID());
+        if (held == null || held.isEmpty()) return;
+        StormSkills st = active.get(p.getUUID());
+        UUID token = st != null ? st.token : null;
+        if (token == null) return;
+        var inv = p.getInventory();
+        boolean changed = false;
+        for (ItemStack s : held) {
+            if (!movableBound(s) || !s.hasTag() || !s.getTag().hasUUID(TOKEN) || !token.equals(s.getTag().getUUID(TOKEN))) continue;
+            boolean exists = movableBound(p.containerMenu.getCarried()) && p.containerMenu.getCarried().getItem() == s.getItem();
+            for (int i = 0; !exists && i < inv.getContainerSize(); i++) {
+                ItemStack cur = inv.getItem(i);
+                if (movableBound(cur) && cur.getItem() == s.getItem()) exists = true;
+            }
+            if (exists) continue;
+            int empty = inv.getFreeSlot();
+            if (empty >= 0) inv.setItem(empty, s);
+            else if (inv.offhand.get(0).isEmpty()) inv.setItem(40, s);
+            else {
+                for (int i = 0; i < inv.items.size(); i++) {
+                    if (!locked(inv.items.get(i))) {
+                        if (!p.isCreative()) p.drop(inv.items.get(i), false);
+                        inv.setItem(i, s);
+                        break;
+                    }
+                }
+            }
+            changed = true;
+        }
+        if (changed) p.inventoryMenu.sendAllDataToRemote();
     }
     private static void unlock(ItemStack s) {
         if (s.getItem() instanceof Morpher && s.hasTag()) {
@@ -73,6 +178,7 @@ public final class WitherStormManager {
     static boolean valid(ServerPlayer p,StormSkills state) {
         if (active.get(p.getUUID())!=state || !p.isAlive() || p.isSpectator() || state.player!=p ||
             p.level()!=state.level || !ClassSkillsAPI.hasOverride(p,"witherstorm")) return false;
+        if (!p.isCreative() && CREATIVE_HELD.containsKey(p.getUUID())) restoreCreativeHeld(p);
         int devices=0;
         var inv=p.getInventory();
         for (int i=0;i<inv.getContainerSize();i++) {
@@ -82,6 +188,21 @@ public final class WitherStormManager {
             if (s.getItem() instanceof Morpher) devices++;
             else if (i<36 || i>39) return false;
         }
+        ItemStack carried = p.containerMenu.getCarried();
+        if (locked(carried)) {
+            if (armorLocked(carried) || !carried.hasTag() || !carried.getTag().hasUUID(TOKEN)
+                || !state.token.equals(carried.getTag().getUUID(TOKEN))) return false;
+            if (carried.getItem() instanceof Morpher) devices++;
+            else return false;
+        }
+        List<ItemStack> held = CREATIVE_HELD.get(p.getUUID());
+        if (held != null) {
+            for (ItemStack h : held) {
+                if (!movableBound(h) || !h.hasTag() || !h.getTag().hasUUID(TOKEN)
+                    || !state.token.equals(h.getTag().getUUID(TOKEN))) return false;
+                if (h.getItem() instanceof Morpher) devices++;
+            }
+        }
         for (var slot:SUIT.keySet()) {
             var s=p.getItemBySlot(slot);
             if (!s.is(SUIT.get(slot).get()) || !s.getTag().getBoolean(BOUND)) return false;
@@ -90,6 +211,7 @@ public final class WitherStormManager {
     }
 
     private static void stop(ServerPlayer p) {
+        CREATIVE_HELD.remove(p.getUUID());
         var state=active.remove(p.getUUID());
         if (state!=null) state.close();
         var inv=p.getInventory();
@@ -151,7 +273,11 @@ public final class WitherStormManager {
                 unlock(s);
                 e.setCanceled(false);
             }
+            p.inventoryMenu.broadcastChanges();
         }
+    }
+    @SubscribeEvent public static void onContainerClose(PlayerContainerEvent.Close e) {
+        if (e.getEntity() instanceof ServerPlayer p) restoreCreativeHeld(p);
     }
     @SubscribeEvent public static void spawn(EntityJoinLevelEvent e) {
         if (e.getEntity() instanceof ItemEntity it && it.getItem().getItem() instanceof Plate) e.setCanceled(true);

@@ -45,6 +45,11 @@ python tools/vfx/effekseer_build.py fbx2model tools/vfx/.work/fbx/slash_arc.fbx 
 
 AAA Particles 2.2.3 统一使用 Effekseer 1.70e，禁止用 1.8x 导出。先把依赖按工程相对路径置于目标目录。编译器在源文件旁临时导出，保留资源相对路径，校验目标目录后才替换单个输出。源目录需可写。以下为相互独立的命令，按项目替换路径。
 
+> **Effekseer 1.70e 脚本生成 XML 避坑要点**：
+> - 使用 1.6x `<ColorAll_Easing>` / `<Color_Easing>` 标签时，`<ToolVersion>` 必须填 `1.60`（触发 Effekseer 1.70e 迁移逻辑，将全部 RGB/Alpha 正确写入 `1710` 二进制）；若填 `1.70e` 会静默丢弃颜色退化为纯白。
+> - Sprite 固定朝向为 `<Billboard>2</Billboard>`（`3` 为 RotatedBillboard 会竖直面向镜头）；地面法阵/裂纹优先使用 XZ 平面 3D 静态网格（如 `ground_disc.efkmodel`）确保任意视角 100% 贴地。
+> - 无光影环境下避免「纯白贴图 + 多层高 Alpha 加法混合」造成屏幕过曝泛白；优先将暗边到亮芯的色阶直接烘焙进 RGBA 贴图，以普通透明（`AlphaBlend=1`）塑造白天高对比主轮廓，仅用低 Alpha 加法层（`AlphaBlend=2`）点缀高光。
+
 ```powershell
 python tools/vfx/effekseer_build.py export source/skill.efkproj output/skill.efkefc
 python tools/vfx/photon_fx.py unpack source/aura.fx work/aura.json
@@ -56,21 +61,38 @@ Photon 禁止手写二进制。修改带 NBT 类型的 JSON 后打包，脚本�
 ## 第三步　资产校验与动态预览
 
 ```powershell
-python tools/vfx/vfx_validate.py output
+python tools/vfx/vfx_validate.py tools/vfx/.work/<项目>/projects
+python tools/vfx/vfx_validate.py output --strict-color
 python tools/vfx/vfx_validate.py tools/vfx/.work/noise.png --tile
 python tools/vfx/vfx_preview.py source/skill.efkproj --out tools/vfx/.work/preview --span 9 --yaw -25
 ```
 
-- 对实际交付目录复查。校验器检查 EFKE 分块、INFO 与 BIN_ 中 SKFE 的格式号 1710、相对路径及大小写、PNG 解码、静态 v5 单帧模型的顶点和索引、Photon NBT。资源引用必须位于该特效目录内。其他模型格式需另行验证。未解析完整运行时指令，仍需实机加载。
+- 对源工程目录（`.efkproj`）与实际交付目录（`.efkefc`）双重复查。校验器检查 EFKE 分块、INFO 与 BIN_ 中 SKFE 的格式号 1710、相对路径及大小写、PNG 解码、静态 v5 单帧模型的顶点和索引、Photon NBT；静态防线同时拦截 `.efkproj` 误用 `<ToolVersion>1.70e</ToolVersion>` 混用 1.6x 颜色标签（静默变纯白）以及 `<Billboard>3</Billboard>` 搭配 `X=90` 地面法阵，`--strict-color` 进一步核验编译后 `EDIT` 块保留了颜色键。资源引用必须位于该特效目录内。未解析完整运行时指令，仍需实机加载。
 - `--tile` 仅用于应平铺的 PNG。逐通道比较接缝与内部平均相邻差，超过内部均值三倍加 1 即报错。查看贴图和滚动效果，留意局部接缝。
 - 预览输入为 XML 工程或包含工程的目录。输出 GIF、六帧 PNG 和逐 tick JSON。使用实际网格、UV 和贴图，固定随机种子，按 60 帧时间轴每三帧取样。检查形状、颜色、节奏、残留和裁切，可调整视野宽度 `--span` 和角度 `--yaw`。
 - CPU 预览面向月弓式单层节点、位置速度加速度、缩放及颜色缓动、普通和加法混合。相机、缓动、生成时间、混合均为近似。未模拟深度、材质、复杂父子关系和引擎所有参数。其他工程或 Photon 改用对应编辑器或无光影实机预览，写清未覆盖项。禁止将近似图标为游戏截图。
 
-## 第四步　游戏接入与无光影验收
+## 第四步　游戏接入与无光影同构实机验收（硬性闸门）
 
 将已验证资源放入对应模组、资源包或 KubeJS。重新检查最终包内资源路径和大小写。每个新增技能提供可复现的测试指令或已有触发入口，注明权限、位置、朝向和预期表现。调试入口不得绕过正式服权限。
 
-检查第一人称、第三人称、对手视角与远距离裁剪。对照设计表记录起手、命中、音效同步、消散和打断，保留关键截图或短录屏。只修改工作流时运行离线回归即可，不为此改动游戏配置。
+**硬性实机实例验证规范**：凡新增、重做或大改局内特效，以及改动客户端渲染器、渲染 Mixin、3D 模型/贴图、HUD 或升级渲染模组时，交付前**必须拉起真实无光影 Minecraft 1.20.1 Forge 客户端实例**完成视觉验收：
+
+```powershell
+# 默认自动挂载正式整合包渲染栈（Embeddium + Oculus 无光影 + ImmediatelyFast + Particle Core + EntityCulling）
+# 并对齐正式实例的 options.txt 与 config/；加 --dual-graphics 同时连测 graphicsMode=1（高品质）与 graphicsMode=2（极佳画质）
+python tools/vfx/vfx_ingame_launch.py --mod-jar <showcase-jar> --out tools/vfx/.work/<项目>/ingame --dual-graphics
+```
+
+1. **同构渲染栈与双画质防回归**：隔离目录 `tools/vfx/.work/vfx_client/` 必须加载正式实例的渲染优化模组并同步 `config/`，严禁在剔除 `Embeddium/Oculus/ImmediatelyFast` 的“裸奔沙箱”里宣告验收通过；涉及 `AAA Particles` / 自定义 FBO / Mixin 渲染时必须双测 `graphicsMode:1` 与 `graphicsMode:2`（防止 Fabulous 透明合成通道导致离屏 FBO 丢弃或深度错乱）。
+2. **逐技原图目视核验（禁止只看退出码 `0`）**：必须逐张查看每个技能的真实截图，对照检查：
+   - 第三人称主轮廓饱满度与动态辨识度；
+   - 冲刺/近身技能的第一人称准星无遮挡、无白屏过曝；
+   - 颜色层次清晰（暗边到亮芯过渡，无纯白块）；
+   - 地面法阵 100% 贴地、宽弧斩击不单侧插地、裂隙柱顶底羽化无硬切；
+   - 客户端 HUD 与 Epic Fight / ClassSkills 等其它模组无位置重叠。
+3. **隔离测试与正式包纯净校验**：测试用截图驱动仅通过独立 Gradle opt-in sourceSet 编译；全部视觉问题迭代通过后，必须以无测试 flag 的 `clean build` 构建正式包，脚本核验正式 JAR 零测试类混入后安装至 `mods/`。不修改玩家正式存档与光影设置。
+4. **分级触发边界**：纯服务端数值/冷却/判定逻辑、纯工作流文档或脚本维护仅需运行离线回归与单测，不强制拉起客户端。
 
 ## 第五步　性能复测与归档
 

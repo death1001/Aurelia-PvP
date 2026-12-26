@@ -3,71 +3,17 @@
     "sounds": [
       {
         "name": "taotie:awaken",
-        "stream": false
+        "stream": false,
+        "attenuation_distance": 48
       }
     ]
   },
-  "claw_z_dash": {
+  "devour_channel": {
     "sounds": [
       {
-        "name": "taotie:claw_z_dash",
-        "stream": false
-      }
-    ]
-  },
-  "claw_x_cast": {
-    "sounds": [
-      {
-        "name": "taotie:claw_x_cast",
-        "stream": false
-      }
-    ]
-  },
-  "claw_c_start": {
-    "sounds": [
-      {
-        "name": "taotie:claw_c_start",
-        "stream": false
-      }
-    ]
-  },
-  "claw_c_slash": {
-    "sounds": [
-      {
-        "name": "taotie:claw_c_slash",
-        "stream": false
-      }
-    ]
-  },
-  "claw_c_slam": {
-    "sounds": [
-      {
-        "name": "taotie:claw_c_slam",
-        "stream": false
-      }
-    ]
-  },
-  "skill_v_devour": {
-    "sounds": [
-      {
-        "name": "taotie:skill_v_devour",
-        "stream": false
-      }
-    ]
-  },
-  "skill_b_step": {
-    "sounds": [
-      {
-        "name": "taotie:skill_b_step",
-        "stream": false
-      }
-    ]
-  },
-  "skill_r_harvest": {
-    "sounds": [
-      {
-        "name": "taotie:skill_r_harvest",
-        "stream": false
+        "name": "taotie:devour_channel",
+        "stream": false,
+        "attenuation_distance": 20
       }
     ]
   },
@@ -75,7 +21,99 @@
     "sounds": [
       {
         "name": "taotie:devour_complete",
-        "stream": false
+        "stream": false,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "claw_z_dash": {
+    "sounds": [
+      {
+        "name": "taotie:claw_z_dash",
+        "stream": false,
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "claw_x_cast": {
+    "sounds": [
+      {
+        "name": "taotie:claw_x_cast",
+        "stream": false,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "claw_x_hit": {
+    "sounds": [
+      {
+        "name": "taotie:claw_x_hit",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "claw_c_start": {
+    "sounds": [
+      {
+        "name": "taotie:claw_c_start",
+        "stream": false,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "claw_c_slash": {
+    "sounds": [
+      {
+        "name": "taotie:claw_c_slash",
+        "stream": false,
+        "attenuation_distance": 28
+      },
+      {
+        "name": "taotie:claw_c_slash_1",
+        "stream": false,
+        "attenuation_distance": 28
+      },
+      {
+        "name": "taotie:claw_c_slash_2",
+        "stream": false,
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "claw_c_slam": {
+    "sounds": [
+      {
+        "name": "taotie:claw_c_slam",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "skill_v_devour": {
+    "sounds": [
+      {
+        "name": "taotie:skill_v_devour",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "skill_b_step": {
+    "sounds": [
+      {
+        "name": "taotie:skill_b_step",
+        "stream": false,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "skill_r_harvest": {
+    "sounds": [
+      {
+        "name": "taotie:skill_r_harvest",
+        "stream": false,
+        "attenuation_distance": 44
       }
     ]
   }
