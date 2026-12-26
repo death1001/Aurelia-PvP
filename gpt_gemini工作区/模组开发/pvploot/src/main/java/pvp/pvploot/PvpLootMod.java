@@ -169,16 +169,35 @@ public final class PvpLootMod {
         SpawnPoolManager.reload();
     }
 
+    // Server.execute may run inline inside ChunkEvent.Load, before the chunk future completes.
+    private final java.util.Queue<net.minecraft.world.level.ChunkPos> pending = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private int lastStartTick = -1;
+
     @SubscribeEvent
     public void onChunkLoad(net.minecraftforge.event.level.ChunkEvent.Load event) {
-        if (event.getLevel() instanceof ServerLevel sl && sl == sl.getServer().overworld()) {
-            var pos = event.getChunk().getPos();
-            sl.getServer().execute(() -> {
-                if (sl.hasChunk(pos.x, pos.z)) {
-                    LootChestSavedData.get(sl).syncChunkSpawns(sl, pos.x, pos.z);
-                }
-            });
+        if (event.getLevel() instanceof ServerLevel sl && sl == sl.getServer().overworld())
+            pending.offer(event.getChunk().getPos());
+    }
+
+    @SubscribeEvent
+    public void flushLoaded(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || pending.isEmpty()) return;
+        ServerLevel level = event.getServer().overworld();
+        var retry = new java.util.ArrayList<net.minecraft.world.level.ChunkPos>();
+        for (int left = 64; left > 0; left--) {
+            var pos = pending.poll();
+            if (pos == null) break;
+            if (level.getChunkSource().getChunkNow(pos.x, pos.z) != null)
+                LootChestSavedData.get(level).syncChunkSpawns(level, pos.x, pos.z);
+            else if (level.hasChunk(pos.x, pos.z)) retry.add(pos);
         }
+        pending.addAll(retry);
+    }
+
+    @SubscribeEvent
+    public void clearPending(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        pending.clear();
+        lastStartTick = -1;
     }
 
     @SubscribeEvent
@@ -221,6 +240,11 @@ public final class PvpLootMod {
                 .then(Commands.literal("start")
                     .executes(ctx -> {
                         MinecraftServer server = ctx.getSource().getServer();
+                        // AlbaHall rolls before the drop. BattleManager clears inventories and calls start again in the same tick.
+                        if (lastStartTick == server.getTickCount()) {
+                            for (ServerPlayer sp : server.getPlayerList().getPlayers()) kit(sp);
+                            return 1;
+                        }
                         SpawnPoolManager.reload();
                         LootPoolManager.reloadAll();
                         long newMatchId = 1L;
@@ -245,6 +269,7 @@ public final class PvpLootMod {
                             sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.PLAYERS, 0.7f, 1.15f);
                             sp.sendSystemMessage(Component.literal("§6[PvP 对局开始] §a第 " + newMatchId + " 局已开启！本局已在全图随机激活 §e" + activeCount + "§a 个战利品宝箱，右键【秘境寻宝罗盘】扫描附近未开启宝箱！§c右键【玩家罗盘】锁定最近敌人 10 秒。"));
                         }
+                        lastStartTick = server.getTickCount();
                         final long mid = newMatchId;
                         final int gCount = given;
                         final int aCount = activeCount;

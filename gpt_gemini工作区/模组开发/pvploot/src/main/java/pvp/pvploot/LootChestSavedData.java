@@ -52,6 +52,11 @@ public final class LootChestSavedData extends SavedData {
     private final Map<BlockPos, ActiveSpawn> activeSpawns = new HashMap<>();
     // 曾由点位池放置过的历史坐标（防止改完 spawn_points.json 后旧点位残留）
     private final Set<BlockPos> managedHistory = new HashSet<>();
+    private final Map<Long,Set<BlockPos>> historyByChunk = new HashMap<>();
+    private void remember(BlockPos p) {
+        if (managedHistory.add(p)) historyByChunk.computeIfAbsent(
+            net.minecraft.world.level.ChunkPos.asLong(p.getX() >> 4,p.getZ() >> 4),k->new HashSet<>()).add(p);
+    }
 
     public static LootChestSavedData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(LootChestSavedData::load, LootChestSavedData::new, DATA_NAME);
@@ -129,11 +134,7 @@ public final class LootChestSavedData extends SavedData {
         for (SpawnPoolManager.CandidatePoint cp : SpawnPoolManager.getPointsInChunk(cx, cz)) {
             candidates.add(cp.pos());
         }
-        for (BlockPos p : managedHistory) {
-            if ((p.getX() >> 4) == cx && (p.getZ() >> 4) == cz) {
-                candidates.add(p);
-            }
-        }
+        candidates.addAll(historyByChunk.getOrDefault(net.minecraft.world.level.ChunkPos.asLong(cx,cz), Collections.emptySet()));
         if (candidates.isEmpty()) return;
 
         for (BlockPos pos : candidates) {
@@ -219,16 +220,16 @@ public final class LootChestSavedData extends SavedData {
 
         if (rollSpawnPool && !SpawnPoolManager.getZones().isEmpty()) {
             // 把上一局的激活点并入历史集合，确保未中签点位在已加载/后续加载区块被清理
-            managedHistory.addAll(activeSpawns.keySet());
-            managedHistory.addAll(SpawnPoolManager.getAllPoints().keySet());
+            activeSpawns.keySet().forEach(this::remember);
+            SpawnPoolManager.getAllPoints().keySet().forEach(this::remember);
 
             activeSpawns.clear();
             activeSpawns.putAll(SpawnPoolManager.rollMatchSpawns(level.random));
-            managedHistory.addAll(activeSpawns.keySet());
+            activeSpawns.keySet().forEach(this::remember);
 
             // 仅同步当前已加载区块，未加载区块由 ChunkEvent.Load 懒同步（0 延迟开局）
             for (BlockPos pos : managedHistory) {
-                if (level.isLoaded(pos)) {
+                if (level.getChunkSource().getChunkNow(pos.getX() >> 4,pos.getZ() >> 4) != null) {
                     syncSingleManagedPos(level, pos);
                 }
             }
@@ -381,7 +382,7 @@ public final class LootChestSavedData extends SavedData {
         }
 
         for (long l : tag.getLongArray("managedHistory")) {
-            data.managedHistory.add(BlockPos.of(l));
+            data.remember(BlockPos.of(l));
         }
         return data;
     }

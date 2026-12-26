@@ -60,7 +60,13 @@ public final class HandoffQA {
                 cmd.performPrefixedCommand(src,"give @s iron_ingot 7");
                 cmd.performPrefixedCommand(src,"trigger training");
             }
+            case 70->cmd.performPrefixedCommand(src,"trigger al_pick set 1");
+            case 80->{
+                check(p.getTags().contains("al_t1"),"team join");
+                cmd.performPrefixedCommand(src,"trigger al_pick set 5");
+            }
             case 95->{
+                check(!p.getTags().contains("al_t1"),"team leave");
                 check(g!=null && Training.allowed(p),"real welcome to training");
                 Training.request(p,11);
             }

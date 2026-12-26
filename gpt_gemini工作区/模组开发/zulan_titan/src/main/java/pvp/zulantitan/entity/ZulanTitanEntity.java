@@ -1,5 +1,6 @@
 package pvp.zulantitan.entity;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -14,13 +15,20 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -29,6 +37,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+import pvp.zulantitan.ZulanAllyUtil;
 import pvp.zulantitan.ZulanTitanMod;
 import pvp.zulantitan.config.ZulanConfig;
 import pvp.zulantitan.entity.ZulanAnimationState.AdaptiveArmorTracker;
@@ -53,19 +62,17 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * 祖蓝泰坦 · 断线守卫（六格高速重装机甲中立 Boss）。
+ * 祖蓝泰坦 · 断线守卫（支持野生六格中立 Boss 与 0.55x 友方微型伴战泰坦双模式）。
  *
- * 核心行为契约：
- * - 默认沉眠（DORMANT），中立不主动攻击经过的玩家；
- * - 玩家攻击本体或浮游单元后进入敌对状态（WAKE_ALERT -> 追击与技能循环）；
- * - 服务端权威控制三通道动画（body / form / passive）、五主动技能、30% HP 协议失控过载/宕机露核、自适应装甲被动与 4 枚独立浮游单元；
- * - 客户端通过 SynchedEntityData 完整快照自动对齐晚进视距与重连状态。
+ * - 野生模式：默认沉眠中立，玩家攻击后进入敌对状态；30% 过载全图播报；击杀后向击杀方全队发放瞬回+护盾+120s「泰坦协议」增益，并掉落微型召唤器、反应核与基础补给。
+ * - 友方微型模式（OwnableEntity）：350 HP、全技能伤害为原版 1/3、体型 0.55x、不限时直至战毁、紧随主人作战、完整接入 Aurelia-PvP 友军豁免体系。
  */
-public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
+public class ZulanTitanEntity extends PathfinderMob implements GeoEntity, OwnableEntity {
     private static final EntityDataAccessor<Integer> DATA_BODY_CLIP =
         SynchedEntityData.defineId(ZulanTitanEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_BODY_SEQ =
@@ -94,6 +101,11 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<Float> DATA_BEAM_BASE_YAW =
         SynchedEntityData.defineId(ZulanTitanEntity.class, EntityDataSerializers.FLOAT);
 
+    private static final EntityDataAccessor<Boolean> DATA_MINI_ALLY =
+        SynchedEntityData.defineId(ZulanTitanEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Optional<UUID>> DATA_OWNER_UUID =
+        SynchedEntityData.defineId(ZulanTitanEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private final ServerBossEvent bossBar = new ServerBossEvent(
         Component.translatable("bossbar.zulan_titan.normal"),
@@ -101,7 +113,7 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         BossEvent.BossBarOverlay.NOTCHED_10
     );
 
-    // 服务端状态
+    boolean arenaGuard = false;
     private Vec3 homePos = null;
     private final Map<UUID, Double> aggroTable = new HashMap<>();
     private final AdaptiveArmorTracker adaptiveArmor = new AdaptiveArmorTracker();
@@ -121,24 +133,17 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
     private int adaptivePlateCooldown = 0;
     private int hitReactCooldown = 0;
     private int customDeathTicks = 0;
+    private int miniAgeTicks = 0;
     private boolean deathCleanupDone = false;
 
-    // 当前技能运行时数据
     private Vec3 dashDirection = Vec3.ZERO;
     private Vec3 punchImpactPos = Vec3.ZERO;
     private float lockedSkillYaw = 0.0F;
     private int footstepTicker = 0;
 
-    // 客户端动画去重追踪（仅在客户端使用）
     private int clientLastBodySeq = -1;
     private int clientLastFormSeq = -1;
     private int clientLastPassiveSeq = -1;
-
-    // 客户端实时骨骼挂点缓存（由 ZulanTitanRenderer 每帧从真实 GeckoLib 骨骼矩阵更新）
-    public Vec3 clientLensWorldPos = null;
-    public Vec3 clientLensWorldForward = null;
-    public Vec3 clientPalmLWorldPos = null;
-    public Vec3 clientPalmRWorldPos = null;
 
     public ZulanTitanEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -147,7 +152,7 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         this.setPersistenceRequired();
         this.bossBar.setVisible(false);
         if (!level.isClientSide) {
-            applyConfiguredAttributes();
+            applyConfiguredAttributes(false);
         }
     }
 
@@ -162,20 +167,30 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
             .add(Attributes.FOLLOW_RANGE, 48.0D);
     }
 
-    private void applyConfiguredAttributes() {
-        setAttr(Attributes.MAX_HEALTH, ZulanConfig.MAX_HEALTH.get());
-        setAttr(Attributes.ARMOR, ZulanConfig.ARMOR.get());
-        setAttr(Attributes.ARMOR_TOUGHNESS, ZulanConfig.ARMOR_TOUGHNESS.get());
-        setAttr(Attributes.KNOCKBACK_RESISTANCE, ZulanConfig.KNOCKBACK_RESISTANCE.get());
-        setAttr(Attributes.MOVEMENT_SPEED, ZulanConfig.WALK_SPEED.get());
-        setAttr(Attributes.ATTACK_DAMAGE, ZulanConfig.MELEE_DAMAGE.get());
-        setAttr(Attributes.FOLLOW_RANGE, ZulanConfig.LEASH_RANGE.get());
+    private void applyConfiguredAttributes(boolean mini) {
+        if (mini) {
+            setAttr(Attributes.MAX_HEALTH, ZulanConfig.MINI_TITAN_HEALTH.get());
+            setAttr(Attributes.ARMOR, ZulanConfig.MINI_TITAN_ARMOR.get());
+            setAttr(Attributes.ARMOR_TOUGHNESS, ZulanConfig.MINI_TITAN_TOUGHNESS.get());
+            setAttr(Attributes.KNOCKBACK_RESISTANCE, ZulanConfig.MINI_TITAN_KB_RESIST.get());
+            setAttr(Attributes.MOVEMENT_SPEED, ZulanConfig.WALK_SPEED.get() * 1.08);
+            setAttr(Attributes.ATTACK_DAMAGE, ZulanConfig.MELEE_DAMAGE.get() * ZulanConfig.MINI_TITAN_DAMAGE_SCALE.get());
+            setAttr(Attributes.FOLLOW_RANGE, 32.0D);
+        } else {
+            setAttr(Attributes.MAX_HEALTH, ZulanConfig.MAX_HEALTH.get());
+            setAttr(Attributes.ARMOR, ZulanConfig.ARMOR.get());
+            setAttr(Attributes.ARMOR_TOUGHNESS, ZulanConfig.ARMOR_TOUGHNESS.get());
+            setAttr(Attributes.KNOCKBACK_RESISTANCE, ZulanConfig.KNOCKBACK_RESISTANCE.get());
+            setAttr(Attributes.MOVEMENT_SPEED, ZulanConfig.WALK_SPEED.get());
+            setAttr(Attributes.ATTACK_DAMAGE, ZulanConfig.MELEE_DAMAGE.get());
+            setAttr(Attributes.FOLLOW_RANGE, ZulanConfig.LEASH_RANGE.get());
+        }
         if (this.getHealth() > this.getMaxHealth() || this.tickCount == 0) {
             this.setHealth(this.getMaxHealth());
         }
     }
 
-    private void setAttr(net.minecraft.world.entity.ai.attributes.Attribute attr, double val) {
+    private void setAttr(Attribute attr, double val) {
         AttributeInstance inst = this.getAttribute(attr);
         if (inst != null) inst.setBaseValue(val);
     }
@@ -198,60 +213,103 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         this.entityData.define(DATA_HOSTILE, false);
         this.entityData.define(DATA_BASIC_MELEE, false);
         this.entityData.define(DATA_BEAM_BASE_YAW, 0.0F);
+
+        this.entityData.define(DATA_MINI_ALLY, false);
+        this.entityData.define(DATA_OWNER_UUID, Optional.empty());
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_MINI_ALLY.equals(key)) {
+            this.refreshDimensions();
+        }
+    }
+
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        EntityDimensions base = super.getDimensions(pose);
+        if (isMiniAlly()) {
+            float sc = getRenderScale();
+            return base.scale(sc, sc);
+        }
+        return base;
     }
 
     @Override
     protected void registerGoals() {
-        // 由服务端状态机完全权威驱动，避免原版 Goal 抢占朝向或提前自动索敌
+        // 由服务端状态机权威驱动
     }
 
-    public BodyClip getBodyClip() {
-        return BodyClip.byId(this.entityData.get(DATA_BODY_CLIP));
+    // ==================== 友方微型模式配置（OwnableEntity） ====================
+
+    public void configureAsFriendlyMini(Player owner) {
+        this.entityData.set(DATA_MINI_ALLY, true);
+        this.entityData.set(DATA_OWNER_UUID, Optional.of(owner.getUUID()));
+        this.entityData.set(DATA_HOSTILE, true);
+        this.xpReward = 0;
+        this.bossBar.setVisible(false);
+        this.bossBar.removeAllPlayers();
+        applyConfiguredAttributes(true);
+        this.setHealth(this.getMaxHealth());
+        this.refreshDimensions();
+        this.setCustomName(Component.translatable("entity.zulan_titan.mini_titan_named", owner.getDisplayName())
+            .withStyle(ChatFormatting.AQUA));
+        this.setCustomNameVisible(true);
+        setBodyClip(BodyClip.WAKE_ALERT, 1.2F, false);
+        playSfx(ZulanTitanMod.SFX_WAKE_ALERT.get(), 0.80F, 1.18F);
     }
 
-    public int getBodySeq() {
-        return this.entityData.get(DATA_BODY_SEQ);
+    public boolean isMiniAlly() {
+        return this.entityData.get(DATA_MINI_ALLY);
     }
 
-    public int getBodyElapsed() {
-        return this.entityData.get(DATA_BODY_ELAPSED);
+    public float getRenderScale() {
+        return isMiniAlly() ? ZulanConfig.MINI_TITAN_RENDER_SCALE.get().floatValue() : 1.0F;
     }
 
-    public float getBodySpeed() {
-        return this.entityData.get(DATA_BODY_SPEED);
+    public float getSkillDamageScale() {
+        return isMiniAlly() ? ZulanConfig.MINI_TITAN_DAMAGE_SCALE.get().floatValue() : 1.0F;
     }
 
-    public FormPhase getFormPhase() {
-        return FormPhase.byId(this.entityData.get(DATA_FORM_PHASE));
+    private float getVfxScale() {
+        return isMiniAlly() ? 0.58F : 1.0F;
     }
 
-    public int getFormSeq() {
-        return this.entityData.get(DATA_FORM_SEQ);
+    private float getShakeScale() {
+        return isMiniAlly() ? 0.35F : 1.0F;
     }
 
-    public int getFormElapsed() {
-        return this.entityData.get(DATA_FORM_ELAPSED);
+    @Override
+    @Nullable
+    public UUID getOwnerUUID() {
+        return this.entityData.get(DATA_OWNER_UUID).orElse(null);
     }
 
-    public int getPassiveSeq() {
-        return this.entityData.get(DATA_PASSIVE_SEQ);
+    @Override
+    @Nullable
+    public LivingEntity getOwner() {
+        UUID id = getOwnerUUID();
+        if (id == null) return null;
+        if (level() instanceof ServerLevel sl && sl.getServer() != null) {
+            ServerPlayer sp = sl.getServer().getPlayerList().getPlayer(id);
+            if (sp != null) return sp;
+        }
+        return level().getPlayerByUUID(id);
     }
 
-    public int getPassiveElapsed() {
-        return this.entityData.get(DATA_PASSIVE_ELAPSED);
-    }
-
-    public boolean isHostile() {
-        return this.entityData.get(DATA_HOSTILE);
-    }
-
-    public boolean isBasicMelee() {
-        return this.entityData.get(DATA_BASIC_MELEE);
-    }
-
-    public float getBeamBaseYaw() {
-        return this.entityData.get(DATA_BEAM_BASE_YAW);
-    }
+    public BodyClip getBodyClip() { return BodyClip.byId(this.entityData.get(DATA_BODY_CLIP)); }
+    public int getBodySeq() { return this.entityData.get(DATA_BODY_SEQ); }
+    public int getBodyElapsed() { return this.entityData.get(DATA_BODY_ELAPSED); }
+    public float getBodySpeed() { return this.entityData.get(DATA_BODY_SPEED); }
+    public FormPhase getFormPhase() { return FormPhase.byId(this.entityData.get(DATA_FORM_PHASE)); }
+    public int getFormSeq() { return this.entityData.get(DATA_FORM_SEQ); }
+    public int getFormElapsed() { return this.entityData.get(DATA_FORM_ELAPSED); }
+    public int getPassiveSeq() { return this.entityData.get(DATA_PASSIVE_SEQ); }
+    public int getPassiveElapsed() { return this.entityData.get(DATA_PASSIVE_ELAPSED); }
+    public boolean isHostile() { return this.entityData.get(DATA_HOSTILE); }
+    public boolean isBasicMelee() { return this.entityData.get(DATA_BASIC_MELEE); }
+    public float getBeamBaseYaw() { return this.entityData.get(DATA_BEAM_BASE_YAW); }
 
     public CoreMaterial getCoreMaterial(float partialTick) {
         return ZulanAnimationState.resolveCoreMaterial(getFormPhase(), getFormElapsed() + partialTick);
@@ -289,9 +347,9 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         this.entityData.set(DATA_PASSIVE_SEQ, getPassiveSeq() + 1);
         this.entityData.set(DATA_PASSIVE_ELAPSED, 0);
         this.adaptivePlateCooldown = ZulanConfig.ADAPTIVE_PLATE_COOLDOWN_TICKS.get();
-        playSfx(ZulanTitanMod.SFX_ADAPTIVE_PLATE.get(), 0.90F, 1.0F);
+        playSfx(ZulanTitanMod.SFX_ADAPTIVE_PLATE.get(), isMiniAlly() ? 0.65F : 0.90F, isMiniAlly() ? 1.15F : 1.0F);
         if (level() instanceof ServerLevel sl) {
-            ZulanNetwork.sendVfxBurst(sl, "adaptive_armor_flash", position(), getForward(), 1.0F, 0.25F, 6);
+            ZulanNetwork.sendVfxBurst(sl, "adaptive_armor_flash", position(), flatForward(), getVfxScale(), 0.25F * getShakeScale(), 6);
         }
     }
 
@@ -302,10 +360,13 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         if (this.isDeadOrDying() || this.isInvulnerableTo(source)) {
             return false;
         }
-        // 免疫自身与己方浮游单元的误伤
         Entity direct = source.getEntity();
         if (direct == this) return false;
         if (direct instanceof ZulanSatelliteEntity sat && this.uuid.equals(sat.getOwnerUuid())) {
+            return false;
+        }
+        // 友方微型泰坦免疫主人及所有队友误伤
+        if (isMiniAlly() && direct != null && ZulanAllyUtil.areAllies(this, direct)) {
             return false;
         }
 
@@ -313,12 +374,10 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         boolean bypassAll = source.is(DamageTypes.FELL_OUT_OF_WORLD) || source.is(DamageTypes.GENERIC_KILL);
 
         if (!level().isClientSide && !bypassAll) {
-            // 1. 宕机露核易伤窗口（奖励玩家抓住过热窗口集火）
             if (getFormPhase().isExposedVulnerable()) {
                 finalAmount *= ZulanConfig.EXPOSED_DAMAGE_MULTIPLIER.get().floatValue();
             }
 
-            // 2. 被动「自适应装甲」有限抗性计算
             DamageCategory cat = ZulanAnimationState.classifyDamage(source);
             AdaptiveArmorTracker.Result res = adaptiveArmor.onDamage(
                 cat,
@@ -332,7 +391,6 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
                 triggerAdaptivePlateVisual();
             }
 
-            // 3. 玩家/生物攻击后立即建立仇恨并唤醒进入敌对状态！
             if (direct instanceof LivingEntity attacker && isValidHostileCandidate(attacker)) {
                 registerAggro(attacker, Math.max(5.0, finalAmount));
             }
@@ -341,13 +399,11 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         boolean hurtOk = super.hurt(source, finalAmount);
 
         if (hurtOk && !level().isClientSide && !this.isDeadOrDying()) {
-            // 仅在普通待机/移动时偶尔触发受击回弹，绝不打断技能或造成永久硬直锁死
             BodyClip clip = getBodyClip();
             if (hitReactCooldown <= 0 && (clip == BodyClip.IDLE || clip == BodyClip.WALK) && finalAmount >= 12.0F) {
                 setBodyClip(BodyClip.HIT_REACT, 1.0F, false);
                 hitReactCooldown = 60;
             }
-            // 检查 30% 血量协议失控初次触发
             checkOverloadTrigger();
         }
         return hurtOk;
@@ -362,6 +418,12 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
     private void registerAggro(LivingEntity attacker, double threat) {
         aggroTable.merge(attacker.getUUID(), threat, Double::sum);
         noTargetTicks = 0;
+        if (isMiniAlly()) {
+            if (getTarget() == null || !isValidHostileCandidate(getTarget())) {
+                setTarget(attacker);
+            }
+            return;
+        }
         boolean wasHostile = isHostile();
         this.entityData.set(DATA_HOSTILE, true);
         if (!wasHostile || getBodyClip() == BodyClip.DORMANT) {
@@ -374,14 +436,16 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
 
     private void beginWakeAlert(@Nullable LivingEntity target) {
         this.entityData.set(DATA_HOSTILE, true);
-        this.bossBar.setVisible(true);
+        if (!isMiniAlly()) {
+            this.bossBar.setVisible(true);
+        }
         if (target != null) {
             faceTowards(target.position(), 180.0F);
         }
         setBodyClip(BodyClip.WAKE_ALERT, 1.0F, false);
         playSfx(ZulanTitanMod.SFX_WAKE_ALERT.get(), 1.05F, 1.0F);
         if (level() instanceof ServerLevel sl) {
-            ZulanNetwork.sendVfxBurst(sl, "wake_pulse", position(), getForward(), 1.0F, 0.55F, 12);
+            ZulanNetwork.sendVfxBurst(sl, "wake_pulse", position(), flatForward(), getVfxScale(), 0.55F * getShakeScale(), 12);
         }
     }
 
@@ -389,7 +453,7 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         if (level().isClientSide) return;
         this.entityData.set(DATA_HOSTILE, true);
         this.noTargetTicks = 0;
-        if (target != null && target.isAlive()) {
+        if (target != null && target.isAlive() && isValidHostileCandidate(target)) {
             aggroTable.merge(target.getUUID(), 50.0, Double::sum);
             setTarget(target);
         }
@@ -397,7 +461,7 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
     }
 
     public void resetToDormant() {
-        if (level().isClientSide) return;
+        if (level().isClientSide || isMiniAlly()) return;
         this.aggroTable.clear();
         this.setTarget(null);
         this.entityData.set(DATA_HOSTILE, false);
@@ -414,13 +478,10 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         }
     }
 
-    /**
-     * 供 /zulantitan skill 与实机自动化验收调用。
-     */
     public boolean debugTriggerSkill(String name, @Nullable LivingEntity target) {
         if (level().isClientSide) return false;
         this.entityData.set(DATA_HOSTILE, true);
-        this.bossBar.setVisible(true);
+        if (!isMiniAlly()) this.bossBar.setVisible(true);
         this.noTargetTicks = 0;
         if (target != null && target.isAlive()) {
             setTarget(target);
@@ -441,7 +502,7 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
             case "exposed" -> {
                 overloadPhaseLocked = true;
                 setFormPhase(FormPhase.OVERLOAD_EXHAUSTED);
-                playSfx(ZulanTitanMod.SFX_OVERLOAD_EXHAUSTED.get(), 1.5F, 1.0F);
+                playSfx(ZulanTitanMod.SFX_OVERLOAD_EXHAUSTED.get(), 1.00F, 1.0F);
                 yield true;
             }
             case "adaptive" -> {
@@ -473,7 +534,17 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
             return;
         }
 
-        // 递增三通道计时器
+        // 友方微型泰坦：默认不限时（lifetimeTicks==0）；若用户配置了正数则按时长停机
+        if (isMiniAlly()) {
+            miniAgeTicks++;
+            int maxLife = ZulanConfig.MINI_TITAN_LIFETIME_TICKS.get();
+            if (maxLife > 0 && miniAgeTicks >= maxLife) {
+                this.setHealth(0.0F);
+                this.die(damageSources().genericKill());
+                return;
+            }
+        }
+
         int bodyElapsed = getBodyElapsed() + 1;
         this.entityData.set(DATA_BODY_ELAPSED, bodyElapsed);
         int formElapsed = getFormElapsed() + 1;
@@ -483,7 +554,6 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
             this.entityData.set(DATA_PASSIVE_ELAPSED, passiveElapsed + 1);
         }
 
-        // 冷却递减
         double cdScale = getFormPhase().isOverloadedCombat() ? ZulanConfig.OVERLOAD_COOLDOWN_MULTIPLIER.get() : 1.0;
         int cdStep = (cdScale < 0.85 && (tickCount % 3 == 0)) ? 2 : 1;
         if (globalSkillLockTicks > 0) globalSkillLockTicks--;
@@ -499,9 +569,10 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         adaptiveArmor.tickDecay(level().getGameTime(), ZulanConfig.ADAPTIVE_DECAY_TICKS.get());
         pruneSatelliteSlots();
         tickFormPhaseMachine(formElapsed);
-        updateBossBar();
+        if (!isMiniAlly()) {
+            updateBossBar();
+        }
 
-        // 处理主动/过渡动作（不可被基础移动打断）
         BodyClip clip = getBodyClip();
         if (clip == BodyClip.WAKE_ALERT) {
             this.getNavigation().stop();
@@ -529,13 +600,16 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
             return;
         }
 
-        // 未敌对状态：保持沉眠或返回守卫出生点
+        if (isMiniAlly()) {
+            tickFriendlyMiniAI();
+            return;
+        }
+
         if (!isHostile()) {
             tickNeutralDormant();
             return;
         }
 
-        // 敌对状态：维护仇恨目标
         LivingEntity target = resolvePrimaryTarget();
         if (target == null) {
             noTargetTicks++;
@@ -550,7 +624,6 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         noTargetTicks = 0;
         setTarget(target);
 
-        // 宕机露核阶段前 80 tick：机甲过热散热，降低压制力给予玩家输出窗口
         if (getFormPhase() == FormPhase.OVERLOAD_EXPOSED_HOLD && getFormElapsed() < 80) {
             this.getNavigation().stop();
             faceTowards(target.position(), 4.5F);
@@ -558,14 +631,91 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
             return;
         }
 
-        // 决定释放技能或追击
         double dist = this.distanceTo(target);
         if (globalSkillLockTicks <= 0 && trySelectAndCastSkill(target, dist)) {
             return;
         }
-
-        // 追击移动与转向
         tickCombatLocomotion(target, dist);
+    }
+
+    // ==================== 友方微型泰坦跟随与护航 AI ====================
+
+    private void tickFriendlyMiniAI() {
+        LivingEntity owner = getOwner();
+        double tpDist = ZulanConfig.MINI_TITAN_FOLLOW_TELEPORT_DIST.get();
+
+        // 若主人离太远，优先瞬移归队防走丢
+        if (owner != null && owner.isAlive() && owner.level() == this.level()) {
+            double ownerDist = this.distanceTo(owner);
+            if (ownerDist > tpDist) {
+                Vec3 back = owner.position().add(owner.getLookAngle().multiply(-1, 0, -1).normalize().scale(2.5));
+                this.moveTo(back.x, owner.getY(), back.z, owner.getYRot(), 0.0F);
+                this.getNavigation().stop();
+                this.setTarget(null);
+                return;
+            }
+        }
+
+        LivingEntity target = resolveFriendlyMiniTarget(owner);
+        if (target != null) {
+            setTarget(target);
+            if (getFormPhase() == FormPhase.OVERLOAD_EXPOSED_HOLD && getFormElapsed() < 60) {
+                this.getNavigation().stop();
+                faceTowards(target.position(), 6.0F);
+                setBodyClipIfDifferent(BodyClip.IDLE, 0.75F);
+                return;
+            }
+            double dist = this.distanceTo(target);
+            if (globalSkillLockTicks <= 0 && trySelectAndCastSkill(target, dist)) {
+                return;
+            }
+            tickCombatLocomotion(target, dist);
+            return;
+        }
+
+        // 无敌对目标：紧随主人待命
+        setTarget(null);
+        if (owner != null && owner.isAlive() && owner.level() == this.level()) {
+            double ownerDist = this.distanceTo(owner);
+            if (ownerDist > 4.2) {
+                boolean run = ownerDist > 8.5;
+                setAttr(Attributes.MOVEMENT_SPEED, (run ? ZulanConfig.RUN_SPEED.get() : ZulanConfig.WALK_SPEED.get()) * 1.12);
+                this.getNavigation().moveTo(owner, 1.0);
+                faceTowards(owner.position(), 14.0F);
+                setBodyClipIfDifferent(run ? BodyClip.RUN : BodyClip.WALK, 1.12F);
+                tickFootsteps(run ? 10 : 16);
+            } else {
+                this.getNavigation().stop();
+                setBodyClipIfDifferent(BodyClip.IDLE, 1.0F);
+            }
+        } else {
+            this.getNavigation().stop();
+            setBodyClipIfDifferent(BodyClip.IDLE, 1.0F);
+        }
+    }
+
+    @Nullable
+    private LivingEntity resolveFriendlyMiniTarget(@Nullable LivingEntity owner) {
+        double r = ZulanConfig.MINI_TITAN_AGGRO_RADIUS.get();
+        double rSq = r * r;
+        Vec3 anchor = (owner != null && owner.isAlive() && owner.level() == this.level()) ? owner.position() : position();
+
+        // 1. 主人刚攻击或刚被攻击的目标最优先
+        if (owner != null) {
+            LivingEntity hurtBy = owner.getLastHurtByMob();
+            if (isValidHostileCandidate(hurtBy) && hurtBy.position().distanceToSqr(anchor) <= rSq * 1.3) return hurtBy;
+            LivingEntity hurt = owner.getLastHurtMob();
+            if (isValidHostileCandidate(hurt) && hurt.position().distanceToSqr(anchor) <= rSq * 1.3) return hurt;
+        }
+        // 2. 攻击过本微型泰坦的目标
+        LivingEntity fromAggro = resolvePrimaryTarget();
+        if (fromAggro != null && fromAggro.position().distanceToSqr(anchor) <= rSq * 1.3) return fromAggro;
+
+        // 3. 主动索敌 18 格内非友军玩家或敌怪（不打沉眠野生祖蓝）
+        List<LivingEntity> list = level().getEntitiesOfClass(LivingEntity.class,
+            new AABB(anchor.x - r, anchor.y - 10, anchor.z - r, anchor.x + r, anchor.y + 10, anchor.z + r),
+            e -> isValidHostileCandidate(e) && (e instanceof Player || e instanceof Enemy));
+        return list.stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(this))).orElse(null);
     }
 
     private void tickNeutralDormant() {
@@ -579,7 +729,6 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
             this.getNavigation().stop();
             setBodyClipIfDifferent(BodyClip.DORMANT, 1.0F);
         }
-        // 脱战平稳回血
         if (tickCount % 20 == 0 && getHealth() < getMaxHealth()) {
             heal(ZulanConfig.OUT_OF_COMBAT_HEAL_PER_SECOND.get().floatValue());
         }
@@ -592,7 +741,6 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         this.adaptiveArmor.reset();
         this.discardAllSatellites();
         this.noTargetTicks = 0;
-        // 若处于过载/露核态，规范切入 OVERLOAD_EXIT -> NORMAL
         FormPhase fp = getFormPhase();
         if (fp == FormPhase.OVERLOAD_EXPOSED_HOLD || fp == FormPhase.OVERLOAD_EXHAUSTED) {
             setFormPhase(FormPhase.OVERLOAD_EXIT);
@@ -605,7 +753,12 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         if (e == null || !e.isAlive() || e == this) return false;
         if (e instanceof ZulanSatelliteEntity sat && this.uuid.equals(sat.getOwnerUuid())) return false;
         if (e instanceof Player p && (p.isCreative() || p.isSpectator())) return false;
-        return e.level() == this.level();
+        if (e.level() != this.level()) return false;
+        if (isMiniAlly()) {
+            if (!ZulanAllyUtil.isValidFriendlyUnitTarget(this, e)) return false;
+            if (e instanceof ZulanTitanEntity zt && !zt.isMiniAlly() && !zt.isHostile()) return false;
+        }
+        return true;
     }
 
     @Nullable
@@ -623,7 +776,7 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
                 it.remove();
                 continue;
             }
-            if (homePos != null && le.position().distanceToSqr(homePos) > leashSq * 1.44) {
+            if (!isMiniAlly() && homePos != null && le.position().distanceToSqr(homePos) > leashSq * 1.44) {
                 continue;
             }
             double d = Math.max(1.0, this.distanceTo(le));
@@ -641,13 +794,23 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         List<LivingEntity> result = new ArrayList<>();
         double rSq = maxRange * maxRange;
         if (!(level() instanceof ServerLevel sl)) return result;
+
+        if (isMiniAlly()) {
+            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(maxRange))) {
+                if (isValidHostileCandidate(e) && (e instanceof Player || e instanceof Enemy || aggroTable.containsKey(e.getUUID()) || e == getTarget())) {
+                    result.add(e);
+                }
+            }
+            result.sort(Comparator.comparingDouble(this::distanceToSqr));
+            return result;
+        }
+
         for (UUID id : aggroTable.keySet()) {
             Entity raw = sl.getEntity(id);
             if (raw instanceof LivingEntity le && isValidHostileCandidate(le) && le.distanceToSqr(this) <= rSq) {
                 result.add(le);
             }
         }
-        // 同时将正在交战范围内的近身玩家纳入 AoE 判定（保证多人争夺公平）
         if (isHostile()) {
             for (Player p : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(maxRange))) {
                 if (isValidHostileCandidate(p) && !result.contains(p)) {
@@ -661,22 +824,22 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
 
     private void tickCombatLocomotion(LivingEntity target, double dist) {
         boolean overloaded = getFormPhase().isOverloadedCombat();
-        double speedMult = overloaded ? ZulanConfig.OVERLOAD_SPEED_MULTIPLIER.get() : 1.0;
-        boolean shouldRun = dist > 8.0 || overloaded;
+        double speedMult = (overloaded ? ZulanConfig.OVERLOAD_SPEED_MULTIPLIER.get() : 1.0) * (isMiniAlly() ? 1.12 : 1.0);
+        boolean shouldRun = dist > (isMiniAlly() ? 6.0 : 8.0) || overloaded;
         double baseSpeed = shouldRun ? ZulanConfig.RUN_SPEED.get() : ZulanConfig.WALK_SPEED.get();
         setAttr(Attributes.MOVEMENT_SPEED, baseSpeed * speedMult);
 
-        // 检查原地大角度转身动作
         float angleDiff = computeYawDiffTo(target.position());
-        if (dist < 7.0 && Math.abs(angleDiff) > 68.0F && getDeltaMovement().horizontalDistanceSqr() < 0.008) {
+        if (dist < 6.0 && Math.abs(angleDiff) > 68.0F && getDeltaMovement().horizontalDistanceSqr() < 0.008) {
             this.getNavigation().stop();
             setBodyClip(angleDiff > 0 ? BodyClip.TURN_RIGHT : BodyClip.TURN_LEFT, 1.0F, false);
             return;
         }
 
-        if (dist > 3.6) {
+        double stopDist = isMiniAlly() ? 2.4 : 3.6;
+        if (dist > stopDist) {
             this.getNavigation().moveTo(target, 1.0);
-            faceTowards(target.position(), shouldRun ? 14.0F : 9.0F);
+            faceTowards(target.position(), shouldRun ? 15.0F : 10.0F);
             setBodyClipIfDifferent(shouldRun ? BodyClip.RUN : BodyClip.WALK, (float) speedMult);
             tickFootsteps(shouldRun ? 10 : 16);
         } else {
@@ -690,38 +853,46 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         footstepTicker++;
         if (footstepTicker >= intervalTicks) {
             footstepTicker = 0;
-            playSfx(ZulanTitanMod.SFX_FOOTSTEP_HEAVY.get(), 0.62F, 0.92F + random.nextFloat() * 0.14F);
-            if (level() instanceof ServerLevel sl) {
+            playSfx(ZulanTitanMod.SFX_FOOTSTEP_HEAVY.get(), isMiniAlly() ? 0.32F : 0.62F,
+                (isMiniAlly() ? 1.20F : 0.92F) + random.nextFloat() * 0.14F);
+            if (!isMiniAlly() && level() instanceof ServerLevel sl) {
                 ZulanNetwork.sendCameraShake(sl, position(), 0.18F, 4, 15.0F);
             }
         }
     }
 
-    // ==================== 五大主动技能 + 普通近战 ====================
+    // ==================== 五大主动技能 + 普通近战（按 getSkillDamageScale 自动 1/3 缩放） ====================
+
+    private int maxAllowedSatellites() {
+        return isMiniAlly() ? ZulanConfig.MINI_TITAN_MAX_SATELLITES.get() : ZulanConfig.MAX_SATELLITES.get();
+    }
 
     private boolean trySelectAndCastSkill(LivingEntity target, double dist) {
-        // 优先级智能挑选：兼顾距离、节奏、浮游单元数量与多目标压迫
-        if (cdDeployOrbs <= 0 && countAliveSatellites() < ZulanConfig.MAX_SATELLITES.get() && dist <= 26.0) {
+        if (cdDeployOrbs <= 0 && countAliveSatellites() < maxAllowedSatellites() && dist <= 22.0) {
             startDeployOrbs();
             return true;
         }
-        if (cdGravityPull <= 0 && dist >= 4.5 && dist <= ZulanConfig.GRAVITY_PULL_RADIUS.get() - 1.0) {
+        double pullRange = ZulanConfig.GRAVITY_PULL_RADIUS.get() * (isMiniAlly() ? 0.72 : 1.0);
+        if (cdGravityPull <= 0 && dist >= 4.0 && dist <= pullRange - 1.0) {
             startGravityPull(target);
             return true;
         }
-        if (cdChargeDash <= 0 && dist >= 7.5 && dist <= 22.0) {
+        if (cdChargeDash <= 0 && dist >= 6.5 && dist <= 20.0) {
             startChargeDash(target);
             return true;
         }
-        if (cdGroundPunch <= 0 && dist <= ZulanConfig.GROUND_PUNCH_RADIUS.get() * 0.85) {
+        double punchRange = ZulanConfig.GROUND_PUNCH_RADIUS.get() * (isMiniAlly() ? 0.72 : 1.0);
+        if (cdGroundPunch <= 0 && dist <= punchRange * 0.85) {
             startGroundPunch(target);
             return true;
         }
-        if (cdLightSweep <= 0 && dist >= 5.0 && dist <= ZulanConfig.LIGHT_SWEEP_RANGE.get() - 1.5) {
+        double sweepRange = ZulanConfig.LIGHT_SWEEP_RANGE.get() * (isMiniAlly() ? 0.75 : 1.0);
+        if (cdLightSweep <= 0 && dist >= 4.5 && dist <= sweepRange - 1.5) {
             startLightSweep(target);
             return true;
         }
-        if (meleeCooldown <= 0 && dist <= ZulanConfig.MELEE_REACH.get()) {
+        double reach = ZulanConfig.MELEE_REACH.get() * (isMiniAlly() ? 0.70 : 1.0);
+        if (meleeCooldown <= 0 && dist <= reach) {
             startBasicMelee(target);
             return true;
         }
@@ -733,7 +904,6 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         if (target != null) faceTowards(target.position(), 90.0F);
         meleeCooldown = ZulanConfig.MELEE_COOLDOWN_TICKS.get();
         globalSkillLockTicks = 24;
-        // 复用重拳动作加快播放，标记 basicMelee=true，绝不触发震波判定！
         setBodyClip(BodyClip.GROUND_PUNCH, 1.45F, true);
     }
 
@@ -779,27 +949,33 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         setBodyClip(BodyClip.DEPLOY_ORBS, 1.0F, false);
     }
 
+    private DamageSource makeCombatDamage(boolean magic) {
+        LivingEntity credit = isMiniAlly() && getOwner() != null ? getOwner() : this;
+        return magic ? damageSources().indirectMagic(this, credit) : damageSources().mobAttack(credit);
+    }
+
     private void tickActiveSkill(BodyClip clip, int t) {
         ServerLevel sl = (ServerLevel) level();
         LivingEntity target = getTarget();
+        float dmgScale = getSkillDamageScale();
 
-        // 普通近战占位分支（不发震波）
         if (clip == BodyClip.GROUND_PUNCH && isBasicMelee()) {
             this.getNavigation().stop();
             if (t <= 14 && target != null) faceTowards(target.position(), 16.0F);
             if (t == 17) {
-                Vec3 hitCenter = position().add(flatForward().scale(2.8)).add(0, 1.6, 0);
-                float dmg = ZulanConfig.MELEE_DAMAGE.get().floatValue();
-                for (LivingEntity e : getHostileTargets(ZulanConfig.MELEE_REACH.get() + 0.8)) {
-                    if (e.position().distanceTo(hitCenter) <= 3.4) {
-                        e.hurt(damageSources().mobAttack(this), dmg);
-                        Vec3 kb = e.position().subtract(position()).normalize().scale(0.95);
-                        e.push(kb.x, 0.35, kb.z);
+                float rScale = getRenderScale();
+                Vec3 hitCenter = position().add(flatForward().scale(2.8 * rScale)).add(0, 1.6 * rScale, 0);
+                float dmg = ZulanConfig.MELEE_DAMAGE.get().floatValue() * dmgScale;
+                for (LivingEntity e : getHostileTargets(ZulanConfig.MELEE_REACH.get() * rScale + 1.0)) {
+                    if (e.position().distanceTo(hitCenter) <= 3.4 * Math.max(0.75, rScale)) {
+                        e.hurt(makeCombatDamage(false), dmg);
+                        Vec3 kb = e.position().subtract(position()).normalize().scale(0.85 * Math.max(0.65, rScale));
+                        e.push(kb.x, 0.30, kb.z);
                         e.hurtMarked = true;
                     }
                 }
-                playSfx(ZulanTitanMod.SFX_FOOTSTEP_HEAVY.get(), 0.95F, 0.78F);
-                ZulanNetwork.sendCameraShake(sl, hitCenter, 0.55F, 7, 20.0F);
+                playSfx(ZulanTitanMod.SFX_FOOTSTEP_HEAVY.get(), isMiniAlly() ? 0.65F : 0.95F, isMiniAlly() ? 1.05F : 0.78F);
+                ZulanNetwork.sendCameraShake(sl, hitCenter, 0.55F * getShakeScale(), 7, 20.0F);
             }
             if (t >= 34) {
                 setBodyClip(BodyClip.IDLE, 1.0F, false);
@@ -808,10 +984,10 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         }
 
         switch (clip) {
-            case CHARGE_DASH -> tickChargeDash(sl, target, t);
-            case GROUND_PUNCH -> tickGroundPunch(sl, target, t);
-            case LIGHT_SWEEP -> tickLightSweep(sl, t);
-            case GRAVITY_PULL -> tickGravityPull(sl, target, t);
+            case CHARGE_DASH -> tickChargeDash(sl, target, t, dmgScale);
+            case GROUND_PUNCH -> tickGroundPunch(sl, target, t, dmgScale);
+            case LIGHT_SWEEP -> tickLightSweep(sl, t, dmgScale);
+            case GRAVITY_PULL -> tickGravityPull(sl, target, t, dmgScale);
             case DEPLOY_ORBS -> tickDeployOrbs(sl, t);
             default -> {}
         }
@@ -821,7 +997,7 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         }
     }
 
-    private void tickChargeDash(ServerLevel sl, @Nullable LivingEntity target, int t) {
+    private void tickChargeDash(ServerLevel sl, @Nullable LivingEntity target, int t, float dmgScale) {
         if (t < 8) {
             this.getNavigation().stop();
             if (target != null) faceTowards(target.position(), 20.0F);
@@ -829,39 +1005,36 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         } else if (t == 8) {
             if (target != null) faceTowards(target.position(), 35.0F);
             dashDirection = flatForward();
-            playSfx(ZulanTitanMod.SFX_CHARGE_DASH.get(), 1.05F, 1.0F);
-            ZulanNetwork.sendCameraShake(sl, position(), 0.45F, 8, 26.0F);
+            playSfx(ZulanTitanMod.SFX_CHARGE_DASH.get(), isMiniAlly() ? 0.72F : 1.05F, isMiniAlly() ? 1.15F : 1.0F);
+            ZulanNetwork.sendCameraShake(sl, position(), 0.45F * getShakeScale(), 8, 26.0F);
         } else if (t == 12) {
-            // 冲锋正式爆发：Mach 激波锥 + 高强度推进振动
-            Vec3 chest = position().add(0, 2.7, 0);
-            ZulanNetwork.sendVfxBurst(sl, "charge_dash_burst", chest, dashDirection, 1.15F, 0.95F, 14);
+            Vec3 chest = position().add(0, 2.7 * getRenderScale(), 0);
+            ZulanNetwork.sendVfxBurst(sl, "charge_dash_burst", chest, dashDirection, 1.15F * getVfxScale(), 0.95F * getShakeScale(), 14);
         }
 
         if (t >= 12 && t <= 23) {
             this.getNavigation().stop();
-            double spd = ZulanConfig.CHARGE_DASH_SPEED.get()
+            double spd = ZulanConfig.CHARGE_DASH_SPEED.get() * (isMiniAlly() ? 0.85 : 1.0)
                 * (getFormPhase().isOverloadedCombat() ? ZulanConfig.OVERLOAD_SPEED_MULTIPLIER.get() : 1.0);
             this.setDeltaMovement(dashDirection.x * spd, this.getDeltaMovement().y, dashDirection.z * spd);
             this.hurtMarked = true;
 
-            // 沿途碰撞判定（单目标去重）
-            AABB hitBox = this.getBoundingBox().inflate(1.35, 0.4, 1.35);
-            float dmg = ZulanConfig.CHARGE_DASH_DAMAGE.get().floatValue();
-            double kb = ZulanConfig.CHARGE_DASH_KNOCKBACK.get();
+            AABB hitBox = this.getBoundingBox().inflate(isMiniAlly() ? 0.95 : 1.35, 0.4, isMiniAlly() ? 0.95 : 1.35);
+            float dmg = ZulanConfig.CHARGE_DASH_DAMAGE.get().floatValue() * dmgScale;
+            double kb = ZulanConfig.CHARGE_DASH_KNOCKBACK.get() * (isMiniAlly() ? 0.65 : 1.0);
             for (LivingEntity e : getHostileTargets(8.0)) {
                 if (skillHitSet.contains(e.getUUID())) continue;
                 if (e.getBoundingBox().intersects(hitBox)) {
                     skillHitSet.add(e.getUUID());
-                    e.hurt(damageSources().mobAttack(this), dmg);
+                    e.hurt(makeCombatDamage(false), dmg);
                     Vec3 side = e.position().subtract(position());
                     Vec3 push = new Vec3(dashDirection.x * 0.7 + side.x * 0.3, 0.0, dashDirection.z * 0.7 + side.z * 0.3);
                     if (push.lengthSqr() > 1e-4) push = push.normalize();
-                    e.setDeltaMovement(push.x * kb, 0.62, push.z * kb);
+                    e.setDeltaMovement(push.x * kb, isMiniAlly() ? 0.45 : 0.62, push.z * kb);
                     e.hurtMarked = true;
-                    ZulanNetwork.sendVfxBurst(sl, "charge_dash_impact", e.position().add(0, 1.2, 0), dashDirection, 1.05F, 1.25F, 12);
+                    ZulanNetwork.sendVfxBurst(sl, "charge_dash_impact", e.position().add(0, 1.2, 0), dashDirection, 1.05F * getVfxScale(), 1.25F * getShakeScale(), 12);
                 }
             }
-            // 撞到障碍墙时提前制动
             if (this.horizontalCollision) {
                 this.setDeltaMovement(Vec3.ZERO);
             }
@@ -871,37 +1044,36 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         }
     }
 
-    private void tickGroundPunch(ServerLevel sl, @Nullable LivingEntity target, int t) {
+    private void tickGroundPunch(ServerLevel sl, @Nullable LivingEntity target, int t, float dmgScale) {
         this.getNavigation().stop();
         if (t <= 16 && target != null) {
             faceTowards(target.position(), 14.0F);
         }
+        double rangeScale = isMiniAlly() ? 0.68 : 1.0;
         if (t == 24) {
-            // 24 tick 拳触地：落拳直接重击 + 震波爆发 + 超强震屏
-            punchImpactPos = position().add(flatForward().scale(2.5));
-            playSfx(ZulanTitanMod.SFX_GROUND_PUNCH.get(), 1.15F, 0.96F);
+            punchImpactPos = position().add(flatForward().scale(2.5 * getRenderScale()));
+            playSfx(ZulanTitanMod.SFX_GROUND_PUNCH.get(), isMiniAlly() ? 0.78F : 1.15F, isMiniAlly() ? 1.15F : 0.96F);
             String waveFx = getFormPhase().isOverloadedCombat() ? "ground_punch_wave_overload" : "ground_punch_wave";
-            ZulanNetwork.sendVfxBurst(sl, waveFx, punchImpactPos, flatForward(), 1.15F, 1.50F, 16);
+            ZulanNetwork.sendVfxBurst(sl, waveFx, punchImpactPos, flatForward(), 1.15F * getVfxScale(), 1.50F * getShakeScale(), 16);
 
-            float directDmg = ZulanConfig.GROUND_PUNCH_DIRECT_DAMAGE.get().floatValue();
+            float directDmg = ZulanConfig.GROUND_PUNCH_DIRECT_DAMAGE.get().floatValue() * dmgScale;
             for (LivingEntity e : getHostileTargets(6.0)) {
-                if (e.position().distanceTo(punchImpactPos) <= 3.6) {
+                if (e.position().distanceTo(punchImpactPos) <= 3.6 * rangeScale) {
                     skillHitSet.add(e.getUUID());
-                    e.hurt(damageSources().mobAttack(this), directDmg);
+                    e.hurt(makeCombatDamage(false), directDmg);
                     Vec3 out = e.position().subtract(punchImpactPos);
                     Vec3 dir = out.horizontalDistanceSqr() > 1e-4 ? new Vec3(out.x, 0, out.z).normalize() : flatForward();
-                    e.setDeltaMovement(dir.x * 1.15, 0.58, dir.z * 1.15);
+                    e.setDeltaMovement(dir.x * 0.95 * rangeScale, 0.48, dir.z * 0.95 * rangeScale);
                     e.hurtMarked = true;
                 }
             }
         } else if (t >= 25 && t <= 37) {
-            // 25..37 tick 蓝色/红炽环形震波向外扩散，跳跃高度 >= 1.05 格即可躲避！
-            double maxR = ZulanConfig.GROUND_PUNCH_RADIUS.get();
+            double maxR = ZulanConfig.GROUND_PUNCH_RADIUS.get() * rangeScale;
             double frac = (t - 24) / 13.0;
-            double curR = 2.4 + (maxR - 2.4) * frac;
+            double curR = 1.8 + (maxR - 1.8) * frac;
             double prevR = Math.max(0.0, curR - 1.9);
             double jumpClear = ZulanConfig.GROUND_PUNCH_JUMP_CLEAR_HEIGHT.get();
-            float waveDmg = ZulanConfig.GROUND_PUNCH_WAVE_DAMAGE.get().floatValue();
+            float waveDmg = ZulanConfig.GROUND_PUNCH_WAVE_DAMAGE.get().floatValue() * dmgScale;
 
             for (LivingEntity e : getHostileTargets(maxR + 3.0)) {
                 if (skillHitSet.contains(e.getUUID())) continue;
@@ -911,100 +1083,98 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
                 double dy = e.getY() - punchImpactPos.y;
                 if (hDist >= prevR && hDist <= curR && dy >= -1.5 && dy < jumpClear) {
                     skillHitSet.add(e.getUUID());
-                    e.hurt(damageSources().mobAttack(this), waveDmg);
+                    e.hurt(makeCombatDamage(false), waveDmg);
                     Vec3 dir = hDist > 1e-4 ? new Vec3(dx / hDist, 0, dz / hDist) : flatForward();
-                    e.setDeltaMovement(dir.x * 0.95, 0.46, dir.z * 0.95);
+                    e.setDeltaMovement(dir.x * 0.85 * rangeScale, 0.42, dir.z * 0.85 * rangeScale);
                     e.hurtMarked = true;
                 }
             }
         }
     }
 
-    private void tickLightSweep(ServerLevel sl, int t) {
+    private void tickLightSweep(ServerLevel sl, int t, float dmgScale) {
         this.getNavigation().stop();
-        // 锁定躯干基准航向，不与动画胸核横扫叠加
         this.setYRot(lockedSkillYaw);
         this.yBodyRot = lockedSkillYaw;
         this.yHeadRot = lockedSkillYaw;
 
         if (t == 6) {
-            playSfx(ZulanTitanMod.SFX_LIGHT_SWEEP_CHARGE.get(), 0.95F, 1.0F);
-            Vec3 opticPos = computeApproxLensPos();
-            ZulanNetwork.sendVfxBurst(sl, "light_sweep_charge", opticPos, flatForward(), 1.05F, 0.35F, 14);
+            playSfx(ZulanTitanMod.SFX_LIGHT_SWEEP_CHARGE.get(), isMiniAlly() ? 0.65F : 0.95F, isMiniAlly() ? 1.15F : 1.0F);
+            ZulanNetwork.sendVfxBurst(sl, "light_sweep_charge", computeApproxLensPos(), flatForward(), 1.05F * getVfxScale(), 0.35F * getShakeScale(), 14);
         } else if (t == 22) {
-            playSfx(ZulanTitanMod.SFX_LIGHT_SWEEP_BEAM.get(), 1.10F, 1.0F);
-            ZulanNetwork.sendCameraShake(sl, position(), 1.05F, 30, 32.0F);
+            playSfx(ZulanTitanMod.SFX_LIGHT_SWEEP_BEAM.get(), isMiniAlly() ? 0.72F : 1.10F, isMiniAlly() ? 1.12F : 1.0F);
+            ZulanNetwork.sendCameraShake(sl, position(), 1.05F * getShakeScale(), 30, 32.0F);
         } else if (t > 22 && t < 53 && t % 2 == 0) {
-            // 计算当前横扫光束射线（与客户端 3D 体积激光完全同源）
             float prog = ZulanAnimationState.lightSweepProgress(t);
             double arc = ZulanConfig.LIGHT_SWEEP_ARC_DEGREES.get();
             double sweepOffsetDeg = (prog - 0.5) * arc;
             double yawRad = Math.toRadians(lockedSkillYaw + sweepOffsetDeg);
-            Vec3 dir = new Vec3(-Math.sin(yawRad), -0.14, Math.cos(yawRad)).normalize();
+            Vec3 dir = new Vec3(-Math.sin(yawRad), -0.10, Math.cos(yawRad)).normalize();
 
             Vec3 origin = computeApproxLensPos();
-            double range = ZulanConfig.LIGHT_SWEEP_RANGE.get();
+            double range = ZulanConfig.LIGHT_SWEEP_RANGE.get() * (isMiniAlly() ? 0.72 : 1.0);
             Vec3 end = origin.add(dir.scale(range));
-
-            // 地形方块可遮挡光束，给玩家明确掩体反制
             HitResult hit = sl.clip(new ClipContext(origin, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
             if (hit.getType() != HitResult.Type.MISS) {
                 end = hit.getLocation();
             }
 
-            float dmg = ZulanConfig.LIGHT_SWEEP_DAMAGE.get().floatValue();
+            float dmg = ZulanConfig.LIGHT_SWEEP_DAMAGE.get().floatValue() * dmgScale;
             long now = sl.getGameTime();
             double segLen = origin.distanceTo(end);
+            double hitRad = isMiniAlly() ? 1.25 : 1.75;
             for (LivingEntity e : getHostileTargets(range + 2.0)) {
                 Long lastHit = beamHitCooldowns.get(e.getUUID());
                 if (lastHit != null && now - lastHit < 8L) continue;
                 Vec3 toE = e.position().add(0, e.getBbHeight() * 0.5, 0).subtract(origin);
                 double proj = toE.dot(dir);
-                if (proj < 0.8 || proj > segLen + 0.6) continue;
+                if (proj < 0.6 || proj > segLen + 0.6) continue;
                 Vec3 closest = origin.add(dir.scale(proj));
-                if (closest.distanceToSqr(e.position().add(0, e.getBbHeight() * 0.5, 0)) <= 1.75 * 1.75) {
+                if (closest.distanceToSqr(e.position().add(0, e.getBbHeight() * 0.5, 0)) <= hitRad * hitRad) {
                     beamHitCooldowns.put(e.getUUID(), now);
-                    e.hurt(damageSources().indirectMagic(this, this), dmg);
+                    e.hurt(makeCombatDamage(true), dmg);
                     e.setSecondsOnFire(2);
-                    Vec3 kb = dir.scale(0.75);
-                    e.push(kb.x, 0.25, kb.z);
+                    Vec3 kb = dir.scale(0.55);
+                    e.push(kb.x, 0.22, kb.z);
                     e.hurtMarked = true;
                 }
             }
         }
     }
 
-    private void tickGravityPull(ServerLevel sl, @Nullable LivingEntity target, int t) {
+    private void tickGravityPull(ServerLevel sl, @Nullable LivingEntity target, int t, float dmgScale) {
         this.getNavigation().stop();
         if (t <= 14 && target != null) {
             faceTowards(target.position(), 12.0F);
         }
+        double rScale = isMiniAlly() ? 0.68 : 1.0;
         if (t == 9) {
-            playSfx(ZulanTitanMod.SFX_GRAVITY_PULL.get(), 1.05F, 1.0F);
-            ZulanNetwork.sendVfxBurst(sl, "gravity_pull_field", position(), flatForward(), 1.10F, 0.55F, 22);
+            playSfx(ZulanTitanMod.SFX_GRAVITY_PULL.get(), isMiniAlly() ? 0.70F : 1.05F, isMiniAlly() ? 1.15F : 1.0F);
+            ZulanNetwork.sendVfxBurst(sl, "gravity_pull_field", position(), flatForward(), 1.10F * getVfxScale(), 0.55F * getShakeScale(), 22);
         }
         if (t >= 10 && t <= 31 && t % 2 == 0) {
-            double pullR = ZulanConfig.GRAVITY_PULL_RADIUS.get();
-            double strength = ZulanConfig.GRAVITY_PULL_STRENGTH.get();
-            Vec3 center = position().add(0, 1.2, 0);
+            double pullR = ZulanConfig.GRAVITY_PULL_RADIUS.get() * rScale;
+            double strength = ZulanConfig.GRAVITY_PULL_STRENGTH.get() * (isMiniAlly() ? 0.75 : 1.0);
+            Vec3 center = position().add(0, 1.0, 0);
             boolean overloaded = getFormPhase().isOverloadedCombat();
 
             Vec3 right = flatForward().cross(new Vec3(0, 1, 0)).normalize();
-            Vec3 palmL = position().add(0, 3.3, 0).add(right.scale(-2.1)).add(flatForward().scale(1.4));
-            Vec3 palmR = position().add(0, 3.3, 0).add(right.scale(2.1)).add(flatForward().scale(1.4));
+            float sc = getRenderScale();
+            Vec3 palmL = position().add(0, 3.3 * sc, 0).add(right.scale(-2.1 * sc)).add(flatForward().scale(1.4 * sc));
+            Vec3 palmR = position().add(0, 3.3 * sc, 0).add(right.scale(2.1 * sc)).add(flatForward().scale(1.4 * sc));
 
             int idx = 0;
             for (LivingEntity e : getHostileTargets(pullR)) {
                 Vec3 toBoss = center.subtract(e.position());
                 double d = toBoss.length();
-                if (d > 2.8 && d <= pullR) {
+                if (d > 2.4 * rScale && d <= pullR) {
                     Vec3 pull = toBoss.normalize().scale(strength);
                     Vec3 cur = e.getDeltaMovement();
-                    // 平滑叠加并钳制速度，给玩家冲刺/位移技能反制窗口
-                    double nx = Mth.clamp(cur.x + pull.x, -0.95, 0.95);
-                    double ny = Mth.clamp(cur.y + 0.06, -0.5, 0.45);
-                    double nz = Mth.clamp(cur.z + pull.z, -0.95, 0.95);
-                    e.setDeltaMovement(nx, ny, nz);
+                    e.setDeltaMovement(
+                        Mth.clamp(cur.x + pull.x, -0.85, 0.85),
+                        Mth.clamp(cur.y + 0.05, -0.5, 0.42),
+                        Mth.clamp(cur.z + pull.z, -0.85, 0.85)
+                    );
                     e.hurtMarked = true;
                     Vec3 palm = (idx++ % 2 == 0) ? palmL : palmR;
                     ZulanNetwork.sendBeamLink(sl, 1, palm, e.position().add(0, 1.0, 0), overloaded, 5);
@@ -1012,21 +1182,19 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
             }
         }
         if (t == 40) {
-            // 40 tick 打击警告脉冲
-            ZulanNetwork.sendVfxBurst(sl, "wake_pulse", position(), flatForward(), 1.15F, 0.65F, 8);
+            ZulanNetwork.sendVfxBurst(sl, "wake_pulse", position(), flatForward(), 1.15F * getVfxScale(), 0.65F * getShakeScale(), 8);
         }
         if (t == 51) {
-            // 51 tick 重击环爆发 + 强烈震屏
-            playSfx(ZulanTitanMod.SFX_GRAVITY_SLAM.get(), 1.15F, 1.0F);
-            ZulanNetwork.sendVfxBurst(sl, "gravity_slam_ring", position(), flatForward(), 1.20F, 1.60F, 16);
+            playSfx(ZulanTitanMod.SFX_GRAVITY_SLAM.get(), isMiniAlly() ? 0.78F : 1.15F, isMiniAlly() ? 1.15F : 1.0F);
+            ZulanNetwork.sendVfxBurst(sl, "gravity_slam_ring", position(), flatForward(), 1.20F * getVfxScale(), 1.60F * getShakeScale(), 16);
 
-            double slamR = ZulanConfig.GRAVITY_SLAM_RADIUS.get();
-            float dmg = ZulanConfig.GRAVITY_SLAM_DAMAGE.get().floatValue();
+            double slamR = ZulanConfig.GRAVITY_SLAM_RADIUS.get() * rScale;
+            float dmg = ZulanConfig.GRAVITY_SLAM_DAMAGE.get().floatValue() * dmgScale;
             for (LivingEntity e : getHostileTargets(slamR)) {
-                e.hurt(damageSources().mobAttack(this), dmg);
+                e.hurt(makeCombatDamage(false), dmg);
                 Vec3 out = e.position().subtract(position());
                 Vec3 dir = out.horizontalDistanceSqr() > 1e-4 ? new Vec3(out.x, 0, out.z).normalize() : flatForward();
-                e.setDeltaMovement(dir.x * 1.25, 0.72, dir.z * 1.25);
+                e.setDeltaMovement(dir.x * 1.10 * rScale, isMiniAlly() ? 0.52 : 0.72, dir.z * 1.10 * rScale);
                 e.hurtMarked = true;
             }
         }
@@ -1035,7 +1203,7 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
     private void tickDeployOrbs(ServerLevel sl, int t) {
         this.getNavigation().stop();
         if (t == 14) {
-            playSfx(ZulanTitanMod.SFX_DEPLOY_ORBS.get(), 0.95F, 1.0F);
+            playSfx(ZulanTitanMod.SFX_DEPLOY_ORBS.get(), isMiniAlly() ? 0.68F : 0.95F, isMiniAlly() ? 1.15F : 1.0F);
         }
         int slot = switch (t) {
             case 18 -> 0;
@@ -1044,7 +1212,7 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
             case 33 -> 3;
             default -> -1;
         };
-        if (slot >= 0 && slot < ZulanConfig.MAX_SATELLITES.get()) {
+        if (slot >= 0 && slot < maxAllowedSatellites()) {
             spawnSatelliteInSlot(sl, slot);
         }
     }
@@ -1057,20 +1225,21 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
                 return;
             }
         }
+        float sc = getRenderScale();
         Vec3 fwd = flatForward();
         Vec3 right = fwd.cross(new Vec3(0, 1, 0)).normalize();
         double sideSign = (slot % 2 == 0) ? -1.0 : 1.0;
-        Vec3 bayPos = position().add(0, 4.4, 0).add(fwd.scale(-1.1)).add(right.scale(sideSign * 1.15));
+        Vec3 bayPos = position().add(0, 4.4 * sc, 0).add(fwd.scale(-1.1 * sc)).add(right.scale(sideSign * 1.15 * sc));
 
         ZulanSatelliteEntity sat = ZulanTitanMod.ZULAN_SATELLITE.get().create(sl);
         if (sat == null) return;
         sat.moveTo(bayPos.x, bayPos.y, bayPos.z, this.getYRot(), 0.0F);
-        sat.bindToTitan(this.uuid, slot);
-        sat.setDeltaMovement(right.scale(sideSign * 0.45).add(0, 0.35, 0).add(fwd.scale(-0.2)));
+        sat.bindToTitan(this.uuid, slot, getOwnerUUID(), isMiniAlly());
+        sat.setDeltaMovement(right.scale(sideSign * 0.42).add(0, 0.30, 0).add(fwd.scale(-0.2)));
         sl.addFreshEntity(sat);
         satelliteSlots[slot] = sat.getUUID();
 
-        ZulanNetwork.sendVfxBurst(sl, "orb_launch_flash", bayPos, right.scale(sideSign), 0.95F, 0.30F, 6);
+        ZulanNetwork.sendVfxBurst(sl, "orb_launch_flash", bayPos, right.scale(sideSign), 0.95F * getVfxScale(), 0.30F * getShakeScale(), 6);
     }
 
     private void pruneSatelliteSlots() {
@@ -1108,7 +1277,7 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
     // ==================== 终极技能：协议失控状态链 ====================
 
     private void checkOverloadTrigger() {
-        if (overloadPhaseLocked || !isHostile()) return;
+        if (overloadPhaseLocked || (!isMiniAlly() && !isHostile())) return;
         double ratio = getHealth() / Math.max(1.0, getMaxHealth());
         if (ratio <= ZulanConfig.OVERLOAD_HP_THRESHOLD.get()) {
             overloadPhaseLocked = true;
@@ -1118,9 +1287,14 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
 
     private void enterOverload() {
         setFormPhase(FormPhase.OVERLOAD_ENTER);
-        playSfx(ZulanTitanMod.SFX_OVERLOAD_ENTER.get(), 1.18F, 1.0F);
+        playSfx(ZulanTitanMod.SFX_OVERLOAD_ENTER.get(), isMiniAlly() ? 0.80F : 1.18F, isMiniAlly() ? 1.12F : 1.0F);
         if (level() instanceof ServerLevel sl) {
-            ZulanNetwork.sendVfxBurst(sl, "overload_ignite", position(), flatForward(), 1.25F, 1.65F, 20);
+            ZulanNetwork.sendVfxBurst(sl, "overload_ignite", position(), flatForward(), 1.25F * getVfxScale(), 1.65F * getShakeScale(), 20);
+            if (!isMiniAlly() && ZulanConfig.OVERLOAD_BROADCAST_ENABLED.get() && sl.getServer() != null) {
+                Component alert = Component.translatable("message.zulan_titan.overload_broadcast")
+                    .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
+                sl.getServer().getPlayerList().broadcastSystemMessage(alert, false);
+            }
         }
     }
 
@@ -1129,49 +1303,46 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         switch (phase) {
             case NORMAL -> {}
             case OVERLOAD_ENTER -> {
-                if (elapsed >= phase.durationTicks) {
-                    setFormPhase(FormPhase.OVERLOAD_LOOP);
-                }
+                if (elapsed >= phase.durationTicks) setFormPhase(FormPhase.OVERLOAD_LOOP);
             }
             case OVERLOAD_LOOP -> {
-                if (elapsed >= ZulanConfig.OVERLOAD_DURATION_TICKS.get() || !isHostile()) {
+                if (elapsed >= ZulanConfig.OVERLOAD_DURATION_TICKS.get() || (!isMiniAlly() && !isHostile())) {
                     setFormPhase(FormPhase.OVERLOAD_EXHAUSTED);
-                    playSfx(ZulanTitanMod.SFX_OVERLOAD_EXHAUSTED.get(), 1.00F, 1.0F);
+                    playSfx(ZulanTitanMod.SFX_OVERLOAD_EXHAUSTED.get(), isMiniAlly() ? 0.68F : 1.00F, isMiniAlly() ? 1.12F : 1.0F);
                     if (level() instanceof ServerLevel sl) {
-                        ZulanNetwork.sendCameraShake(sl, position(), 0.50F, 10, 24.0F);
+                        ZulanNetwork.sendCameraShake(sl, position(), 0.50F * getShakeScale(), 10, 24.0F);
                     }
                 }
             }
             case OVERLOAD_EXHAUSTED -> {
-                if (elapsed >= phase.durationTicks) {
-                    setFormPhase(FormPhase.OVERLOAD_EXPOSED_HOLD);
-                }
+                if (elapsed >= phase.durationTicks) setFormPhase(FormPhase.OVERLOAD_EXPOSED_HOLD);
             }
             case OVERLOAD_EXPOSED_HOLD -> {
-                if (!isHostile()) {
+                if (!isMiniAlly() && !isHostile()) {
                     setFormPhase(FormPhase.OVERLOAD_EXIT);
                 } else if (elapsed >= ZulanConfig.EXPOSED_HOLD_DURATION_TICKS.get()) {
                     setFormPhase(FormPhase.OVERLOAD_REIGNITE);
-                    playSfx(ZulanTitanMod.SFX_OVERLOAD_ENTER.get(), 1.10F, 1.05F);
+                    playSfx(ZulanTitanMod.SFX_OVERLOAD_ENTER.get(), isMiniAlly() ? 0.72F : 1.10F, isMiniAlly() ? 1.15F : 1.05F);
                     if (level() instanceof ServerLevel sl) {
-                        ZulanNetwork.sendVfxBurst(sl, "overload_ignite", position(), flatForward(), 1.15F, 1.35F, 16);
+                        ZulanNetwork.sendVfxBurst(sl, "overload_ignite", position(), flatForward(), 1.15F * getVfxScale(), 1.35F * getShakeScale(), 16);
                     }
                 }
             }
             case OVERLOAD_REIGNITE -> {
-                if (elapsed >= phase.durationTicks) {
-                    setFormPhase(FormPhase.OVERLOAD_LOOP);
-                }
+                if (elapsed >= phase.durationTicks) setFormPhase(FormPhase.OVERLOAD_LOOP);
             }
             case OVERLOAD_EXIT -> {
-                if (elapsed >= phase.durationTicks) {
-                    setFormPhase(FormPhase.NORMAL);
-                }
+                if (elapsed >= phase.durationTicks) setFormPhase(FormPhase.NORMAL);
             }
         }
     }
 
-    // ==================== 死亡停机倒下（66 tick） ====================
+    // ==================== 死亡停机倒下 + PvP 团队击杀奖励 ====================
+
+    @Override
+    protected boolean shouldDropLoot() {
+        return !isMiniAlly();
+    }
 
     @Override
     public void die(DamageSource source) {
@@ -1182,12 +1353,67 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
             this.getNavigation().stop();
             this.discardAllSatellites();
             this.setBodyClip(BodyClip.DEATH_SHUTDOWN, 1.0F, false);
-            this.playSfx(ZulanTitanMod.SFX_DEATH_SHUTDOWN.get(), 1.15F, 1.0F);
+            this.playSfx(ZulanTitanMod.SFX_DEATH_SHUTDOWN.get(), isMiniAlly() ? 0.75F : 1.15F, isMiniAlly() ? 1.15F : 1.0F);
             if (level() instanceof ServerLevel sl) {
-                ZulanNetwork.sendCameraShake(sl, position(), 0.90F, 14, 32.0F);
+                ZulanNetwork.sendCameraShake(sl, position(), 0.90F * getShakeScale(), 14, 32.0F);
+                if (arenaGuard) {
+                    TitanArena.defeated(this);
+                }
+                if (!isMiniAlly()) {
+                    grantWildBossKillRewards(sl, source);
+                }
             }
         }
         super.die(source);
+    }
+
+    private void grantWildBossKillRewards(ServerLevel sl, DamageSource source) {
+        ServerPlayer killer = resolveKillerPlayer(source);
+        if (killer == null) return;
+
+        List<ServerPlayer> team = ZulanAllyUtil.collectTeammates(killer);
+        int protocolDuration = ZulanConfig.PROTOCOL_DURATION_TICKS.get();
+        double missingRatio = ZulanConfig.KILL_HEAL_MISSING_RATIO.get();
+        int shieldTicks = ZulanConfig.KILL_SHIELD_DURATION_TICKS.get();
+
+        for (ServerPlayer ally : team) {
+            // 1. 瞬回 25% 已损生命值（防螳螂捕蝉被收割）
+            float missing = Math.max(0.0F, ally.getMaxHealth() - ally.getHealth());
+            if (missing > 0.01F && missingRatio > 0.0) {
+                ally.heal((float) (missing * missingRatio));
+            }
+            // 2. 6 点（3 颗心）短时吸收护盾（6 秒）
+            if (shieldTicks > 0) {
+                ally.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, shieldTicks, 1, false, true, true));
+                ally.setAbsorptionAmount(Math.max(ally.getAbsorptionAmount(), 6.0F));
+            }
+            // 3. 120 秒全队推进增益「泰坦协议」（关闭原版挡脸气泡，保留右上角 HUD 图标与柔和腰部粒子）
+            ally.addEffect(new MobEffectInstance(
+                ZulanTitanMod.TITAN_PROTOCOL_EFFECT.get(),
+                protocolDuration,
+                0,
+                true,
+                false,
+                true
+            ));
+        }
+
+        if (sl.getServer() != null) {
+            Component msg = Component.translatable("message.zulan_titan.kill_broadcast", killer.getDisplayName())
+                .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD);
+            sl.getServer().getPlayerList().broadcastSystemMessage(msg, false);
+        }
+    }
+
+    @Nullable
+    private ServerPlayer resolveKillerPlayer(DamageSource source) {
+        Entity direct = source.getEntity();
+        Entity resolved = ZulanAllyUtil.resolveOwner(direct);
+        if (resolved instanceof ServerPlayer sp) return sp;
+        LivingEntity credit = this.getKillCredit();
+        if (credit instanceof ServerPlayer sp) return sp;
+        if (this.lastHurtByPlayer instanceof ServerPlayer sp) return sp;
+        return null;
     }
 
     @Override
@@ -1196,8 +1422,7 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         if (!level().isClientSide) {
             this.entityData.set(DATA_BODY_ELAPSED, customDeathTicks);
             if (customDeathTicks == 38 && level() instanceof ServerLevel sl) {
-                // 38 tick knee_impact 膝盖砸地冲击波 + 强震
-                ZulanNetwork.sendVfxBurst(sl, "death_overload_collapse", position(), flatForward(), 1.15F, 1.35F, 14);
+                ZulanNetwork.sendVfxBurst(sl, "death_overload_collapse", position(), flatForward(), 1.15F * getVfxScale(), 1.35F * getShakeScale(), 14);
             }
             if (customDeathTicks >= BodyClip.DEATH_SHUTDOWN.durationTicks + 14) {
                 this.bossBar.removeAllPlayers();
@@ -1217,11 +1442,9 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         super.remove(reason);
     }
 
-    // ==================== Boss 血条与客户端环境粒子 ====================
-
     private void updateBossBar() {
         this.bossBar.setProgress(Mth.clamp(getHealth() / Math.max(1.0F, getMaxHealth()), 0.0F, 1.0F));
-        this.bossBar.setVisible(isHostile() && !isDeadOrDying());
+        this.bossBar.setVisible(!isMiniAlly() && isHostile() && !isDeadOrDying());
         FormPhase fp = getFormPhase();
         if (fp.isOverloadedCombat()) {
             this.bossBar.setColor(BossEvent.BossBarColor.RED);
@@ -1238,7 +1461,9 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        this.bossBar.addPlayer(player);
+        if (!isMiniAlly()) {
+            this.bossBar.addPlayer(player);
+        }
     }
 
     @Override
@@ -1249,21 +1474,20 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
 
     private void tickClientAmbientParticles() {
         if (isDeadOrDying()) return;
+        float sc = getRenderScale();
         CoreMaterial mat = getCoreMaterial(0.0F);
         if (mat == CoreMaterial.OVERLOAD_RED && tickCount % 2 == 0) {
-            DustParticleOptions red = new DustParticleOptions(new Vector3f(1.00F, 0.12F, 0.14F), 1.65F);
-            double ox = (random.nextDouble() - 0.5) * 2.8;
-            double oz = (random.nextDouble() - 0.5) * 2.8;
-            level().addParticle(red, getX() + ox, getY() + 3.2 + random.nextDouble() * 1.6, getZ() + oz, 0, 0.08, 0);
+            DustParticleOptions red = new DustParticleOptions(new Vector3f(1.00F, 0.12F, 0.14F), 1.65F * sc);
+            double ox = (random.nextDouble() - 0.5) * 2.8 * sc;
+            double oz = (random.nextDouble() - 0.5) * 2.8 * sc;
+            level().addParticle(red, getX() + ox, getY() + (3.2 + random.nextDouble() * 1.6) * sc, getZ() + oz, 0, 0.08, 0);
         } else if (mat == CoreMaterial.EXHAUSTED_AMBER && tickCount % 2 == 0) {
-            DustParticleOptions amber = new DustParticleOptions(new Vector3f(1.00F, 0.62F, 0.08F), 1.55F);
-            double ox = (random.nextDouble() - 0.5) * 2.2;
-            double oz = (random.nextDouble() - 0.5) * 2.2;
-            level().addParticle(amber, getX() + ox, getY() + 3.6 + random.nextDouble() * 1.0, getZ() + oz, 0, 0.11, 0);
+            DustParticleOptions amber = new DustParticleOptions(new Vector3f(1.00F, 0.62F, 0.08F), 1.55F * sc);
+            double ox = (random.nextDouble() - 0.5) * 2.2 * sc;
+            double oz = (random.nextDouble() - 0.5) * 2.2 * sc;
+            level().addParticle(amber, getX() + ox, getY() + (3.6 + random.nextDouble() * 1.0) * sc, getZ() + oz, 0, 0.11, 0);
         }
     }
-
-    // ==================== 辅助方法 ====================
 
     private Vec3 flatForward() {
         double rad = Math.toRadians(this.getYRot());
@@ -1271,7 +1495,8 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
     }
 
     public Vec3 computeApproxLensPos() {
-        return position().add(0, 3.85, 0).add(flatForward().scale(1.15));
+        float sc = getRenderScale();
+        return position().add(0, 3.85 * sc, 0).add(flatForward().scale(1.15 * sc));
     }
 
     private float computeYawDiffTo(Vec3 targetPos) {
@@ -1290,7 +1515,7 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
     }
 
     private void playSfx(SoundEvent sound, float volume, float pitch) {
-        this.level().playSound(null, this.getX(), this.getY() + 2.8, this.getZ(), sound, this.getSoundSource(), volume, pitch);
+        this.level().playSound(null, this.getX(), this.getY() + 2.8 * getRenderScale(), this.getZ(), sound, this.getSoundSource(), volume, pitch);
     }
 
     @Override
@@ -1305,10 +1530,10 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        // 严格对齐 combined_culling_bounds.json [-5, -0.25, -5] .. [5, 8.75, 5]，防止 6 格巨型机甲抬手被裁剪
+        double sc = getRenderScale();
         return new AABB(
-            getX() - 5.0, getY() - 0.25, getZ() - 5.0,
-            getX() + 5.0, getY() + 8.75, getZ() + 5.0
+            getX() - 5.0 * sc, getY() - 0.25, getZ() - 5.0 * sc,
+            getX() + 5.0 * sc, getY() + 8.75 * sc, getZ() + 5.0 * sc
         );
     }
 
@@ -1323,6 +1548,11 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         tag.putBoolean("Hostile", isHostile());
         tag.putBoolean("OverloadLocked", overloadPhaseLocked);
         tag.putInt("FormPhase", getFormPhase().id);
+        tag.putBoolean("ArenaGuard", arenaGuard);
+        tag.putBoolean("MiniAlly", isMiniAlly());
+        UUID pid = getOwnerUUID();
+        if (pid != null) tag.putUUID("OwnerPlayer", pid);
+        tag.putInt("MiniAge", miniAgeTicks);
     }
 
     @Override
@@ -1331,26 +1561,34 @@ public class ZulanTitanEntity extends PathfinderMob implements GeoEntity {
         if (tag.contains("HomeX")) {
             homePos = new Vec3(tag.getDouble("HomeX"), tag.getDouble("HomeY"), tag.getDouble("HomeZ"));
         }
+        this.arenaGuard = tag.getBoolean("ArenaGuard");
+        boolean mini = tag.getBoolean("MiniAlly");
+        this.entityData.set(DATA_MINI_ALLY, mini);
+        if (tag.hasUUID("OwnerPlayer")) {
+            this.entityData.set(DATA_OWNER_UUID, Optional.of(tag.getUUID("OwnerPlayer")));
+        }
+        this.miniAgeTicks = tag.getInt("MiniAge");
+        if (mini) {
+            this.xpReward = 0;
+            this.bossBar.setVisible(false);
+            applyConfiguredAttributes(true);
+            this.refreshDimensions();
+        }
         boolean h = tag.getBoolean("Hostile");
         this.entityData.set(DATA_HOSTILE, h);
         this.overloadPhaseLocked = tag.getBoolean("OverloadLocked");
         FormPhase fp = FormPhase.byId(tag.getInt("FormPhase"));
         this.entityData.set(DATA_FORM_PHASE, fp.id);
-        this.bossBar.setVisible(h);
-        if (!h) {
+        this.bossBar.setVisible(!mini && h);
+        if (!mini && !h) {
             this.entityData.set(DATA_BODY_CLIP, BodyClip.DORMANT.id);
         }
     }
 
-    // ==================== GeckoLib 4 三通道独立控制器 ====================
-
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        // 1. body 通道：独占基础动作与五大技能（绝不写入 8 个甲片子骨）
         controllers.add(new AnimationController<>(this, "body", 3, this::bodyPredicate));
-        // 2. form 通道：独占 6 个过载/泄压胸背甲片子骨
         controllers.add(new AnimationController<>(this, "form", 2, this::formPredicate));
-        // 3. passive 通道：独占 2 个前臂 adaptive_guard 子骨
         controllers.add(new AnimationController<>(this, "passive", 1, this::passivePredicate));
     }
 

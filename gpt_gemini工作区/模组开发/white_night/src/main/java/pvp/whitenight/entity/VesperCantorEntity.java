@@ -102,6 +102,7 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
     );
 
     // 生命周期与仇恨
+    boolean arenaGuard;
     private Vec3 homePos = null;
     private final Map<UUID, Double> aggroTable = new HashMap<>();
     private int noTargetTicks = 0;
@@ -469,6 +470,7 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
             onEnterDeathState();
         }
         super.die(source);
+        if (arenaGuard && !level().isClientSide && isDeadOrDying()) KnightArena.defeated(this);
     }
 
     @Override
@@ -1482,6 +1484,7 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putBoolean("KnightArenaGuard", arenaGuard);
         tag.putInt("phase", getPhase());
         tag.putBoolean("thresholdTriggered", phase2ThresholdTriggered);
         tag.putBoolean("phase2Pending", phase2Pending);
@@ -1499,6 +1502,7 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        arenaGuard = tag.getBoolean("KnightArenaGuard");
         int savedPhase = Math.max(1, tag.getInt("phase"));
         this.entityData.set(DATA_PHASE, savedPhase);
         this.phase2ThresholdTriggered = tag.getBoolean("thresholdTriggered") || savedPhase >= 2;

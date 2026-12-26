@@ -73,8 +73,22 @@ public final class Bridge {
         if(option==1)s.msg(p.getTags().contains("al_ready")?"§a已准备，仍可继续练习。":"§e已取消准备。");
     }
     @SubscribeEvent public static void phase(TickEvent.ServerTickEvent e){
-        if(e.phase!=TickEvent.Phase.END)return;
         var srv=e.getServer();int phase=score(srv,"#state");
+        if(e.phase==TickEvent.Phase.START){
+            // Some PvPBattle releases require a player source even while parsing alba:pick.
+            if(phase==0 && srv.getFunctions().get(net.minecraft.resources.ResourceLocation.parse("alba:pick")).isEmpty()){
+                var b=srv.getScoreboard();var o=b.getObjective("al_pick");
+                if(o!=null)for(var p:srv.getPlayerList().getPlayers()){
+                    if(p.isSpectator()||!b.hasPlayerScore(p.getScoreboardName(),o))continue;
+                    var pick=b.getOrCreatePlayerScore(p.getScoreboardName(),o);
+                    int n=pick.getScore();
+                    if(n<1||n>5)continue;
+                    pick.setScore(0);
+                    srv.getCommands().performPrefixedCommand(p.createCommandSourceStack(),n==5?"al_team leave":"al_team join "+n);
+                }
+            }
+            return;
+        }
         if(phase<0||phase>1)return;
         int round=score(srv,"#round");
         for(var p:srv.getPlayerList().getPlayers()){

@@ -612,6 +612,23 @@ public final class BattleManager {
         };
     }
 
+    // Optional companion mod. Keep the battle playable if it is not installed.
+    private static void bossRound(MinecraftServer server, boolean start) {
+        transitionArena(server, start, "zulan_titan", "pvp.zulantitan.entity.TitanArena");
+        transitionArena(server, start, "white_night", "pvp.whitenight.entity.KnightArena");
+    }
+
+    private static void transitionArena(MinecraftServer server, boolean start, String modId, String arena) {
+        if (!net.minecraftforge.fml.ModList.get().isLoaded(modId)) return;
+        try {
+            Class.forName(arena)
+                .getMethod("transition", MinecraftServer.class, long.class, boolean.class)
+                .invoke(null, server, scrollRound, start);
+        } catch (ReflectiveOperationException | LinkageError ex) {
+            com.mojang.logging.LogUtils.getLogger().error("{} arena transition failed, start={}", modId, start, ex);
+        }
+    }
+
     public static void startMatch(MinecraftServer server) {
         ArenaBounds.reloadSafeSpotsFromPvpLoot();
         scrollRound++;
@@ -638,6 +655,7 @@ public final class BattleManager {
         maxPhases = phaseCount();
         phase = 0;
         mode = MODE_GRACE;
+        bossRound(server, true);
         phaseTotalTicks = PvpBattleConfig.GRACE_SECONDS.get() * 20;
         ticksRemaining = phaseTotalTicks;
         respawnCutoffAnnounced = false;
@@ -719,6 +737,7 @@ public final class BattleManager {
         stopping = true;
         try {
             mode = MODE_IDLE;
+            bossRound(server, false);
             phase = 0;
             ticksRemaining = 0;
             currentDps = 0.0D;

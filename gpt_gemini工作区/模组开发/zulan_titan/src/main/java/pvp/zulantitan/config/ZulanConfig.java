@@ -3,7 +3,7 @@ package pvp.zulantitan.config;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 /**
- * 祖蓝泰坦全套可调战斗与表现配置（默认面向 Aurelia-PvP 整合包中高战力环境）。
+ * 祖蓝泰坦全套可调战斗、PvP 击杀奖励、微型友方泰坦与表现配置。
  */
 public final class ZulanConfig {
     public static final ForgeConfigSpec SPEC;
@@ -58,19 +58,49 @@ public final class ZulanConfig {
     public static final ForgeConfigSpec.IntValue SATELLITE_FIRE_INTERVAL;
     public static final ForgeConfigSpec.IntValue DEPLOY_ORBS_COOLDOWN;
 
-    // 终极技能：协议失控（过载与宕机露核）
+    // 终极技能：协议失控
     public static final ForgeConfigSpec.DoubleValue OVERLOAD_HP_THRESHOLD;
     public static final ForgeConfigSpec.IntValue OVERLOAD_DURATION_TICKS;
     public static final ForgeConfigSpec.IntValue EXPOSED_HOLD_DURATION_TICKS;
     public static final ForgeConfigSpec.DoubleValue OVERLOAD_SPEED_MULTIPLIER;
     public static final ForgeConfigSpec.DoubleValue OVERLOAD_COOLDOWN_MULTIPLIER;
     public static final ForgeConfigSpec.DoubleValue EXPOSED_DAMAGE_MULTIPLIER;
+    public static final ForgeConfigSpec.BooleanValue OVERLOAD_BROADCAST_ENABLED;
 
     // 被动：自适应装甲
     public static final ForgeConfigSpec.DoubleValue ADAPTIVE_RESIST_PER_STACK;
     public static final ForgeConfigSpec.IntValue ADAPTIVE_MAX_STACKS;
     public static final ForgeConfigSpec.IntValue ADAPTIVE_DECAY_TICKS;
     public static final ForgeConfigSpec.IntValue ADAPTIVE_PLATE_COOLDOWN_TICKS;
+
+    // PvP 击杀团队增益「泰坦协议」
+    public static final ForgeConfigSpec.IntValue PROTOCOL_DURATION_TICKS;
+    public static final ForgeConfigSpec.DoubleValue PROTOCOL_ADAPTIVE_PER_STACK;
+    public static final ForgeConfigSpec.IntValue PROTOCOL_ADAPTIVE_MAX_STACKS;
+    public static final ForgeConfigSpec.IntValue PROTOCOL_ADAPTIVE_DECAY_TICKS;
+    public static final ForgeConfigSpec.DoubleValue KILL_HEAL_MISSING_RATIO;
+    public static final ForgeConfigSpec.IntValue KILL_SHIELD_DURATION_TICKS;
+
+    // 友方微型祖蓝泰坦（祖蓝微型召唤器）
+    public static final ForgeConfigSpec.DoubleValue MINI_TITAN_HEALTH;
+    public static final ForgeConfigSpec.DoubleValue MINI_TITAN_ARMOR;
+    public static final ForgeConfigSpec.DoubleValue MINI_TITAN_TOUGHNESS;
+    public static final ForgeConfigSpec.DoubleValue MINI_TITAN_KB_RESIST;
+    public static final ForgeConfigSpec.DoubleValue MINI_TITAN_DAMAGE_SCALE;
+    public static final ForgeConfigSpec.DoubleValue MINI_TITAN_RENDER_SCALE;
+    public static final ForgeConfigSpec.IntValue MINI_TITAN_MAX_SATELLITES;
+    public static final ForgeConfigSpec.DoubleValue MINI_TITAN_SATELLITE_HEALTH;
+    public static final ForgeConfigSpec.DoubleValue MINI_TITAN_FOLLOW_TELEPORT_DIST;
+    public static final ForgeConfigSpec.DoubleValue MINI_TITAN_AGGRO_RADIUS;
+    public static final ForgeConfigSpec.IntValue MINI_TITAN_LIFETIME_TICKS;
+
+    // 祖蓝反应核
+    public static final ForgeConfigSpec.IntValue REACTOR_CORE_COOLDOWN_TICKS;
+    public static final ForgeConfigSpec.DoubleValue REACTOR_CORE_WAVE_RADIUS;
+    public static final ForgeConfigSpec.DoubleValue REACTOR_CORE_WAVE_DAMAGE;
+    public static final ForgeConfigSpec.IntValue REACTOR_CORE_ORB_DURATION_TICKS;
+    public static final ForgeConfigSpec.DoubleValue REACTOR_CORE_ORB_HEALTH;
+    public static final ForgeConfigSpec.DoubleValue REACTOR_CORE_ORB_DAMAGE;
 
     // 客户端镜头振动
     public static final ForgeConfigSpec.BooleanValue CAMERA_SHAKE_ENABLED;
@@ -144,6 +174,7 @@ public final class ZulanConfig {
         OVERLOAD_SPEED_MULTIPLIER = b.defineInRange("speedMultiplier", 1.28, 1.0, 2.0);
         OVERLOAD_COOLDOWN_MULTIPLIER = b.defineInRange("cooldownMultiplier", 0.68, 0.3, 1.0);
         EXPOSED_DAMAGE_MULTIPLIER = b.defineInRange("exposedDamageMultiplier", 1.45, 1.0, 3.0);
+        OVERLOAD_BROADCAST_ENABLED = b.define("broadcastOverloadToAllPlayers", true);
         b.pop();
 
         b.push("adaptive_armor");
@@ -151,6 +182,39 @@ public final class ZulanConfig {
         ADAPTIVE_MAX_STACKS = b.defineInRange("maxStacks", 4, 1, 6);
         ADAPTIVE_DECAY_TICKS = b.defineInRange("decayTicks", 140, 20, 600);
         ADAPTIVE_PLATE_COOLDOWN_TICKS = b.defineInRange("plateVisualCooldownTicks", 30, 12, 200);
+        b.pop();
+
+        b.push("pvp_reward");
+        PROTOCOL_DURATION_TICKS = b.defineInRange("protocolDurationTicks", 2400, 200, 12000);
+        PROTOCOL_ADAPTIVE_PER_STACK = b.defineInRange("protocolAdaptivePerStack", 0.06, 0.0, 0.15);
+        PROTOCOL_ADAPTIVE_MAX_STACKS = b.defineInRange("protocolAdaptiveMaxStacks", 4, 1, 6);
+        PROTOCOL_ADAPTIVE_DECAY_TICKS = b.defineInRange("protocolAdaptiveDecayTicks", 100, 20, 400);
+        KILL_HEAL_MISSING_RATIO = b.defineInRange("killHealMissingHpRatio", 0.25, 0.0, 1.0);
+        KILL_SHIELD_DURATION_TICKS = b.defineInRange("killShieldDurationTicks", 120, 0, 600);
+        b.pop();
+
+        b.push("mini_titan");
+        MINI_TITAN_HEALTH = b.defineInRange("health", 350.0, 50.0, 5000.0);
+        MINI_TITAN_ARMOR = b.defineInRange("armor", 8.0, 0.0, 40.0);
+        MINI_TITAN_TOUGHNESS = b.defineInRange("armorToughness", 3.0, 0.0, 20.0);
+        MINI_TITAN_KB_RESIST = b.defineInRange("knockbackResistance", 0.75, 0.0, 1.0);
+        MINI_TITAN_DAMAGE_SCALE = b.defineInRange("damageScale", 0.33333334, 0.05, 1.0);
+        MINI_TITAN_RENDER_SCALE = b.defineInRange("renderScale", 0.55, 0.30, 1.0);
+        MINI_TITAN_MAX_SATELLITES = b.defineInRange("maxSatellites", 2, 0, 4);
+        MINI_TITAN_SATELLITE_HEALTH = b.defineInRange("satelliteHealth", 25.0, 5.0, 200.0);
+        MINI_TITAN_FOLLOW_TELEPORT_DIST = b.defineInRange("followTeleportDistance", 18.0, 8.0, 64.0);
+        MINI_TITAN_AGGRO_RADIUS = b.defineInRange("aggroRadius", 18.0, 6.0, 48.0);
+        MINI_TITAN_LIFETIME_TICKS = b.comment("0 = unlimited until destroyed")
+            .defineInRange("lifetimeTicks", 0, 0, 72000);
+        b.pop();
+
+        b.push("reactor_core");
+        REACTOR_CORE_COOLDOWN_TICKS = b.defineInRange("cooldownTicks", 400, 40, 2400);
+        REACTOR_CORE_WAVE_RADIUS = b.defineInRange("waveRadius", 6.0, 2.0, 14.0);
+        REACTOR_CORE_WAVE_DAMAGE = b.defineInRange("waveDamage", 6.0, 1.0, 50.0);
+        REACTOR_CORE_ORB_DURATION_TICKS = b.defineInRange("orbDurationTicks", 1200, 100, 6000);
+        REACTOR_CORE_ORB_HEALTH = b.defineInRange("orbHealth", 30.0, 5.0, 200.0);
+        REACTOR_CORE_ORB_DAMAGE = b.defineInRange("orbBeamDamage", 4.5, 0.5, 40.0);
         b.pop();
 
         b.push("camera_shake");

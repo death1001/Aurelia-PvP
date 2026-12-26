@@ -16,9 +16,9 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
 /**
  * 祖蓝泰坦渲染器：
- * - 几何本身 96 单位 = 6 格高，严格 1.0x 原尺寸绘制；
- * - 附加独立高饱和自发光层（normal 蓝 / overload 红 / exhausted 琥珀 *_glowmask.png）；
- * - 死亡停机动画完整保留跪姿倒下，不做原版 90 度侧翻。
+ * - 野生 Boss 1.0x 原尺寸（6 格高）；友方微型泰坦自动按 0.55x（约 3.3 格高）缩放并缩小脚底阴影；
+ * - 附加独立高饱和自发光层（蓝 / 红 / 琥珀 *_glowmask.png）；
+ * - 死亡停机动画保留跪姿倒下，不叠加原版 90 度侧翻。
  */
 public final class ZulanTitanRenderer extends GeoEntityRenderer<ZulanTitanEntity> {
     public ZulanTitanRenderer(EntityRendererProvider.Context ctx) {
@@ -28,8 +28,21 @@ public final class ZulanTitanRenderer extends GeoEntityRenderer<ZulanTitanEntity
     }
 
     @Override
+    public void preRender(PoseStack poseStack, ZulanTitanEntity animatable, BakedGeoModel model,
+                          MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender,
+                          float partialTick, int packedLight, int packedOverlay,
+                          float red, float green, float blue, float alpha) {
+        float sc = animatable.getRenderScale();
+        this.shadowRadius = 1.9F * sc;
+        if (!isReRender && Math.abs(sc - 1.0F) > 1.0e-3F) {
+            poseStack.scale(sc, sc, sc);
+        }
+        super.preRender(poseStack, animatable, model, bufferSource, buffer, isReRender,
+            partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+    }
+
+    @Override
     protected float getDeathMaxRotation(ZulanTitanEntity entity) {
-        // death_shutdown 动画本身已包含跪地停机姿态，禁止原版翻倒旋转叠加
         return 0.0F;
     }
 
@@ -49,7 +62,6 @@ public final class ZulanTitanRenderer extends GeoEntityRenderer<ZulanTitanEntity
                            RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer,
                            float partialTick, int packedLight, int packedOverlay) {
             if (entity.isDeadOrDying() && entity.getBodyElapsed() >= 54) {
-                // 54 tick optic_off 后熄灭核心发光层
                 return;
             }
             ResourceLocation glowTex = ZulanTitanModel.getGlowTexture(entity, partialTick);

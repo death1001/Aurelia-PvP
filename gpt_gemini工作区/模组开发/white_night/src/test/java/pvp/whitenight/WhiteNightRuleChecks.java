@@ -25,6 +25,19 @@ public final class WhiteNightRuleChecks {
     }
 
     public static void main(String[] args) {
+        var slot = new pvp.whitenight.entity.KnightRound();
+        check(slot.begin(1), "first match");
+        var first = slot.id();
+        check(slot.accepts(first) && !slot.begin(1), "reload and duplicate start");
+        slot.defeated(java.util.UUID.randomUUID());
+        check(slot.accepts(first), "unrelated death");
+        slot.defeated(first);
+        check(!slot.accepts(first) && !slot.begin(1), "no same-round respawn");
+        check(slot.begin(2) && !slot.accepts(first), "reject previous match");
+        var second = slot.id();
+        check(slot.accepts(second), "new boss");
+        slot.end();
+        check(!slot.accepts(second) && !slot.begin(1), "stop and stale start");
         // 1. 校验 18 条主体 + 3 条悬剑动作时长与循环属性对齐 qa/animation_manifest.json
         check(BodyClip.DORMANT_IDLE.durationTicks == 72 && BodyClip.DORMANT_IDLE.looping, "dormant_idle");
         check(BodyClip.IDLE.durationTicks == 56 && BodyClip.IDLE.looping, "idle");

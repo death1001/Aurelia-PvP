@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "zulan_titan:item/zulan_reactor_core"
+  }
+}
