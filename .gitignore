@@ -96,3 +96,13 @@ shaderpacks/
 !/gpt_gemini工作区/模组开发/*/src/**/resources/**/*.ogg
 !/gpt_gemini工作区/模组开发/*/src/**/resources/**/*.efkefc
 !/gpt_gemini工作区/模组开发/*/src/**/resources/**/*.efkmodel
+
+# EclipseKing and Afterstep temporary local test/duplicate delivery workspaces
+/gpt_gemini工作区/模组开发/eclipseking-sfx49-damage2/
+/gpt_gemini工作区/模组开发/eclipseking-soundlab-*/
+/gpt_gemini工作区/模组开发/aureliadodge/qa/isolated_client*/
+/gpt_gemini工作区/模组开发/aureliadodge/qa/failed_*/
+/gpt_gemini工作区/模组开发/aureliadodge/qa/dedicated_server/
+/gpt_gemini工作区/模组开发/aureliadodge/qa/captures/
+/gpt_gemini工作区/模组开发/aureliadodge/qa/classes/
+/gpt_gemini工作区/模组开发/aureliadodge/release-*/

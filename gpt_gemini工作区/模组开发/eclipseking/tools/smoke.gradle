@@ -1,0 +1,12 @@
+// Explicit opt-in via -I. The witness never enters the main source set or production jar.
+beforeProject { p ->
+    p.plugins.withId('java') {
+        p.layout.buildDirectory.set(p.file('run/build-witness'))
+    }
+    p.afterEvaluate {
+        p.sourceSets.main.java.setSrcDirs([p.file('src/witness/java')])
+        p.sourceSets.main.resources.setSrcDirs([p.file('src/witness/resources')])
+        p.tasks.jar.archiveBaseName.set('crownwitness')
+        p.tasks.jar.manifest.attributes.remove('MixinConfigs')
+    }
+}

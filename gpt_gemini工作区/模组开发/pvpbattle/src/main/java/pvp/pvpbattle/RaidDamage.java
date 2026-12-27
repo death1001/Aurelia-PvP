@@ -31,7 +31,7 @@ public final class RaidDamage {
         if(victim.level().isClientSide || !BattleManager.raidActive()) return false;
         UUID a=owner(source),b=owner(victim);
         if(a==null || b==null || a.equals(b)) return false;
-        return BattleManager.raidRelation(a,b)!=-1 || BattleManager.isEliminated(a) || BattleManager.isEliminated(b);
+        return BattleManager.raidSettled() || BattleManager.raidRelation(a,b)!=-1 || BattleManager.isEliminated(a) || BattleManager.isEliminated(b);
     }
     private static boolean friendly(DamageSource src,Entity victim) {
         return blocked(src.getEntity(),victim) || blocked(src.getDirectEntity(),victim);

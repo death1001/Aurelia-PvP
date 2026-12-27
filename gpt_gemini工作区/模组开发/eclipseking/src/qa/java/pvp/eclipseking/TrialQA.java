@@ -26,7 +26,7 @@ public class TrialQA {
         System.out.println("TRIAL PASS "+what);
     }
     @SubscribeEvent public static void server(TickEvent.ServerTickEvent e) {
-        if(Boolean.getBoolean("king.raid") || Boolean.getBoolean("king.model") || e.phase!=TickEvent.Phase.END || failed || System.getProperty("taotie.vfx.capture")==null
+        if(Boolean.getBoolean("king.crown") || Boolean.getBoolean("king.raid") || Boolean.getBoolean("king.model") || e.phase!=TickEvent.Phase.END || failed || System.getProperty("taotie.vfx.capture")==null
             || !e.getServer().isSingleplayer() || e.getServer().getPlayerCount()!=1) return;
         var p=e.getServer().getPlayerList().getPlayers().get(0);
         int n=++tick;
@@ -96,7 +96,7 @@ public class TrialQA {
         } catch(Throwable ex) { failed=true; ex.printStackTrace(); }
     }
     @SubscribeEvent public static void client(TickEvent.ClientTickEvent e) {
-        if(Boolean.getBoolean("king.raid") || Boolean.getBoolean("king.model") || e.phase!=TickEvent.Phase.END || System.getProperty("taotie.vfx.capture")==null) return;
+        if(Boolean.getBoolean("king.crown") || Boolean.getBoolean("king.raid") || Boolean.getBoolean("king.model") || e.phase!=TickEvent.Phase.END || System.getProperty("taotie.vfx.capture")==null) return;
         var mc=Minecraft.getInstance();
         if(failed || tick>180) { mc.stop(); return; }
         if(mc.player!=null && tick>=90 && tick<140 && KingSync.clientActive(mc.player.getUUID())) {

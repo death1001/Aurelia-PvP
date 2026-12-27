@@ -31,12 +31,12 @@ public final class EclipseKing {
         ENABLED = b.comment("Allow right click outside PvPBattle.").define("allowTrial", true);
         OP_ONLY = b.comment("Limit trial item to permission level 2.").define("operatorOnly", true);
         CONSUME = b.comment("Spend one authority on successful survival activation.").define("consumeAuthority", true);
-        MIN_HUNTERS=b.comment("Required online opponents for an in-match coronation.").defineInRange("minHunters",4,1,128);
+        MIN_HUNTERS=b.comment("Required online opponents for an in-match coronation.").defineInRange("minHunters",1,1,128);
         CONFIG = b.build();
     }
     static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
     static final RegistryObject<Item> AUTHORITY = ITEMS.register("authority", Authority::new);
-    static final RegistryObject<Item> WEAPON = ITEMS.register("halberd", Blade::new);
+    public static final RegistryObject<Item> WEAPON = ITEMS.register("halberd", Blade::new);
     static final List<RegistryObject<Item>> ARMOR = List.of(
         armor("boots", ArmorItem.Type.BOOTS), armor("leggings", ArmorItem.Type.LEGGINGS),
         armor("chestplate", ArmorItem.Type.CHESTPLATE), armor("helmet", ArmorItem.Type.HELMET));
@@ -46,8 +46,11 @@ public final class EclipseKing {
     }
 
     public EclipseKing() {
+        FMLJavaModLoadingContext.get().getModEventBus().addListener(EclipseKing::tab);
         ITEMS.register(FMLJavaModLoadingContext.get().getModEventBus());
+        KingSounds.register(FMLJavaModLoadingContext.get().getModEventBus());
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, CONFIG);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, HudLayout.SPEC);
         KingSync.register();
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(new Guards());
@@ -63,29 +66,29 @@ public final class EclipseKing {
         @Override public boolean onDroppedByPlayer(ItemStack s, Player p) { return false; }
     }
 
-    static final class Authority extends Item {
-        Authority() { super(new Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()); }
-        @Override public int getUseDuration(ItemStack stack) { return 80; }
-        @Override public void onUseTick(Level level,net.minecraft.world.entity.LivingEntity entity,ItemStack stack,int left) {
-            if(entity instanceof ServerPlayer p) RaidLink.channel(p,left);
+    static final class Authority extends Item implements Equipable {
+        Authority() {super(new Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());}
+        @Override public net.minecraft.world.entity.EquipmentSlot getEquipmentSlot() {
+            return net.minecraft.world.entity.EquipmentSlot.HEAD;
         }
-        @Override public ItemStack finishUsingItem(ItemStack stack,Level level,net.minecraft.world.entity.LivingEntity entity) {
-            if(entity instanceof ServerPlayer p) return RaidLink.finish(p);
-            return stack;
+        @Override public InteractionResultHolder<ItemStack> use(Level level,Player player,InteractionHand hand) {
+            return swapWithEquipmentSlot(this,level,player,hand);
         }
-        @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-            if(player instanceof ServerPlayer sp && Bridges.match()) return RaidLink.start(sp,hand);
-            if (player instanceof ServerPlayer p) {
-                String error = !ENABLED.get() || (OP_ONLY.get() && !p.hasPermissions(2))
-                    ? "当前仅开放管理员试用" : Transformation.begin(p, hand, CONSUME.get() && !p.isCreative());
-                if (error != null) {
-                    p.displayClientMessage(Component.literal(error), true);
-                    return InteractionResultHolder.fail(p.getItemInHand(hand));
-                }
-                p.displayClientMessage(Component.literal("已加冕 · /eclipseking off 解除"), true);
-            }
-            return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
+        private static final String GLITCH="（#（%@（&）";
+        private static String cipher(long frame) {
+            if((frame&7)==0)return GLITCH;
+            var chars=GLITCH.toCharArray();
+            String glyphs="#%@$&*!?~^";
+            for(int i:new int[]{1,3,4,6}) chars[i]=glyphs.charAt(Math.floorMod(frame*(i+1)+i*3,glyphs.length()));
+            return new String(chars);
         }
+        @Override public void appendHoverText(ItemStack stack,Level world,List<Component> lines,TooltipFlag flag) {
+            lines.add(Component.literal("加冕，当你戴上它之后，你将和全世界").withStyle(net.minecraft.ChatFormatting.GOLD)
+                .append(Component.literal(cipher(net.minecraft.Util.getMillis()/105)).withStyle(net.minecraft.ChatFormatting.RED)));
+        }
+    }
+    static void tab(net.minecraftforge.event.BuildCreativeModeTabContentsEvent e) {
+        if(e.getTabKey()==CreativeModeTabs.COMBAT) e.accept(AUTHORITY.get());
     }
 
     @SubscribeEvent public void commands(RegisterCommandsEvent e) {
@@ -109,6 +112,12 @@ public final class EclipseKing {
             default -> null;
         };
         if (error != null) { s.sendFailure(Component.literal(error)); return 0; }
+        if(action.equals("status") && Transformation.active(p)) {
+            Regalia r=Regalia.of(p);
+            s.sendSuccess(()->Component.literal("生命 "+Math.ceil(r.hp())+"/"+r.max()+" · 日权 "+r.sun()+"/8 · 韧性 "+r.guard()+"/"+r.limit()
+                +(r.down()?" · 失衡":r.open()?" · 开甲":r.active("protected")?" · 破甲保护":"")),false);
+            return 1;
+        }
         s.sendSuccess(() -> Component.literal(p.getScoreboardName()+" · "+action+" · "+
             (Transformation.active(p) ? "蚀日君王" : Transformation.pending(p) ? "恢复待处理" : "普通状态")), false);
         return Command.SINGLE_SUCCESS;

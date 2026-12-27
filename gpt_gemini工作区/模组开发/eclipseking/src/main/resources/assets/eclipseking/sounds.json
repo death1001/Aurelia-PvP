@@ -1,0 +1,443 @@
+{
+  "sweep_windup": {
+    "subtitle": "subtitles.eclipseking.sweep_windup",
+    "sounds": [
+      {
+        "name": "eclipseking:sweep_windup",
+        "stream": false
+      }
+    ]
+  },
+  "rise_windup": {
+    "subtitle": "subtitles.eclipseking.rise_windup",
+    "sounds": [
+      {
+        "name": "eclipseking:rise_windup",
+        "stream": false
+      }
+    ]
+  },
+  "slam_windup": {
+    "subtitle": "subtitles.eclipseking.slam_windup",
+    "sounds": [
+      {
+        "name": "eclipseking:slam_windup",
+        "stream": false
+      }
+    ]
+  },
+  "ward_raise": {
+    "subtitle": "subtitles.eclipseking.ward_raise",
+    "sounds": [
+      {
+        "name": "eclipseking:ward_raise",
+        "stream": false
+      }
+    ]
+  },
+  "counter_windup": {
+    "subtitle": "subtitles.eclipseking.counter_windup",
+    "sounds": [
+      {
+        "name": "eclipseking:counter_windup",
+        "stream": false
+      }
+    ]
+  },
+  "sweep_release": {
+    "subtitle": "subtitles.eclipseking.sweep_release",
+    "sounds": [
+      {
+        "name": "eclipseking:sweep_release",
+        "stream": false
+      }
+    ]
+  },
+  "rise_release": {
+    "subtitle": "subtitles.eclipseking.rise_release",
+    "sounds": [
+      {
+        "name": "eclipseking:rise_release",
+        "stream": false
+      }
+    ]
+  },
+  "slam_impact": {
+    "subtitle": "subtitles.eclipseking.slam_impact",
+    "sounds": [
+      {
+        "name": "eclipseking:slam_impact",
+        "stream": false
+      }
+    ]
+  },
+  "slam_aftershock": {
+    "subtitle": "subtitles.eclipseking.slam_aftershock",
+    "sounds": [
+      {
+        "name": "eclipseking:slam_aftershock",
+        "stream": false
+      }
+    ]
+  },
+  "counter_impact": {
+    "subtitle": "subtitles.eclipseking.counter_impact",
+    "sounds": [
+      {
+        "name": "eclipseking:counter_impact",
+        "stream": false
+      }
+    ]
+  },
+  "melee_contact": {
+    "subtitle": "subtitles.eclipseking.melee_contact",
+    "sounds": [
+      {
+        "name": "eclipseking:melee_contact",
+        "stream": false
+      }
+    ]
+  },
+  "ward_perfect": {
+    "subtitle": "subtitles.eclipseking.ward_perfect",
+    "sounds": [
+      {
+        "name": "eclipseking:ward_perfect",
+        "stream": false
+      }
+    ]
+  },
+  "ward_block": {
+    "subtitle": "subtitles.eclipseking.ward_block",
+    "sounds": [
+      {
+        "name": "eclipseking:ward_block",
+        "stream": false
+      }
+    ]
+  },
+  "ward_break": {
+    "subtitle": "subtitles.eclipseking.ward_break",
+    "sounds": [
+      {
+        "name": "eclipseking:ward_break",
+        "stream": false
+      }
+    ]
+  },
+  "ward_release": {
+    "subtitle": "subtitles.eclipseking.ward_release",
+    "sounds": [
+      {
+        "name": "eclipseking:ward_release",
+        "stream": false
+      }
+    ]
+  },
+  "stomp_charge": {
+    "subtitle": "subtitles.eclipseking.stomp_charge",
+    "sounds": [
+      {
+        "name": "eclipseking:stomp_charge",
+        "stream": false
+      }
+    ]
+  },
+  "stomp_ring_inner": {
+    "subtitle": "subtitles.eclipseking.stomp_ring_inner",
+    "sounds": [
+      {
+        "name": "eclipseking:stomp_ring_inner",
+        "stream": false
+      }
+    ]
+  },
+  "stomp_ring_mid": {
+    "subtitle": "subtitles.eclipseking.stomp_ring_mid",
+    "sounds": [
+      {
+        "name": "eclipseking:stomp_ring_mid",
+        "stream": false
+      }
+    ]
+  },
+  "stomp_ring_outer": {
+    "subtitle": "subtitles.eclipseking.stomp_ring_outer",
+    "sounds": [
+      {
+        "name": "eclipseking:stomp_ring_outer",
+        "stream": false
+      }
+    ]
+  },
+  "charge_windup": {
+    "subtitle": "subtitles.eclipseking.charge_windup",
+    "sounds": [
+      {
+        "name": "eclipseking:charge_windup",
+        "stream": false
+      }
+    ]
+  },
+  "charge_launch": {
+    "subtitle": "subtitles.eclipseking.charge_launch",
+    "sounds": [
+      {
+        "name": "eclipseking:charge_launch",
+        "stream": false
+      }
+    ]
+  },
+  "charge_impact": {
+    "subtitle": "subtitles.eclipseking.charge_impact",
+    "sounds": [
+      {
+        "name": "eclipseking:charge_impact",
+        "stream": false
+      }
+    ]
+  },
+  "spear_charge": {
+    "subtitle": "subtitles.eclipseking.spear_charge",
+    "sounds": [
+      {
+        "name": "eclipseking:spear_charge",
+        "stream": false
+      }
+    ]
+  },
+  "spear_lock": {
+    "subtitle": "subtitles.eclipseking.spear_lock",
+    "sounds": [
+      {
+        "name": "eclipseking:spear_lock",
+        "stream": false
+      }
+    ]
+  },
+  "spear_impact": {
+    "subtitle": "subtitles.eclipseking.spear_impact",
+    "sounds": [
+      {
+        "name": "eclipseking:spear_impact",
+        "stream": false
+      }
+    ]
+  },
+  "vortex_charge": {
+    "subtitle": "subtitles.eclipseking.vortex_charge",
+    "sounds": [
+      {
+        "name": "eclipseking:vortex_charge",
+        "stream": false
+      }
+    ]
+  },
+  "vortex_pull": {
+    "subtitle": "subtitles.eclipseking.vortex_pull",
+    "sounds": [
+      {
+        "name": "eclipseking:vortex_pull",
+        "stream": false
+      }
+    ]
+  },
+  "vortex_cancel": {
+    "subtitle": "subtitles.eclipseking.vortex_cancel",
+    "sounds": [
+      {
+        "name": "eclipseking:vortex_cancel",
+        "stream": false
+      }
+    ]
+  },
+  "vortex_burst": {
+    "subtitle": "subtitles.eclipseking.vortex_burst",
+    "sounds": [
+      {
+        "name": "eclipseking:vortex_burst",
+        "stream": false
+      }
+    ]
+  },
+  "domain_declare": {
+    "subtitle": "subtitles.eclipseking.domain_declare",
+    "sounds": [
+      {
+        "name": "eclipseking:domain_declare",
+        "stream": false
+      }
+    ]
+  },
+  "domain_open": {
+    "subtitle": "subtitles.eclipseking.domain_open",
+    "sounds": [
+      {
+        "name": "eclipseking:domain_open",
+        "stream": false
+      }
+    ]
+  },
+  "domain_pulse": {
+    "subtitle": "subtitles.eclipseking.domain_pulse",
+    "sounds": [
+      {
+        "name": "eclipseking:domain_pulse",
+        "stream": false
+      }
+    ]
+  },
+  "domain_close": {
+    "subtitle": "subtitles.eclipseking.domain_close",
+    "sounds": [
+      {
+        "name": "eclipseking:domain_close",
+        "stream": false
+      }
+    ]
+  },
+  "totality_start": {
+    "subtitle": "subtitles.eclipseking.totality_start",
+    "sounds": [
+      {
+        "name": "eclipseking:totality_start",
+        "stream": false
+      }
+    ]
+  },
+  "totality_rise": {
+    "subtitle": "subtitles.eclipseking.totality_rise",
+    "sounds": [
+      {
+        "name": "eclipseking:totality_rise",
+        "stream": false
+      }
+    ]
+  },
+  "totality_charge": {
+    "subtitle": "subtitles.eclipseking.totality_charge",
+    "sounds": [
+      {
+        "name": "eclipseking:totality_charge",
+        "stream": false
+      }
+    ]
+  },
+  "totality_pillar": {
+    "subtitle": "subtitles.eclipseking.totality_pillar",
+    "sounds": [
+      {
+        "name": "eclipseking:totality_pillar",
+        "stream": false
+      }
+    ]
+  },
+  "totality_impact": {
+    "subtitle": "subtitles.eclipseking.totality_impact",
+    "sounds": [
+      {
+        "name": "eclipseking:totality_impact",
+        "stream": false
+      }
+    ]
+  },
+  "totality_landing": {
+    "subtitle": "subtitles.eclipseking.totality_landing",
+    "sounds": [
+      {
+        "name": "eclipseking:totality_landing",
+        "stream": false
+      }
+    ]
+  },
+  "crown_ritual": {
+    "subtitle": "subtitles.eclipseking.crown_ritual",
+    "sounds": [
+      {
+        "name": "eclipseking:crown_ritual",
+        "stream": false
+      }
+    ]
+  },
+  "crown_cancel": {
+    "subtitle": "subtitles.eclipseking.crown_cancel",
+    "sounds": [
+      {
+        "name": "eclipseking:crown_cancel",
+        "stream": false
+      }
+    ]
+  },
+  "crown_commit": {
+    "subtitle": "subtitles.eclipseking.crown_commit",
+    "sounds": [
+      {
+        "name": "eclipseking:crown_commit",
+        "stream": false
+      }
+    ]
+  },
+  "king_death": {
+    "subtitle": "subtitles.eclipseking.king_death",
+    "sounds": [
+      {
+        "name": "eclipseking:king_death",
+        "stream": false
+      }
+    ]
+  },
+  "phase_two": {
+    "subtitle": "subtitles.eclipseking.phase_two",
+    "sounds": [
+      {
+        "name": "eclipseking:phase_two",
+        "stream": false
+      }
+    ]
+  },
+  "phase_three": {
+    "subtitle": "subtitles.eclipseking.phase_three",
+    "sounds": [
+      {
+        "name": "eclipseking:phase_three",
+        "stream": false
+      }
+    ]
+  },
+  "armor_break": {
+    "subtitle": "subtitles.eclipseking.armor_break",
+    "sounds": [
+      {
+        "name": "eclipseking:armor_break",
+        "stream": false
+      }
+    ]
+  },
+  "armor_recover": {
+    "subtitle": "subtitles.eclipseking.armor_recover",
+    "sounds": [
+      {
+        "name": "eclipseking:armor_recover",
+        "stream": false
+      }
+    ]
+  },
+  "king_victory": {
+    "subtitle": "subtitles.eclipseking.king_victory",
+    "sounds": [
+      {
+        "name": "eclipseking:king_victory",
+        "stream": false
+      }
+    ]
+  },
+  "hunter_victory": {
+    "subtitle": "subtitles.eclipseking.hunter_victory",
+    "sounds": [
+      {
+        "name": "eclipseking:hunter_victory",
+        "stream": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+EclipseKing - Sound design credits
+This release includes new, non-musical game sound effects mixed from sound recordings by Kenney, plus original procedural effects.
+Source packs: Impact Sounds, RPG Audio, Sci-Fi Sounds.
+https://kenney.nl/assets/impact-sounds
+https://kenney.nl/assets/rpg-audio
+https://kenney.nl/assets/sci-fi-sounds
+The Kenney sound recordings are dedicated to the public domain under CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+Each adaptation was mixed for this mod. No official game or movie audio has been copied. Detailed asset filenames, revisions and mixing recipes are supplied alongside the source.

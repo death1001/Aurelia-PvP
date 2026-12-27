@@ -52,11 +52,11 @@ public final class Transformation {
     }
 
     static String begin(ServerPlayer p, InteractionHand hand, boolean consume) {
-        if (Bridges.match()) return "对局中请持蚀日王权在安全区内引导加冕";
-        return equip(p,hand,consume,null);
+        if (Bridges.match()) return "对局中请戴蚀日王冠在安全区内引导加冕";
+        return equip(p,hand,consume,null,4);
     }
 
-    static String equip(ServerPlayer p,InteractionHand hand,boolean consume,UUID round) {
+    static String equip(ServerPlayer p,InteractionHand hand,boolean consume,UUID round,int opponents) {
         if (pending(p)) return "已变身或有待恢复记录";
         if (!p.isAlive() || p.isSpectator() || p.isRemoved() || p.isPassenger() || p.isSleeping())
             return "当前状态无法变身";
@@ -67,6 +67,7 @@ public final class Transformation {
         Inventory inv=p.getInventory();
         if (!Inventory.isHotbarSlot(inv.selected)) return "快捷栏无效";
         for (int i=0;i<inv.getContainerSize();i++) if (bound(inv.getItem(i))) return "背包内有未解绑的君王专属物品";
+        if(consume && hand==null && !Crowning.wearing(p)) return "请佩戴蚀日王冠";
         if (hand!=null && !p.getItemInHand(hand).is(EclipseKing.AUTHORITY.get())) return "未持有蚀日王权";
 
         CompoundTag j=new CompoundTag();
@@ -91,13 +92,14 @@ public final class Transformation {
             Rewards.suspend(p);
             p.getTags().removeIf(Transformation::classTag);
             if (j.contains("curios")) Bridges.Accessories.clear(p);
-            if (consume && hand!=null) p.getItemInHand(hand).shrink(1);
+            if (consume) (hand==null?inv.getItem(39):p.getItemInHand(hand)).shrink(1);
             ListTag committed=inv.save(new ListTag());
             inv.clearContent();
             inv.selected=0;
             inv.setItem(0,kit(EclipseKing.WEAPON.get(),tx));
             for (int i=0;i<4;i++) inv.setItem(36+i,kit(EclipseKing.ARMOR.get(i).get(),tx));
             if (!intact(p)) throw new IllegalStateException("Equipment transaction failed");
+            KingCombat.start(p,opponents);
             sync(p,true);
             j.put("inventory",committed);
             j.putString("phase","ACTIVE");
@@ -153,6 +155,7 @@ public final class Transformation {
             if (j.contains("curios")) Bridges.Accessories.restore(p,j.get("curios"));
             inv.load(j.getList("inventory",Tag.TAG_COMPOUND));
             inv.selected=j.getInt("selected");
+            KingCombat.remove(p);
             Rewards.restore(p);
             for (Tag t:j.getList("tags",Tag.TAG_STRING)) p.addTag(t.getAsString());
             p.getPersistentData().remove(KEY);

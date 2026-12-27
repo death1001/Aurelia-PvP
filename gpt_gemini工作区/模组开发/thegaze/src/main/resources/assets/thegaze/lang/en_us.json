@@ -4,5 +4,8 @@
   "thegaze.tip.0": "§dHold right-click in the main hand for 1.5s. Release early to cancel.",
   "thegaze.tip.1": "§5The sky darkens across the dimension. The eye strikes after 2s.",
   "thegaze.tip.2": "§c14 magic damage to other players and hostile or neutral mobs within 64 blocks of the cast.",
-  "thegaze.tip.3": "§7Blindness 10s · Darkness 2s · Cooldown 120s"
+  "thegaze.tip.3": "§7Dread 2s · Look at the eye for 0.8s to be judged · Cooldown 120s",
+  "thegaze.verdict": "Gaze Judgment · Condemned",
+  "thegaze.judgment": "Look away from the eye",
+  "thegaze.dread": "Dread · Sprint blocked / movement slowed"
 }

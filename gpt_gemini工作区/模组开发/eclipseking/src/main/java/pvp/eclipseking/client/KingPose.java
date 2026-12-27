@@ -9,7 +9,7 @@ import software.bernie.geckolib.util.RenderUtils;
 
 /** Sample once per frame. All layers use the same pose; cached Gecko bones remain immutable. */
 record KingPose(float clock,float head,float pitch,float wave,float weight,float run,
-                float lift,float land,float hit,float open,float swing,boolean low) {
+                float lift,float land,float hit,float open,float swing,boolean low,int sun,boolean down,int melee,float frame,int royal,float royalFrame,int form,float shiftFrame,int shiftGoal,float impact,float elevation) {
     static KingPose sample(AbstractClientPlayer p,float dt,int landed) {
         float yaw=Mth.rotLerp(dt,p.yBodyRotO,p.yBodyRot);
         float speed=Mth.clamp(p.walkAnimation.speed(dt),0,1);
@@ -18,13 +18,16 @@ record KingPose(float clock,float head,float pitch,float wave,float weight,float
         float airborne=!p.onGround()&&!p.isInWater()&&!p.isPassenger()?1:0;
         float recoil=Mth.clamp((p.hurtTime-dt)/10f,0,1);
         float age=p.tickCount+dt-landed;
+        KingMotion.prepare();
+        var state=pvp.eclipseking.KingSync.get(p.getUUID());
+        var cast=RoyalVisuals.action(p.getUUID());
         return new KingPose(p.level().getGameTime()%7200+dt,
             Mth.clamp(Mth.wrapDegrees(Mth.rotLerp(dt,p.yHeadRotO,p.yHeadRot)-yaw),-48,48),
             Mth.clamp(p.getViewXRot(dt),-26,32),
             Mth.cos(phase)*speed*(1-airborne),speed,run,airborne,
             age>=0 && age<=7 ? Mth.sin(age*Mth.PI/7):0,
-            Mth.sin(recoil*Mth.PI),Mth.sin(recoil*Mth.PI),
-            Mth.sin(p.getAttackAnim(dt)*Mth.PI),p.isCrouching());
+            Mth.sin(recoil*Mth.PI),state.open()?1:state.form()==3?.50f:0,
+            Mth.sin(p.getAttackAnim(dt)*Mth.PI),p.isCrouching(),state.sun(),state.down(),state.melee(),state.meleeFrame((float)(p.level().getGameTime()-state.meleeStart())+dt),cast==null?0:cast.kind(),cast==null?0:RoyalVisuals.poseFrame(cast,dt),state.form(),state.shiftStart()<0?-1:p.level().getGameTime()-state.shiftStart()+dt,state.formGoal(),Mth.clamp(1f-((p.level().getGameTime()-state.flash())+dt)/5f,0,1),cast!=null && cast.kind()==11?(float)(Mth.lerp(dt,p.yo,p.getY())-cast.origin().y):0);
     }
     void apply(PoseStack s,GeoBone b) {
         String n=b.getName();
@@ -38,16 +41,19 @@ record KingPose(float clock,float head,float pitch,float wave,float weight,float
         RenderUtils.translateToPivotPoint(s,b);
         switch(n) {
             case "body" -> {
+                if(down) {s.translate(0,-.56,0); x(s,-.20f);}
                 s.translate(0,.012*breath-.14*land-.16*crouch,0);
                 y(s, .088f*wave+.16f*swing);
                 x(s,-.012f*breath-.13f*run-.16f*lift-.18f*land+.13f*hit-.19f*crouch);
             }
             case "head" -> {
+                if(down) x(s,-.32f);
                 y(s,-head*Mth.DEG_TO_RAD);
                 x(s,-pitch*Mth.DEG_TO_RAD+.10f*run+.14f*crouch+.12f*hit);
             }
             case "leg_l","leg_r" -> {
                 boolean left=n.endsWith("l");
+                if(down) {s.translate(0,-.56,0);x(s,left?-1.30f:.98f);}
                 float a=(left?stride:-stride)+(left?.49f:-.32f)*lift;
                 s.translate(0,-.002*(land+crouch)+.02*Math.abs(wave),0);
                 x(s,a);
@@ -56,7 +62,7 @@ record KingPose(float clock,float head,float pitch,float wave,float weight,float
             case "arm_l" -> { x(s,-stride*.93f-.12f*lift+.28f*hit);z(s,-.115f-.22f*lift-.016f*breath); }
             case "arm_r" -> { z(s,.19f+.07f*run);x(s,.06f+stride*.21f+.21f*lift+.83f*swing+.16f*run); }
             case "red_grip" -> {
-                z(s,-.57f-.26f*crouch); x(s,-.18f-.23f*run-.5f*swing);
+                z(s,(down?-.99f:-.57f)-.26f*crouch); x(s,-.18f-.23f*run-.5f*swing);
                 y(s,1.46f);
             }
             case "cape" -> x(s,-.115f-.28f*weight-.16f*run-.18f*lift-.035f*breath);
@@ -68,7 +74,7 @@ record KingPose(float clock,float head,float pitch,float wave,float weight,float
             case "tabard" -> x(s,.1f+.4f*Math.abs(wave)+.32f*lift+.035f*breath);
             case "breast_l" -> y(s,-.64f*open);
             case "breast_r" -> y(s,.64f*open);
-            case "sun_heart" -> s.translate(0,0,-.11*open);
+            case "sun_heart" -> s.translate(0,0,-.19*open);
             case "sunwheel" -> { s.translate(0,.036*breath,.08);z(s,clock*Mth.TWO_PI/360); }
             default -> {
                 if(n.startsWith("sun_shard_")) {
@@ -77,6 +83,14 @@ record KingPose(float clock,float head,float pitch,float wave,float weight,float
                 }
             }
         }
+        if(form==3 && n.startsWith("sun_shard_")){
+            float th=(n.charAt(n.length()-1)-'0')*Mth.PI/4;
+            s.translate(.29*Math.sin(th),.29*Math.cos(th),.11*Math.sin(clock*.082+th));
+            y(s,.26f*Mth.sin(clock*.068f+th));
+        }
+        KingMotion.bone(s,this,n);
+        if(n.startsWith("sun_shard_") && royal==8){float a=(n.charAt(n.length()-1)-48)*Mth.PI/4;float u=Mth.clamp(royalFrame/20,0,1)*Mth.clamp((80-royalFrame)/12,0,1);s.translate(Math.sin(a)*.42*u,Math.cos(a)*.42*u,.2*u);}
+        if(n.equals("sunwheel") && royal==9) z(s,-royalFrame*.20f);
         RenderUtils.translateAwayFromPivotPoint(s,b);
     }
     static void x(PoseStack s,float a) {s.mulPose(Axis.XP.rotation(a));}

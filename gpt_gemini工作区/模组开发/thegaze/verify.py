@@ -3,7 +3,7 @@ import json,zipfile,io
 from pathlib import Path
 from PIL import Image
 base=Path(__file__).resolve().parent
-jar=base/'build/libs/thegaze-1.0.0.jar'
+jar=base/'build/libs/thegaze-1.1.0.jar'
 with zipfile.ZipFile(jar) as z:
     assert z.testzip() is None
     for f in (base/'src/main/resources').rglob('*'):
@@ -11,10 +11,10 @@ with zipfile.ZipFile(jar) as z:
             key=f.relative_to(base/'src/main/resources').as_posix()
             assert z.read(key)==f.read_bytes(),key
             if f.suffix in ('.json','.mcmeta'):json.loads(z.read(key))
-    for name in ['Gaze','Gaze$Staff','Gaze$Strike','S2CGazeEclipsePacket','Client','Sky']:
+    for name in ['Gaze','Gaze$Staff','Gaze$Strike','S2CGazeEclipsePacket','PressurePacket','FearJudgment','Client','Sky','ShaderPackSky']:
         code=z.read('abyss/'+name+'.class')
         assert int.from_bytes(code[6:8],'big')==61
-        if name not in ['Client','Sky']:
+        if name not in ['Client','Sky','ShaderPackSky']:
             for forbidden in (b'minecraft/client/',b'minecraftforge/client/',b'abyss/Client',b'abyss/Sky',b'com/mojang/blaze3d'):
                 assert forbidden not in code,(name,forbidden)
     prefix='assets/thegaze/'

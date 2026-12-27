@@ -27,6 +27,9 @@ public final class Client {
     private record Shake(int start, int impact) {}
     private static final Map<Integer,Shake> hostileCasts=new HashMap<>();
     private static ClientLevel world;
+    private static net.minecraft.client.player.LocalPlayer player;
+    private static int gazeProgress,verdictAt=-100;
+    private static boolean fear;
     private static int clock, hit=-100, cooldown=2400;
     private static final DustParticleOptions[] dust={
         new DustParticleOptions(new Vector3f(.86f,.016f,.05f),.85f),
@@ -35,6 +38,7 @@ public final class Client {
     @SubscribeEvent public static void setup(FMLClientSetupEvent event){
         event.enqueueWork(()->{
             Gaze.receive=Client::packet;
+            Gaze.pressureReceive=Client::pressure;
             var bus=MinecraftForge.EVENT_BUS;
             bus.addListener(Client::tick);
             bus.addListener(Client::camera);
@@ -43,21 +47,27 @@ public final class Client {
             bus.addListener(Client::render);
         });
     }
+    @SubscribeEvent public static void registerSky(RegisterShadersEvent event) throws java.io.IOException {Sky.register(event);}
     private static void reset(){
-        if(world!=mc.level){
+        if(world!=mc.level||player!=mc.player){
+            player=mc.player;
             world=mc.level;
             charging.clear();
             eclipses.clear();
             hostileCasts.clear();
-            hit=-100;
+            hit=-100;gazeProgress=0;fear=false;verdictAt=-100;
             if(world==null)cooldown=2400;
         }
+    }
+    private static void pressure(PressurePacket p){
+        reset();gazeProgress=p.progress();fear=p.pressured();if(p.verdict())verdictAt=clock;
     }
     private static void packet(S2CGazeEclipsePacket p){
         reset();
         if(world==null)return;
         int id=p.casterId(),d=p.durationTicks();
         if(d<=-100){cooldown=-100-d;return;}
+        if(d==S2CGazeEclipsePacket.ABORT){charging.remove(id);eclipses.remove(id);hostileCasts.remove(id);return;}
         if(d==S2CGazeEclipsePacket.IMPACT){
             if(eclipses.containsKey(id)){
                 eclipses.put(id,clock-Gaze.HIT);
@@ -93,6 +103,8 @@ public final class Client {
         reset();
         if(world==null||mc.player==null||mc.isPaused())return;
         clock++;
+        if(!mc.player.isAlive()){gazeProgress=0;verdictAt=-100;fear=false;}
+        if(fear && mc.player.isSprinting())mc.player.setSprinting(false);
         charging.values().removeIf(start->clock-start>32);
         eclipses.values().removeIf(start->clock-start>=Gaze.DURATION);
         hostileCasts.keySet().retainAll(eclipses.keySet());
@@ -164,13 +176,30 @@ public final class Client {
         e.setRoll(e.getRoll()+a*(rng.nextFloat()*2-1)*.7f);
     }
     private static void render(RenderLevelStageEvent e){
-        if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_LEVEL||world!=mc.level)return;
+        var stage=e.getStage();
+        if(world!=mc.level || (stage!=RenderLevelStageEvent.Stage.AFTER_SKY && stage!=RenderLevelStageEvent.Stage.AFTER_LEVEL))return;
         float t=age(e.getPartialTick()),a=dark(t);
-        if(a>0)Sky.draw(e,t,a);
+        if(a<=0)return;
+        boolean late=ShaderPackSky.active();
+        if((late && stage==RenderLevelStageEvent.Stage.AFTER_LEVEL) || (!late && stage==RenderLevelStageEvent.Stage.AFTER_SKY))
+            Sky.draw(e,t,a,((world.getGameTime()%24000L)+e.getPartialTick())/20f,late);
     }
     private static void hud(RenderGuiEvent.Post e){
         var p=mc.player;
-        if(p==null||mc.options.hideGui||!p.getMainHandItem().is(Gaze.STAFF.get()))return;
+        if(p==null||mc.options.hideGui)return;
+        var g0=e.getGuiGraphics();
+        if(fear||gazeProgress>0||clock-verdictAt<30){
+            int center=g0.guiWidth()/2,y0=16;
+            if(gazeProgress>0||clock-verdictAt<30){
+                g0.drawCenteredString(mc.font,Component.translatable(clock-verdictAt<30?"thegaze.verdict":"thegaze.judgment"),center,y0,0xffffb086);
+                g0.fill(center-42,y0+12,center+42,y0+15,0xb020101d);
+                int amount=clock-verdictAt<30?FearJudgment.REQUIRED:gazeProgress;
+                g0.fill(center-41,y0+12,center-41+82*amount/FearJudgment.REQUIRED,y0+15,0xffff603d);
+                y0+=22;
+            }
+            if(fear)g0.drawCenteredString(mc.font,Component.translatable("thegaze.dread"),center,y0,0xffe1abc1);
+        }
+        if(!p.getMainHandItem().is(Gaze.STAFF.get()))return;
         var g=e.getGuiGraphics();
         int x=g.guiWidth()/2,y=g.guiHeight()/2+15;
         if(p.isUsingItem()&&p.getUseItem().is(Gaze.STAFF.get())){

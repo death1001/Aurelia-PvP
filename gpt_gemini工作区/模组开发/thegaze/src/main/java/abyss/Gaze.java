@@ -30,9 +30,11 @@ public final class Gaze {
     static final DeferredRegister<Item> ITEMS=DeferredRegister.create(ForgeRegistries.ITEMS,"thegaze");
     static final RegistryObject<Item> STAFF=ITEMS.register("gaze_staff",Staff::new);
     static final SimpleChannel NET=NetworkRegistry.newSimpleChannel(
-        ResourceLocation.fromNamespaceAndPath("thegaze","eclipse"),()->"2","2"::equals,"2"::equals);
+        ResourceLocation.fromNamespaceAndPath("thegaze","eclipse"),()->"3","3"::equals,"3"::equals);
     // Installed exclusively by the physical client.
     static Consumer<S2CGazeEclipsePacket> receive=p->{throw new IllegalStateException("No client listener");};
+    static Consumer<PressurePacket> pressureReceive=p->{};
+    private static final FearJudgment JUDGMENT=new FearJudgment();
     record Strike(ServerLevel level,UUID caster,int id,Vec3 center,long due) {}
     private static final List<Strike> pending=new ArrayList<>();
 
@@ -46,23 +48,28 @@ public final class Gaze {
         events.addListener(this::stop);
         events.addListener(this::login);
         events.addListener(this::respawn);
+        events.addListener(this::logout);
+        events.addListener(this::dimension);
+        events.addListener(this::death);
         NET.messageBuilder(S2CGazeEclipsePacket.class,0,NetworkDirection.PLAY_TO_CLIENT)
             .encoder(S2CGazeEclipsePacket::encode).decoder(S2CGazeEclipsePacket::decode)
             .consumerMainThread((packet,ctx)->receive.accept(packet)).add();
+        NET.messageBuilder(PressurePacket.class,1,NetworkDirection.PLAY_TO_CLIENT).encoder(PressurePacket::encode).decoder(PressurePacket::decode).consumerMainThread((packet,ctx)->pressureReceive.accept(packet)).add();
     }
     private void creative(BuildCreativeModeTabContentsEvent e) {
         if(e.getTabKey()==CreativeModeTabs.COMBAT) e.accept(STAFF.get());
     }
-    private void stop(ServerStoppedEvent e){pending.clear();}
+    private void stop(ServerStoppedEvent e){pending.clear();JUDGMENT.clear();}
     private void tick(TickEvent.ServerTickEvent e) {
         if(e.phase!=TickEvent.Phase.END)return;
+        JUDGMENT.tick(e.getServer());
         for(Strike s:List.copyOf(pending)) {
             if(s.level.getGameTime()<s.due)continue;
             pending.remove(s);
             var level=s.level;
             if(e.getServer().getLevel(level.dimension())!=level)continue;
             ServerPlayer caster=e.getServer().getPlayerList().getPlayer(s.caster);
-            if(caster==null)continue;
+            if(caster==null||!caster.isAlive()||caster.serverLevel()!=level)continue;
             for(ServerPlayer p:List.copyOf(level.players())) {
                 boolean hostile=!AllyCheck.isFriendly(caster,p);
                 deliver(p,s.id,s.center,S2CGazeEclipsePacket.IMPACT,hostile);
@@ -75,11 +82,17 @@ public final class Gaze {
     }
     private static void punish(ServerPlayer caster,LivingEntity target) {
         if(!target.isAlive()||target.isSpectator())return;
-        target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS,200),caster);
-        target.addEffect(new MobEffectInstance(MobEffects.DARKNESS,40),caster);
+        JUDGMENT.apply(target,caster.getUUID(),now(caster));
         target.invulnerableTime=0;
         target.hurt(target.damageSources().magic(),DAMAGE);
     }
+    static void abort(Strike s){
+        for(ServerPlayer p:List.copyOf(s.level.players()))deliver(p,s.id,s.center,S2CGazeEclipsePacket.ABORT,false);
+    }
+    private void logout(PlayerEvent.PlayerLoggedOutEvent e){leave(e.getEntity());}
+    private void dimension(PlayerEvent.PlayerChangedDimensionEvent e){leave(e.getEntity());}
+    private void death(net.minecraftforge.event.entity.living.LivingDeathEvent e){leave(e.getEntity());}
+    private void leave(LivingEntity p){JUDGMENT.leave(p);pending.removeIf(s->s.caster.equals(p.getUUID()));}
     private static void deliver(ServerPlayer receiver,int id,Vec3 pos,int duration,boolean hostile) {
         NET.send(PacketDistributor.PLAYER.with(()->receiver),new S2CGazeEclipsePacket(id,pos,duration,hostile));
     }
@@ -126,7 +139,8 @@ public final class Gaze {
                 data.put(Player.PERSISTED_NBT_TAG,saved);
                 p.getCooldowns().addCooldown(this,2400);
                 var level=p.serverLevel();
-                pending.add(new Strike(level,p.getUUID(),p.getId(),p.position(),level.getGameTime()+HIT));
+                var strike=new Strike(level,p.getUUID(),p.getId(),p.position(),level.getGameTime()+HIT);
+                pending.add(strike);JUDGMENT.start(strike);
                 send(p,DURATION);
             }
             return stack;

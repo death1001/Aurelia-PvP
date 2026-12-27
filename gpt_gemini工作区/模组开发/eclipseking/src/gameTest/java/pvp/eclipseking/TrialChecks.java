@@ -15,6 +15,130 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 @GameTestHolder("eclipseking")
 @PrefixGameTestTemplate(false)
 public final class TrialChecks {
+    static void advance(Regalia r,int n){for(int i=0;i<n;i++) r.tick();}
+    @GameTest(template="eclipsekit")
+    public static void sovereignHealth(GameTestHelper h) {
+        var p=actor(h);
+        double speed=p.getSpeed(),range=p.getEntityReach();
+        check(Transformation.equip(p,null,false,null,20)==null,"equip");
+        var r=Regalia.of(p);
+        check(r.hp()==2300 && r.limit()==160,"high health");
+        p.setHealth(p.getHealth()-8);
+        p.heal(8);
+        p.setHealth(p.getMaxHealth());
+        check(r.hp()==2292,"direct damage and blocked healing "+r.hp());
+        KingCombat.resume(p);
+        check(r.hp()==2292 && p.getEntityReach()==range+2.5,"resume");
+        check(Transformation.end(p)==null && p.getEntityReach()==range && p.getSpeed()==speed,"remove");
+        h.succeed();
+    }
+    @GameTest(template="eclipsekit")
+    public static void solarCycle(GameTestHelper h) {
+        var r=new Regalia(new CompoundTag());r.init(4);
+        check(!r.begin(Regalia.Skill.G) && r.begin(Regalia.Skill.E),"phase gate");
+        r.interrupt();
+        check(!r.begin(Regalia.Skill.E) && r.sun()==6,"no refund or reset");
+        r.strike();r.strike();r.strike();check(r.sun()==7,"three hits");
+        advance(r,79);check(r.sun()==7,"regen early");
+        r.tick();check(r.sun()==8,"regen");
+        r.d.putInt("sun",1);
+        check(r.begin(Regalia.Skill.Q),"spend");
+        advance(r,23);check(!r.open() && r.sun()==0,"defer weakness");
+        r.tick();check(r.open() && !r.begin(Regalia.Skill.RIPOSTE),"locked");
+        r.gain(2);advance(r,79);check(r.sun()==0,"no recovery when open");
+        r.tick();check(!r.open() && r.sun()==1,"close");
+        r.gain(2);check(r.sun()==3,"kill recovery");
+        h.succeed();
+    }
+    @GameTest(template="eclipsekit")
+    public static void pressure(GameTestHelper h) {
+        var r=new Regalia(new CompoundTag());r.init(4);
+        UUID a=UUID.randomUUID();
+        r.hit(a,false,false,true);r.hit(a,true,true,true);
+        check(r.guard()==77,"back and throttle");
+        r.hit(UUID.randomUUID(),true,false,false);r.hit(UUID.randomUUID(),false,true,false);
+        check(r.guard()==64 && r.factor(false)==.8f,"pressure");
+        advance(r,20);check(r.factor(false)==.85f,"pressure end");
+        r.d.putInt("guard",1);
+        r.begin(Regalia.Skill.F);
+        r.hit(a,true,false,false);
+        check(r.down() && !r.active("action") && r.open() && r.sun()==5,"break interrupts");
+        check(Math.abs(r.factor(true)-.85f*1.75f)<.001 && Math.abs(r.factor(false)-.85f*1.3f)<.001,"exclusive");
+        advance(r,60);r.hit(a,true,false,false);
+        check(!r.down() && r.open() && r.guard()==80,"stand and protect");
+        advance(r,499);check(r.active("protected"),"protected");
+        r.tick();r.hit(a,true,false,false);check(r.guard()==75,"vulnerable again");
+        h.succeed();
+    }
+    @GameTest(template="eclipsekit")
+    public static void controls(GameTestHelper h) {
+        var r=new Regalia(new CompoundTag());r.init(4);
+        check(r.control("slow",100)==30 && r.control("slow",100)==15 && r.control("slow",100)==0,"control");
+        check(r.control("blind",100)==30 && r.control("slow",100)==0,"independent");
+        advance(r,20);check(r.control("slow",100)==30,"immune expired");
+        r.d.putFloat("hp",400);r.settle();r.d.putInt("sun",6);
+        advance(r,60);check(r.sun()==7,"phase two");
+        r.d.putFloat("hp",120);r.settle();advance(r,50);
+        check(r.sun()==8 && r.factor(false)==1 && r.factor(true)==1.25f,"phase three");
+        check(r.begin(Regalia.Skill.G),"ultimate");
+        advance(r,100);check(r.active("weak") && r.open(),"ultimate exposure");
+        advance(r,100);check(!r.open() && r.sun()==1,"ultimate recovery");
+        h.succeed();
+    }
+    @GameTest(template="eclipsekit")
+    public static void heartBox(GameTestHelper h) {
+        var p=actor(h);
+        for(int angle:new int[]{0,90,180,270}) {
+            p.yBodyRot=angle;
+            var f=KingCombat.facing(p);
+            var chest=p.position().add(0,1.95,0);
+            var front=chest.add(f.scale(2));
+            check(KingCombat.heart(p,front,chest),"front "+angle);
+            check(!KingCombat.heart(p,chest.subtract(f.scale(2)),front),"back");
+            check(!KingCombat.heart(p,front.add(0,.5,0),chest.add(0,.5,0)),"high");
+            var wall=net.minecraft.core.BlockPos.containing(chest.add(f.scale(1.2)));
+            h.getLevel().setBlockAndUpdate(wall,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            try {check(!KingCombat.heart(p,front,chest),"occlusion");}
+            finally {h.getLevel().removeBlock(wall,false);}
+        }
+        h.succeed();
+    }
+    @GameTest(template="eclipsekit")
+    public static void routedDamage(GameTestHelper h) {
+        var p=actor(h);var enemy=actor(h);
+        check(Transformation.begin(p,null,false)==null,"equip");
+        Regalia r=Regalia.of(p);
+        var types=p.damageSources();
+        var bus=net.minecraftforge.common.MinecraftForge.EVENT_BUS;
+        for(var source:java.util.List.of(types.fall(),types.onFire()))
+            check(bus.post(new net.minecraftforge.event.entity.living.LivingAttackEvent(p,source,6)),"immune");
+        var storm=new net.minecraftforge.event.entity.living.LivingDamageEvent(p,types.fellOutOfWorld(),12);
+        bus.post(storm);
+        check(storm.getAmount()==12,"unmodified storm");
+        var slow=net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN;
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(slow,100));
+        check(p.hasEffect(slow) && p.getEffect(slow).getDuration()==30,"real control");
+        p.yBodyRot=0;
+        enemy.setPos(p.getX(),p.getY()+1.95-enemy.getEyeHeight(),p.getZ()+2);
+        enemy.setYRot(180);enemy.setXRot(0);
+        r.expose(80);
+        var arrow=new net.minecraft.world.entity.projectile.Arrow(h.getLevel(),enemy);
+        arrow.setPos(p.getX(),p.getY()+1.95,p.getZ()+.7);
+        arrow.setDeltaMovement(0,0,-1);
+        for(var src:java.util.List.of(types.playerAttack(enemy),types.arrow(arrow,enemy))) {
+            var incoming=new net.minecraftforge.event.entity.living.LivingDamageEvent(p,src,10);
+            bus.post(incoming);
+            check(Math.abs(incoming.getAmount()-14.875f)<.01,"core ray "+src+" "+incoming.getAmount());
+        }
+        check(r.guard()==72 && !r.canDefend(),"single source and shield lock");
+        advance(r,80);
+        r.d.putInt("sun",3);r.perfectGuard();
+        check(r.sun()==4,"parry");
+        bus.post(new net.minecraftforge.event.entity.living.LivingDeathEvent(enemy,types.playerAttack(p)));
+        check(r.sun()==6,"player kill");
+        Transformation.end(p);
+        h.succeed();
+    }
     static FakePlayer actor(GameTestHelper h) {
         var p=new FakePlayer(h.getLevel(),new GameProfile(UUID.randomUUID(),"TrialKing"));
         p.setGameMode(GameType.SURVIVAL);

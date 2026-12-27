@@ -1,6 +1,11 @@
 plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
-version='0.4.0'
+version='1.0.0'
 group='pvp.eclipseking'
+// Keep the instrumented phase-8 client and its jar out of the normal build/libs.
+if(project.hasProperty('formsQA')) layout.buildDirectory.set(file('run/build-forms-qa'))
+if(project.hasProperty('skeletonCut')) layout.buildDirectory.set(file(project.hasProperty('skeletonInterruptFix')?'run/skeleton_0103/qa-cut-fix':'run/skeleton_0103/qa-interrupt'))
+if(project.hasProperty('skeletonQA')) layout.buildDirectory.set(file('run/skeleton_0103/qa-build'))
+if(project.hasProperty('skeletonFinal')) layout.buildDirectory.set(file('run/skeleton_0103/release-build'))
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 sourceSets {
     gameTest {
@@ -12,7 +17,7 @@ minecraft {
     mappings channel:'official', version:'1.20.1'
     runs {
         gameTestServer {
-            workingDirectory project.file('run/gameTest')
+            workingDirectory project.file(project.hasProperty('skeletonFinal')?'run/skeleton_0103/gametest':'run/gameTest')
             property 'forge.enabledGameTestNamespaces','eclipseking'
             args '--mixin.config', 'eclipseking.mixins.json'
             mods { eclipseking { source sourceSets.main; source sourceSets.gameTest } }
@@ -21,8 +26,8 @@ minecraft {
 }
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
-    compileOnly files('../pvpbattle/build/libs/pvpbattle-1.2.0.jar')
-    compileOnly fileTree(dir:'../../../mods',include:['geckolib-forge-1.20.1-4.8.6.jar','puffish_skills-0.19.2*.jar','curios-forge-5.14.1*.jar','classskills-*.jar'])
+    compileOnly files('../pvpbattle/build/libs/pvpbattle-1.2.2.jar')
+    compileOnly fileTree(dir:'../../../mods',include:['geckolib-forge-1.20.1-4.8.6.jar','puffish_skills-0.19.2*.jar','curios-forge-5.14.1*.jar','classskills-*.jar','aaa_particles-forge-1.20.1-2.2.3.jar'])
 }
 tasks.withType(JavaCompile).configureEach { options.encoding='UTF-8' }
 jar { manifest.attributes('MixinConfigs':'eclipseking.mixins.json') }
@@ -30,7 +35,7 @@ jar.finalizedBy 'reobfJar'
 check.dependsOn 'gameTestClasses'
 tasks.register('stageStructures',Copy) {
     from 'src/gameTest/resources/gameteststructures'
-    into 'run/gameTest/gameteststructures'
+    into(project.hasProperty('skeletonFinal')?'run/skeleton_0103/gametest/gameteststructures':'run/gameTest/gameteststructures')
 }
 tasks.matching { it.name=='runGameTestServer' }.configureEach { dependsOn 'stageStructures' }
 if (project.hasProperty('trialQA')) {

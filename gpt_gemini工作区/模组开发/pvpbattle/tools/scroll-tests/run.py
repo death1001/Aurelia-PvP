@@ -17,7 +17,7 @@ handler='\n'.join((src/n).read_text(encoding='utf-8') for n in ['BattleScrolls.j
 literal_keys=set('scroll.pvpbattle.'+n for n in re.findall(r'message\(\w+,"([a-z_]+)"\)',handler))
 literal_keys.add('scroll.pvpbattle.revived')
 assert all(literal_keys<=d.keys() for d in langs)
-srcs=[src/'ScrollRules.java',Path(__file__).with_name('ScrollRulesTest.java'),src/'FollowerCleanupRules.java',Path(__file__).with_name('FollowerCleanupRulesTest.java')]
+srcs=[src/'RaidRound.java',Path(__file__).with_name('RaidRoundTest.java'),src/'ScrollRules.java',Path(__file__).with_name('ScrollRulesTest.java'),src/'FollowerCleanupRules.java',Path(__file__).with_name('FollowerCleanupRulesTest.java')]
 with tempfile.TemporaryDirectory() as out:
     if shutil.which('javac'):
         compiler=['javac']
@@ -34,6 +34,7 @@ with tempfile.TemporaryDirectory() as out:
     from struct import unpack
     assert unpack('>H',(Path(out)/'pvp/pvpbattle/ScrollRules.class').read_bytes()[6:8])[0]==61
     assert unpack('>H',(Path(out)/'pvp/pvpbattle/FollowerCleanupRules.class').read_bytes()[6:8])[0]==61
+    subprocess.run(['java','-ea','-cp',out,'pvp.pvpbattle.RaidRoundTest'],check=True)
     subprocess.run(['java','-ea','-cp',out,'pvp.pvpbattle.ScrollRulesTest'],check=True)
     subprocess.run(['java','-ea','-cp',out,'pvp.pvpbattle.FollowerCleanupRulesTest'],check=True)
 print('PASS class-file major 61; both languages, custom models. No Forge client/server is started by this test.')

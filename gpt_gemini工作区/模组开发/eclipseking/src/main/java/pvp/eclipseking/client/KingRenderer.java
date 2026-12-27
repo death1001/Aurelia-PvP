@@ -29,6 +29,9 @@ public final class KingRenderer extends GeoObjectRenderer<GeoAnimatable> {
     static final ResourceLocation GEO=asset("geo/eclipse_king.geo.json");
     static final ResourceLocation BASE=asset("textures/entity/eclipse_king.png");
     static final ResourceLocation GLOW=asset("textures/entity/eclipse_king_glowmask.png");
+    static final ResourceLocation[] SKIN={BASE,BASE,asset("textures/entity/eclipse_form2.png"),asset("textures/entity/eclipse_form3.png")};
+    static final ResourceLocation[] LIGHTS={GLOW,GLOW,asset("textures/entity/eclipse_form2_glow.png"),asset("textures/entity/eclipse_form3_glow.png")};
+    static final RenderType[] DISCS={null,null,HalberdFX.layer("eclipse_disc2"),HalberdFX.layer("eclipse_disc3")};
     static final KingRenderer INSTANCE=new KingRenderer();
     private static ResourceLocation asset(String path) { return new ResourceLocation("eclipseking",path); }
     private KingRenderer() {
@@ -62,7 +65,18 @@ public final class KingRenderer extends GeoObjectRenderer<GeoAnimatable> {
         float dt=e.getPartialTick();
         s.pushPose();
         try {
-            s.mulPose(Axis.YP.rotationDegrees(180-Mth.rotLerp(dt,p.yBodyRotO,p.yBodyRot)));
+            var action=KingSync.get(p.getUUID());
+            int move=action.melee();
+            long age=p.level().getGameTime()-action.meleeStart();
+            float bodyYaw=Mth.rotLerp(dt,p.yBodyRotO,p.yBodyRot);
+            if(move!=0 && move!=4 && action.meleeFrame(age)>=(move==3?13:move==2?7:5))bodyYaw=action.meleeYaw();
+            var skill=RoyalVisuals.action(p.getUUID());
+            if(skill!=null){
+                // Dash direction changes on the authoritative movement path. Other casts lock the supplied bearing.
+                double dx=p.getX()-p.xo,dz=p.getZ()-p.zo;
+                bodyYaw=skill.kind()==7 && dx*dx+dz*dz>.006? (float)Math.toDegrees(Math.atan2(-dx,dz)):skill.yaw();
+            }
+            s.mulPose(Axis.YP.rotationDegrees(180-bodyYaw));
             Motion motion=motions.get(p);
             var pose=KingPose.sample(p,dt,motion==null?-100:motion.landed);
             boolean close=Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(p.position())<48*48;
@@ -79,22 +93,45 @@ public final class KingRenderer extends GeoObjectRenderer<GeoAnimatable> {
         e.setCanceled(true);
         if(e.getHand()!=InteractionHand.MAIN_HAND) return;
         var hand=model.getBone("hand_r").orElseThrow();
+        var forearm=model.getBone("elbow_r").orElseThrow();
         PoseStack s=e.getPoseStack();
         s.pushPose();
         try {
             float swing=Mth.sin(e.getSwingProgress()*Mth.PI);
             s.translate(.48-.06*swing,-.36+.016*Mth.sin((p.tickCount+e.getPartialTick())*.14f),-.76);
             s.mulPose(Axis.XP.rotation(-.18f-.48f*swing));
+            Motion motion=motions.get(p);var view=KingPose.sample(p,e.getPartialTick(),motion==null?-100:motion.landed);
+            KingMotion.first(s,view);
             s.scale(.57f,.57f,.57f);
             s.translate(-hand.getPivotX()/16,-1.255,.434);
-            INSTANCE.draw(s,p,e.getMultiBufferSource(),e.getPackedLight(),null,hand,true,true);
+            INSTANCE.draw(s,p,e.getMultiBufferSource(),e.getPackedLight(),view,forearm,true,true);
         } finally {s.popPose();}
+    }
+    @SubscribeEvent public static void staggerFov(ComputeFovModifierEvent e) {
+        var r=KingSync.get(e.getPlayer().getUUID());
+        if(r!=null && r.down()) e.setNewFovModifier(1);
     }
     void draw(PoseStack s,AbstractClientPlayer p,MultiBufferSource out,int light,KingPose pose,
               GeoBone root,boolean first,boolean close) {
+        int f=KingSync.get(p.getUUID()).form();
         var grip=new PoseStack();
-        pass(s,pose,root,out.getBuffer(RenderType.entityCutoutNoCull(BASE)),light,grip);
-        if(close) pass(s,pose,root,out.getBuffer(RenderType.eyes(GLOW)),LightTexture.FULL_BRIGHT,null);
+        var rig=!first && pose!=null && KingMotion.kind(pose)!=0?new KingRig(root,pose):null;
+        pass(s,pose,rig,first,root,out.getBuffer(RenderType.entityCutoutNoCull(SKIN[f])),light,grip);
+        if(close) pass(s,pose,rig,first,root,out.getBuffer(RenderType.eyes(LIGHTS[f])),LightTexture.FULL_BRIGHT,null);
+        if(!first && f>=2 && root.getName().equals("root")){
+            s.pushPose();s.translate(0,2.53,.64);
+            float radius=f==2?.76f:.86f;
+            var b=out.getBuffer(DISCS[f]);
+            HalberdFX.quad(s,b,HalberdFX.p(-radius,radius,0),HalberdFX.p(radius,radius,0),HalberdFX.p(radius,-radius,0),HalberdFX.p(-radius,-radius,0),255);
+            s.popPose();
+            if(f==3 && close){
+                var shard=out.getBuffer(RoyalVisuals.SOLID);
+                for(int i=0;i<6;i++){double a=pose.clock()*.043+i*Math.PI/3;
+                    s.pushPose();s.translate(1.09*Math.sin(a),1.55+.42*Math.sin(a*2+.4),.67*Math.cos(a));s.mulPose(Axis.YP.rotation((float)-a));s.mulPose(Axis.ZP.rotation(.37f));
+                    var top=RoyalVisuals.pt(0,.23,0);var bot=RoyalVisuals.pt(0,-.14,0);
+                    for(int j=0;j<3;j++){double u=j*2*Math.PI/3,v=(j+1)*2*Math.PI/3;var A=RoyalVisuals.pt(.075*Math.cos(u),0,.075*Math.sin(u));var B=RoyalVisuals.pt(.075*Math.cos(v),0,.075*Math.sin(v));RoyalVisuals.tri(s,shard,top,A,B,j==0?0xffdc8b:j==1?0xec6430:0x692938,240);RoyalVisuals.tri(s,shard,bot,B,A,0x9d3931,235);}s.popPose();}
+            }
+        }
         if(!p.getMainHandItem().isEmpty()) {
             if(first) {
                 KingPose.x(grip,-.38f);
@@ -104,16 +141,33 @@ public final class KingRenderer extends GeoObjectRenderer<GeoAnimatable> {
                 light,OverlayTexture.NO_OVERLAY,grip,out,p.level(),p.getId());
         }
     }
-    void pass(PoseStack s,KingPose pose,GeoBone b,VertexConsumer buf,int light,PoseStack grip) {
+    void pass(PoseStack s,KingPose pose,KingRig rig,boolean first,GeoBone b,VertexConsumer buf,int light,PoseStack grip) {
         s.pushPose();
-        if(pose!=null) pose.apply(s,b);
+        if(first){if(pose!=null)KingMotion.viewBone(s,pose,b);}
+        else if(rig!=null)rig.apply(s,b);else if(pose!=null) pose.apply(s,b);
         if(b.getName().equals("red_grip") && grip!=null) {
             RenderUtils.translateToPivotPoint(s,b);
             grip.last().pose().set(s.last().pose());
             grip.last().normal().set(s.last().normal());
         } else {
-            renderCubesOfBone(s,b,buf,light,OverlayTexture.NO_OVERLAY,1,1,1,1);
-            for(var child:b.getChildBones()) pass(s,pose,child,buf,light,grip);
+            String name=b.getName();
+            boolean fragment=pose!=null && name.startsWith("sun_shard_");
+            boolean spent=fragment && name.charAt(name.length()-1)-'0'>=pose.sun();
+            boolean heart=pose!=null && name.equals("sun_heart");
+            if(grip!=null || !(spent || heart && pose.open()==0)) {
+                float tone=spent?.19f:heart && pose.open()==0?.55f:1;
+                renderCubesOfBone(s,b,buf,(fragment && !spent || heart && pose.open()>0)?LightTexture.FULL_BRIGHT:light,
+                    OverlayTexture.NO_OVERLAY,tone,tone,tone,1);
+                // The authored emissive trim faces forward. Reflect just this trim onto the back.
+                if(grip==null && fragment) {
+                    s.pushPose();
+                    s.translate(0,0,17.7/16);
+                    s.scale(1,1,-1);
+                    renderCubesOfBone(s,b,buf,light,OverlayTexture.NO_OVERLAY,1,.76f,.42f,1);
+                    s.popPose();
+                }
+            }
+            for(var child:b.getChildBones()) pass(s,pose,rig,first,child,buf,light,grip);
         }
         s.popPose();
     }

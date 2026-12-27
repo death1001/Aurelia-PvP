@@ -1,0 +1,26 @@
+plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
+version = '1.0.0'
+group = 'pvp'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+minecraft { mappings channel: 'official', version: '1.20.1' }
+dependencies {
+ minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
+ compileOnly fileTree(dir:'../../../mods', include:['puffish_skills-0.19.2*.jar','epic-fight-20.14.17*.jar'])
+}
+tasks.withType(JavaCompile).configureEach { options.encoding='UTF-8' }
+jar.finalizedBy('reobfJar')
+if (project.hasProperty('probe')) sourceSets.main.java.srcDir('probe')
+if (project.hasProperty('dedicatedSmoke')) {
+    sourceSets.main.java.srcDir('dedicated')
+    sourceSets.main.resources.srcDir('dedicated-resources')
+    minecraft { runs { gameTestServer {
+      workingDirectory project.file('qa/dedicated_server')
+      property 'forge.enabledGameTestNamespaces', 'aureliadodge'
+      property 'mixin.env.remapRefMap', 'true'
+      property 'mixin.env.refMapRemappingFile', project.file('build/createSrgToMcp/output.srg').absolutePath
+      mods { aureliadodge { source sourceSets.main } }
+    } } }
+    dependencies {
+      runtimeOnly files(fileTree(dir: new File(System.getProperty('user.home'), '.gradle/caches/forge_gradle/deobf_dependencies/local/epic-fight'), include:['**/*_mapped_official_1.20.1.jar']))
+    }
+}

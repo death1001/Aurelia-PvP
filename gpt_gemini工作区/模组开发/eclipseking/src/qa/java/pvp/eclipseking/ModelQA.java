@@ -15,7 +15,42 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid="eclipseking",value=Dist.CLIENT)
 public final class ModelQA {
+    static final boolean CORE=Boolean.getBoolean("king.core");
     static volatile boolean ready,failed;
+    static volatile int scene;
+    static int shown,frames;
+    static void combat(net.minecraft.server.level.ServerPlayer p) {
+        var r=Regalia.of(p);
+        int age=st-60;
+        if(age==20) {
+            System.out.println("CORE ATTR "+p.getArmorValue()+" "+p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS)
+                +" "+p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)+" "+p.getEntityReach()+" "+p.getStepHeight());
+            if(Math.abs(p.getStepHeight()-1.5)>.001 || p.getArmorValue()!=20) throw new AssertionError("armor or step");
+            p.setHealth(p.getHealth()-5);
+            p.heal(10);
+            p.setHealth(20);
+            if(Math.abs(r.hp()-695)>.01) throw new AssertionError("ledger "+r.hp());
+            p.invulnerableTime=0;
+            p.hurt(p.damageSources().generic(),20);
+            System.out.println("CORE DAMAGE "+r.hp());
+            if(r.hp()>=695 || r.hp()<678) throw new AssertionError("damage");
+            scene=1;
+        }
+        if(age==50) {r.d.putInt("sun",4);scene=2;}
+        if(age==80) {r.d.putInt("sun",0);r.expose(80);scene=3;}
+        if(age==110) {r.d.putInt("guard",2);r.hit(UUID.randomUUID(),false,false,false);scene=4;}
+        if(age==180) scene=5;
+        if(age==212) {
+            if(r.down() || r.open() || !r.active("protected") || r.guard()!=80 || r.sun()!=1) throw new AssertionError("recovery");
+            scene=6;
+        }
+        if(age==250) {
+            if(shown!=6 || frames<10) throw new AssertionError("missing captures");
+            Transformation.end(p);
+            System.out.println("CORE COMPLETE "+p.getBbHeight());
+            done=true;
+        }
+    }
     static int st,t;
     static final boolean OBSERVER=Boolean.getBoolean("king.observer");
     static FakePlayer other;
@@ -66,6 +101,8 @@ public final class ModelQA {
                 if(remoteTick==110) done=true;
                 return;
             }
+            if((SkeletonInterruptQA.on()||MeleeQA.ON||RoyalQA.ON||FormQA.ON||UltimateQA.ON||HudQA.ON||ArtDirectorQA.ON) && st>60)return;
+            if(CORE && st>60 && !done) { combat(p);return; }
             if(st==60) {
                 String error=Transformation.begin(p,null,false);
                 if(error!=null || p.getBbHeight()!=3) throw new IllegalStateException("size "+error);
@@ -89,12 +126,28 @@ public final class ModelQA {
             }
             return;
         }
+        if(SkeletonInterruptQA.on()||MeleeQA.ON||RoyalQA.ON||FormQA.ON||UltimateQA.ON||HudQA.ON||ArtDirectorQA.ON)return;
         if(!ready || p==null || !KingSync.clientActive(p.getUUID())) return;
         t++;
         if(t==1) {
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             mc.options.hideGui=true;
             mc.options.bobView().set(false);
+        }
+        if(CORE) {
+            p.yBodyRot=p.yBodyRotO=p.getYRot();
+            if(scene==0) return;
+            if(shown!=scene) {
+                shown=scene;frames=0;
+                mc.options.hideGui=scene!=5 && scene!=6;
+                mc.options.setCameraType(scene<=2?CameraType.THIRD_PERSON_BACK:scene==5?CameraType.FIRST_PERSON:CameraType.THIRD_PERSON_FRONT);
+                p.setXRot(scene<=2?8:-8);
+            }
+            if(++frames==10) {
+                System.out.println("CORE CLIENT "+KingSync.get(p.getUUID()));
+                snap("core-"+shown);
+            }
+            return;
         }
         if(t<74) {
             p.yBodyRot=p.yBodyRotO=p.getYRot();

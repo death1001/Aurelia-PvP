@@ -53,31 +53,32 @@ public final class Guards {
     }
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public void death(LivingDeathEvent e) {
+        if(e.getEntity() instanceof ServerPlayer dead) {
+            Crowning.cancel(dead);
+            if(Transformation.active(dead)) Crowning.emit(dead,3);
+        }
         if(e.getEntity() instanceof ServerPlayer king && RaidLink.marked(king)) {
             RaidLink.discard(king);
             return;
         }
         // Trial only: restore before the vanilla drop policy.
-        if (e.getEntity() instanceof ServerPlayer p && Transformation.pending(p)) {
-            if(RaidLink.marked(p)) {
-                if(RaidLink.current(p)) {
-                    p.refreshDimensions();
-                    Transformation.sync(p,true);
-                } else RaidLink.discard(p);
-            } else Transformation.end(p);
-        }
+        if (e.getEntity() instanceof ServerPlayer p && Transformation.pending(p)) Transformation.end(p);
     }
     @SubscribeEvent public void drops(LivingDropsEvent e) {
         e.getDrops().removeIf(d -> Transformation.bound(d.getItem()));
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST)
     public void logout(PlayerEvent.PlayerLoggedOutEvent e) {
-        if(e.getEntity() instanceof ServerPlayer p && RaidLink.marked(p)) return;
+        if(e.getEntity() instanceof ServerPlayer user) Crowning.cancel(user);
+        if(e.getEntity() instanceof ServerPlayer p && RaidLink.marked(p)) {
+            Regalia.of(p).interrupt();Regalia.of(p).d.remove("shiftStart");
+            return;
+        }
         restore(e);
     }
-    @SubscribeEvent(priority=EventPriority.HIGHEST)
+    @SubscribeEvent(priority=EventPriority.LOWEST)
     public void interrupt(net.minecraftforge.event.entity.living.LivingDamageEvent e) {
-        if(e.getEntity() instanceof ServerPlayer p && e.getAmount()>0 && p.getUseItem().is(EclipseKing.AUTHORITY.get())) p.stopUsingItem();
+        if(e.getEntity() instanceof ServerPlayer p && e.getAmount()>0) Crowning.cancel(p);
     }
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public void login(PlayerEvent.PlayerLoggedInEvent e) { restore(e); }
@@ -86,6 +87,7 @@ public final class Guards {
         if (e.getEntity() instanceof ServerPlayer p && Transformation.pending(p)) {
             if(RaidLink.marked(p)) {
                 if(RaidLink.current(p)) {
+                    KingCombat.resume(p);
                     p.refreshDimensions();
                     Transformation.sync(p,true);
                 } else RaidLink.discard(p);

@@ -178,11 +178,15 @@ write(assets/'item_skins/gaze_staff.json',{'trail':{'color':[255,230,255],'begin
     'texture_path':'thegaze:textures/fx/trail.png','particle_type':'epicfight:swing_trail'}})
 for lang,name,cd,tips in [
     ('zh_cn','凝视','凝视冷却: %ss',['§d主手长按右键 1.5 秒，松手取消','§5同维度天穹坠黑，爆发 2 秒后巨眼降罚',
-    '§c其他玩家及附近 64 格敌对与中立生物受到 28 点魔法伤害','§7失明 10 秒 · 黑暗 2 秒 · 冷却 120 秒']),
+    '§c其他玩家及附近 64 格敌对与中立生物受到 14 点魔法伤害','§7恐惧压迫 2 秒 · 直视巨眼 0.8 秒追加审判 · 冷却 120 秒']),
     ('en_us','The Gaze','Gaze cooldown: %ss',['§dHold right-click in the main hand for 1.5s. Release early to cancel.',
     '§5The sky darkens across the dimension. The eye strikes after 2s.',
-    '§c28 magic damage to other players and hostile or neutral mobs within 64 blocks of the cast.',
-    '§7Blindness 10s · Darkness 2s · Cooldown 120s'])]:
+    '§c14 magic damage to other players and hostile or neutral mobs within 64 blocks of the cast.',
+    '§7Dread 2s · Look at the eye for 0.8s to be judged · Cooldown 120s'])]:
     write(assets/'lang'/f'{lang}.json',{'item.thegaze.gaze_staff':name,'thegaze.cooldown':cd,
-        **{f'thegaze.tip.{i}':v for i,v in enumerate(tips)}})
+        **{f'thegaze.tip.{i}':v for i,v in enumerate(tips)},
+        **({'thegaze.verdict':'视线审判 · 降罚','thegaze.judgment':'避开巨眼',
+            'thegaze.dread':'恐惧压迫 · 无法疾跑 / 移速降低'} if lang=='zh_cn' else
+            {'thegaze.verdict':'Gaze Judgment · Condemned','thegaze.judgment':'Look away from the eye',
+            'thegaze.dread':'Dread · Sprint blocked / movement slowed'})})
 print('The Gaze assets generated.')

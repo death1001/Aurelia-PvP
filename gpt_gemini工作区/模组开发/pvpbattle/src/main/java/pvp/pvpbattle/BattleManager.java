@@ -38,10 +38,12 @@ public final class BattleManager {
     // Raid is an overlay: circle phase, damage and timer keep advancing.
     private static RaidRound raid;
     private static boolean crowning;
+    private static java.util.function.BiConsumer<MinecraftServer,Integer> onVerdict;
     private static java.util.function.Consumer<ServerPlayer> releaseKing;
     private static java.util.function.Predicate<ServerPlayer> equippedKing;
 
     public static long raidRoundId() { return scrollRound; }
+    static boolean raidSettled() { return raid!=null && mode==MODE_VICTORY; }
     public static boolean raidActive() { return raid!=null; }
     public static int raidRelation(UUID a, UUID b) { return raid==null ? 0 : raid.relation(a,b); }
     public static boolean raidKing(ServerPlayer p,UUID token) {
@@ -59,9 +61,15 @@ public final class BattleManager {
         return others<Math.max(1,minHunters) ? "至少需要 "+Math.max(1,minHunters)+" 名其他在线幸存者" : null;
     }
 
-    public static String crown(ServerPlayer p,int minHunters,java.util.function.Function<UUID,String> equip,
+    public static String crown(ServerPlayer p,int minHunters,java.util.function.BiFunction<UUID,Integer,String> equip,
                               java.util.function.Predicate<ServerPlayer> equipped,
                               java.util.function.Consumer<ServerPlayer> release) {
+        return crown(p,minHunters,equip,equipped,release,null);
+    }
+    public static String crown(ServerPlayer p,int minHunters,java.util.function.BiFunction<UUID,Integer,String> equip,
+                              java.util.function.Predicate<ServerPlayer> equipped,
+                              java.util.function.Consumer<ServerPlayer> release,
+                              java.util.function.BiConsumer<MinecraftServer,Integer> verdict) {
         String error=crownError(p,minHunters);
         if(error!=null) return error;
         MinecraftServer server=p.server;
@@ -76,13 +84,16 @@ public final class BattleManager {
         RaidRound next=new RaidRound(UUID.randomUUID(),p.getUUID(),roster);
         crowning=true;
         try {
-            error=equip.apply(next.token());
+            error=equip.apply(next.token(),roster.size()-1);
             if(error!=null) return error;
+            onVerdict=verdict;
             releaseKing=release;
             equippedKing=equipped;
             raid=next;
             CHECK_LATE.clear();
             SCROLL_DEATHS.clear();
+            ELIMINATED.addAll(PENDING_SAFE_RESPAWN);
+            PENDING_SAFE_RESPAWN.clear();
             SCROLL_ROSTER.clear();
             BattleScrolls.reset();
             for(UUID id:roster.keySet()) {
@@ -123,7 +134,9 @@ public final class BattleManager {
         }
         var team=p.server.getScoreboard().getPlayersTeam(p.getScoreboardName());
         String tag="al_t"+side;
-        if(!p.getTags().contains(tag) || team==null || !team.getName().equals(tag) || teamIndexOf(p)!=side)
+        boolean conflict=false;
+        for(int i=1;i<=4;i++) if(i!=side && p.getTags().contains("al_t"+i)) conflict=true;
+        if(conflict || !p.getTags().contains(tag) || team==null || !team.getName().equals(tag))
             LobbyTeamManager.setTeamTagAndScoreboard(p.server,p,side);
     }
 
@@ -131,6 +144,7 @@ public final class BattleManager {
         if(raid==null) return;
         ServerPlayer king=s.getPlayerList().getPlayer(raid.king());
         if(king!=null && releaseKing!=null) releaseKing.accept(king);
+        onVerdict=null;
         raid=null;
         releaseKing=null;
         equippedKing=null;
@@ -158,8 +172,11 @@ public final class BattleManager {
             default -> "§7君王与讨伐军同归于尽（平局）";
         };
         declareWinner(s,winner);
+        if(onVerdict!=null) onVerdict.accept(s,result==RaidRound.Result.KING?1:result==RaidRound.Result.HUNTERS?2:0);
+        onVerdict=null;
         ServerPlayer king=s.getPlayerList().getPlayer(raid.king());
         if(king!=null) releaseKing.accept(king);
+        releaseKing=null;
     }
 
     private static int mode = MODE_IDLE;
@@ -283,7 +300,7 @@ public final class BattleManager {
     static void noteScrollLogin(ServerPlayer p) {
         UUID id = p.getUUID();
         Integer pendingRestore = PENDING_TEAM_RESTORE.remove(id);
-        if (pendingRestore != null && mode == MODE_IDLE && p.server != null) {
+        if (pendingRestore != null && !START_PRESENT.contains(id) && p.server != null) {
             LobbyTeamManager.setTeamTagAndScoreboard(p.server, p, pendingRestore);
         }
         if(raid!=null) {

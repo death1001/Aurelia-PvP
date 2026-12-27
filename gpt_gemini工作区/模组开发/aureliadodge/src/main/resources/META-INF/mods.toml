@@ -1,0 +1,14 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+[[mods]]
+modId="aureliadodge"
+version="1.0.0"
+displayName="Aurelia • Afterstep"
+description="A two-charge directional dodge with server-authoritative movement and skin echoes."
+[[dependencies.aureliadodge]]
+modId="epicfight"
+mandatory=true
+versionRange="[20.14.17,20.15)"
+ordering="AFTER"
+side="BOTH"

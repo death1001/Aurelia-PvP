@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="All Rights Reserved"
+[[mods]]
+modId="crownwitness"
+version="1"
+displayName="Isolated crown startup witness"
