@@ -2,6 +2,7 @@ package pvp.zulantitan;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -23,6 +24,8 @@ import net.minecraftforge.registries.RegistryObject;
 import pvp.zulantitan.config.ZulanConfig;
 import pvp.zulantitan.entity.ZulanSatelliteEntity;
 import pvp.zulantitan.entity.ZulanTitanEntity;
+import pvp.zulantitan.item.ZulanMiniSummonerItem;
+import pvp.zulantitan.item.ZulanReactorCoreItem;
 import pvp.zulantitan.network.ZulanNetwork;
 import software.bernie.geckolib.GeckoLib;
 
@@ -36,6 +39,8 @@ public final class ZulanTitanMod {
         DeferredRegister.create(ForgeRegistries.ITEMS, MOD_ID);
     public static final DeferredRegister<SoundEvent> SOUNDS =
         DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, MOD_ID);
+    public static final DeferredRegister<MobEffect> MOB_EFFECTS =
+        DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, MOD_ID);
 
     public static final RegistryObject<EntityType<ZulanTitanEntity>> ZULAN_TITAN = ENTITY_TYPES.register(
         "zulan_titan",
@@ -60,6 +65,21 @@ public final class ZulanTitanMod {
     public static final RegistryObject<Item> ZULAN_TITAN_SPAWN_EGG = ITEMS.register(
         "zulan_titan_spawn_egg",
         () -> new ForgeSpawnEggItem(ZULAN_TITAN, 0x104B8C, 0x1EF0FF, new Item.Properties())
+    );
+
+    public static final RegistryObject<Item> ZULAN_MINI_SUMMONER = ITEMS.register(
+        "zulan_mini_summoner",
+        ZulanMiniSummonerItem::new
+    );
+
+    public static final RegistryObject<Item> ZULAN_REACTOR_CORE = ITEMS.register(
+        "zulan_reactor_core",
+        ZulanReactorCoreItem::new
+    );
+
+    public static final RegistryObject<MobEffect> TITAN_PROTOCOL_EFFECT = MOB_EFFECTS.register(
+        "titan_protocol",
+        TitanProtocolEffect::new
     );
 
     public static final RegistryObject<SoundEvent> SFX_WAKE_ALERT = regSound("wake_alert");
@@ -88,6 +108,7 @@ public final class ZulanTitanMod {
         ENTITY_TYPES.register(modBus);
         ITEMS.register(modBus);
         SOUNDS.register(modBus);
+        MOB_EFFECTS.register(modBus);
 
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ZulanConfig.SPEC, "zulan_titan-common.toml");
 
@@ -109,6 +130,9 @@ public final class ZulanTitanMod {
     private void onBuildCreativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(ZULAN_TITAN_SPAWN_EGG);
+        } else if (event.getTabKey() == CreativeModeTabs.COMBAT) {
+            event.accept(ZULAN_MINI_SUMMONER);
+            event.accept(ZULAN_REACTOR_CORE);
         }
     }
 

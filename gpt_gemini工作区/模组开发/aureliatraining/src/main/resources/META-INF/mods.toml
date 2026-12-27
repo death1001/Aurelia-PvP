@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="All Rights Reserved"
 [[mods]]
 modId="aureliatraining"
-version="1.3.0"
+version="1.4.1"
 displayName="奥瑞利亚 · 英灵演武场"
 [[dependencies.aureliatraining]]
 modId="classskills"
@@ -11,6 +11,9 @@ mandatory=true
 versionRange="[1.0.0,)"
 ordering="AFTER"
 side="BOTH"
-
-
-
+[[dependencies.aureliatraining]]
+modId="curios"
+mandatory=true
+versionRange="[5.14,)"
+ordering="AFTER"
+side="BOTH"

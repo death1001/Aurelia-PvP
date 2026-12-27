@@ -9,11 +9,11 @@ import pvp.classskills.core.PvpCombatUtil;
 
 final class Arena {
     static final String[] NAMES={"赤旗圆场","断桥遗迹","浮空七星台"};
-    static final int[][] CENTERS={{112,221,120,30},{-152,225,0,34},{0,232,188,30}};
+    static final int[][] CENTERS={{112,221,120,46},{-152,225,0,46},{0,232,188,30}};
     final Practice s;
     Practice opponent,invite;
     int area=-1,choice,side,kills,falls,inviteArea;
-    long safeUntil,expires,nextInvite;
+    long safeUntil,expires,nextInvite,lastRespawn=-100;
     Arena(Practice session){s=session;}
     boolean active(){return area>=0;}
     boolean protectedNow(){return active() && s.time()<safeUntil;}
@@ -21,7 +21,7 @@ final class Arena {
     boolean bounds(){
         if(!active())return false;
         var c=CENTERS[area];var p=s.player;
-        return Math.hypot(p.getX()-c[0]-.5,p.getZ()-c[2]-.5)<=c[3] && p.getY()>=c[1]-9 && p.getY()<c[1]+32;
+        return Math.hypot(p.getX()-c[0]-.5,p.getZ()-c[2]-.5)<=c[3] && p.getY()>=c[1]-9 && p.getY()<c[1]+64;
     }
     static boolean versus(Practice a,Practice b){
         return a!=b && present(a)&&present(b)&&a.arena.bounds()&&b.arena.bounds()
@@ -72,19 +72,25 @@ final class Arena {
         if(active()||s.games.active()||!present(s))return;
         if(id==2)platforms(s.player);
         area=id;opponent=rival;side=team;invite=null;kills=falls=0;
-        s.clearTargets();s.cooldown.clear();s.sync();
+        s.armory.recall();s.clearTargets();s.cooldown.clear();s.sync();
         respawn();
         s.msg("§6"+NAMES[id]+(rival==null?" · 自由混战":" · 决斗 "+rival.player.getScoreboardName())+" §f3 秒保护，职业标准冷却。/train 可退出。");
     }
-    void respawn(){
+    void teleportSpawn(){
         var p=s.player;
         p.closeContainer();p.stopRiding();p.stopUsingItem();
+        if(p.isFallFlying())p.stopFallFlying();
         int sign=side==0?1:-1;
         var c=CENTERS[area];
         int x=c[0],z=c[2];
         if(area==1)x+=sign*12;else z+=sign*16;
         p.teleportTo(p.serverLevel(),x+.5,c[1],z+.5,area==1?sign*90:side==0?180:0,0);
-        p.setDeltaMovement(Vec3.ZERO);p.fallDistance=0;
+        p.setDeltaMovement(Vec3.ZERO);p.hurtMarked=true;p.fallDistance=0;
+        lastRespawn=s.time();
+    }
+    void respawn(){
+        var p=s.player;
+        teleportSpawn();
         p.clearFire();p.setHealth(p.getMaxHealth());p.invulnerableTime=0;
         for(var effect:java.util.List.copyOf(p.getActiveEffects()))
             if(effect.getEffect().getCategory()==net.minecraft.world.effect.MobEffectCategory.HARMFUL || lobby(effect))p.removeEffect(effect.getEffect());
@@ -106,7 +112,7 @@ final class Arena {
     void end(boolean home){
         invite=null;
         if(!active())return;
-        var rival=opponent;opponent=null;area=-1;safeUntil=0;
+        var rival=opponent;opponent=null;area=-1;safeUntil=0;lastRespawn=-100;
         s.sweep();
         if(home && present(s)){
             var p=s.player;
@@ -122,7 +128,8 @@ final class Arena {
         if(!active())return;
         if(opponent!=null && !present(opponent)){end(true);return;}
         if(!bounds()){
-            if(protectedNow())respawn();else down(null);
+            if(s.time()-lastRespawn<10)return;
+            if(protectedNow())teleportSpawn();else down(null);
         }else if(s.time()==safeUntil)s.msg("§c保护结束，开始战斗！");
     }
 }

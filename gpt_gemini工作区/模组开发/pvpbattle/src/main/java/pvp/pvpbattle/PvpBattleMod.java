@@ -15,6 +15,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartingEvent;
@@ -389,6 +390,7 @@ public final class PvpBattleMod {
     @SubscribeEvent
     public void onServerStarting(ServerStartingEvent event) {
         ArenaBounds.reloadSafeSpotsFromPvpLoot();
+        FollowerCleanup.onServerStarting(event.getServer());
     }
 
     @SubscribeEvent
@@ -396,6 +398,17 @@ public final class PvpBattleMod {
         if (BattleManager.isRunning()) {
             BattleManager.stopMatch(event.getServer(), false, false);
         }
+        FollowerCleanup.onServerStopping();
+    }
+
+    @SubscribeEvent
+    public void onEntityJoinLevel(EntityJoinLevelEvent event) {
+        FollowerCleanup.onEntityJoinLevel(event);
+    }
+
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public void onRaidTick(TickEvent.ServerTickEvent event) {
+        if(event.phase==TickEvent.Phase.END) BattleManager.endRaidTick(event.getServer());
     }
 
     @SubscribeEvent

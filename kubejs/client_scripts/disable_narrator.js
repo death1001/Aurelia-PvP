@@ -24,10 +24,10 @@ function disableNarratorEngine() {
         var gameNarrator = client.getNarrator()
         if (!gameNarrator) return
 
-        var fields = $GameNarrator.class.getDeclaredFields()
+        var fields = gameNarrator.getClass().getDeclaredFields()
         for (var i = 0; i < fields.length; i++) {
             var field = fields[i]
-            if (field.getType() == $Narrator.class) {
+            if (field.getType().getName() == 'com.mojang.text2speech.Narrator') {
                 field.setAccessible(true)
                 var current = field.get(gameNarrator)
                 if (current && current != $Narrator.EMPTY) {

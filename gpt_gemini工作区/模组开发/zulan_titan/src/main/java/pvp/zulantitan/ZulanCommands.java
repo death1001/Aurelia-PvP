@@ -7,7 +7,9 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import pvp.zulantitan.entity.ZulanTitanEntity;
@@ -20,6 +22,7 @@ import java.util.List;
  * - /zulantitan summon
  * - /zulantitan aggro
  * - /zulantitan reset
+ * - /zulantitan give (给予微型召唤器 + 祖蓝反应核，便于测试)
  * - /zulantitan skill <charge_dash|ground_punch|light_sweep|gravity_pull|deploy_orbs|overload|exposed|adaptive|death>
  */
 public final class ZulanCommands {
@@ -31,6 +34,7 @@ public final class ZulanCommands {
             .then(Commands.literal("summon").executes(ZulanCommands::summon))
             .then(Commands.literal("aggro").executes(ZulanCommands::aggroNearest))
             .then(Commands.literal("reset").executes(ZulanCommands::resetNearest))
+            .then(Commands.literal("give").executes(ZulanCommands::giveRewards))
             .then(Commands.literal("skill")
                 .then(Commands.argument("name", StringArgumentType.word())
                     .suggests((ctx, builder) -> {
@@ -53,9 +57,23 @@ public final class ZulanCommands {
         ZulanTitanEntity titan = ZulanTitanMod.ZULAN_TITAN.get().create(level);
         if (titan == null) return 0;
         titan.moveTo(pos.x, pos.y, pos.z, src.getRotation().y, 0.0F);
+        titan.yBodyRot = src.getRotation().y;
+        titan.yHeadRot = src.getRotation().y;
         titan.setHomePos(pos);
         level.addFreshEntity(titan);
         src.sendSuccess(() -> Component.literal("[ZulanTitan] 已在当前位置召唤沉眠态祖蓝泰坦（攻击后进入敌对状态）"), true);
+        return 1;
+    }
+
+    private static int giveRewards(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack src = ctx.getSource();
+        if (!(src.getEntity() instanceof ServerPlayer player)) {
+            src.sendFailure(Component.literal("[ZulanTitan] 该指令需要由玩家执行"));
+            return 0;
+        }
+        player.getInventory().add(new ItemStack(ZulanTitanMod.ZULAN_MINI_SUMMONER.get()));
+        player.getInventory().add(new ItemStack(ZulanTitanMod.ZULAN_REACTOR_CORE.get()));
+        src.sendSuccess(() -> Component.literal("[ZulanTitan] 已发放：祖蓝微型召唤器 + 祖蓝反应核"), true);
         return 1;
     }
 

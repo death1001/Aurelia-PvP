@@ -228,54 +228,51 @@ public final class ZulanClientVfx {
         if (t < 6.0F || t >= 62.0F) return;
 
         boolean red = titan.getFormPhase().isOverloadedCombat();
+        float sc = titan.getRenderScale();
         double arc = ZulanConfig.LIGHT_SWEEP_ARC_DEGREES.get();
-        double range = ZulanConfig.LIGHT_SWEEP_RANGE.get();
+        double range = ZulanConfig.LIGHT_SWEEP_RANGE.get() * (titan.isMiniAlly() ? 0.72 : 1.0);
         float baseYaw = titan.getBeamBaseYaw();
 
-        // 插值实体位置并计算胸舱核心镜头位置
+        // 插值实体位置并计算胸舱核心镜头位置（自动适配 0.55x 微型泰坦）
         double ex = Mth.lerp(pt, titan.xo, titan.getX());
         double ey = Mth.lerp(pt, titan.yo, titan.getY());
         double ez = Mth.lerp(pt, titan.zo, titan.getZ());
         double baseRad = Math.toRadians(baseYaw);
         Vec3 fwdBase = new Vec3(-Math.sin(baseRad), 0.0, Math.cos(baseRad));
-        Vec3 origin = new Vec3(ex, ey + 3.85, ez).add(fwdBase.scale(1.18));
+        Vec3 origin = new Vec3(ex, ey + 3.85 * sc, ez).add(fwdBase.scale(1.18 * sc));
 
         ResourceLocation beamTex = red ? TEX_BEAM_RED : TEX_BEAM_BLUE;
         ResourceLocation ringTex = red ? TEX_SHOCK_RED : TEX_SHOCK_BLUE;
 
         if (t < 22.0F) {
-            // 蓄能预警段 [6, 22)：高对比瞄准激光细线 + 胸核聚焦环
             float prog = (t - 6.0F) / 16.0F;
             double startYawRad = Math.toRadians(baseYaw - arc * 0.5);
-            Vec3 dir = new Vec3(-Math.sin(startYawRad), -0.14, Math.cos(startYawRad)).normalize();
+            Vec3 dir = new Vec3(-Math.sin(startYawRad), -0.10, Math.cos(startYawRad)).normalize();
             Vec3 end = clipBeam(titan, origin, origin.add(dir.scale(range)));
             RenderType rt = RenderType.entityTranslucent(beamTex);
             VertexConsumer vc = batch.getBuffer(rt);
-            drawVolumetricBeam(pose, vc, cam, origin, end, 0.14F + 0.10F * prog, 0.94F, animTime * 0.35F, red, false);
+            drawVolumetricBeam(pose, vc, cam, origin, end, (0.14F + 0.10F * prog) * sc, 0.94F, animTime * 0.35F, red, false);
             batch.endBatch(rt);
             return;
         }
 
-        // 横扫核心段 [22, 53) & 余辉段 [53, 62)
         float sweepProg = ZulanAnimationState.lightSweepProgress(Math.min(t, 53.0F));
         double sweepYawRad = Math.toRadians(baseYaw + (sweepProg - 0.5) * arc);
-        Vec3 dir = new Vec3(-Math.sin(sweepYawRad), -0.14, Math.cos(sweepYawRad)).normalize();
+        Vec3 dir = new Vec3(-Math.sin(sweepYawRad), -0.10, Math.cos(sweepYawRad)).normalize();
         Vec3 end = clipBeam(titan, origin, origin.add(dir.scale(range)));
 
         float alpha = t < 53.0F ? 0.98F : Mth.clamp((62.0F - t) / 9.0F, 0.0F, 1.0F);
-        float radius = t < 53.0F ? (0.58F + 0.06F * Mth.sin(animTime * 2.4F)) : (0.58F * alpha);
+        float radius = (t < 53.0F ? (0.58F + 0.06F * Mth.sin(animTime * 2.4F)) : (0.58F * alpha)) * Math.max(0.58F, sc);
 
-        // 主实芯体积棱柱（AlphaBlend 高饱和不发白！）
         RenderType rtMain = RenderType.entityTranslucent(beamTex);
         VertexConsumer vcMain = batch.getBuffer(rtMain);
         drawVolumetricBeam(pose, vcMain, cam, origin, end, radius, alpha, -animTime * 0.48F, red, true);
         batch.endBatch(rtMain);
 
-        // 命中点立体冲击环 + 胸口发射光环
         RenderType rtRing = RenderType.entityTranslucent(ringTex);
         VertexConsumer vcRing = batch.getBuffer(rtRing);
-        drawBillboardRing(pose, vcRing, cam, origin.add(dir.scale(0.35)), dir, 1.35F * alpha, alpha, animTime * 9.0F);
-        drawBillboardRing(pose, vcRing, cam, end.subtract(dir.scale(0.25)), dir, 1.95F * alpha, alpha, -animTime * 11.0F);
+        drawBillboardRing(pose, vcRing, cam, origin.add(dir.scale(0.35 * sc)), dir, 1.35F * sc * alpha, alpha, animTime * 9.0F);
+        drawBillboardRing(pose, vcRing, cam, end.subtract(dir.scale(0.25)), dir, 1.95F * sc * alpha, alpha, -animTime * 11.0F);
         batch.endBatch(rtRing);
     }
 

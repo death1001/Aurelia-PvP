@@ -208,82 +208,104 @@ def prepare_sandbox(sandbox: Path, mod_jar: Path, world_name: str, graphics_mode
     print(f"[INFO] Prepared fresh test world -> {saves_dir}")
 
 
+def cleanup_sandbox_world(sandbox: Path, world_name: str):
+    saves_dir = sandbox / "saves" / world_name
+    if saves_dir.exists():
+        shutil.rmtree(saves_dir, ignore_errors=True)
+        print(f"[INFO] Cleaned temporary sandbox world -> {saves_dir}")
+    saves_root = sandbox / "saves"
+    if saves_root.is_dir():
+        try:
+            next(saves_root.iterdir())
+        except StopIteration:
+            saves_root.rmdir()
+    mods_dir = sandbox / "mods"
+    if mods_dir.exists():
+        shutil.rmtree(mods_dir, ignore_errors=True)
+        print(f"[INFO] Cleaned temporary sandbox mods -> {mods_dir}")
+
+
 def run_once(args, out_dir: Path, graphics_mode: str | None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     sandbox = args.sandbox.resolve()
     prepare_sandbox(sandbox, args.mod_jar.resolve(), args.world, graphics_mode, args.extra_mod)
 
-    meta = json.loads(VERSION_JSON.read_text(encoding="utf-8"))
-    cp = build_classpath(meta)
+    try:
+        meta = json.loads(VERSION_JSON.read_text(encoding="utf-8"))
+        cp = build_classpath(meta)
 
-    mapping = {
-        "natives_directory": str(NATIVES_DIR.resolve()),
-        "launcher_name": "AureliaVfxRunner",
-        "launcher_version": "1.0",
-        "classpath": cp,
-        "version_name": VERSION_NAME,
-        "library_directory": str(LIBS_DIR.resolve()),
-        "classpath_separator": os.pathsep,
-        "auth_player_name": "VfxTester",
-        "game_directory": str(sandbox),
-        "assets_root": str(ASSETS_DIR.resolve()),
-        "assets_index_name": meta.get("assetIndex", {}).get("id", "5"),
-        "auth_uuid": "00000000-0000-3000-8000-000000000001",
-        "auth_access_token": "0",
-        "clientid": "0",
-        "auth_xuid": "0",
-        "user_type": "legacy",
-        "version_type": "release",
-        "resolution_width": str(args.width),
-        "resolution_height": str(args.height),
-        "quickPlaySingleplayer": args.world,
-    }
+        mapping = {
+            "natives_directory": str(NATIVES_DIR.resolve()),
+            "launcher_name": "AureliaVfxRunner",
+            "launcher_version": "1.0",
+            "classpath": cp,
+            "version_name": VERSION_NAME,
+            "library_directory": str(LIBS_DIR.resolve()),
+            "classpath_separator": os.pathsep,
+            "auth_player_name": "VfxTester",
+            "game_directory": str(sandbox),
+            "assets_root": str(ASSETS_DIR.resolve()),
+            "assets_index_name": meta.get("assetIndex", {}).get("id", "5"),
+            "auth_uuid": "00000000-0000-3000-8000-000000000001",
+            "auth_access_token": "0",
+            "clientid": "0",
+            "auth_xuid": "0",
+            "user_type": "legacy",
+            "version_type": "release",
+            "resolution_width": str(args.width),
+            "resolution_height": str(args.height),
+            "quickPlaySingleplayer": args.world,
+        }
 
-    cmd = [
-        str(JAVA17),
-        "-Xms2G",
-        "-Xmx4G",
-        "-XX:+UseG1GC",
-        "-Dfile.encoding=UTF-8",
-        f"-Dtaotie.vfx.capture={out_dir}",
-    ] + args.extra_jvm
+        cmd = [
+            str(JAVA17),
+            "-Xms2G",
+            "-Xmx4G",
+            "-XX:+UseG1GC",
+            "-Dfile.encoding=UTF-8",
+            f"-Dtaotie.vfx.capture={out_dir}",
+        ] + args.extra_jvm
 
-    for item in meta.get("arguments", {}).get("jvm", []):
-        if isinstance(item, str):
-            cmd.append(subst(item, mapping))
-        elif isinstance(item, dict) and os_rule_matches(item.get("rules")):
-            val = item["value"]
-            for v in (val if isinstance(val, list) else [val]):
-                cmd.append(subst(v, mapping))
+        for item in meta.get("arguments", {}).get("jvm", []):
+            if isinstance(item, str):
+                cmd.append(subst(item, mapping))
+            elif isinstance(item, dict) and os_rule_matches(item.get("rules")):
+                val = item["value"]
+                for v in (val if isinstance(val, list) else [val]):
+                    cmd.append(subst(v, mapping))
 
-    cmd.append(meta["mainClass"])
+        cmd.append(meta["mainClass"])
 
-    for item in meta.get("arguments", {}).get("game", []):
-        if isinstance(item, str):
-            cmd.append(subst(item, mapping))
+        for item in meta.get("arguments", {}).get("game", []):
+            if isinstance(item, str):
+                cmd.append(subst(item, mapping))
 
-    cmd.extend([
-        "--width", str(args.width),
-        "--height", str(args.height),
-        "--quickPlaySingleplayer", args.world,
-    ])
+        cmd.extend([
+            "--width", str(args.width),
+            "--height", str(args.height),
+            "--quickPlaySingleplayer", args.world,
+        ])
 
-    log_path = out_dir / "client_launch.log"
-    print(f"[INFO] Launching Forge client (timeout={args.timeout}s), log -> {log_path}")
-    with open(log_path, "w", encoding="utf-8", errors="replace") as lf:
-        proc = subprocess.Popen(cmd, cwd=str(sandbox), stdout=lf, stderr=subprocess.STDOUT)
-        try:
-            rc = proc.wait(timeout=args.timeout)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            print(f"[ERROR] Timed out after {args.timeout}s! Check {log_path}")
-            return 124
+        log_path = out_dir / "client_launch.log"
+        print(f"[INFO] Launching Forge client (timeout={args.timeout}s), log -> {log_path}")
+        with open(log_path, "w", encoding="utf-8", errors="replace") as lf:
+            proc = subprocess.Popen(cmd, cwd=str(sandbox), stdout=lf, stderr=subprocess.STDOUT)
+            try:
+                rc = proc.wait(timeout=args.timeout)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+                print(f"[ERROR] Timed out after {args.timeout}s! Check {log_path}")
+                return 124
 
-    pngs = sorted(list(out_dir.glob("*.png")) + list((out_dir / "screenshots").glob("*.png")))
-    print(f"[INFO] Client exited with code {rc}; captured {len(pngs)} screenshots:")
-    for p in pngs:
-        print(f"  - {p.relative_to(out_dir)} ({p.stat().st_size} bytes)")
-    return 0 if pngs else (rc or 1)
+        pngs = sorted(list(out_dir.glob("*.png")) + list((out_dir / "screenshots").glob("*.png")))
+        print(f"[INFO] Client exited with code {rc}; captured {len(pngs)} screenshots:")
+        for p in pngs:
+            print(f"  - {p.relative_to(out_dir)} ({p.stat().st_size} bytes)")
+        return 0 if pngs else (rc or 1)
+    finally:
+        if not args.keep_sandbox_saves:
+            cleanup_sandbox_world(sandbox, args.world)
 
 
 def main() -> int:
@@ -301,6 +323,8 @@ def main() -> int:
     parser.add_argument("--extra-jvm", action="append", default=[])
     parser.add_argument("--extra-mod", type=Path, action="append", default=[],
                         help="Optional additional mod JAR(s) to copy into sandbox mods/")
+    parser.add_argument("--keep-sandbox-saves", action="store_true",
+                        help="Keep temporary sandbox saves/<world> and mods/ copies after exit (default: auto-clean)")
     args = parser.parse_args()
 
     out_root = args.out.resolve()

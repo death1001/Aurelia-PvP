@@ -50,7 +50,7 @@ public enum CaptainAmericaArmorMaterial implements ArmorMaterial {
 
     @Override
     public String getName() {
-        return "captainamerica";
+        return "captainamerica:captainamerica";
     }
 
     @Override

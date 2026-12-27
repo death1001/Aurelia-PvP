@@ -1,0 +1,6 @@
+.gradle/
+build/
+run/
+!/.gitignore
+!/src/main/resources/assets/eclipseking/models/item/red_meridian.obj
+!/src/main/resources/assets/eclipseking/models/item/red_meridian.mtl

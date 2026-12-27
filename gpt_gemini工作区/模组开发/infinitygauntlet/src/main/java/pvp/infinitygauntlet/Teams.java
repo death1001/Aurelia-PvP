@@ -42,6 +42,8 @@ final class Teams {
     static boolean enemy(ServerPlayer a,LivingEntity e){
         if(e==a||e.level()!=a.level()||!e.isAlive()||e.isRemoved()||e.isSpectator()||e.isInvulnerable()
             ||a.isAlliedTo(e)||e.isAlliedTo(a))return false;
+        if(Snap.training(a))return e.getTags().contains("aurelia_training_dummy")
+            && e.getPersistentData().hasUUID("trainer") && a.getUUID().equals(e.getPersistentData().getUUID("trainer"));
         if(e instanceof ServerPlayer b)return BattleBridge.scope(a)>=0 && BattleBridge.scope(a)==BattleBridge.scope(b)
             && !b.getAbilities().invulnerable && a.server.isPvpAllowed() && a.canHarmPlayer(b) && relation(a,b)==-1;
         if(e instanceof Player)return false;

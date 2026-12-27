@@ -117,6 +117,16 @@ public final class ZulanAnimationState {
         return (elapsedTicks - 22.0F) / 31.0F;
     }
 
+    /**
+     * 纯规则判断：已知两方的 AlbaHall 小队标签与 fallback 友军函数，判断是否为同队友军。
+     */
+    public static boolean areTeamsAllied(String albaA, String albaB, boolean fallbackAllied) {
+        if (albaA != null && albaB != null) {
+            return albaA.equals(albaB);
+        }
+        return fallbackAllied;
+    }
+
     public enum DamageCategory {
         MELEE,
         PROJECTILE,

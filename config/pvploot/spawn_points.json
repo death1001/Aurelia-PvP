@@ -6636,18 +6636,6 @@
           "tag": "wild"
         },
         {
-          "x": 14868,
-          "y": 159,
-          "z": -3125,
-          "facing": "north",
-          "allowedTiers": [
-            "common",
-            "rare",
-            "legendary"
-          ],
-          "tag": "wild"
-        },
-        {
           "x": 14788,
           "y": 71,
           "z": -2341,
@@ -8363,18 +8351,6 @@
           "tag": "wild"
         },
         {
-          "x": 14891,
-          "y": 165,
-          "z": -3164,
-          "facing": "north",
-          "allowedTiers": [
-            "common",
-            "rare",
-            "legendary"
-          ],
-          "tag": "wild"
-        },
-        {
           "x": 14843,
           "y": 73,
           "z": -2380,
@@ -9556,17 +9532,6 @@
           "x": 13623,
           "y": 90,
           "z": -2589,
-          "facing": "north",
-          "allowedTiers": [
-            "common",
-            "rare"
-          ],
-          "tag": "wild"
-        },
-        {
-          "x": 14827,
-          "y": 169,
-          "z": -3165,
           "facing": "north",
           "allowedTiers": [
             "common",
@@ -12553,17 +12518,6 @@
           "y": 76,
           "z": -2585,
           "facing": "south",
-          "allowedTiers": [
-            "common",
-            "rare"
-          ],
-          "tag": "wild"
-        },
-        {
-          "x": 14859,
-          "y": 168,
-          "z": -3165,
-          "facing": "north",
           "allowedTiers": [
             "common",
             "rare"

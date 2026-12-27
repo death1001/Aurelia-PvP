@@ -176,7 +176,7 @@ final class BattleScrolls {
             }
             return switch (kind) {
                 case TELEPORT -> teleport(p,stack);
-                case REVIVAL -> open(p,hand,stack);
+                case REVIVAL -> !BattleManager.raidActive() && open(p,hand,stack);
                 case BINDING -> ScrollRules.commit(() -> CombatScrolls.bind(p,clicked), () -> charge(p,stack,kind));
                 case DEMON -> ScrollRules.commit(() -> CombatScrolls.demon(p), () -> charge(p,stack,kind));
                 case SWAP -> false;

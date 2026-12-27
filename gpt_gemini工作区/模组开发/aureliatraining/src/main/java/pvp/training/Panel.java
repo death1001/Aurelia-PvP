@@ -13,7 +13,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import pvp.classskills.core.ClassSkillRegistry;
 
 final class Panel extends ChestMenu {
-    static final String[] HEAD={"英灵演武场　·　训练控制台","职业试用　·　选择职业或换招","皇家武库　·　点击借用","训练假人　·　选择类型后布置","传送　·　选择目的地","本轮伤害　·　按个人统计","专项训练　·　选择距离","对战　·　切磋与邀请","竞速与游乐　·　选择项目","荣誉榜　·　全服前十","挑战中　·　训练控制台","白昼圣殿　·　集结与启程"};
+    static final String[] HEAD={"英灵演武场　·　训练控制台","职业试用与自由加点　·　按 K 键打开技能树","皇家武库　·　点击借用","训练假人　·　选择类型后布置","传送　·　选择目的地","本轮伤害　·　按个人统计","专项训练　·　选择距离","对战　·　切磋与邀请","竞速与游乐　·　选择项目","荣誉榜　·　全服前十","挑战中　·　训练控制台","白昼圣殿　·　集结与启程","神兵武器","防具装备","魔法饰品 · 上下二选一","变身装置 · 下排补给","传奇圣物 · 六石与响指","特殊召唤","机动装备","娱乐道具"};
     static final String[] ROLES={"warrior","mage","archer","support"};
     static final String[] NAMES={"战士","法师","弓箭手","辅助"};
     static final Item[] ICONS={Items.IRON_SWORD,Items.BLAZE_ROD,Items.BOW,Items.GOLDEN_APPLE};
@@ -51,8 +51,8 @@ final class Panel extends ChestMenu {
         switch(page){
             case 0->{
                 button(4,Items.BOOK,"§e左键选择 · 蓝色底栏可返回，借物离场收回",null);
-                link(11,Items.ENCHANTED_BOOK,"职业试用 · "+label(s.role),1);
-                link(13,Items.NETHERITE_SWORD,"武器仓库与护甲",2);
+                link(11,Items.ENCHANTED_BOOK,"职业试用 / 自由加点 · "+label(s.role),1);
+                link(13,Armory.icon(KIT[2],Items.NETHERITE_SWORD),"皇家武库 · 装备 / 饰品 / 变身 / 玩具",2);
                 link(15,Items.ARMOR_STAND,"布置训练假人",3);
                 link(40,Items.BELL,"正式比赛 · 选队 / 准备 / 房主启程",11);
                 link(39,Items.FIREWORK_ROCKET,"竞速与游乐 · 跑酷 / 穿环 / 小游戏",8);
@@ -62,9 +62,9 @@ final class Panel extends ChestMenu {
                 link(29,Items.WRITABLE_BOOK,"个人伤害统计",5);
                 button(31,Items.CLOCK,"§a职业冷却 · "+(s.quick?"快速 25%":"标准"),()->{s.quick=!s.quick;s.cooldown.clear();s.sync();});
                 button(33,Items.MILK_BUCKET,"§a重置技能冷却与假人",()->{
-                    s.cooldown.clear();s.sync();s.reset();
+                    s.cooldown.clear();s.sync();s.clearRealCooldowns();s.reset();
                     for(var item:s.issued)s.player.getCooldowns().removeCooldown(item);
-                    s.msg("§a已清空职业试用冷却、借物原版冷却与本轮统计。");
+                    s.msg("§a已清空职业/技能树冷却、借物冷却与本轮统计。");
                 });
                 button(47,Items.CHEST,"§e归还全部借物",()->Training.reclaim(s.player,true));
                 button(51,Items.OAK_DOOR,"§6返回白昼圣殿",()->{
@@ -73,24 +73,7 @@ final class Panel extends ChestMenu {
                 });
             }
             case 1->roles();
-            case 2->{
-                int j=9;
-                for(String name:KIT){
-                    var item=ForgeRegistries.ITEMS.getValue(ResourceLocation.parse(name));
-                    if(item==null||item==Items.AIR)continue;
-                    int count=item==Items.ARROW?64:item==Items.GOLDEN_CARROT?16:1;
-                    var a=new ItemStack(item,count);
-                    getSlot(j).set(a);
-                    buttons[j++]=()->{
-                        if(Training.lend(s,item,count)){
-                            s.msg("§a已借用或补充 §f"+a.getHoverName().getString());
-                            if(item instanceof BowItem||item instanceof CrossbowItem||name.startsWith("starbolt:")||name.startsWith("crescentbow:"))Training.lend(s,Items.ARROW,64);
-                        }
-                    };
-                }
-                button(37,Items.ARROW,"§a补充 64 支训练箭",()->Training.lend(s,Items.ARROW,64));
-                button(40,Items.CHEST,"§e归还全部借物（保留手册）",()->Training.reclaim(s.player,true));
-            }
+            case 2,12,13,14,15,16,17,18,19->s.armory.paint(this);
             case 3->dummies();
             case 11->Bridge.menu(this);
             case 8,9->games();
@@ -131,6 +114,7 @@ final class Panel extends ChestMenu {
     }
     static String fmt(double d){return String.format(Locale.ROOT,"%.2f",d);}
     void roles(){
+        button(4,Items.BOOK,"§6上排快速试招 · 下排自由加点后按 K 键打开技能树",null);
         for(int i=0;i<4;i++){
             int k=i;
             button(10+i*2,ICONS[i],(s.role.equals(ROLES[i])?"§a✓ ":"§e")+NAMES[i],()->s.select(ROLES[k]));
@@ -147,7 +131,14 @@ final class Panel extends ChestMenu {
             });
         }
         button(22,Items.PAPER,"§f"+label(s.role)+" · 依次点选，最近三个技能排在前面",null);
+        button(36,Items.EXPERIENCE_BOTTLE,"§a+1 技能点 §7· 按 K 键自由加点",()->s.grantSkillPoints(1));
+        button(37,Items.AMETHYST_SHARD,"§a+5 技能点 §7· 按 K 键自由加点",()->s.grantSkillPoints(5));
+        button(38,Items.IRON_INGOT,"§b早期 5 点档 §7· 含初始选职点",()->s.setSkillBudget(5));
+        button(39,Items.GOLD_INGOT,"§b成型 11 点档 §7· 含初始选职点",()->s.setSkillBudget(11));
         button(40,Items.BUCKET,"§e取消试用，恢复原技能栏",s::clearSkills);
+        button(41,Items.DIAMOND,"§d拉满 30 点档 §7· 体验完整技能树",()->s.setSkillBudget(30));
+        button(42,Items.MILK_BUCKET,"§c重置技能树洗点 §7· 恢复无职业 1 点",()->s.resetTrainingSkills(false));
+        button(44,Items.KNOWLEDGE_BOOK,"§f按 K 键加点 §7· 离场或进小游戏自动重置",null);
     }
     void games(){
         var g=s.games;
@@ -209,6 +200,7 @@ final class Panel extends ChestMenu {
             button(13,Items.GOLDEN_SWORD,"§6"+Arena.NAMES[b.area]+" · "+(b.opponent==null?"混战":b.opponent.player.getScoreboardName()),null);
             button(21,Items.EMERALD,"§a击败 "+b.kills,null);
             button(23,Items.REDSTONE,"§c倒下 "+b.falls,null);
+            link(29,Armory.icon(Armory.DEVICES[0],Items.BEACON),"变身装置 · 切换 / 解除形态",15);
             button(31,Items.OAK_DOOR,"§e退出对战并返回广场",()->b.end(true));
             return;
         }
@@ -255,7 +247,7 @@ final class Panel extends ChestMenu {
     @Override public void clicked(int slot,int mouse,ClickType type,Player p){
         if(!stillValid(p)||busy)return;
         if(s.games.active() && page!=10){sendAllDataToRemote();return;}
-        if(s.arena.active() && (page!=7 || slot!=31 && slot!=53)){sendAllDataToRemote();return;}
+        if(s.arena.active() && !(page==7 && (slot==29 || slot==31 || slot==53) || page==15 && (slot>=9 && slot<=26 || slot==31 || slot==49 || slot==53))){sendAllDataToRemote();return;}
         if(type==ClickType.PICKUP && mouse==0 && slot>=0 && slot<54 && buttons[slot]!=null && getCarried().isEmpty()){
             buttons[slot].run();
             busy=s.nextPage>=0;

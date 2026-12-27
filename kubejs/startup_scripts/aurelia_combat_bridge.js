@@ -27,4 +27,5 @@
     forward('net.minecraftforge.event.entity.living.LivingHurtEvent', 'aureliaOnWeaponHurt');
     forward('net.minecraftforge.event.entity.living.LivingDamageEvent', 'aureliaOnSignatureDamage');
     forward('net.minecraftforge.event.entity.player.PlayerEvent$PlayerChangedDimensionEvent', 'aureliaSignatureDimension');
+    forward('net.minecraftforge.event.entity.player.PlayerEvent$PlayerChangedDimensionEvent', 'aureliaEnsureDefaultRollDimension');
 })();

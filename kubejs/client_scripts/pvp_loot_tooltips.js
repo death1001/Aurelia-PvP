@@ -192,4 +192,10 @@ ItemEvents.tooltip(function (event) {
         addIfMissing(text, '§6右键地面：§f召唤 1 名野生灭霸（240 生命，死亡触发亡语打响指）', '野生灭霸');
         addIfMissing(text, '§a招募方式：§f手持【小浣熊的浮木】右键 30% 概率驯服（失败不激怒，驯服后右键切换坐下/跟随）', '小浣熊的浮木');
     });
+
+    // 20. 赛亚人变身器（补全护甲属性、五形态阶梯与超四媒介说明）
+    event.addAdvanced('saiyan:saiyan_morpher', function (item, advanced, text) {
+        addIfMissing(text, '§b套装属性：§f总护甲 20 §7(头3/胸8/腿6/脚3) §f· 韧性 2 · 击退抗性 10% §7(全套绑定)', '总护甲 20');
+        addIfMissing(text, '§d五形态阶梯：§f基础 → 超1(1.12x) → 超2(1.25x) → 超3(1.38x) → 超4(1.55x，需背包持有【月光】)', '需背包持有【月光】');
+    });
 });

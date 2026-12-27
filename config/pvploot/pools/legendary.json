@@ -59,8 +59,8 @@
       ]
     },
     {
-      "_comment": "[5. 变身器] 金箱 45% 概率刷出 1 件变身器（凋零风暴/灭霸各 7.5%、浩克/魔武饕餮各 6.0%、蜘蛛侠/小丑/钢铁侠/美国队长各 4.5%）",
-      "chance": 0.45,
+      "_comment": "[5. 变身器] 金箱 51% 概率刷出 1 件变身器（凋零风暴/灭霸各 7.5%、浩克/魔武饕餮/赛亚人各 6.0%、蜘蛛侠/小丑/钢铁侠/美国队长各 4.5%）",
+      "chance": 0.51,
       "minRolls": 1,
       "maxRolls": 1,
       "unique": true,
@@ -69,6 +69,7 @@
         { "item": "thanos:morpher", "weight": 25, "minCount": 1, "maxCount": 1 },
         { "item": "hulk:morpher", "weight": 20, "minCount": 1, "maxCount": 1 },
         { "item": "taotie:taotie_morpher", "weight": 20, "minCount": 1, "maxCount": 1 },
+        { "item": "saiyan:saiyan_morpher", "weight": 20, "minCount": 1, "maxCount": 1 },
         { "item": "spiderman:transform_item", "weight": 15, "minCount": 1, "maxCount": 1 },
         { "item": "joker:joker_mask", "weight": 15, "minCount": 1, "maxCount": 1 },
         { "item": "ironman:transformer", "weight": 15, "minCount": 1, "maxCount": 1 },
@@ -152,6 +153,16 @@
         { "item": "captainamerica:ration", "weight": 30, "minCount": 2, "maxCount": 4 },
         { "item": "hulk:buffet_fried_rice", "weight": 30, "minCount": 2, "maxCount": 4 },
         { "item": "thanos:raccoon_driftwood", "weight": 30, "minCount": 3, "maxCount": 5 }
+      ]
+    },
+    {
+      "_comment": "[6G. 自制道具 - 赛亚人进阶媒介] 金箱独立 18.0% 概率刷出 1 个月光（超三进阶超四必需媒介）",
+      "chance": 0.18,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "unique": true,
+      "entries": [
+        { "item": "saiyan:moonlight", "weight": 100, "minCount": 1, "maxCount": 1 }
       ]
     },
     {

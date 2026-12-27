@@ -19,10 +19,18 @@ final class Snap {
         return !p.hasDisconnected() && !p.isRemoved() && p.connection!=null && p.connection.isAcceptingMessages()
                 && p.server.getPlayerList().getPlayer(p.getUUID())==p;
     }
+    static boolean training(ServerPlayer p){
+        return p.level().dimension().location().toString().equals("aurelia:training_ground");
+    }
     static boolean candidatesMatch(ServerPlayer caster,ServerPlayer t,long scope){
+        if(training(caster)&&caster!=t)return false;
         return Rules.eligible(t.isAlive(),t.isSpectator(),t.serverLevel()==caster.serverLevel(),online(t),scope,BattleBridge.scope(t));
     }
     static boolean use(ServerPlayer p){
+        if(training(p)){
+            p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack(),"train snap");
+            return true;
+        }
         if(!p.server.isSameThread()||(!Settings.ENABLE_SNAP.get() || !p.server.isPvpAllowed() && !Settings.ALLOW_NON_PVP_SNAP.get()))return deny(p,"disabled");
         if(!online(p)||!p.isAlive()||p.isSpectator()||!p.getMainHandItem().is(Gauntlet.GLOVE.get()))return false;
         if(!BattleBridge.ready())return deny(p,"bridge");

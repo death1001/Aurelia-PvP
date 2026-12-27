@@ -277,10 +277,14 @@ public final class TaotieManager {
     }
 
     /** 不可逆觉醒：右键变身器触发，已变身则拒绝变回 */
+    private static boolean practice(ServerPlayer p) {
+        return p.level().dimension().location().toString().equals("aurelia:training_ground");
+    }
+
     static void activate(ServerPlayer player, ItemStack device) {
         if (ACTIVE.containsKey(player.getUUID())) {
             player.displayClientMessage(
-                Component.literal("魔武饕餮一旦觉醒便无法逆转，唯有死亡方可重归凡躯！").withStyle(ChatFormatting.DARK_RED),
+                Component.literal(practice(player) ? "试用中，可在 /train 武库解除饕餮形态。" : "魔武饕餮一旦觉醒便无法逆转，唯有死亡方可重归凡躯！").withStyle(ChatFormatting.DARK_RED),
                 true
             );
             return;
@@ -302,7 +306,7 @@ public final class TaotieManager {
         TaotieSkills state = new TaotieSkills(player);
 
         // 1. 剥离并锁定四职业技能树与全部职业标签，确保吃不到任何职业加成
-        purgeAndLockAllClasses(player);
+        if (!practice(player)) purgeAndLockAllClasses(player);
 
         // 2. 替换 4 件绑定战甲
         for (var entry : TaotieMod.SUIT.entrySet()) {
@@ -342,7 +346,7 @@ public final class TaotieManager {
         TaotieVfx.emit(player, TaotieVfx.AWAKEN, player.position().add(0, 1.0, 0), player.getLookAngle(), 0);
         player.serverLevel().playSound(null, player.blockPosition(), TaotieSounds.AWAKEN.get(), SoundSource.PLAYERS, 0.95F, 1.0F);
         player.displayClientMessage(
-            Component.literal("【魔武饕餮】已觉醒！原职业加成已剥离，手持自制武器按住右键即可吞噬成长！").withStyle(ChatFormatting.DARK_RED),
+            Component.literal(practice(player) ? "【魔武饕餮】训练形态已觉醒，保留职业进度。手持借用的自制武器按住右键吞噬。" : "【魔武饕餮】已觉醒！原职业加成已剥离，手持自制武器按住右键即可吞噬成长！").withStyle(ChatFormatting.DARK_RED),
             false
         );
     }
@@ -526,6 +530,14 @@ public final class TaotieManager {
 
     private static void completeDevour(ServerPlayer p, TaotieSkills state, ItemStack weapon) {
         Component weaponName = weapon.getHoverName().copy();
+        if (practice(p) && (!weapon.hasTag() || !weapon.getTag().hasUUID("AureliaTrainingLoan")
+                || !weapon.getTag().getUUID("AureliaTrainingLoan").equals(p.getUUID()))) {
+            state.devourHolding = false;
+            state.devourTicks = 0;
+            state.devourItemId = null;
+            p.sendSystemMessage(Component.literal("§e演武场只能吞噬本人借用的武器。"));
+            return;
+        }
         weapon.shrink(1);
         state.devourHolding = false;
         state.devourTicks = 0;
@@ -585,7 +597,7 @@ public final class TaotieManager {
         }
         // 每秒兜底剥离可能新增的职业标签
         if (p.tickCount % 20 == 0) {
-            stripClassTags(p);
+            if (!practice(p)) stripClassTags(p);
             syncHud(p, state);
         }
         tickDevour(p, state);

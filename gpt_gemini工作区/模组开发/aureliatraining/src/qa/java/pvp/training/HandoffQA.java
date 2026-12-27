@@ -58,9 +58,16 @@ public final class HandoffQA {
                 cmd.performPrefixedCommand(src,"gamemode adventure @s");
                 cmd.performPrefixedCommand(src,"clear @s");
                 cmd.performPrefixedCommand(src,"give @s iron_ingot 7");
+                p.addEffect(new MobEffectInstance(MobEffects.LUCK,1600,1));
                 cmd.performPrefixedCommand(src,"trigger training");
             }
+            case 70->cmd.performPrefixedCommand(src,"trigger al_pick set 1");
+            case 80->{
+                check(p.getTags().contains("al_t1"),"team join");
+                cmd.performPrefixedCommand(src,"trigger al_pick set 5");
+            }
             case 95->{
+                check(!p.getTags().contains("al_t1"),"team leave");
                 check(g!=null && Training.allowed(p),"real welcome to training");
                 Training.request(p,11);
             }
@@ -97,9 +104,13 @@ public final class HandoffQA {
             case 270->{
                 Arrays.sort(times);
                 System.out.println("HANDOFF PERF 16 bots, 100 server ticks, Practice.tick median_us="+times[50]/1000+" p95_us="+times[94]/1000+" max_us="+times[99]/1000);
+                guests.get(15).arena.invite=guests.get(0);
                 for(var a:guests)Training.leave(a.player);
+                check(guests.stream().allMatch(a->a.issued.isEmpty()&&a.shots.isEmpty()&&a.arena.invite==null&&a.player.getInventory().items.stream().noneMatch(Training::loan)),"16 player loan and invite cleanup");
                 check(Training.sessions.size()==1 && guests.stream().allMatch(a->a.targets.isEmpty()&&a.rangeChunks.isEmpty()),"bot cleanup");
                 guests.clear();
+                p.removeEffect(MobEffects.LUCK);
+                p.getAbilities().mayfly=true;p.getAbilities().flying=true;
                 original=g;g.select("warrior");g.games.begin(7);
                 p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST,900,1));
                 Bridge.action(p,1);
@@ -110,6 +121,9 @@ public final class HandoffQA {
             }
             case 290->{
                 check(!Training.inside(p)&&g==null && original.targets.isEmpty() && !original.games.active(),"staged in hall");
+                check(!p.getAbilities().mayfly&&!p.getAbilities().flying,"flight restored");
+                var luck=p.getEffect(MobEffects.LUCK);
+                check(luck!=null&&luck.getAmplifier()==1&&luck.getDuration()<1450&&luck.getDuration()>1200,"removed effect restored after elapsed time");
                 check(!ClassSkillsAPI.hasOverride(p,Practice.ID)&&!p.hasEffect(MobEffects.DAMAGE_BOOST),"skills and buffs cleared");
                 check(b.countItem(Items.IRON_INGOT)==7&&b.countItem(Items.NETHER_STAR)==0&&b.countItem(Items.BOW)==0,"selective cleanup");
             }

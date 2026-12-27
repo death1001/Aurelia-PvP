@@ -56,6 +56,11 @@ final class Games {
         }
         if((g==2||g==3)&&!equip("arcanegrapple:grapple")||g==4&&!equip("magicbroom:magic_broom"))return;
         if(g==7 && (!equip("minecraft:bow")||!Training.lend(s,Items.ARROW,64)))return;
+        s.armory.cleanup();
+        if(Bridge.prefs(p).getBoolean(Practice.SKILLS_DIRTY)){
+            s.resetTrainingSkills(true);
+            s.msg("§e进入竞速/游乐项目，已自动重置训练技能树。");
+        }
         p.closeContainer();s.arena.invite=null;s.clearTargets();
         if(g==5||g==7){
             s.deploy(g==5?0:3,g==5?0:1,g==5?3:25);

@@ -4,7 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="pvploot"
-version="1.0.0"
+version="1.0.1"
 displayName="PvP Loot Chests & Compass"
 description='''
 三种品质专属 PvP 战利品宝箱、局号 0 延迟懒刷新、可热重载 JSON 战利品池与 6 秒低开销穿墙透视寻宝罗盘。

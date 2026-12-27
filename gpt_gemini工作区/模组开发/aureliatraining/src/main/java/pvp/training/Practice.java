@@ -17,13 +17,13 @@ import pvp.classskills.core.PvpCombatUtil;
 import pvp.classskills.ActiveSkillSpec.TargetMode;
 
 final class Practice {
-    static final String ID="aurelia_practice";
+    static final String ID="aurelia_practice", SKILLS_DIRTY="TrainingSkillsDirtyV1";
     static final String[] MODES={"木桩","重甲","玩家护甲","移动靶","击退靶","群体靶","自定义","巨像","多距靶阵"};
     static final int[][] PADS={{130,224,57},{174,224,57},{130,224,72},{174,224,72},
         {119,224,-37},{141,224,-37},{163,224,-37},{185,224,-37},{0,216,-192},{-188,268,-196},{-149,268,-196}};
     record Target(net.minecraft.world.entity.Mob mob,Vec3 home,net.minecraft.world.entity.Entity marker){
         void align(){
-            if(marker!=null && !marker.isRemoved())marker.setPos(mob.getX()-.5,mob.getY()+.6,mob.getZ()+.32);
+            if(marker!=null && !marker.isRemoved() && marker.distanceToSqr(mob.getX()-.5,mob.getY()+.6,mob.getZ()+.32)>1e-6)marker.setPos(mob.getX()-.5,mob.getY()+.6,mob.getZ()+.32);
         }
         void removeMarker(){if(marker!=null)marker.discard();}
     }
@@ -49,6 +49,7 @@ final class Practice {
     final List<Target> targets=new ArrayList<>();
     final ServerPlayer player;
     final Bridge bridge;
+    final Armory armory;
     long shotTick=-1;
     int spawned;
     boolean permitSpawn(){
@@ -85,7 +86,7 @@ final class Practice {
     final Set<net.minecraft.world.item.Item> issued=new HashSet<>();
     int nextPage=-1;
     long lastCast=-100, lastMenu=-10;
-    Practice(ServerPlayer p){player=p;bridge=new Bridge(p);}
+    Practice(ServerPlayer p){player=p;armory=new Armory(this);bridge=new Bridge(p);}
     long time(){return player.serverLevel().getGameTime();}
     void msg(String s){player.sendSystemMessage(Component.literal(s));}
     void clearTargets(){
@@ -175,9 +176,14 @@ final class Practice {
         msg("§6"+MODES[mode]+" §f· "+distance+" 格  §7停手 5 秒后下次命中重新计时。/train 查看统计");
     }
     void tick(){
-        arena.tick();games.tick();
-        if(pad>=9 && line!=null && time()%20==0 && player.distanceToSqr(line)>120*120)clearTargets();
-        if(!rangeChunks.isEmpty() && time()%20==0){
+        armory.tick();arena.tick();games.tick();
+        long now=time();
+        int offset=player.getId();
+        boolean refresh=(now+offset)%20==0;
+        if(refresh && !role.isEmpty() && armory.form<0 && !ClassSkillsAPI.hasOverride(player,ID))sync();
+        if(targets.isEmpty() && pad<0 && shots.isEmpty())return;
+        if(pad>=9 && line!=null && refresh && player.distanceToSqr(line)>120*120)clearTargets();
+        if(!rangeChunks.isEmpty() && refresh){
             if(line!=null && player.distanceToSqr(line)>150*150)clearTargets();
             else keepRange();
         }
@@ -191,14 +197,15 @@ final class Practice {
             t.removeMarker();
             return true;
         });
-        if(unlimited && pad==8 && !targets.isEmpty() && Math.hypot(player.getX()-.5,player.getZ()+191.5)<96 && time()>=nextSupply){
+        if(unlimited && pad==8 && now>=nextSupply && !targets.isEmpty() && Math.hypot(player.getX()-.5,player.getZ()+191.5)<96){
             nextSupply=time()+10;
             player.heal(4);
             if((player.getInventory().countItem(net.minecraft.world.item.Items.ARROW)<32))
                 Training.lend(this,net.minecraft.world.item.Items.ARROW,64);
         }
-        if(!role.isEmpty() && time()%20==0 && !ClassSkillsAPI.hasOverride(player,ID))sync();
         if(targets.isEmpty() && pad>=0)clearTargets();
+        boolean update=(now+offset)%10==0;
+        Component name=null;
         for(var t:targets){
             var m=t.mob;
             Vec3 want=t.home;
@@ -210,16 +217,19 @@ final class Practice {
                 m.teleportTo(want.x,want.y,want.z);m.setDeltaMovement(Vec3.ZERO);
             }
             t.align();
-            if((time()+player.getId())%10==0){
+            if(update){
                 if(m.getHealth()<m.getMaxHealth() && (mode!=6 || time()-meter.last>=100))m.setHealth(m.getMaxHealth());
-                if(meter.hits>0 && time()-meter.last<10 && targets.size()>1)m.setCustomName(Component.literal(meter.brief()));
-                else if(meter.hits>0 && time()-meter.last<110)m.setCustomName(Component.literal("§6"+MODES[mode]+" §7· "+meter.brief()));
+                if(meter.hits>0 && now-meter.last<110){
+                    if(name==null)name=Component.literal(now-meter.last<10 && targets.size()>1?
+                        meter.brief():"§6"+MODES[mode]+" §7· "+meter.brief());
+                    if(!name.equals(m.getCustomName()))m.setCustomName(name);
+                }
             }
         }
         if(meter.hits>0 && time()-meter.last==100)msg(meter.report()+" §a最高连击 "+bestCombo);
     }
     void select(String id){
-        if(ClassSkillsAPI.hasOverride(player,"witherstorm")){msg("§c请先解除变身");return;}
+        if(armory.transformed()){msg("§c请先解除变身");return;}
         var available=ClassSkillRegistry.get().allSkills().stream().filter(k->k.classId().equals(id)).toList();
         if(available.size()<3){msg("§c该职业技能未注册");return;}
         clearSkills();
@@ -235,12 +245,46 @@ final class Practice {
         role="";skills.clear();cooldown.clear();
     }
     void sync(){
-        if(skills.size()!=3 || ClassSkillsAPI.hasOverride(player,"witherstorm"))return;
+        if(skills.size()!=3 || armory.transformed())return;
         var list=skills.stream().map(k->new ClassSkillsAPI.OverrideSlot(k.skillId(),k.displayName(),k.iconItemId(),
                 (int)Math.max(0,cooldown.getOrDefault(k.skillId(),0L)-time()),duration(k))).toList();
         ClassSkillsAPI.setOverride(player,new ClassSkillsAPI.OverrideLoadout(ID,list,this::cast));
     }
-    int duration(ClassSkill s){return arena.active()?s.cooldownTicks():unlimited && pad==8 && Math.hypot(player.getX()-.5,player.getZ()+191.5)<96?Math.max(20,s.cooldownTicks()/8):quick?Math.max(20,s.cooldownTicks()/4):s.cooldownTicks();}
+    int scaledCooldown(int baseTicks){
+        return arena.active()?baseTicks:unlimited && pad==8 && Math.hypot(player.getX()-.5,player.getZ()+191.5)<96?Math.max(20,baseTicks/8):quick?Math.max(20,baseTicks/4):baseTicks;
+    }
+    int duration(ClassSkill s){return scaledCooldown(s.cooldownTicks());}
+    static void runSkillCmd(ServerPlayer p,String subcmd){
+        p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(2).withSuppressedOutput(),"trainskills "+subcmd);
+    }
+    void grantSkillPoints(int amount){
+        if(games.active())return;
+        clearSkills();
+        Bridge.prefs(player).putBoolean(SKILLS_DIRTY,true);
+        runSkillCmd(player,"add "+amount);
+    }
+    void setSkillBudget(int total){
+        if(games.active())return;
+        clearSkills();
+        Bridge.prefs(player).putBoolean(SKILLS_DIRTY,true);
+        runSkillCmd(player,"set "+total);
+    }
+    void resetTrainingSkills(boolean silent){
+        clearSkills();
+        resetTrainingSkills(player,silent);
+    }
+    static void resetTrainingSkills(ServerPlayer p,boolean silent){
+        runSkillCmd(p,silent?"reset silent":"reset");
+        pvp.classskills.ClassSkillsMod.reduceOtherCooldowns(p,"",1.0f);
+        Bridge.prefs(p).remove(SKILLS_DIRTY);
+    }
+    static void clearDirtySkills(ServerPlayer p){
+        if(Bridge.prefs(p).getBoolean(SKILLS_DIRTY))resetTrainingSkills(p,true);
+    }
+    void clearRealCooldowns(){
+        pvp.classskills.ClassSkillsMod.reduceOtherCooldowns(player,"",1.0f);
+        runSkillCmd(player,"clearcd");
+    }
     void cast(ServerPlayer p,int slot){
         if(games.active() && games.mode!=3 && games.mode!=5)return;
         if(arena.protectedNow() || p!=player || !Training.allowed(p) || slot<0 || slot>=skills.size() || time()-lastCast<4)return;

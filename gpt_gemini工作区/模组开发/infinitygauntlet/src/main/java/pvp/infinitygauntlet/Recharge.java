@@ -19,6 +19,7 @@ final class Recharge {
     }
     static boolean active(ServerPlayer p,Stone s){
         var local=p.getCooldowns();var item=Gauntlet.STONES.get(s).get();
+        if(Snap.training(p))return local.isOnCooldown(item);
         long left=leases(p).getLong(s.id())-Snap.now(p);
         if(left>0){
             if(!local.isOnCooldown(item))local.addCooldown(item,(int)Math.min(72000,left));
@@ -27,7 +28,8 @@ final class Recharge {
         return local.isOnCooldown(item);
     }
     static void start(ServerPlayer p,Stone s){
-        int ticks=Settings.COOLDOWNS.get(s).get();leases(p).putLong(s.id(),Snap.now(p)+ticks);
+        int ticks=Settings.COOLDOWNS.get(s).get();
+        if(!Snap.training(p))leases(p).putLong(s.id(),Snap.now(p)+ticks);
         p.getCooldowns().addCooldown(Gauntlet.STONES.get(s).get(),ticks);
     }
     static void sync(ServerPlayer p){for(var s:Stone.values())active(p,s);}

@@ -1,0 +1,37 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "crescentbow:crescent_bow",
+      "required": false
+    },
+    {
+      "id": "starbolt:starbolt_crossbow",
+      "required": false
+    },
+    {
+      "id": "alexweapon:alex_axe",
+      "required": false
+    },
+    {
+      "id": "swordmagic:lan_dao",
+      "required": false
+    },
+    {
+      "id": "thegaze:gaze_staff",
+      "required": false
+    },
+    {
+      "id": "infinitygauntlet:infinity_gauntlet",
+      "required": false
+    },
+    {
+      "id": "captainamerica:shield",
+      "required": false
+    },
+    {
+      "id": "flashbang:flashbang",
+      "required": false
+    }
+  ]
+}

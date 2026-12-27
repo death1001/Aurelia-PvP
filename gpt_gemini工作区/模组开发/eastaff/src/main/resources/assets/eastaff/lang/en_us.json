@@ -17,7 +17,7 @@
   "tooltip.eastaff.crown.head": "§6[%s] §6Gate of Babylon §8· CD %ss",
   "tooltip.eastaff.crown.desc1": "  §7Fixed §f%1$sm §7zone; opens §f%3$s §7portals §f%2$sm §7overhead",
   "tooltip.eastaff.crown.desc2": "  §7%s §7waves of rapid blade rain (~§f%ss§7), up to §e%s §7magic dmg/wave",
-  "tooltip.eastaff.crown.desc3": "  §8Area can be exited; solid roofs block blades",
+  "tooltip.eastaff.crown.desc3": "  §8Super armor while casting (uninterruptible & knockback-immune); solid roofs block blades",
   "subtitles.eastaff.summon": "Vault resonates",
   "subtitles.eastaff.flight": "Blades whistle",
   "subtitles.eastaff.requiem": "Blades dissolve"

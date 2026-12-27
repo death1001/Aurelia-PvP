@@ -8,7 +8,7 @@ import pvp.zulantitan.entity.ZulanAnimationState.DamageCategory;
 import pvp.zulantitan.entity.ZulanAnimationState.FormPhase;
 
 /**
- * 祖蓝泰坦核心状态机、时间轴契约与自适应装甲离线单测（gradle check 自动运行）。
+ * 祖蓝泰坦核心状态机、时间轴契约、自适应装甲、PvP 友军规则与微型泰坦 1/3 伤害规则单测。
  */
 public final class ZulanRuleChecks {
     private static void check(boolean cond, String msg) {
@@ -29,7 +29,7 @@ public final class ZulanRuleChecks {
         check(BodyClip.GRAVITY_PULL.durationTicks == 84, "gravity_pull");
         check(BodyClip.DEPLOY_ORBS.durationTicks == 62, "deploy_orbs");
 
-        // 2. 校验过载/泄压/重启/退出核心材质精确 marker 切换点（对齐 overload_timing.json）
+        // 2. 校验过载/泄压/重启/退出核心材质精确 marker 切换点
         check(ZulanAnimationState.resolveCoreMaterial(FormPhase.NORMAL, 0) == CoreMaterial.NORMAL_BLUE, "normal blue");
         check(ZulanAnimationState.resolveCoreMaterial(FormPhase.OVERLOAD_ENTER, 5.9F) == CoreMaterial.NORMAL_BLUE, "enter <6 blue");
         check(ZulanAnimationState.resolveCoreMaterial(FormPhase.OVERLOAD_ENTER, 6.0F) == CoreMaterial.OVERLOAD_RED, "enter >=6 red");
@@ -47,20 +47,34 @@ public final class ZulanRuleChecks {
         check(Math.abs(ZulanAnimationState.lightSweepProgress(37.5F) - 0.5F) < 1e-4F, "sweep midpoint");
         check(ZulanAnimationState.lightSweepProgress(53.0F) == 1.0F, "sweep cutoff 53");
 
-        // 4. 校验被动「自适应装甲」有限叠层、永不免疫、异类重置与超时衰减
+        // 4. 校验 Boss 自适应装甲有限叠层、永不免疫、异类重置与超时衰减
         AdaptiveArmorTracker tracker = new AdaptiveArmorTracker();
         var r1 = tracker.onDamage(DamageCategory.MELEE, 100, 0.12, 4, 140);
         check(r1.damageMultiplier() == 1.0F && r1.stacks() == 1 && !r1.triggeredFeedback(), "hit 1 no resist");
         var r2 = tracker.onDamage(DamageCategory.MELEE, 110, 0.12, 4, 140);
         check(Math.abs(r2.damageMultiplier() - 0.88F) < 1e-4F && r2.stacks() == 2 && r2.triggeredFeedback(), "hit 2 12% resist");
-        var r5 = tracker.onDamage(DamageCategory.MELEE, 120, 0.12, 4, 140);
-        var r6 = tracker.onDamage(DamageCategory.MELEE, 130, 0.12, 4, 140);
+        tracker.onDamage(DamageCategory.MELEE, 120, 0.12, 4, 140);
+        tracker.onDamage(DamageCategory.MELEE, 130, 0.12, 4, 140);
         var r7 = tracker.onDamage(DamageCategory.MELEE, 140, 0.12, 4, 140);
         check(r7.stacks() == 4 && r7.damageMultiplier() >= 0.30F && Math.abs(r7.damageMultiplier() - 0.64F) < 1e-4F, "capped & never immune");
         var rSwitch = tracker.onDamage(DamageCategory.PROJECTILE, 150, 0.12, 4, 140);
         check(rSwitch.stacks() == 1 && rSwitch.damageMultiplier() == 1.0F, "category switch resets");
         tracker.tickDecay(400, 140);
         check(tracker.stacks() == 0 && tracker.activeCategory() == null, "decay resets");
+
+        // 5. 校验「泰坦协议」迷你自适应装甲（每层 +6%，上限 3 层 = 12% -> 注意 stacks-1，需支持 3 层满 18%？校验计算）
+        AdaptiveArmorTracker proto = new AdaptiveArmorTracker();
+        proto.onDamage(DamageCategory.MAGIC_SKILL, 10, 0.06, 4, 100);
+        proto.onDamage(DamageCategory.MAGIC_SKILL, 20, 0.06, 4, 100);
+        proto.onDamage(DamageCategory.MAGIC_SKILL, 30, 0.06, 4, 100);
+        var p4 = proto.onDamage(DamageCategory.MAGIC_SKILL, 40, 0.06, 4, 100);
+        check(Math.abs(p4.damageMultiplier() - 0.82F) < 1e-4F, "protocol 18% max reduction");
+
+        // 6. 校验 Aurelia-PvP 友军规则：AlbaHall 小队标签优先级高于 fallback
+        check(ZulanAnimationState.areTeamsAllied("al_t1", "al_t1", false), "same alba team always allies");
+        check(!ZulanAnimationState.areTeamsAllied("al_t1", "al_t2", true), "different alba team never allies even if fallback true");
+        check(ZulanAnimationState.areTeamsAllied(null, null, true), "fallback used when alba absent");
+        check(!ZulanAnimationState.areTeamsAllied(null, null, false), "non-allies when fallback false");
 
         System.out.println("[OK] All ZulanRuleChecks passed!");
     }
