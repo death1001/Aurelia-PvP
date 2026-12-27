@@ -37,7 +37,7 @@ public final class WhiteNightCommands {
                 .then(Commands.argument("name", StringArgumentType.word())
                     .suggests((ctx, builder) -> {
                         for (String s : new String[]{
-                            "sword_attack", "holy_verdict", "guard", "guard_counter", "guard_fail",
+                            "rift","step","six_flash","sword_attack", "holy_verdict", "guard", "guard_counter", "guard_fail",
                             "sword_prison", "sword_hunt", "sword_convergence",
                             "phase_transition", "stagger", "death"
                         }) {

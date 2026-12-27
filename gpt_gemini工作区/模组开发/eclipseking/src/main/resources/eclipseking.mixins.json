@@ -1,0 +1,7 @@
+{
+ "required":true, "minVersion":"0.8", "package":"pvp.eclipseking.mixin",
+ "compatibilityLevel":"JAVA_17",
+ "mixins":["InventoryLock","SkillLock","BeforeMatch","RewardHook","RaidOpponents","RaidFriends","RaidTeams"],
+ "client":["KingCamera"],
+ "injectors":{"defaultRequire":1}
+}

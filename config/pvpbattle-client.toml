@@ -25,3 +25,11 @@
 	#Range: 2.0 ~ 30.0
 	shoulderSmoothing = 10.0
 
+[map]
+	#是否在 FTB Chunks M 键大地图上实时显示毒圈遮罩、当前毒圈、下圈预告与进圈指引线
+	showStormOnLargeMap = true
+	#是否在 FTB Chunks M 键大地图上标注奥瑞利亚城墙边界、白昼圣殿、BOSS 刷新点、六大标志战区与城门
+	showLandmarksOnLargeMap = true
+	#新玩家进入奥瑞利亚世界时是否自动注入预探索完整大地图缓存（免去手动跑图）
+	autoSeedAureliaMapCache = true
+

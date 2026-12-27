@@ -17,6 +17,16 @@
       "bones": [
         {
           "name": "shield",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
           "cubes": [
             {
               "origin": [

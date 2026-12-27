@@ -17,12 +17,14 @@ import net.minecraftforge.registries.ForgeRegistries;
 import pvp.classskills.core.PvpCombatUtil;
 
 public final class Guard {
+    static final net.minecraft.resources.ResourceLocation TITAN=net.minecraft.resources.ResourceLocation.parse("zulan_titan:zulan_titan");
     static final String TEMP="aurelia_practice_transient";
     static boolean field(LevelAccessor w){return w instanceof Level l && l.dimension().location().toString().equals(Training.DIM);}
     static boolean blocked(ItemStack stack){
         var id=ForgeRegistries.ITEMS.getKey(stack.getItem());
         if(id==null)return false;
-        return Set.of("witherstorm","infinitygauntlet","ironman","hulk").contains(id.getNamespace()) ||
+        if(Training.loan(stack)&&Armory.permitted(id.toString()))return false;
+        return "infinitygauntlet".equals(id.getNamespace()) ||
             stack.getItem() instanceof BucketItem || stack.getItem() instanceof SpawnEggItem ||
             stack.is(Items.FLINT_AND_STEEL)||stack.is(Items.FIRE_CHARGE)||stack.is(Items.END_CRYSTAL)||stack.is(Items.ENDER_EYE);
     }
@@ -65,6 +67,16 @@ public final class Guard {
         var entity=e.getEntity();
         if(e.getLevel().isClientSide || !Training.inside(entity))return;
         if(e.loadedFromDisk() && entity.getTags().contains(TEMP)){e.setCanceled(true);return;}
+        if(entity instanceof OwnableEntity owned && TITAN.equals(ForgeRegistries.ENTITY_TYPES.getKey(entity.getType()))){
+                var owner=owned.getOwnerUUID();
+                if(owner==null)return;
+                var session=Training.sessions.get(owner);
+                if(session==null||!Training.allowed(session.player)){e.setCanceled(true);return;}
+                session.armory.recall();
+                entity.addTag(TEMP);
+                session.armory.mini=entity;
+            return;
+        }
         if(!(entity instanceof Projectile) && !(entity instanceof OwnableEntity) && !(entity instanceof AreaEffectCloud))return;
         if(entity instanceof ThrownTrident t){
             var data=t.saveWithoutId(new net.minecraft.nbt.CompoundTag());

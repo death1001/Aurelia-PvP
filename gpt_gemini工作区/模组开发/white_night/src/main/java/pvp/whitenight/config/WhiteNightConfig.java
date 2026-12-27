@@ -79,50 +79,50 @@ public final class WhiteNightConfig {
         b.pop();
 
         b.push("melee");
-        MELEE_DAMAGE = b.defineInRange("damage", 7.0, 1.0, 200.0);
+        MELEE_DAMAGE = b.defineInRange("damage", 14.0, 1.0, 200.0);
         MELEE_REACH = b.defineInRange("reach", 4.0, 2.0, 8.0);
         MELEE_COOLDOWN_TICKS = b.defineInRange("cooldownTicks", 24, 8, 200);
         b.pop();
 
         b.push("holy_verdict");
-        HOLY_VERDICT_DAMAGE_1 = b.defineInRange("segment1Damage", 6.0, 1.0, 200.0);
-        HOLY_VERDICT_DAMAGE_2 = b.defineInRange("segment2Damage", 7.0, 1.0, 200.0);
-        HOLY_VERDICT_DAMAGE_3 = b.defineInRange("segment3Damage", 10.0, 1.0, 200.0);
+        HOLY_VERDICT_DAMAGE_1 = b.defineInRange("segment1Damage", 12.0, 1.0, 200.0);
+        HOLY_VERDICT_DAMAGE_2 = b.defineInRange("segment2Damage", 14.0, 1.0, 200.0);
+        HOLY_VERDICT_DAMAGE_3 = b.defineInRange("segment3Damage", 20.0, 1.0, 200.0);
         HOLY_VERDICT_TRIGGER_RANGE = b.defineInRange("triggerRange", 8.0, 3.0, 16.0);
         HOLY_VERDICT_WAVE_RANGE = b.defineInRange("silverWaveRange", 8.0, 3.0, 20.0);
         HOLY_VERDICT_COOLDOWN_TICKS = b.defineInRange("cooldownTicks", 160, 40, 1200);
         b.pop();
 
         b.push("sword_prison");
-        SWORD_PRISON_TRIGGER_RANGE = b.defineInRange("triggerRange", 14.0, 4.0, 32.0);
+        SWORD_PRISON_TRIGGER_RANGE = b.defineInRange("triggerRange", 17.0, 4.0, 32.0);
         SWORD_PRISON_RADIUS = b.defineInRange("radius", 3.5, 2.0, 8.0);
-        SWORD_PRISON_EDGE_DAMAGE = b.defineInRange("edgeMagicDamage", 5.0, 1.0, 100.0);
+        SWORD_PRISON_EDGE_DAMAGE = b.defineInRange("edgeMagicDamage", 10.0, 1.0, 100.0);
         SWORD_PRISON_EDGE_INTERVAL_TICKS = b.defineInRange("edgeDamageIntervalTicks", 15, 5, 100);
         SWORD_PRISON_COOLDOWN_TICKS = b.defineInRange("cooldownTicks", 280, 60, 1600);
         b.pop();
 
         b.push("sword_hunt");
-        SWORD_HUNT_TRIGGER_RANGE = b.defineInRange("triggerRange", 20.0, 6.0, 40.0);
-        SWORD_HUNT_DAMAGE = b.defineInRange("damage", 6.0, 1.0, 100.0);
+        SWORD_HUNT_TRIGGER_RANGE = b.defineInRange("triggerRange", 24.0, 6.0, 40.0);
+        SWORD_HUNT_DAMAGE = b.defineInRange("damage", 12.0, 1.0, 100.0);
         SWORD_HUNT_COOLDOWN_TICKS = b.defineInRange("cooldownTicks", 240, 60, 1600);
         b.pop();
 
         b.push("guard_counter");
-        GUARD_COUNTER_DAMAGE = b.defineInRange("counterDamage", 10.0, 1.0, 200.0);
+        GUARD_COUNTER_DAMAGE = b.defineInRange("counterDamage", 20.0, 1.0, 200.0);
         GUARD_COOLDOWN_TICKS = b.defineInRange("cooldownTicks", 200, 40, 1200);
         GUARD_PHASE2_FAIL_RECOVERY_TICKS = b.defineInRange("phase2FailRecoveryTicks", 20, 16, 40);
         b.pop();
 
         b.push("sword_convergence");
-        CONVERGENCE_TRIGGER_RANGE = b.defineInRange("triggerRange", 16.0, 5.0, 32.0);
+        CONVERGENCE_TRIGGER_RANGE = b.defineInRange("triggerRange", 21.0, 5.0, 32.0);
         CONVERGENCE_RADIUS = b.defineInRange("radius", 5.0, 2.5, 12.0);
-        CONVERGENCE_DAMAGE = b.defineInRange("magicDamage", 14.0, 1.0, 250.0);
+        CONVERGENCE_DAMAGE = b.defineInRange("magicDamage", 28.0, 1.0, 250.0);
         CONVERGENCE_KNOCKBACK = b.defineInRange("knockback", 0.9, 0.0, 4.0);
         CONVERGENCE_COOLDOWN_TICKS = b.defineInRange("cooldownTicks", 480, 100, 2400);
         b.pop();
 
         b.push("phase2");
-        PHASE2_HP_THRESHOLD = b.defineInRange("hpThreshold", 0.40, 0.05, 0.85);
+        PHASE2_HP_THRESHOLD = b.defineInRange("hpThreshold", 0.50, 0.05, 0.85);
         PHASE2_DAMAGE_MULTIPLIER = b.defineInRange("damageMultiplier", 1.10, 1.0, 2.0);
         b.pop();
 

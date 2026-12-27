@@ -35,7 +35,7 @@ abstract class InventoryHandlerMixin {
                 return;
             }
             if (SaiyanManager.isWeaponLocked(inv.player)
-                    && (slot == SaiyanManager.getLockedSlot(inv.player) || slot == 40)) {
+                    && (slot == SaiyanManager.getLockedSlot(inv.player))) {
                 ci.cancel();
             }
         }
@@ -49,7 +49,7 @@ abstract class InventoryHandlerMixin {
         }
         var wrapper = (InvWrapper) (Object) this;
         if (wrapper.getInv() instanceof Inventory inv && SaiyanManager.isWeaponLocked(inv.player)
-                && (slot == SaiyanManager.getLockedSlot(inv.player) || slot == 40)) {
+                && (slot == SaiyanManager.getLockedSlot(inv.player))) {
             cir.setReturnValue(stack);
         }
     }

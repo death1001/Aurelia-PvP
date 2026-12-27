@@ -36,9 +36,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 赛亚人形态装备托管与外置武器锁死闭环（对标灭霸/浩克标准）：
- *  - 变身瞬间：托管原副手与原 4 件护甲（若由指令变身且主手非变身器，也安全托管原主手并临时放入绑定变身器）；
- *    主手锁定为唯一可用的「赛亚人变身器」所在槽位，禁止切换快捷栏、使用外置武器/消耗品或脱卸护甲；
+ * 仅保护变身器与绑定护甲，保留正常快捷栏和副手操作。
  *  - 手持变身器左键触发赛亚人三连击，右键执行进阶或解除变身；
  *  - 解除变身或死亡时精确还原原护甲、副手（及指令变身托管的原主手），遵循 keepInventory 绝不吞物品。
  */
@@ -128,7 +126,7 @@ public final class SaiyanMorphStorage {
         LAST_BLOCK_FEEDBACK.clear();
     }
 
-    /** 锁定玩家装备并托管原护甲与副手，返回锁定槽位与会话 Token。 */
+    /** 锁定玩家装备并托管原护甲，返回锁定槽位与会话 Token。 */
     public static int lockAndStash(ServerPlayer p, UUID token, int preferredSlot) {
         Inventory inv = p.getInventory();
         int lockedSlot = Math.max(0, Math.min(8, preferredSlot));
@@ -137,7 +135,7 @@ public final class SaiyanMorphStorage {
         ItemStack curMain = inv.items.get(lockedSlot);
         boolean replacedMain = !(curMain.getItem() instanceof SaiyanMorpherItem);
         ItemStack stashedMain = replacedMain ? curMain.copy() : ItemStack.EMPTY;
-        ItemStack oldOff = inv.offhand.get(0).copy();
+        ItemStack oldOff = ItemStack.EMPTY; // 兼容旧会话的副手归还
         ItemStack[] oldArmor = new ItemStack[4];
         for (int i = 0; i < 4; i++) {
             ItemStack cur = p.getItemBySlot(ARMOR_SLOTS[i]);
@@ -160,8 +158,7 @@ public final class SaiyanMorphStorage {
             curMain.getOrCreateTag().putUUID(TOKEN, token);
         }
 
-        // 清空副手并穿戴 4 件隐形绑定护甲
-        inv.offhand.set(0, ItemStack.EMPTY);
+        p.stopUsingItem();
         for (EquipmentSlot slot : ARMOR_SLOTS) {
             ItemStack piece = new ItemStack(pieceFor(slot));
             piece.getOrCreateTag().putBoolean(BOUND, true);
@@ -184,41 +181,6 @@ public final class SaiyanMorphStorage {
             }
         }
         return true;
-    }
-
-    /** 确保变身期间主手槽始终保留赛亚人变身器且副手为空，误入物品无损移回背包。 */
-    public static void enforceLockedHands(ServerPlayer p, int lockedSlot, UUID token) {
-        Inventory inv = p.getInventory();
-        if (lockedSlot < 0 || lockedSlot > 8) return;
-        if (inv.selected != lockedSlot) {
-            inv.selected = lockedSlot;
-        }
-        ItemStack off = inv.offhand.get(0);
-        if (!off.isEmpty()) {
-            inv.offhand.set(0, ItemStack.EMPTY);
-            giveBackSafe(p, off, lockedSlot);
-        }
-        ItemStack main = inv.items.get(lockedSlot);
-        if (!(main.getItem() instanceof SaiyanMorpherItem)) {
-            if (!main.isEmpty()) {
-                inv.items.set(lockedSlot, ItemStack.EMPTY);
-                giveBackSafe(p, main, lockedSlot);
-            }
-            // 从背包找回带当前 token 的变身器
-            int found = -1;
-            for (int i = 0; i < inv.items.size(); i++) {
-                ItemStack s = inv.items.get(i);
-                if (s.getItem() instanceof SaiyanMorpherItem && s.hasTag()
-                        && s.getTag().hasUUID(TOKEN) && token.equals(s.getTag().getUUID(TOKEN))) {
-                    found = i;
-                    break;
-                }
-            }
-            if (found >= 0) {
-                inv.items.set(lockedSlot, inv.items.get(found));
-                inv.items.set(found, ItemStack.EMPTY);
-            }
-        }
     }
 
     /** 安全还原所有托管装备并解除变身器锁定标记。 */
@@ -320,6 +282,13 @@ public final class SaiyanMorphStorage {
                 return true;
             }
         }
+        if (p.getOffhandItem().is(SaiyanMod.MOONLIGHT.get())) {
+            if (consume) {
+                p.getOffhandItem().shrink(1);
+                p.inventoryMenu.broadcastChanges();
+            }
+            return true;
+        }
         StashedGear stash = STASHES.get(p.getUUID());
         if (stash != null && !stash.offHand.isEmpty() && stash.offHand.getItem() == SaiyanMod.MOONLIGHT.get()) {
             if (consume) {
@@ -394,48 +363,44 @@ public final class SaiyanMorphStorage {
         event.getDrops().removeAll(remove);
     }
 
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> WEAPONS =
+            net.minecraft.tags.ItemTags.create(SaiyanMod.rl("external_weapons"));
+
+    public static boolean isWeapon(ItemStack stack) {
+        if (stack.isEmpty() || stack.getItem() instanceof SaiyanMorpherItem) return false;
+        var item = stack.getItem();
+        return stack.is(WEAPONS) || item instanceof net.minecraft.world.item.SwordItem
+                || item instanceof net.minecraft.world.item.AxeItem
+                || item instanceof net.minecraft.world.item.ProjectileWeaponItem
+                || item instanceof net.minecraft.world.item.TridentItem
+                || stack.is(net.minecraft.tags.ItemTags.SWORDS)
+                || (!(item instanceof net.minecraft.world.item.DiggerItem)
+                    && stack.getAttributeModifiers(EquipmentSlot.MAINHAND)
+                        .containsKey(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE));
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
-        Player p = event.getEntity();
-        if (!SaiyanManager.isWeaponLocked(p)) return;
-        ItemStack s = event.getItemStack();
-        if (event.getHand() == InteractionHand.MAIN_HAND && s.getItem() instanceof SaiyanMorpherItem) {
-            return; // 允许手持变身器右键（进阶 / 解除 / 切换模式）
+    public static void onInteract(PlayerInteractEvent event) {
+        if (!event.isCancelable() || !SaiyanManager.isWeaponLocked(event.getEntity())) return;
+        if (event instanceof PlayerInteractEvent.RightClickBlock block
+                && event.getItemStack().getItem() instanceof SaiyanMorpherItem) {
+            block.setUseBlock(Event.Result.DENY);
+            return;
         }
-        notifyBlocked(p);
+        if (!isWeapon(event.getItemStack())) return;
+        if (event instanceof PlayerInteractEvent.RightClickBlock block) {
+            block.setUseItem(Event.Result.DENY);
+            return;
+        }
+        notifyBlocked(event.getEntity());
         event.setCancellationResult(InteractionResult.FAIL);
         event.setCanceled(true);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        Player p = event.getEntity();
-        if (!SaiyanManager.isWeaponLocked(p)) return;
-        ItemStack s = event.getItemStack();
-        if (event.getHand() == InteractionHand.MAIN_HAND && s.getItem() instanceof SaiyanMorpherItem) {
-            // 让变身器右键方块时转交给物品本身使用，避免误点箱子/工作台
-            event.setUseBlock(Event.Result.DENY);
-            return;
-        }
-        notifyBlocked(p);
-        event.setUseBlock(Event.Result.DENY);
-        event.setUseItem(Event.Result.DENY);
-        event.setCanceled(true);
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onUseItemStart(LivingEntityUseItemEvent.Start event) {
-        if (event.getEntity() instanceof Player p && SaiyanManager.isWeaponLocked(p)) {
-            if (!(event.getItem().getItem() instanceof SaiyanMorpherItem)) {
-                notifyBlocked(p);
-                event.setCanceled(true);
-            }
-        }
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
-        if (SaiyanManager.isWeaponLocked(event.getEntity())) {
+        if (event.getEntity() instanceof Player p && SaiyanManager.isWeaponLocked(p) && isWeapon(event.getItem())) {
+            notifyBlocked(p);
             event.setCanceled(true);
         }
     }

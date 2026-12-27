@@ -37,7 +37,7 @@ import pvp.saiyan.network.SaiyanActionRequestPacket;
  *  - Z / X / C 使用形态作用域 IKeyConflictContext，仅变身期间激活，与其它模组零冲突，在职业栏正上方绘制同风格第二排
  *  - Ctrl + 右键切换变身器「变身/解除」模式（不触发使用）
  *  - 双击空格（300ms / 6t 窗口）触发限时飞行，同步按住上升状态
- *  - 变身期间左键触发赛亚人三连击（兼容普通模式与 Epic Fight 战斗模式），同时本地锁定 1~9 快捷栏与 F 副手键
+ *  - 变身期间左键触发赛亚人三连击（兼容普通模式与 Epic Fight 战斗模式）
  */
 @Mod.EventBusSubscriber(modid = SaiyanMod.MODID, value = Dist.CLIENT)
 public final class SaiyanClientKeys {
@@ -64,7 +64,16 @@ public final class SaiyanClientKeys {
             "key.saiyan.slot_c", SAIYAN_CTX, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, "key.categories.saiyan");
 
     private static long lastJumpPressMs = -1L;
-    private static long lastClientBlockedMs = 0L;
+    private static boolean attackHeld;
+    private static int lastSwingTick = -1;
+
+    private static void requestCombo(LocalPlayer player) {
+        if (lastSwingTick == player.tickCount) return;
+        lastSwingTick = player.tickCount;
+        ModPackets.CHANNEL.sendToServer(new SaiyanActionRequestPacket(
+                SaiyanActionRequestPacket.TYPE_COMBO_SWING, 0));
+    }
+
     private static boolean barrageKeyHeld = false;
 
     private SaiyanClientKeys() {}
@@ -80,21 +89,12 @@ public final class SaiyanClientKeys {
         event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "saiyan_rage_bar", SaiyanRageHud.OVERLAY);
     }
 
-    public static void onClientWeaponBlocked() {
-        Minecraft mc = Minecraft.getInstance();
-        LocalPlayer p = mc.player;
-        if (p == null) return;
-        long nowMs = System.currentTimeMillis();
-        if (nowMs - lastClientBlockedMs < 450L) return;
-        lastClientBlockedMs = nowMs;
-        p.displayClientMessage(Component.literal("§e赛亚人形态下无法切换外置武器"), true);
-        p.playSound(SoundEvents.NOTE_BLOCK_BASS.value(), 0.55F, 0.7F);
-    }
-
     @SubscribeEvent
     public static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientSaiyanState.clear();
         SaiyanVfxRenderer.clear();
+        attackHeld = false;
+        lastSwingTick = -1;
         barrageKeyHeld = false;
         lastJumpPressMs = -1L;
     }
@@ -108,6 +108,12 @@ public final class SaiyanClientKeys {
 
         ClientSaiyanState.Entry e = ClientSaiyanState.local();
         if (e == null || !e.isTransformed()) return;
+
+        // 战斗模组可能消费原版空挥事件，按键上升沿补发一次。
+        boolean down = mc.options.keyAttack.isDown();
+        if (down && !attackHeld && !player.isUsingItem() && (mc.hitResult == null
+                || mc.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.MISS)) requestCombo(player);
+        attackHeld = down;
 
         while (KEY_Z.consumeClick()) {
             ModPackets.CHANNEL.sendToServer(new SaiyanActionRequestPacket(SaiyanActionRequestPacket.TYPE_CAST_EXTRA_SLOT, 3));
@@ -129,6 +135,20 @@ public final class SaiyanClientKeys {
         }
     }
 
+    // Epic Fight 会在 vanilla startAttack 前吃掉空挥。按实际绑定截获一次按下，
+    // 方块留给原版挖掘，界面内鼠标仍由容器处理。
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST, receiveCanceled = true)
+    public static void onAttackMouse(InputEvent.MouseButton.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.getAction() != GLFW.GLFW_PRESS || mc.screen != null || mc.player == null
+                || !mc.options.keyAttack.matchesMouse(event.getButton()) || mc.player.isUsingItem()) return;
+        ClientSaiyanState.Entry entry = ClientSaiyanState.local();
+        if (entry == null || !entry.isTransformed() || mc.hitResult == null
+                || mc.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) return;
+        requestCombo(mc.player);
+        event.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void onKeyInput(InputEvent.Key event) {
         Minecraft mc = Minecraft.getInstance();
@@ -139,19 +159,11 @@ public final class SaiyanClientKeys {
         int action = event.getAction();
         int key = event.getKey();
 
-        // 锁定期间同步拦截 1~9 快捷栏与 F 副手交换键
-        if (e.isLocked() && action == InputConstants.PRESS) {
-            if (key == mc.options.keySwapOffhand.getKey().getValue()) {
-                onClientWeaponBlocked();
-                return;
-            }
-            for (int i = 0; i < mc.options.keyHotbarSlots.length; i++) {
-                if (key == mc.options.keyHotbarSlots[i].getKey().getValue() && i != e.lockedSlot) {
-                    if (e.lockedSlot >= 0) mc.player.getInventory().selected = e.lockedSlot;
-                    onClientWeaponBlocked();
-                    return;
-                }
-            }
+        if (action == InputConstants.PRESS && e.isTransformed()
+                && mc.options.keyAttack.matches(key, event.getScanCode()) && !mc.player.isUsingItem()
+                && mc.hitResult != null && mc.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.MISS) {
+            requestCombo(mc.player);
+            attackHeld = true;
         }
 
         // 双击跳跃飞行 + 跳跃按住同步
@@ -173,7 +185,7 @@ public final class SaiyanClientKeys {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST, receiveCanceled = true)
     public static void onInteractionTriggered(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
@@ -193,8 +205,10 @@ public final class SaiyanClientKeys {
         // 2. 赛亚人变身期间左键触发三连击（兼容普通模式与 Epic Fight 战斗模式）
         ClientSaiyanState.Entry e = ClientSaiyanState.local();
         if (e != null && e.isTransformed() && event.isAttack()) {
-            ModPackets.CHANNEL.sendToServer(new SaiyanActionRequestPacket(
-                    SaiyanActionRequestPacket.TYPE_COMBO_SWING, 0));
+            if (mc.hitResult != null && mc.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                    && !pvp.saiyan.item.SaiyanMorphStorage.isWeapon(player.getMainHandItem())) return;
+            requestCombo(player);
+            attackHeld = true;
             event.setSwingHand(false);
             event.setCanceled(true);
         }

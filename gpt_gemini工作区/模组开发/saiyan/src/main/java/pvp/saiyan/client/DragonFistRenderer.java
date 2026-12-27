@@ -29,6 +29,10 @@ public final class DragonFistRenderer extends GeoEntityRenderer<DragonFistEntity
         this.scaleHeight = 1.65F;
     }
 
+    // GeckoLib 默认会再次旋转实体。此处只保留发射向量对应的一次旋转。
+    @Override
+    protected void applyRotations(DragonFistEntity entity, PoseStack pose, float age, float yaw, float pt) {}
+
     @Override
     public void render(DragonFistEntity entity, float entityYaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource bufferSource, int packedLight) {
@@ -37,6 +41,13 @@ public final class DragonFistRenderer extends GeoEntityRenderer<DragonFistEntity
         float pitch = Mth.lerp(partialTick, entity.xRotO, entity.getXRot());
         poseStack.mulPose(Axis.YP.rotationDegrees(yaw));
         poseStack.mulPose(Axis.XP.rotationDegrees(-pitch));
+        // 模型龙头位于 (0,25,-100)，将其对准碰撞中心。
+        poseStack.mulPose(Axis.YP.rotationDegrees(180));
+        // 龙身按已飞过的路程展开，尾部始终留在发射点前方。
+        float travel = Math.max(0, entity.tickCount + partialTick - 1) * 1.45F;
+        float extension = Mth.clamp(travel / (15.5F * scaleWidth), 0.045F, 1);
+        poseStack.scale(1, 1, extension);
+        poseStack.translate(0, -25 * scaleHeight / 16.0, 100 * scaleWidth / 16.0);
         super.render(entity, entityYaw, partialTick, poseStack, bufferSource, 0xF000F0);
         poseStack.popPose();
     }

@@ -48,12 +48,15 @@ var ALL_CLASS_CATS = [
     'pvp_skills:support'
 ];
 
+var TRAINING_POINT_SOURCE = 'aurelia_training:practice';
+
 var STANDARD_POINT_SOURCES = [
     'puffish_skills:starting',
     'puffish_skills:commands',
     'puffish_skills:experience',
     'puffish_skills:exchange',
-    'puffish_skills:legacy'
+    'puffish_skills:legacy',
+    TRAINING_POINT_SOURCE
 ];
 
 var QINGGONG_TAGS = {
@@ -531,6 +534,7 @@ PlayerEvents.loggedIn(function (event) {
 ServerEvents.commandRegistry(function (event) {
     var Commands = event.commands;
     var playerArg = event.arguments.PLAYER;
+    var intArg = event.arguments.INTEGER;
 
     function executeReset(ctx, target) {
         if (!target) return 0;
@@ -598,5 +602,125 @@ ServerEvents.commandRegistry(function (event) {
                 }
                 return count;
             })
+    );
+
+    // 训练场专用技能点与洗点桥接指令（供 aureliatraining 内部调用）
+    event.register(
+        Commands.literal('trainskills')
+            .requires(function (src) {
+                return src.hasPermission(2);
+            })
+            .then(
+                Commands.literal('reset')
+                    .executes(function (ctx) {
+                        var target = ctx.source.playerOrException;
+                        resetPlayerToUnclassed(target);
+                        target.tell(Text.of('§a已重置职业与全部技能树（恢复无职业 1 点初始转职点），可按 §bK§a 键重新选职加点。'));
+                        return 1;
+                    })
+                    .then(
+                        Commands.literal('silent')
+                            .executes(function (ctx) {
+                                var target = ctx.source.playerOrException;
+                                resetPlayerToUnclassed(target);
+                                return 1;
+                            })
+                    )
+            )
+            .then(
+                Commands.literal('add')
+                    .then(
+                        Commands.argument('amount', intArg.create(event))
+                            .executes(function (ctx) {
+                                var target = ctx.source.playerOrException;
+                                var amount = Number(intArg.getResult(ctx, 'amount')) || 0;
+                                amount = Math.max(1, Math.min(60, amount));
+
+                                var activeCfg = getVerifiedActiveClass(target);
+                                var targets = activeCfg ? [activeCfg.catId] : ALL_CLASS_CATS;
+                                var firstCat = null;
+                                var appliedDelta = 0;
+
+                                for (var i = 0; i < targets.length; i++) {
+                                    var catId = targets[i];
+                                    if (!PufferfishSkills.hasCategory(catId)) continue;
+                                    if (!PufferfishSkills.isCategoryUnlocked(target, catId)) {
+                                        PufferfishSkills.unlockCategory(target, catId);
+                                    }
+                                    if (!activeCfg && PufferfishSkills.getSpentPoints(target, catId) === 0 && PufferfishSkills.getPointsLeft(target, catId) < 1) {
+                                        PufferfishSkills.setPoints(target, catId, 'puffish_skills:starting', 1);
+                                    }
+                                    var curTotal = PufferfishSkills.getSpentPoints(target, catId) + PufferfishSkills.getPointsLeft(target, catId);
+                                    var delta = Math.max(0, Math.min(amount, 60 - curTotal));
+                                    if (delta > 0) {
+                                        PufferfishSkills.addPoints(target, catId, TRAINING_POINT_SOURCE, delta);
+                                    }
+                                    if (!firstCat) {
+                                        firstCat = catId;
+                                        appliedDelta = delta;
+                                    }
+                                }
+
+                                if (!firstCat) return 0;
+                                if (appliedDelta <= 0) {
+                                    target.tell(Text.of('§e训练技能点已达上限（60 点）。'));
+                                } else {
+                                    var left = PufferfishSkills.getPointsLeft(target, firstCat);
+                                    var total = PufferfishSkills.getSpentPoints(target, firstCat) + left;
+                                    target.tell(Text.of('§a已增加 §e' + appliedDelta + '§a 点训练技能点（当前剩余 §e' + left + '§a / 总计 §e' + total + '§a 点），按 §bK§a 键自由加点！'));
+                                }
+                                return 1;
+                            })
+                    )
+            )
+            .then(
+                Commands.literal('set')
+                    .then(
+                        Commands.argument('total', intArg.create(event))
+                            .executes(function (ctx) {
+                                var target = ctx.source.playerOrException;
+                                var total = Number(intArg.getResult(ctx, 'total')) || 1;
+                                total = Math.max(1, Math.min(60, total));
+
+                                var activeCfg = getVerifiedActiveClass(target);
+                                if (activeCfg) {
+                                    var spent = PufferfishSkills.getSpentPoints(target, activeCfg.catId);
+                                    if (spent > total) {
+                                        target.tell(Text.of('§e当前【' + activeCfg.display + '】已分配 §f' + spent + '§e 点，超过目标档位 §f' + total + '§e 点；请先点击「重置技能树洗点」再切换。'));
+                                        return 0;
+                                    }
+                                    if (!PufferfishSkills.isCategoryUnlocked(target, activeCfg.catId)) {
+                                        PufferfishSkills.unlockCategory(target, activeCfg.catId);
+                                    }
+                                    PufferfishSkills.setPoints(target, activeCfg.catId, TRAINING_POINT_SOURCE, Math.max(0, total - 1));
+                                    var leftActive = PufferfishSkills.getPointsLeft(target, activeCfg.catId);
+                                    target.tell(Text.of('§a已将训练技能点设为 §e' + total + '§a 点档（当前剩余 §e' + leftActive + '§a 点），按 §bK§a 键自由加点！'));
+                                } else {
+                                    var sampleCat = null;
+                                    for (var i = 0; i < ALL_CLASS_CATS.length; i++) {
+                                        var catId = ALL_CLASS_CATS[i];
+                                        if (!PufferfishSkills.hasCategory(catId)) continue;
+                                        if (!PufferfishSkills.isCategoryUnlocked(target, catId)) {
+                                            PufferfishSkills.unlockCategory(target, catId);
+                                        }
+                                        PufferfishSkills.setPoints(target, catId, 'puffish_skills:starting', 1);
+                                        PufferfishSkills.setPoints(target, catId, TRAINING_POINT_SOURCE, Math.max(0, total - 1));
+                                        if (!sampleCat) sampleCat = catId;
+                                    }
+                                    var leftUnclassed = sampleCat ? PufferfishSkills.getPointsLeft(target, sampleCat) : total;
+                                    target.tell(Text.of('§a已将训练技能点设为 §e' + total + '§a 点档（当前剩余 §e' + leftUnclassed + '§a 点），按 §bK§a 键自由加点！'));
+                                }
+                                return 1;
+                            })
+                    )
+            )
+            .then(
+                Commands.literal('clearcd')
+                    .executes(function (ctx) {
+                        var target = ctx.source.playerOrException;
+                        clearPlayerCombatAndCache(target);
+                        return 1;
+                    })
+            )
     );
 });

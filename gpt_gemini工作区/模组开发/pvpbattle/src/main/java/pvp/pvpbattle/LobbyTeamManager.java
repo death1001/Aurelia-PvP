@@ -37,7 +37,8 @@ final class LobbyTeamManager {
         // 玩家可用快捷小队指令（无需 OP 权限，对局中自动禁用）
         dispatcher.register(
             Commands.literal("al_team")
-                .requires(CommandSourceStack::isPlayer)
+                // 允许权限 >= 2 的函数加载源解析 alba:pick，运行期各子命令仍通过 getPlayerOrException() 强制玩家身份
+                .requires(src -> src.isPlayer() || src.hasPermission(2))
                 .then(Commands.literal("menu").executes(ctx -> {
                     openMenu(ctx.getSource().getPlayerOrException());
                     return 1;

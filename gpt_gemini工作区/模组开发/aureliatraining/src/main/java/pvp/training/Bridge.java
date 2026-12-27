@@ -17,24 +17,39 @@ public final class Bridge {
     final List<MobEffectInstance> before;
     final long since;
     final float absorption;
+    final CompoundTag food=new CompoundTag();
+    final boolean flying,mayFly,wasCreative;
+    final float flightSpeed;
     Bridge(ServerPlayer p){
         since=p.server.overworld().getGameTime();
         before=p.getActiveEffects().stream().map(MobEffectInstance::new).toList();
         absorption=p.getAbsorptionAmount();
+        p.getFoodData().addAdditionalSaveData(food);
+        var abilities=p.getAbilities();
+        wasCreative=p.isCreative();flying=abilities.flying;mayFly=abilities.mayfly;flightSpeed=abilities.getFlyingSpeed();
     }
     void restore(ServerPlayer p){
         long elapsed=Math.max(0,p.server.overworld().getGameTime()-since);
-        for(var effect:List.copyOf(p.getActiveEffects())){
-            var original=before.stream().filter(old->old.getEffect()==effect.getEffect()).findFirst().orElse(null);
-            if(original!=null && original.getAmplifier()==effect.getAmplifier() &&
-               (original.isInfiniteDuration() || !effect.isInfiniteDuration() && effect.getDuration()<=original.getDuration()-elapsed+2))continue;
-            p.removeEffect(effect.getEffect());
-            if(original!=null && (original.isInfiniteDuration()||original.getDuration()>elapsed)){
-                p.addEffect(new MobEffectInstance(original.getEffect(),original.isInfiniteDuration()?-1:(int)(original.getDuration()-elapsed),
-                        original.getAmplifier(),original.isAmbient(),original.isVisible(),original.showIcon()));
-            }
+        // Restore even effects which milk, arena entry or a transformation removed entirely.
+        for(var effect:List.copyOf(p.getActiveEffects()))
+            if(before.stream().noneMatch(old->old.getEffect()==effect.getEffect()))p.removeEffect(effect.getEffect());
+        for(var old:before){
+            var current=p.getEffect(old.getEffect());
+            int left=old.isInfiniteDuration()?-1:(int)Math.max(0,old.getDuration()-elapsed);
+            if(current!=null && left!=0 && current.getAmplifier()==old.getAmplifier()
+                    && current.isInfiniteDuration()==old.isInfiniteDuration() && Math.abs(current.getDuration()-left)<=2)continue;
+            p.removeEffect(old.getEffect());
+            if(left!=0)p.addEffect(new MobEffectInstance(old.getEffect(),left,old.getAmplifier(),
+                    old.isAmbient(),old.isVisible(),old.showIcon()));
         }
-        p.setAbsorptionAmount(Math.min(absorption,p.getAbsorptionAmount()));
+        p.getFoodData().readAdditionalSaveData(food);
+        var abilities=p.getAbilities();
+        if(!p.isCreative()&&!p.isSpectator()&&!wasCreative &&
+                (abilities.mayfly!=mayFly || abilities.flying!=flying || abilities.getFlyingSpeed()!=flightSpeed)){
+            abilities.mayfly=mayFly;abilities.flying=flying&&mayFly;
+            abilities.setFlyingSpeed(flightSpeed);p.onUpdateAbilities();
+        }
+        p.setAbsorptionAmount(absorption);
         p.clearFire();p.fallDistance=0;
     }
     static int score(MinecraftServer server,String key){

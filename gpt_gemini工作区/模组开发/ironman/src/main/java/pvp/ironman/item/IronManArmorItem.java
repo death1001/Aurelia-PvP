@@ -1,8 +1,10 @@
 package pvp.ironman.item;
 
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
@@ -27,6 +29,13 @@ public final class IronManArmorItem extends ArmorItem implements GeoItem {
 
     public IronManArmorItem(ArmorMaterial material, Type type, Properties properties) {
         super(material, type, properties);
+    }
+
+    @Override
+    public @Nullable String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
+        return slot == EquipmentSlot.LEGS
+                ? "ironman:textures/models/armor/ironman_layer_2.png"
+                : "ironman:textures/models/armor/ironman_layer_1.png";
     }
 
     @Override

@@ -21,6 +21,22 @@ public final class SaiyanFxModel extends GeoModel<SaiyanFxAnimatable> {
     private static final ResourceLocation ANIM_VOLLEY = SaiyanMod.rl("animations/fx_azure_volley.animation.json");
 
     @Override
+    public void setCustomAnimations(SaiyanFxAnimatable a, long id,
+            software.bernie.geckolib.core.animation.AnimationState<SaiyanFxAnimatable> state) {
+        super.setCustomAnimations(a, id, state);
+        if (a.getActiveFxLayer() != SaiyanAction.FX_AZURE_VOLLEY) return;
+        var volley = getAnimationProcessor().getBone("AzureVolley");
+        if (volley != null) {
+            for (var child : volley.getChildBones()) {
+                if (!"SurgeMantle".equals(child.getName())) {
+                    child.setHidden(true);
+                    child.setChildrenHidden(true);
+                }
+            }
+        }
+    }
+
+    @Override
     public ResourceLocation getModelResource(SaiyanFxAnimatable a) {
         return switch (a.getActiveFxLayer()) {
             case SaiyanAction.FX_SSJ2_RADIAL_BURST -> GEO_RADIAL;

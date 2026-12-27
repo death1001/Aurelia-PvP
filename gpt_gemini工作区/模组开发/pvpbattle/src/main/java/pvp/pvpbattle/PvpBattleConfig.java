@@ -37,6 +37,9 @@ public final class PvpBattleConfig {
     public static final ForgeConfigSpec.BooleanValue SHOW_SQUAD_HUD;
     public static final ForgeConfigSpec.DoubleValue SPECTATE_DEFAULT_DISTANCE;
     public static final ForgeConfigSpec.DoubleValue SPECTATE_SHOULDER_SMOOTHING;
+    public static final ForgeConfigSpec.BooleanValue SHOW_STORM_ON_LARGE_MAP;
+    public static final ForgeConfigSpec.BooleanValue SHOW_LANDMARKS_ON_LARGE_MAP;
+    public static final ForgeConfigSpec.BooleanValue AUTO_SEED_AURELIA_MAP_CACHE;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -91,6 +94,12 @@ public final class PvpBattleConfig {
         c.push("spectate");
         SPECTATE_DEFAULT_DISTANCE = c.comment("附着观战默认后置相机距离（格，滚轮可在 2.5~7.0 间动态调节）").defineInRange("defaultDistance", 4.2D, 2.5D, 7.0D);
         SPECTATE_SHOULDER_SMOOTHING = c.comment("过肩跟随模式下镜头转向平滑系数（越大跟手越快，越小越柔和防晕）").defineInRange("shoulderSmoothing", 10.0D, 2.0D, 30.0D);
+        c.pop();
+
+        c.push("map");
+        SHOW_STORM_ON_LARGE_MAP = c.comment("是否在 FTB Chunks M 键大地图上实时显示毒圈遮罩、当前毒圈、下圈预告与进圈指引线").define("showStormOnLargeMap", true);
+        SHOW_LANDMARKS_ON_LARGE_MAP = c.comment("是否在 FTB Chunks M 键大地图上标注奥瑞利亚城墙边界、白昼圣殿、BOSS 刷新点、六大标志战区与城门").define("showLandmarksOnLargeMap", true);
+        AUTO_SEED_AURELIA_MAP_CACHE = c.comment("新玩家进入奥瑞利亚世界时是否自动注入预探索完整大地图缓存（免去手动跑图）").define("autoSeedAureliaMapCache", true);
         c.pop();
         CLIENT_SPEC = c.build();
     }

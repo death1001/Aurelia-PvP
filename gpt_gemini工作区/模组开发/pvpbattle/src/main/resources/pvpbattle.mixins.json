@@ -2,10 +2,13 @@
   "required": true,
   "minVersion": "0.8.5",
   "package": "pvp.pvpbattle.client.mixin",
+  "plugin": "pvp.pvpbattle.client.mixin.PvpBattleMixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "client": [
     "SpectateCameraMixin",
-    "SpectateMouseMixin"
+    "SpectateMouseMixin",
+    "FtbChunksMapManagerMixin",
+    "FtbChunksRegionMapMixin"
   ],
   "injectors": {
     "defaultRequire": 1

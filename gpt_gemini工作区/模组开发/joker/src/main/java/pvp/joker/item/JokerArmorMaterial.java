@@ -51,7 +51,7 @@ public enum JokerArmorMaterial implements ArmorMaterial {
 
     @Override
     public String getName() {
-        return "joker";
+        return "joker:joker";
     }
 
     @Override

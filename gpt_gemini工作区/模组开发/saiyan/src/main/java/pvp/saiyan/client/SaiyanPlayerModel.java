@@ -14,6 +14,15 @@ import software.bernie.geckolib.model.GeoModel;
  */
 public final class SaiyanPlayerModel extends GeoModel<SaiyanPlayerAnimatable> {
 
+    // 离线动画中的长射线不随碰撞更新，只保留手部聚能，弹道由实际实体和射线绘制。
+    private static final String[] BAKED_TRAILS = {
+            "DragonFlight", "PalmSunCore", "PalmSunWaves",
+            "WaveBeam", "StreamA", "StreamB", "StreamC", "GoldTorrent", "GoldSlipstream",
+            "GoldBreaker1", "GoldBreaker2", "GoldBreaker3", "SolarShot",
+            "VolleyA", "VolleyB", "VolleyC", "VolleyD", "VolleyE", "VolleyF",
+            "VolleyA2", "VolleyB2", "VolleyC2", "VolleyD2", "VolleyE2", "VolleyF2"
+    };
+
     @Override
     public ResourceLocation getModelResource(SaiyanPlayerAnimatable animatable) {
         return animatable.activeVisualForm().geoLocation();
@@ -34,7 +43,28 @@ public final class SaiyanPlayerModel extends GeoModel<SaiyanPlayerAnimatable> {
                                     AnimationState<SaiyanPlayerAnimatable> state) {
         super.setCustomAnimations(animatable, instanceId, state);
         AbstractClientPlayer player = animatable.getBoundPlayer();
-        if (player == null || animatable.isPlayingSkillOrCombo()) return;
+        if (player == null) return;
+        for (String name : BAKED_TRAILS) {
+            CoreGeoBone bone = getAnimationProcessor().getBone(name);
+            if (bone != null) {
+                bone.setHidden(true);
+                bone.setChildrenHidden(true);
+            }
+        }
+        if (animatable.isPlayingSkillOrCombo()) return;
+
+        float partial = animatable.getPartialTick();
+        if (player.onGround() && !player.isInWater() && !animatable.getBoundState().isFlying()) {
+            float stride = Mth.clamp(player.walkAnimation.speed(partial), 0, 1);
+            float phase = player.walkAnimation.position(partial) * 0.6662F;
+            float swing = Mth.cos(phase) * stride;
+            swingBone("RightLeg", swing * 1.1F);
+            swingBone("LeftLeg", -swing * 1.1F);
+            swingBone("RightLowerLeg", -Math.max(0, Mth.sin(phase)) * stride * 0.55F);
+            swingBone("LeftLowerLeg", -Math.max(0, -Mth.sin(phase)) * stride * 0.55F);
+            swingBone("RightArm", -swing * 0.75F);
+            swingBone("LeftArm", swing * 0.75F);
+        }
 
         // 非技能动作期间启用自然头部视线追踪
         CoreGeoBone head = getAnimationProcessor().getBone("Head");
@@ -44,8 +74,13 @@ public final class SaiyanPlayerModel extends GeoModel<SaiyanPlayerAnimatable> {
             float headYaw = Mth.rotLerp(pt, player.yHeadRotO, player.yHeadRot);
             float netYaw = Mth.clamp(Mth.wrapDegrees(headYaw - bodyYaw), -50.0F, 50.0F);
             float pitch = Mth.clamp(Mth.lerp(pt, player.xRotO, player.getXRot()), -35.0F, 35.0F);
-            head.setRotY(head.getRotY() - netYaw * Mth.DEG_TO_RAD);
-            head.setRotX(head.getRotX() - pitch * Mth.DEG_TO_RAD);
+            head.setRotY(-netYaw * Mth.DEG_TO_RAD);
+            head.setRotX(-pitch * Mth.DEG_TO_RAD);
         }
+    }
+
+    private void swingBone(String name, float angle) {
+        CoreGeoBone bone = getAnimationProcessor().getBone(name);
+        if (bone != null) bone.setRotX(angle);
     }
 }

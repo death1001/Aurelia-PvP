@@ -8,6 +8,7 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -41,7 +42,7 @@ public final class Magic {
         // Deduct first: two inputs received in the same server tick cannot duplicate a spell.
         cds[slot-1]=now+Config.cooldown(slot);p.getPersistentData().putLongArray(TIMES,cds);
         Net.near(p.serverLevel(),p.position(),new Net.Motion(p.getId(),slot,p.level().getGameTime()));
-        if(net.minecraftforge.fml.ModList.get().isLoaded("epicfight"))EpicArts.play(p,slot);
+        if(net.minecraftforge.fml.ModList.get().isLoaded("epicfight")){EpicArts.play(p,slot);if(slot==3)EpicArts.superArmor(p);}
         if(slot==3)play(p.serverLevel(),p.position(),Ea.SUMMON.get(),1f,1f);
         casts.put(p.getUUID(),new Cast(p.serverLevel(),slot,p.level().getGameTime()+(slot==1?14:slot==2?17:52)));
         hud(p);return true;
@@ -149,16 +150,23 @@ public final class Magic {
             play(s.w,o,Ea.VOLLEY.get(),.86f,.94f+(n%5)*.03f);
         }broadcast(s,new Net.Wave(c.id(),n,true,a));
     }
+    @SubscribeEvent public static void knockback(LivingKnockBackEvent e){
+        if(e.getEntity() instanceof ServerPlayer p){
+            var cast=casts.get(p.getUUID());
+            if(cast!=null&&cast.slot==3)e.setCanceled(true);
+        }
+    }
     @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event){
         if(event.phase!=TickEvent.Phase.END)return;var srv=event.getServer();
         for(var id:List.copyOf(casts.keySet())){
             var cast=casts.get(id);
             var player=srv.getPlayerList().getPlayer(id);
             if(cast==null)continue;
-            if(player==null||player.level()!=cast.level||!Ea.holding(player)||player.hurtTime>0){
+            if(player==null||player.level()!=cast.level||!Ea.holding(player)||(cast.slot!=3&&player.hurtTime>0)){
                 casts.remove(id);
                 if(player!=null)Net.near(cast.level,player.position(),new Net.Motion(player.getId(),0,0));
             }else if(cast.level.getGameTime()>=cast.fire)resolveCast(player);
+            else if(cast.slot==3&&net.minecraftforge.fml.ModList.get().isLoaded("epicfight"))EpicArts.superArmor(player);
         }
         grace.values().removeIf(v->v.w.getGameTime()>=v.until);
         for(var it=bonds.values().iterator();it.hasNext();){

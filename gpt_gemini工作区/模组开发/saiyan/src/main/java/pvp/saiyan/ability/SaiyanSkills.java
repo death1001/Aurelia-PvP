@@ -36,7 +36,7 @@ import java.util.UUID;
  * 五档 × 六键（共 30 个技能）完整服务端执行器：
  *  - 统一合法性/冷却/共享族冷却校验（拒绝或无合法目标不扣冷却）
  *  - 串行连招状态机严格按服务器 tick 推进（绝不用客户端回调或 sleep）
- *  - 完整落实超三 C / 超四 C 承诺降级、前摇打断防刷锁与每目标原始伤害封顶
+ *  - 完整落实超三 C / 超四 C 承诺降级与每目标原始伤害封顶
  */
 public final class SaiyanSkills {
     private static final Random RNG = new Random();
@@ -125,26 +125,20 @@ public final class SaiyanSkills {
     }
 
     private static ActiveCast buildActiveCast(ServerPlayer sp, SaiyanPlayerData d, SaiyanSkillId skill) {
-        ActiveCast cast = new ActiveCast(skill, sp.position());
+        ActiveCast cast = new ActiveCast(skill);
         int superCharge = SaiyanConfig.superKameChargeTicks();
         int bigBangCharge = SaiyanConfig.bigBangChargeTicks();
         int genkiCharge = SaiyanConfig.genkiDamaChargeTicks();
 
         switch (skill) {
             case BASE_V -> {
-                cast.allowMovement = true;
-                cast.cancelableByMove = false;
                 cast.queue.add(new CastStep(Kind.KI_BLAST, 8, 1, 12, 8.0D, 8.0D, 25.0D, 0.35D, 1.0F));
             }
             case BASE_B -> {
-                cast.allowMovement = true;
-                cast.cancelableByMove = false;
                 cast.sharedRawCapPerTarget = 20.0D;
                 cast.queue.add(new CastStep(Kind.KI_BARRAGE, 6, 40, 8, 4.0D, 20.0D, 20.0D, 0.28D, 1.0F));
             }
             case SSJ1_V -> {
-                cast.allowMovement = true;
-                cast.cancelableByMove = false;
                 cast.sharedRawCapPerTarget = 28.0D;
                 cast.queue.add(new CastStep(Kind.KI_BARRAGE, 6, 40, 8, 4.5D, 28.0D, 22.0D, 0.30D, 1.0F));
             }
@@ -153,11 +147,9 @@ public final class SaiyanSkills {
                 cast.queue.add(new CastStep(Kind.KAMEHAMEHA, 12, 24, 16, 6.0D, 24.0D, 35.0D, 1.2D, 1.0F));
             }
             case BASE_X -> {
-                cast.cancelableByMove = false;
                 cast.queue.add(new CastStep(Kind.KAIOKEN, 48, 1, 4, 0.0D, 0.0D, 0.0D, 0.0D, 1.0F));
             }
             case SSJ1_Z -> {
-                cast.cancelableByMove = false;
                 cast.queue.add(new CastStep(Kind.KAIOKEN, 48, 1, 4, 0.0D, 0.0D, 0.0D, 0.0D, 2.0F)); // scale=2 标记超一版
             }
             case BASE_C -> {
@@ -178,8 +170,6 @@ public final class SaiyanSkills {
                 cast.queue.add(new CastStep(Kind.RADIAL_BURST, 80, 1, 16, 16.0D, 16.0D, 10.0D, 10.0D, 1.0F));
             }
             case SSJ2_X -> {
-                cast.allowMovement = true;
-                cast.cancelableByMove = false;
                 cast.sharedRawCapPerTarget = 24.0D;
                 cast.queue.add(new CastStep(Kind.AZURE_VOLLEY, 10, 54, 8, 5.0D, 24.0D, 28.0D, 1.1D, 1.0F));
             }
@@ -213,7 +203,6 @@ public final class SaiyanSkills {
                 // 最后一点气释放：超龟持续 3 倍（上限 48）+ 龙拳 1.5 倍；首个伤害阶段启动即承诺降超二清怒
                 cast.sharedRawCapPerTarget = 75.0D;
                 cast.commitDowngradeForm = SaiyanForm.SSJ2;
-                cast.preDamageInterruptLockTicks = 600; // 30s 防刷锁
                 cast.queue.add(new CastStep(Kind.SUPER_KAMEHAMEHA, 48, 96, 8, 6.0D, 48.0D, 44.0D, 2.1D, 1.0F));
                 cast.queue.add(new CastStep(Kind.DRAGON_FIST, 36, 56, 16, 27.0D, 27.0D, 32.0D, 2.4D, 1.5F));
                 sp.displayClientMessage(Component.literal("§c【最后一点气释放】倾尽全力！（释放后将退回超二并清怒）"), true);
@@ -233,14 +222,12 @@ public final class SaiyanSkills {
                 cast.queue.add(new CastStep(Kind.KAME_10X, 60, 40, 16, 7.5D, 40.0D, 46.0D, 2.6D, 1.0F));
             }
             case SSJ4_X -> {
-                cast.cancelableByMove = false;
                 cast.queue.add(new CastStep(Kind.SSJ4_LIMIT_BREAK, 48, 1, 4, 0.0D, 0.0D, 0.0D, 0.0D, 1.0F));
             }
             case SSJ4_C -> {
                 // 100 倍超级龟派气功：默认 80t(4s) 可配至 30s，单目标上限 60；首个伤害阶段启动即承诺退回普通清怒
                 cast.sharedRawCapPerTarget = 60.0D;
                 cast.commitDowngradeForm = SaiyanForm.NORMAL;
-                cast.preDamageInterruptLockTicks = 1200; // 60s 防刷锁
                 int beamDur = SaiyanConfig.ssj4Kame100xDurationTicks();
                 cast.queue.add(new CastStep(Kind.KAME_100X, 64, beamDur, 20, 8.0D, 60.0D, 54.0D, 3.6D, 1.0F));
                 sp.displayClientMessage(Component.literal("§c【100 倍超级龟派气功】终极聚能！（释放后将解除全部变身）"), true);
@@ -250,47 +237,12 @@ public final class SaiyanSkills {
         return cast;
     }
 
-    /** 受击或明显位移打断当前可打断的施法/前摇/连招。 */
-    public static void interruptCast(ServerPlayer sp, SaiyanPlayerData d, String reason) {
-        ActiveCast cast = d.activeCast;
-        if (cast == null) return;
-        long now = sp.level().getGameTime();
-
-        // 若已经进入超三 C / 超四 C 的首个真实伤害阶段，中断也必须执行承诺降级与清怒
-        if (cast.commitDowngradeForm != null) {
-            if (cast.damagePhaseCommitted) {
-                sp.displayClientMessage(Component.literal("§c" + reason + "，终结技中断并触发形态代价！"), true);
-                applyCommitmentDowngrade(sp, d, cast.commitDowngradeForm, now);
-                return;
-            } else if (cast.preDamageInterruptLockTicks > 0) {
-                // 伤害前被打断：不降级但启动防刷锁
-                d.startCooldown(cast.rootSkill, now, cast.preDamageInterruptLockTicks);
-                sp.displayClientMessage(Component.literal("§e" + reason + "，技能取消（触发防刷冷却）"), true);
-            }
-        } else {
-            sp.displayClientMessage(Component.literal("§e" + reason + "，技能被打断"), true);
-        }
-
-        d.clearActionToIdle(now);
-        SaiyanManager.syncClassSkills(sp, d);
-        SaiyanManager.broadcastSnapshot(sp, false);
-    }
-
     public static void tickActiveCast(ServerPlayer sp, SaiyanPlayerData d, long now) {
         ActiveCast cast = d.activeCast;
         if (cast == null || cast.currentStep == null) return;
 
         CastStep step = cast.currentStep;
         long elapsed = now - step.stepStartTick;
-
-        // 检查明显位移取消（仅在禁止移动的蓄力前摇期间，只转视角不取消）
-        if (cast.cancelableByMove && elapsed < step.chargeTicks) {
-            double movedSq = sp.position().subtract(cast.startPos).horizontalDistanceSqr();
-            if (movedSq > 0.36D) { // 移动超过 0.6 格视为明显位移
-                interruptCast(sp, d, "移动");
-                return;
-            }
-        }
 
         // ── 阶段 1：蓄力前摇期 ──
         if (elapsed < step.chargeTicks) {
@@ -344,7 +296,6 @@ public final class SaiyanSkills {
         }
 
         cast.currentStep = next;
-        cast.startPos = sp.position();
         next.stepStartTick = now;
 
         d.action = cast.queue.isEmpty() ? SaiyanAction.CHARGE : SaiyanAction.COMPOSITE;
@@ -390,13 +341,12 @@ public final class SaiyanSkills {
                     case KAME_10X         -> 0xFFFFC947;
                     default               -> 0xFFFFF4B8;
                 };
-                Vec3 eye = sp.getEyePosition().add(0, -0.15D, 0);
+                Vec3 eye = sp.getEyePosition();
                 Vec3 look = sp.getLookAngle().normalize();
-                double actualLen = raycastBeamLength(sp, eye, look, step.beamRange);
                 SaiyanVfxPacket.sendToNearby(sl, eye, new SaiyanVfxPacket(
                         SaiyanVfxPacket.VFX_BEAM, sp.getUUID(),
                         eye.x, eye.y, eye.z, look.x, look.y, look.z,
-                        (float) step.beamRadius, (float) actualLen,
+                        (float) step.beamRadius, (float) step.beamRange,
                         step.activeTicks, c1, c2));
                 sl.playSound(null, sp.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM,
                         SoundSource.PLAYERS, step.kind == Kind.KAME_100X ? 2.0F : 1.35F,
@@ -420,7 +370,7 @@ public final class SaiyanSkills {
             case GENKI_DAMA -> {
                 Vec3 origin = sp.getEyePosition().add(0, 4.8D, 0).add(sp.getLookAngle().scale(2.5D));
                 KiProjectileEntity orb = KiProjectileEntity.create(
-                        sp, KiProjectileEntity.KIND_GENKI_DAMA, origin, sp.getLookAngle(),
+                        sp, KiProjectileEntity.KIND_GENKI_DAMA, origin, aimedDirection(sp, origin, step.beamRange),
                         0.18D, step.beamRange, 30.0D, 8.0D,
                         14.0D, 4.8F, 0xFF33A6FF, 0xFFEAFBFF,
                         mult, cast.sharedRawCapPerTarget, cast.dealtRawByTarget);
@@ -543,7 +493,7 @@ public final class SaiyanSkills {
 
     private static void executeBeamPulse(ServerPlayer sp, ActiveCast cast, CastStep step, double mult) {
         ServerLevel sl = sp.serverLevel();
-        Vec3 eye = sp.getEyePosition().add(0, -0.15D, 0);
+        Vec3 eye = sp.getEyePosition();
         Vec3 dir = sp.getLookAngle().normalize();
         double actualLen = raycastBeamLength(sp, eye, dir, step.beamRange);
         Vec3 end = eye.add(dir.scale(actualLen));
@@ -566,7 +516,7 @@ public final class SaiyanSkills {
             double allowCast = SaiyanMath.clampRawAccumulatedDamage(castDealt, allowStep, cast.sharedRawCapPerTarget);
             if (allowCast <= 0.001D) continue;
 
-            if (SaiyanManager.dealSkillDamage(sp, target, (float) (allowCast * mult), true)) {
+            if (SaiyanManager.dealSkillDamage(sp, target, (float) (allowCast * mult))) {
                 step.stepRawByTarget.put(target.getUUID(), stepDealt + allowCast);
                 cast.dealtRawByTarget.put(target.getUUID(), castDealt + allowCast);
                 target.setDeltaMovement(dir.x * 0.32D, 0.08D, dir.z * 0.32D);
@@ -592,7 +542,7 @@ public final class SaiyanSkills {
             double castDealt = cast.dealtRawByTarget.getOrDefault(victim.getUUID(), 0.0D);
             double allow = SaiyanMath.clampRawAccumulatedDamage(castDealt, step.perHitRaw, cast.sharedRawCapPerTarget);
             if (allow <= 0.001D) continue;
-            if (SaiyanManager.dealSkillDamage(sp, victim, (float) (allow * mult), true)) {
+            if (SaiyanManager.dealSkillDamage(sp, victim, (float) (allow * mult))) {
                 cast.dealtRawByTarget.put(victim.getUUID(), castDealt + allow);
                 Vec3 away = victim.position().subtract(sp.position());
                 if (away.lengthSqr() > 1.0e-4D) away = away.normalize();
@@ -630,7 +580,7 @@ public final class SaiyanSkills {
                     SaiyanMath.clampRawAccumulatedDamage(stepDealt, step.perHitRaw, step.targetRawCap),
                     cast.sharedRawCapPerTarget);
             if (allow <= 0.001D) continue;
-            if (SaiyanManager.dealSkillDamage(sp, target, (float) (allow * mult), true)) {
+            if (SaiyanManager.dealSkillDamage(sp, target, (float) (allow * mult))) {
                 step.stepRawByTarget.put(target.getUUID(), stepDealt + allow);
                 cast.dealtRawByTarget.put(target.getUUID(), castDealt + allow);
             }
@@ -639,7 +589,7 @@ public final class SaiyanSkills {
         sl.playSound(null, sp.blockPosition(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.7F, 1.45F);
         SaiyanVfxPacket.sendToNearby(sl, eye, new SaiyanVfxPacket(
                 SaiyanVfxPacket.VFX_AZURE_BOLT, sp.getUUID(),
-                eye.x, eye.y - 0.1D, eye.z, dir.x, dir.y, dir.z,
+                eye.x, eye.y, eye.z, dir.x, dir.y, dir.z,
                 0.45F, (float) actualLen, 8, 0xFF35B8FF, 0xFFE6FAFF));
     }
 
@@ -764,12 +714,23 @@ public final class SaiyanSkills {
         sl.playSound(null, sp.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.05F, 1.35F);
     }
 
+    // 从头顶发射时，向准星射线上的首个实体或方块收束。
+    private static Vec3 aimedDirection(ServerPlayer sp, Vec3 origin, double range) {
+        Vec3 eye = sp.getEyePosition(), look = sp.getLookAngle();
+        Vec3 ray = look.scale(raycastBeamLength(sp, eye, look, range));
+        Vec3 end = eye.add(ray);
+        var hit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(
+                sp, eye, end, sp.getBoundingBox().expandTowards(ray).inflate(1),
+                e -> e instanceof LivingEntity le && le.isPickable() && !AllyCheck.isFriendly(sp, le), ray.lengthSqr());
+        return (hit == null ? end : hit.getLocation()).subtract(origin).normalize();
+    }
+
     private static double raycastBeamLength(ServerPlayer sp, Vec3 start, Vec3 dir, double maxRange) {
         Vec3 end = start.add(dir.scale(maxRange));
         BlockHitResult hit = sp.level().clip(new ClipContext(start, end,
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, sp));
         if (hit.getType() == HitResult.Type.BLOCK) {
-            return Math.max(1.0D, hit.getLocation().distanceTo(start));
+            return hit.getLocation().distanceTo(start);
         }
         return maxRange;
     }

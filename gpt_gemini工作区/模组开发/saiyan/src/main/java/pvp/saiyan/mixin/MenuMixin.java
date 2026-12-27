@@ -29,7 +29,7 @@ abstract class MenuMixin {
         int lockedSlot = SaiyanManager.getLockedSlot(player);
         if (lockedSlot < 0) return;
 
-        if (type == ClickType.SWAP && (button == lockedSlot || button == 40)) {
+        if (type == ClickType.SWAP && (button == lockedSlot)) {
             SaiyanMorphStorage.notifyBlocked(player);
             ci.cancel();
             return;
@@ -39,7 +39,7 @@ abstract class MenuMixin {
             Slot slot = menu.getSlot(index);
             if (slot.container == player.getInventory()) {
                 int invIdx = slot.getContainerSlot();
-                if (invIdx == lockedSlot || invIdx == 40 || (invIdx >= 36 && invIdx <= 39)) {
+                if (invIdx == lockedSlot || (invIdx >= 36 && invIdx <= 39)) {
                     SaiyanMorphStorage.notifyBlocked(player);
                     ci.cancel();
                 }

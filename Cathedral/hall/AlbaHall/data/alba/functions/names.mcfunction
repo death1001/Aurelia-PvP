@@ -1,3 +1,6 @@
 execute if score #state alba matches 0 run data modify entity @e[tag=al_label,x=13680,y=79,z=-2356,distance=..3,limit=1] text set value '{"text":"✦ 开始游戏 ✦ · 右键金星","color":"gold","bold":true}'
 execute if score #state alba matches 1 run data modify entity @e[tag=al_label,x=13680,y=79,z=-2356,distance=..3,limit=1] text set value '{"text":"✦ 启程倒计时 ✦","color":"gold","bold":true}'
 execute if score #state alba matches 2 run data modify entity @e[tag=al_label,x=13680,y=79,z=-2356,distance=..3,limit=1] text set value '{"text":"✦ 已启程 · 房主重置 ✦","color":"gold","bold":true}'
+execute if score #state alba matches 0 run data modify entity @e[tag=al_label,x=13701,y=79,z=-2348,distance=..3,limit=1] text set value '[{"text":"✦ 训练场 ✦","color":"light_purple","bold":true},{"text":"\\n右键进入训练场","color":"white"}]'
+execute if score #state alba matches 1 run data modify entity @e[tag=al_label,x=13701,y=79,z=-2348,distance=..3,limit=1] text set value '[{"text":"✦ 训练场 ✦","color":"gray","bold":true},{"text":"\\n启程倒计时中","color":"white"}]'
+execute if score #state alba matches 2 run data modify entity @e[tag=al_label,x=13701,y=79,z=-2348,distance=..3,limit=1] text set value '[{"text":"✦ 训练场 ✦","color":"gray","bold":true},{"text":"\\n比赛进行中","color":"white"}]'

@@ -145,4 +145,33 @@ public final class WorldChecks {
             });
         });
     }
+    @GameTest(template="empty",timeoutTicks=120,batch="superArmor")
+    public static void crownSuperArmor(GameTestHelper g){
+        var w=g.getLevel();
+        var near=g.absolutePos(new BlockPos(4,11,4));var base=new BlockPos(near.getX(),156,near.getZ());
+        for(int x=-3;x<=3;x++)for(int z=-3;z<=3;z++)w.setBlockAndUpdate(base.offset(x,-1,z),Blocks.STONE.defaultBlockState());
+        var o=Vec3.atBottomCenterOf(base);
+        var p=actor(w,o);var p2=actor(w,o.add(2,0,0));
+        p.addTag("al_t1");p2.addTag("al_t1");
+        long beforeId=Magic.lastId();
+        check(g,Magic.cast(p,3)&&Magic.windingUp(p),"C windup starts");
+        check(g,Magic.cast(p2,1)&&Magic.windingUp(p2),"Z windup starts");
+        g.runAfterDelay(5,()->{
+            p.hurt(w.damageSources().fellOutOfWorld(),2f);
+            p2.hurt(w.damageSources().fellOutOfWorld(),2f);
+            p.knockback(1.0,1.0,0.0);
+            check(g,p.getDeltaMovement().horizontalDistanceSqr()<1e-6,"C windup cancels knockback");
+        });
+        g.runAfterDelay(8,()->{
+            check(g,Magic.windingUp(p),"C windup is not interrupted by hurtTime");
+            check(g,!Magic.windingUp(p2),"Z windup is still interrupted by hurtTime");
+        });
+        g.runAfterDelay(56,()->{
+            check(g,!Magic.windingUp(p),"C windup completes after 52 ticks");
+            check(g,Magic.lastId()>beforeId&&Magic.active(Magic.lastId())!=null,"Gate of Babylon fires after super-armor windup");
+            var players=w.getServer().getPlayerList();
+            players.remove(p);players.remove(p2);
+            g.succeed();
+        });
+    }
 }

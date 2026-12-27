@@ -35,13 +35,6 @@ import org.jetbrains.annotations.Nullable;
 import pvp.whitenight.config.WhiteNightConfig;
 import pvp.whitenight.entity.VesperAnimationState.BodyClip;
 import pvp.whitenight.entity.VesperAnimationState.SwordSkill;
-import pvp.whitenight.entity.VesperAnimationState.SwordSlot;
-import pvp.whitenight.entity.VesperBladeTrajectory.Anchors;
-import pvp.whitenight.entity.VesperBladeTrajectory.Pose;
-import pvp.whitenight.entity.VesperBladeTrajectory.Vec3d;
-import pvp.whitenight.network.WhiteNightNetwork;
-import pvp.whitenight.network.WhiteNightNetwork.SwordCastSyncS2C;
-import pvp.whitenight.network.WhiteNightNetwork.VisualCueS2C;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -67,7 +60,7 @@ import java.util.UUID;
  * 定位：三格敏捷中立剑士 Boss。
  * - 默认沉眠中立（dormant_idle），未受攻击时不主动追击，不显示 Boss 血条；
  * - 玩家攻击后立即进入敌对状态（wake_alert -> 战斗），并追踪仇恨列表；
- * - 五大核心技能 + 普攻 + 六剑独立槽位系统 + 40% 血量二阶段「无冕圣骸」（支持近战与悬剑并发）；
+ * - 高速剑技 + 普攻 + 六剑独立槽位系统 + 50% 血量二阶段「无冕圣骸」（支持近战与悬剑并发）；
  * - 所有命中判定、安全落点、遮挡与槽位状态均由服务端权威计算，客户端仅基于快照插值渲染。
  */
 public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
@@ -76,17 +69,6 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<Integer> DATA_BODY_SEQ =
         SynchedEntityData.defineId(VesperCantorEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_BODY_ELAPSED =
-        SynchedEntityData.defineId(VesperCantorEntity.class, EntityDataSerializers.INT);
-
-    private static final EntityDataAccessor<Integer> DATA_SWORD_SKILL =
-        SynchedEntityData.defineId(VesperCantorEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> DATA_SWORD_SEQ =
-        SynchedEntityData.defineId(VesperCantorEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> DATA_SWORD_ELAPSED =
-        SynchedEntityData.defineId(VesperCantorEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> DATA_ACTIVE_SWORD_MASK =
-        SynchedEntityData.defineId(VesperCantorEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> DATA_DETACHED_SWORD_MASK =
         SynchedEntityData.defineId(VesperCantorEntity.class, EntityDataSerializers.INT);
 
     private static final EntityDataAccessor<Integer> DATA_PHASE =
@@ -107,7 +89,7 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
     private final Map<UUID, Double> aggroTable = new HashMap<>();
     private int noTargetTicks = 0;
 
-    // 阶段锁存（首次 <= 40% HP 锁存，回血不回退）
+    // 阶段锁存（首次 <= 50% HP 锁存，回血不回退）
     private boolean phase2ThresholdTriggered = false;
     private boolean phase2Pending = false;
     private int actionSeqCounter = 0;
@@ -127,27 +109,12 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
 
     // 近战/反刃运行时状态
     private final Set<UUID> seg1HitSet = new HashSet<>();
-    private final Set<UUID> seg2HitSet = new HashSet<>();
-    private final Set<UUID> seg3HitSet = new HashSet<>();
-    private boolean silverWaveFired = false;
     private boolean guardCounterTriggered = false;
-    private UUID guardAttackerUuid = null;
     private int currentBodyDurationOverride = -1;
-
-    // 独立悬剑施法权威状态
-    private UUID activeCastId = null;
-    private int activeCastSeq = 0;
-    private Anchors activeAnchors = null;
-    private final UUID[] huntTargetUuids = new UUID[3];
-    private final boolean[] huntBladeHitDone = new boolean[3];
-    private final Set<UUID> swordAoEHitSet = new HashSet<>();
-    private final Map<UUID, Long> prisonEdgeCooldowns = new HashMap<>();
-    private Vec3d convergenceResolvedImpact = null;
-    private boolean convergenceImpactCueSent = false;
 
     // 客户端本地动画序号去重
     private int clientLastBodySeq = -1;
-    private int clientLastSwordSeq = -1;
+
 
     public VesperCantorEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -167,7 +134,7 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
             .add(Attributes.ARMOR_TOUGHNESS, 4.0D)
             .add(Attributes.KNOCKBACK_RESISTANCE, 0.72D)
             .add(Attributes.MOVEMENT_SPEED, 0.30D)
-            .add(Attributes.ATTACK_DAMAGE, 7.0D)
+            .add(Attributes.ATTACK_DAMAGE, 14.0D)
             .add(Attributes.FOLLOW_RANGE, 44.0D);
     }
 
@@ -195,11 +162,9 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
         this.entityData.define(DATA_BODY_CLIP, BodyClip.DORMANT_IDLE.id);
         this.entityData.define(DATA_BODY_SEQ, 0);
         this.entityData.define(DATA_BODY_ELAPSED, 0);
-        this.entityData.define(DATA_SWORD_SKILL, SwordSkill.NONE.id);
-        this.entityData.define(DATA_SWORD_SEQ, 0);
-        this.entityData.define(DATA_SWORD_ELAPSED, 0);
-        this.entityData.define(DATA_ACTIVE_SWORD_MASK, 0);
-        this.entityData.define(DATA_DETACHED_SWORD_MASK, 0);
+        entityData.define(PATHS,new CompoundTag());
+        entityData.define(EDGE,0);
+        entityData.define(VOLLEY,-1);
         this.entityData.define(DATA_PHASE, 1);
         this.entityData.define(DATA_HOSTILE, false);
     }
@@ -209,12 +174,6 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
     public BodyClip getBodyClip() { return BodyClip.byId(this.entityData.get(DATA_BODY_CLIP)); }
     public int getBodySeq() { return this.entityData.get(DATA_BODY_SEQ); }
     public int getBodyElapsed() { return this.entityData.get(DATA_BODY_ELAPSED); }
-
-    public SwordSkill getSwordSkill() { return SwordSkill.byId(this.entityData.get(DATA_SWORD_SKILL)); }
-    public int getSwordSeq() { return this.entityData.get(DATA_SWORD_SEQ); }
-    public int getSwordElapsed() { return this.entityData.get(DATA_SWORD_ELAPSED); }
-    public int getActiveSwordMask() { return this.entityData.get(DATA_ACTIVE_SWORD_MASK); }
-    public int getDetachedSwordMask() { return this.entityData.get(DATA_DETACHED_SWORD_MASK); }
 
     public int getPhase() { return this.entityData.get(DATA_PHASE); }
     public boolean isHostile() { return this.entityData.get(DATA_HOSTILE); }
@@ -278,14 +237,6 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
         this.bossBar.removePlayer(player);
     }
 
-    /** 迟加入/重进视距同步当前权威悬剑快照，防止重播过期特效或双显。 */
-    public void syncActiveSwordCastTo(ServerPlayer player) {
-        if (level().isClientSide) return;
-        SwordSkill skill = getSwordSkill();
-        if (skill != SwordSkill.NONE && activeCastId != null && activeAnchors != null) {
-            WhiteNightNetwork.sendSwordCastToPlayer(player, buildSwordCastPacket(false));
-        }
-    }
 
     // ==================== 受击、中立转敌对、白夜反刃 ====================
 
@@ -312,6 +263,8 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
 
         LivingEntity attacker = resolveAttacker(source);
         if (attacker != null && isValidCombatTarget(attacker)) {
+            recentHit=38;
+            if (source.is(DamageTypeTags.IS_PROJECTILE)) evadeDelay=4+random.nextInt(4);
             aggroTable.merge(attacker.getUUID(), (double) amount + 12.0, Double::sum);
             noTargetTicks = 0;
             if (!isHostile() && isAlive()) {
@@ -325,7 +278,7 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
             return true;
         }
 
-        // 二阶段首次阈值检查（<= 40% HP，回血不回退）
+        // 二阶段首次阈值检查（<= 50% HP，回血不回退）
         if (VesperAnimationState.shouldTriggerPhase2Threshold(
                 getHealth(), getMaxHealth(), WhiteNightConfig.PHASE2_HP_THRESHOLD.get(), phase2ThresholdTriggered)) {
             phase2ThresholdTriggered = true;
@@ -382,16 +335,12 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
     private void triggerGuardCounter(DamageSource source) {
         guardCounterTriggered = true;
         Entity attacker = source.getEntity();
-        guardAttackerUuid = attacker != null ? attacker.getUUID() : null;
         seg1HitSet.clear();
         setBodyAction(BodyClip.GUARD_COUNTER, true);
         playSoundCue(SoundEvents.ANVIL_PLACE, 1.0F, 1.55F);
         playSoundCue(SoundEvents.SHIELD_BLOCK, 1.1F, 1.25F);
-        if (level() instanceof ServerLevel sl) {
-            Vec3 cuePos = this.position().add(0, 1.7, 0).add(getHorizontalForward().scale(0.8));
-            WhiteNightNetwork.sendVisualCue(sl, VisualCueS2C.KIND_GUARD_CLANG,
-                cuePos, getHorizontalForward(), 1.8F, getPhase() >= 2);
-        }
+        aim=attacker==null?position():attacker.position();
+        gain(2);
     }
 
     @Nullable
@@ -439,6 +388,9 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
         this.setDeltaMovement(Vec3.ZERO);
         this.noTargetTicks = 0;
         this.meleeCooldown = 0;
+        entityData.set(EDGE,0);
+        chain=moves=stepCd=dashCd=recentHit=focus=0;
+        evadeDelay=-1;
         this.cdHolyVerdict = 40;
         this.cdSwordPrison = 90;
         this.cdSwordHunt = 60;
@@ -524,7 +476,7 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
         }
 
         // 先独立推进悬剑层（阶段二可与近战并发）
-        tickSwordSkill();
+        tickVolley();
 
         // 维护目标与脱战超时检查
         LivingEntity target = refreshCombatTarget();
@@ -538,9 +490,9 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
             noTargetTicks = 0;
         }
 
-        // 二阶段转换排队：等待已承诺近战与六剑全部归位后独占进入 48t phase_transition
+        // 二阶段转换排队：等待已承诺近战与六剑全部归位后独占进入 64t phase_transition
         BodyClip bodyClip = getBodyClip();
-        if (phase2Pending && !bodyClip.blocksNewAction() && getSwordSkill() == SwordSkill.NONE) {
+        if (phase2Pending && !bodyClip.blocksNewAction()) {
             startPhaseTransition();
             return;
         }
@@ -548,14 +500,6 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
         // 推进当前主体动作（唤醒/转阶/近战/反刃/受击/失衡）
         if (bodyClip.blocksNewAction() || bodyClip == BodyClip.HIT_REACT) {
             tickBodyAction(target);
-            // 二阶段允许在普通近战/圣裁期间安全并行释放一项独立悬剑技（反刃/转阶/唤醒/失衡期间不叠加）
-            if (VesperAnimationState.canOverlapMeleeAndSword(getPhase())
-                && !phase2Pending
-                && (bodyClip == BodyClip.SWORD_ATTACK || bodyClip == BodyClip.HOLY_VERDICT)
-                && getSwordSkill() == SwordSkill.NONE
-                && target != null) {
-                tryStartSwordSkill(target);
-            }
             return;
         }
 
@@ -576,6 +520,11 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
     }
 
     private void tickCooldowns() {
+        if (recentHit>0) recentHit--;
+        if (evadeDelay>0) evadeDelay--;
+        if (dashCd>0) dashCd--;
+        if (stepCd>0) stepCd--;
+        if (focus>0) focus--;
         if (meleeCooldown > 0) meleeCooldown--;
         if (cdHolyVerdict > 0) cdHolyVerdict--;
         if (cdSwordPrison > 0) cdSwordPrison--;
@@ -592,7 +541,7 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
     }
 
     private void setIdleLocomotion() {
-        if (VesperAnimationState.canPlayPhase2Idle(getPhase(), BodyClip.IDLE, getSwordSkill())) {
+        if (VesperAnimationState.canPlayPhase2Idle(getPhase(), BodyClip.IDLE, SwordSkill.NONE)) {
             setBodyLocomotion(BodyClip.PHASE2_IDLE);
         } else {
             setBodyLocomotion(BodyClip.IDLE);
@@ -600,6 +549,8 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
     }
 
     private void startPhaseTransition() {
+        cancelSwordCast();
+        chain=moves=0;
         phase2Pending = false;
         this.getNavigation().stop();
         this.setDeltaMovement(Vec3.ZERO);
@@ -629,19 +580,20 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
                     this.bossBar.setColor(BossEvent.BossBarColor.PURPLE);
                     playSoundCue(SoundEvents.BEACON_ACTIVATE, 1.3F, 1.15F);
                     playSoundCue(SoundEvents.END_PORTAL_FRAME_FILL, 1.0F, 0.9F);
-                    if (level() instanceof ServerLevel sl) {
-                        WhiteNightNetwork.sendVisualCue(sl, VisualCueS2C.KIND_PHASE2_BURST,
-                            this.position().add(0, 1.5, 0), getHorizontalForward(), 4.5F, true);
-                    }
                 }
-                if (t == 29) playSoundCue(SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, 0.78F);
+                if (t == 50) {
+                    playSoundCue(SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, 0.78F);
+                    playSoundCue(SoundEvents.BELL_RESONATE,1.1F,1.2F);
+                    for (ServerPlayer viewer:bossBar.getPlayers())
+                        if (viewer.distanceToSqr(this)<32*32) viewer.displayClientMessage(Component.literal("§6「长夜已尽。」"),true);
+                }
             }
             case SWORD_ATTACK -> {
                 this.getNavigation().stop();
                 if (target != null && t <= 7) facePosition(target.position());
                 if (t == 8) {
                     playSoundCue(SoundEvents.PLAYER_ATTACK_SWEEP, 1.1F, 1.05F);
-                    emitSlashArcCue(WhiteNightConfig.MELEE_REACH.get().floatValue());
+                    scored=false;
                 }
                 if (VesperAnimationState.isInInclusiveWindow(t, 8, 10)) {
                     performMeleeConeHit(
@@ -653,58 +605,7 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
                     );
                 }
             }
-            case HOLY_VERDICT -> {
-                if (target != null && (t <= 7 || (t >= 14 && t <= 19) || (t >= 25 && t <= 31))) {
-                    facePosition(target.position());
-                }
-                // [3, 7] 限定踏步追近（走服务端物理碰撞，不穿墙不瞬移）
-                if (VesperAnimationState.isInInclusiveWindow(t, 3, 7) && target != null) {
-                    double dist = this.distanceTo(target);
-                    if (dist > 2.4) {
-                        Vec3 step = target.position().subtract(this.position());
-                        Vec3 horiz = new Vec3(step.x, 0.0, step.z);
-                        if (horiz.lengthSqr() > 1.0e-4) {
-                            Vec3 v = horiz.normalize().scale(0.52);
-                            this.setDeltaMovement(v.x, this.getDeltaMovement().y, v.z);
-                        }
-                    } else {
-                        this.setDeltaMovement(0.0, this.getDeltaMovement().y, 0.0);
-                    }
-                } else {
-                    this.getNavigation().stop();
-                }
-
-                if (t == 9) {
-                    playSoundCue(SoundEvents.PLAYER_ATTACK_SWEEP, 1.15F, 1.12F);
-                    emitSlashArcCue(4.3F);
-                }
-                if (VesperAnimationState.isInInclusiveWindow(t, 9, 11)) {
-                    performMeleeConeHit(4.3, 0.15,
-                        WhiteNightConfig.HOLY_VERDICT_DAMAGE_1.get().floatValue() * phaseDamageMult(),
-                        0.25, seg1HitSet);
-                }
-                if (t == 20) {
-                    playSoundCue(SoundEvents.PLAYER_ATTACK_SWEEP, 1.2F, 1.28F);
-                    emitSlashArcCue(4.4F);
-                }
-                if (VesperAnimationState.isInInclusiveWindow(t, 20, 22)) {
-                    performMeleeConeHit(4.4, 0.15,
-                        WhiteNightConfig.HOLY_VERDICT_DAMAGE_2.get().floatValue() * phaseDamageMult(),
-                        0.30, seg2HitSet);
-                }
-                if (t == 27) {
-                    playSoundCue(SoundEvents.AMETHYST_BLOCK_CHIME, 1.1F, 1.45F);
-                }
-                if (t == 33 && !silverWaveFired) {
-                    silverWaveFired = true;
-                    fireHolyVerdictSilverWave();
-                }
-                if (VesperAnimationState.isInInclusiveWindow(t, 33, 35)) {
-                    performMeleeConeHit(4.6, 0.20,
-                        WhiteNightConfig.HOLY_VERDICT_DAMAGE_3.get().floatValue() * phaseDamageMult(),
-                        0.55, seg3HitSet);
-                }
-            }
+            case HOLY_VERDICT,RIFT,STEP,ARRAY,LANCE,FLASH,GUARD_COUNTER -> tickArt(clip,t,target);
             case GUARD_START -> {
                 this.getNavigation().stop();
                 if (target != null) facePosition(target.position());
@@ -713,26 +614,6 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
             case GUARD_HOLD -> {
                 this.getNavigation().stop();
                 if (target != null) facePosition(target.position());
-            }
-            case GUARD_COUNTER -> {
-                this.getNavigation().stop();
-                if (t == 5) {
-                    if (!performSafeCounterFlankShift()) {
-                        // 攻击者已死亡/离开/跨维度：安全取消反击
-                        setIdleLocomotion();
-                        return;
-                    }
-                }
-                if (t == 9) {
-                    playSoundCue(SoundEvents.PLAYER_ATTACK_CRIT, 1.25F, 1.18F);
-                    playSoundCue(SoundEvents.PLAYER_ATTACK_SWEEP, 1.15F, 1.32F);
-                    emitSlashArcCue(4.6F);
-                }
-                if (VesperAnimationState.isInInclusiveWindow(t, 9, 11)) {
-                    performMeleeConeHit(4.6, 0.05,
-                        WhiteNightConfig.GUARD_COUNTER_DAMAGE.get().floatValue() * phaseDamageMult(),
-                        0.65, seg1HitSet);
-                }
             }
             case GUARD_FAIL, HIT_REACT, STAGGER -> {
                 this.getNavigation().stop();
@@ -754,93 +635,12 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
                 }
                 playSoundCue(SoundEvents.IRON_GOLEM_HURT, 0.65F, 1.35F);
             } else {
+                afterAction(clip);
                 setIdleLocomotion();
             }
         } else {
             this.entityData.set(DATA_BODY_ELAPSED, nextTick);
         }
-    }
-
-    private void emitSlashArcCue(float reach) {
-        if (level() instanceof ServerLevel sl) {
-            Vec3 origin = this.position().add(0.0, 1.55, 0.0);
-            WhiteNightNetwork.sendVisualCue(sl, VisualCueS2C.KIND_SLASH_ARC,
-                origin, getHorizontalForward(), reach, getPhase() >= 2);
-        }
-    }
-
-    /** 圣裁第 33t 一次性银白剑气（墙体阻挡，单段每目标最多命中一次）。 */
-    private void fireHolyVerdictSilverWave() {
-        if (!(level() instanceof ServerLevel sl)) return;
-        double waveRange = WhiteNightConfig.HOLY_VERDICT_WAVE_RANGE.get();
-        Vec3 start = this.position().add(0.0, 1.5, 0.0);
-        Vec3 dir = getHorizontalForward();
-        Vec3 rawEnd = start.add(dir.scale(waveRange));
-        BlockHitResult hit = sl.clip(new ClipContext(start, rawEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
-        Vec3 end = hit.getType() != HitResult.Type.MISS ? hit.getLocation() : rawEnd;
-        double actualLen = start.distanceTo(end);
-
-        playSoundCue(SoundEvents.PLAYER_ATTACK_STRONG, 1.25F, 1.22F);
-        playSoundCue(SoundEvents.AMETHYST_CLUSTER_BREAK, 1.0F, 1.35F);
-        WhiteNightNetwork.sendVisualCue(sl, VisualCueS2C.KIND_SILVER_WAVE,
-            start, dir, (float) actualLen, getPhase() >= 2);
-
-        AABB search = new AABB(start, end).inflate(1.6, 1.6, 1.6);
-        float dmg = WhiteNightConfig.HOLY_VERDICT_DAMAGE_3.get().floatValue() * phaseDamageMult();
-        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, search)) {
-            if (!isValidDamageTarget(e) || seg3HitSet.contains(e.getUUID())) continue;
-            Vec3 center = e.position().add(0.0, e.getBbHeight() * 0.5, 0.0);
-            double proj = center.subtract(start).dot(dir);
-            if (proj < 0.0 || proj > actualLen + 0.6) continue;
-            Vec3 closest = start.add(dir.scale(Mth.clamp(proj, 0.0, actualLen)));
-            if (center.distanceToSqr(closest) <= 1.45 * 1.45) {
-                seg3HitSet.add(e.getUUID());
-                e.hurt(sl.damageSources().mobAttack(this), dmg);
-                e.push(dir.x * 0.45, 0.14, dir.z * 0.45);
-            }
-        }
-    }
-
-    /**
-     * 白夜反刃第 5t 服务端安全侧移：
-     * - 攻击者死亡/离开 > 12 格/跨维度 -> 返回 false 取消反击；
-     * - 有安全侧翼落点 -> 侧移并朝向攻击者；
-     * - 无安全落点 -> 原地保留反斩（返回 true）。
-     */
-    private boolean performSafeCounterFlankShift() {
-        if (!(level() instanceof ServerLevel sl) || guardAttackerUuid == null) return false;
-        Entity ent = sl.getEntity(guardAttackerUuid);
-        if (!(ent instanceof LivingEntity attacker) || !isValidCombatTarget(attacker)) {
-            return false;
-        }
-        if (attacker.level() != sl || attacker.distanceToSqr(this) > 144.0) {
-            return false;
-        }
-
-        Vec3 fromAtk = this.position().subtract(attacker.position());
-        Vec3 horiz = new Vec3(fromAtk.x, 0.0, fromAtk.z);
-        Vec3 forward = horiz.lengthSqr() > 1.0e-4 ? horiz.normalize() : getHorizontalForward().scale(-1);
-        Vec3 side = new Vec3(-forward.z, 0.0, forward.x);
-
-        Vec3[] candidates = new Vec3[] {
-            attacker.position().add(side.scale(2.15)).subtract(forward.scale(0.55)),
-            attacker.position().subtract(side.scale(2.15)).subtract(forward.scale(0.55)),
-            attacker.position().subtract(forward.scale(2.1))
-        };
-
-        for (Vec3 cand : candidates) {
-            Vec3 safe = findSafeStandingSpot(sl, cand);
-            if (safe != null) {
-                this.teleportTo(safe.x, safe.y, safe.z);
-                this.setDeltaMovement(Vec3.ZERO);
-                facePosition(attacker.position());
-                playSoundCue(SoundEvents.ENDERMAN_TELEPORT, 0.75F, 1.55F);
-                return true;
-            }
-        }
-        // 无安全侧翼时原地反斩
-        facePosition(attacker.position());
-        return true;
     }
 
     private void performMeleeConeHit(double reach, double minDot, float damage, double kb, Set<UUID> hitSet) {
@@ -858,318 +658,363 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
 
             hitSet.add(e.getUUID());
             if (e.hurt(sl.damageSources().mobAttack(this), damage)) {
-                e.push(hDir.x * kb, 0.10, hDir.z * kb);
+                score();
+                e.push(hDir.x * kb, getBodyClip()==BodyClip.HOLY_VERDICT && getBodyElapsed()==20?.25:.1, hDir.z * kb);
             }
         }
     }
 
-    // ==================== 独立悬剑技能系统（剑牢 / 御剑巡猎 / 六剑归一） ====================
+    // Immutable snapshots are sent only on lock, impact and cancellation.
+    private static final EntityDataAccessor<CompoundTag> PATHS =
+        SynchedEntityData.defineId(VesperCantorEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final EntityDataAccessor<Integer> EDGE =
+        SynchedEntityData.defineId(VesperCantorEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> VOLLEY =
+        SynchedEntityData.defineId(VesperCantorEntity.class, EntityDataSerializers.INT);
 
-    private void tickSwordSkill() {
-        SwordSkill skill = getSwordSkill();
-        if (skill == SwordSkill.NONE) return;
-        if (!(level() instanceof ServerLevel sl) || activeAnchors == null) {
-            cancelSwordCast();
-            return;
+    private final Map<UUID,Integer> flashHits = new HashMap<>();
+    private final Set<UUID> struck = new HashSet<>(), volleyHits = new HashSet<>();
+    private int dashCd, stepCd, chain, moves, focus, recentHit, side = 1;
+    private boolean scored, returning;
+    private int evadeDelay=-1;
+    private Vec3 aim = Vec3.ZERO;
+    private UUID marked;
+
+    public int edge() { return entityData.get(EDGE); }
+    public int volley() { return entityData.get(VOLLEY); }
+    public Vec3 point(String key) {
+        CompoundTag n = entityData.get(PATHS);
+        return n.contains(key+"x") ? new Vec3(n.getDouble(key+"x"),n.getDouble(key+"y"),n.getDouble(key+"z")) : null;
+    }
+    private void putPoint(String key, Vec3 p) {
+        CompoundTag n = entityData.get(PATHS).copy();
+        n.putDouble(key+"x",p.x);
+        n.putDouble(key+"y",p.y);
+        n.putDouble(key+"z",p.z);
+        entityData.set(PATHS,n);
+    }
+    private void cancelSwordCast() {
+        entityData.set(PATHS,new CompoundTag());
+        entityData.set(VOLLEY,-1);
+        flashHits.clear();
+        struck.clear();
+        volleyHits.clear();
+        marked = null;
+        returning = false;
+    }
+    private void gain(int amount) {
+        if (edge() >= 6) return;
+        entityData.set(EDGE,Math.min(6,edge()+amount));
+        playSoundCue(SoundEvents.AMETHYST_BLOCK_CHIME,.65f,.8f+edge()*.16f);
+    }
+    private void score() {
+        if (!scored) {
+            scored=true;
+            if (getBodyClip()!=BodyClip.FLASH && getBodyClip()!=BodyClip.LANCE) gain(1);
         }
-
-        int t = getSwordElapsed();
-        int activeMask = getActiveSwordMask();
-        int detached = VesperAnimationState.computeDetachedMask(skill, activeMask, t);
-        this.entityData.set(DATA_DETACHED_SWORD_MASK, detached);
-
-        switch (skill) {
-            case SWORD_PRISON -> tickSwordPrison(sl, t);
-            case SWORD_HUNT -> tickSwordHunt(sl, t, activeMask);
-            case SWORD_CONVERGENCE -> tickSwordConvergence(sl, t);
+    }
+    private Vec3 flat(Vec3 p) { return new Vec3(p.x,0,p.z).normalize(); }
+    private Vec3 safeLine(Vec3 start, Vec3 end) {
+        Vec3 last=start;
+        int steps=(int)Math.ceil(start.distanceTo(end)*4);
+        double limit=arenaGuard?26:WhiteNightConfig.LEASH_RANGE.get();
+        for (int i=1;i<=steps;i++) {
+            Vec3 p=start.lerp(end,i/(double)steps);
+            if (homePos!=null && p.distanceToSqr(homePos)>limit*limit) break;
+            if (!level().isLoaded(BlockPos.containing(p)) || !level().getWorldBorder().isWithinBounds(BlockPos.containing(p))) break;
+            AABB box=getBoundingBox().move(p.subtract(position()));
+            if (!level().noCollision(this,box) || level().noCollision(this,box.deflate(.3,0,.3).move(0,-.45,0))) break;
+            last=p;
+        }
+        return last;
+    }
+    private void lock(Vec3 dest) {
+        getNavigation().stop();
+        setDeltaMovement(Vec3.ZERO);
+        putPoint("a",position());
+        putPoint("b",safeLine(position(),new Vec3(dest.x,getY(),dest.z)));
+        facePosition(point("b"));
+        struck.clear();
+        scored=false;
+        playSoundCue(SoundEvents.TRIDENT_RETURN,.65f,1.65f);
+    }
+    private boolean clear(Vec3 start, Vec3 end) {
+        return level().clip(new ClipContext(start,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this)).getType()==HitResult.Type.MISS;
+    }
+    private void sweep(Vec3 a, Vec3 b, double width, float damage, Set<UUID> hits, boolean finisher, boolean projectile) {
+        if (a.distanceToSqr(b)<.001) return;
+        for (LivingEntity victim:level().getEntitiesOfClass(LivingEntity.class,new AABB(a,b).inflate(width,2,width))) {
+            UUID id=victim.getUUID();
+            if (!isValidDamageTarget(victim)||hits.contains(id)) continue;
+            Vec3 center=victim.getBoundingBox().getCenter();
+            Vec3 near=a.lerp(b,Mth.clamp(center.subtract(a).dot(b.subtract(a))/a.distanceToSqr(b),0,1));
+            if (!victim.getBoundingBox().inflate(width,.22,width).contains(near)||!clear(near,center)) continue;
+            boolean flash=getBodyClip()==BodyClip.FLASH&&!finisher&&!projectile;
+            if (flash && flashHits.getOrDefault(id,0)>=2) continue;
+            hits.add(id);
+            if (victim.hurt(damageSources().mobAttack(this),damage*phaseDamageMult())) {
+                if (flash) flashHits.merge(id,1,Integer::sum);
+                if (!projectile) score();
+                if (!projectile && (finisher || getBodyClip()==BodyClip.LANCE || getBodyClip()==BodyClip.HOLY_VERDICT)) {
+                    Vec3 push=flat(b.subtract(a)).scale(WhiteNightConfig.CONVERGENCE_KNOCKBACK.get());
+                    victim.push(push.x,.17,push.z);
+                }
+            }
+        }
+    }
+    private void dash(int frame,int length,float damage,double width) {
+        Vec3 a=point("a"), b=point("b");
+        if (a==null || b==null || frame<0 || frame>=length) return;
+        if (frame==0) playSoundCue(SoundEvents.TRIDENT_THROW,1.1f,damage>20?.68f:1.45f);
+        Vec3 before=position();
+        Vec3 next=safeLine(before,a.lerp(b,(frame+1.0)/length));
+        setDeltaMovement(Vec3.ZERO);
+        move(net.minecraft.world.entity.MoverType.SELF,next.subtract(before));
+        hasImpulse=true;
+        if (damage>0) sweep(before.add(0,1,0),position().add(0,1,0),width,damage,struck,false,false);
+        if (frame==length-1) {
+            putPoint("b",position());
+            playSoundCue(SoundEvents.IRON_GOLEM_STEP,.65f,1.6f);
+        }
+    }
+    private Vec3 flank(Vec3 target,boolean back) {
+        Vec3 d=flat(target.subtract(position()));
+        Vec3 offset=new Vec3(-d.z,0,d.x).scale(side*(back?1.7:3.4));
+        Vec3 base=back?target.add(d.scale(1.45)):position().add(d.scale(1.2));
+        Vec3 preferred=safeLine(position(),base.add(offset));
+        return preferred.distanceToSqr(position())>3?preferred:base.subtract(offset);
+    }
+    private void begin(BodyClip clip,Vec3 target) {
+        aim=target;
+        side=-side;
+        getNavigation().stop();
+        setDeltaMovement(Vec3.ZERO);
+        setBodyAction(clip,true);
+        facePosition(target);
+        if (clip==BodyClip.RIFT || clip==BodyClip.LANCE) {
+            Vec3 d=flat(target.subtract(position()));
+            double range=clip==BodyClip.LANCE?25:Math.min(17,position().distanceTo(target)+2.5);
+            lock(position().add(d.scale(range)));
+            if (clip==BodyClip.RIFT) dashCd=88;
+        } else if (clip==BodyClip.STEP) {
+            lock(flank(target,false));
+            stepCd=52;
+        } else if (clip==BodyClip.ARRAY || clip==BodyClip.FLASH) {
+            flashHits.clear();
+            double r=clip==BodyClip.FLASH?7.5:WhiteNightConfig.SWORD_PRISON_RADIUS.get()+2.25;
+            double yaw=Math.atan2(target.z-getZ(),target.x-getX());
+            for (int i=0;i<6;i++) {
+                double angle=yaw+i*Math.PI/3;
+                Vec3 node=target.add(Math.cos(angle)*r,0,Math.sin(angle)*r);
+                Vec3 ground=findSafeStandingSpot((ServerLevel)level(),node);
+                if (ground==null || Math.abs(ground.y-getY())>.4 || (arenaGuard && ground.distanceToSqr(homePos)>676))
+                    ground=safeLine(position(),new Vec3(node.x,getY(),node.z));
+                putPoint("n"+i,ground);
+            }
+            if (clip==BodyClip.ARRAY) {
+                cdSwordPrison=WhiteNightConfig.SWORD_PRISON_COOLDOWN_TICKS.get();
+                currentBodyDurationOverride=getPhase()==2?66:52;
+            }
+            playSoundCue(SoundEvents.BEACON_POWER_SELECT,1,.7f);
+        }
+        if (clip==BodyClip.LANCE || clip==BodyClip.FLASH) {
+            entityData.set(EDGE,0);
+            cdConvergence=WhiteNightConfig.CONVERGENCE_COOLDOWN_TICKS.get();
+        }
+    }
+    private void arc(double range,float damage,double push) {
+        scored=false;
+        seg1HitSet.clear();
+        playSoundCue(SoundEvents.PLAYER_ATTACK_SWEEP,1.1f,damage>=20?.73f:1.32f);
+        performMeleeConeHit(range,.15,damage*phaseDamageMult(),push,seg1HitSet);
+    }
+    private void tickArt(BodyClip clip,int t,LivingEntity target) {
+        getNavigation().stop();
+        setDeltaMovement(Vec3.ZERO);
+        Vec3 to=target!=null?target.position():aim;
+        switch (clip) {
+            case RIFT -> {
+                dash(t-7,4,14,1.32);
+                if (t>=11) facePosition(to);
+            }
+            case LANCE -> {
+                if (t<28) facePosition(point("b"));
+                if (t==27) playSoundCue(SoundEvents.TRIDENT_THUNDER,.65f,1.55f);
+                dash(t-28,5,WhiteNightConfig.CONVERGENCE_DAMAGE.get().floatValue(),1.9);
+            }
+            case STEP,GUARD_COUNTER -> {
+                boolean counter=clip==BodyClip.GUARD_COUNTER;
+                if (counter && t==0) lock(flank(aim,true));
+                if (counter) to=aim;
+                dash(t-(counter?3:4),4,0,0);
+                if (t>=6 && t<=9) facePosition(to);
+                if (t==(counter?11:12)) arc(counter?5.6:5,counter?WhiteNightConfig.GUARD_COUNTER_DAMAGE.get().floatValue():12,.35);
+            }
+            case HOLY_VERDICT -> {
+                if (t==2) lock(position().add(flat(to.subtract(position())).scale(Mth.clamp(position().distanceTo(to)-2,0,2.6))));
+                dash(t-3,5,0,0);
+                if (t==9) arc(5.25,WhiteNightConfig.HOLY_VERDICT_DAMAGE_1.get().floatValue(),.12);
+                if (t==12) lock(flank(to,false));
+                dash(t-13,4,0,0);
+                if (t>=16 && t<=18) facePosition(to);
+                if (t==20) arc(5.5,WhiteNightConfig.HOLY_VERDICT_DAMAGE_2.get().floatValue(),.18);
+                if (t==25) {
+                    Vec3 lead=getPhase()==2 && target!=null?target.getDeltaMovement().scale(4):Vec3.ZERO;
+                    lock(position().add(flat(to.add(lead).subtract(position())).scale(6.25)));
+                }
+                dash(t-32,4,WhiteNightConfig.HOLY_VERDICT_DAMAGE_3.get().floatValue(),2.0);
+                if (t==32) playSoundCue(SoundEvents.PLAYER_ATTACK_SWEEP,1.2f,.65f);
+            }
+            case ARRAY,FLASH -> {
+                boolean last=clip==BodyClip.FLASH;
+                int count=last?6:getPhase()==2?3:2;
+                if (t>=12 && t<12+14*count) {
+                    int i=(t-12)/14,f=(t-12)%14;
+                    if (f==0) {
+                        lock(point("n"+SwordTiming.node(i)));
+                        putPoint("s"+i,position());
+                    }
+                    dash(f-9,4,last?6:WhiteNightConfig.SWORD_PRISON_EDGE_DAMAGE.get().floatValue(),1.24);
+                    if (f==12) putPoint("e"+i,position());
+                }
+                if (last && t==96) playSoundCue(SoundEvents.ARMOR_EQUIP_IRON,.88f,.6f);
+                if (last && t==110) {
+                    struck.clear();
+                    playSoundCue(SoundEvents.ANVIL_PLACE,1,1.9f);
+                    for(int i=0;i<6;i++)
+                        sweep(point("s"+i).add(0,1,0),point("e"+i).add(0,1,0),1.35,24,struck,true,false);
+                }
+            }
             default -> {}
         }
-
-        int nextTick = t + 1;
-        if (nextTick >= skill.durationTicks) {
-            finishSwordCast();
-        } else {
-            this.entityData.set(DATA_SWORD_ELAPSED, nextTick);
-        }
     }
 
-    private void tickSwordPrison(ServerLevel sl, int t) {
-        if (t == 28 || t == 30 || t == 32) {
-            playSoundCue(SoundEvents.ANVIL_LAND, 0.55F, 1.65F);
+    private void hunt(LivingEntity target) {
+        marked=target.getUUID();
+        entityData.set(VOLLEY,0);
+        cdSwordHunt=WhiteNightConfig.SWORD_HUNT_COOLDOWN_TICKS.get();
+    }
+    private void tickVolley() {
+        int time=volley();
+        if (time<0) return;
+        Entity prey=((ServerLevel)level()).getEntity(marked);
+        if (!(prey instanceof LivingEntity victim) || !isValidCombatTarget(victim) || time>=59) {
+            entityData.set(VOLLEY,-1);
+            return;
         }
-        // FIELD_ON [32, 70)：仅六边形边缘接触伤害（允许跳跃与位移脱离）
-        if (t >= 32 && t < 70) {
-            Vec3d[] verts = activeAnchors.floorVertices;
-            // 按六边形顺时针连接顺序取出顶点
-            Vec3d[] ring = new Vec3d[6];
-            for (int k = 0; k < 6; k++) {
-                ring[k] = verts[SwordSlot.PRISON_VERTEX_ORDER[k].index];
+        for(int i=0;i<5;i++) {
+            int f=SwordTiming.flight(time,i);
+            if (f==0) {
+                Vec3 d=flat(victim.position().subtract(position()));
+                Vec3 lateral=new Vec3(d.z,0,-d.x).scale(i%2==0?1.65:-1.65);
+                Vec3 from=position().add(0,2.7,0).add(lateral);
+                if (!clear(getEyePosition(),from)) from=getEyePosition();
+                Vec3 end=victim.position().add(0,.85,0);
+                if (i>=2) end=end.add(victim.getDeltaMovement().scale(5));
+                if (i==4) end=end.add(d.scale(1.6));
+                BlockHitResult hit=level().clip(new ClipContext(from,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this));
+                putPoint("u"+i,from);
+                putPoint("v"+i,hit.getLocation());
+                playSoundCue(SoundEvents.AMETHYST_BLOCK_CHIME,.72f,1+i*.14f);
             }
-            double r = WhiteNightConfig.SWORD_PRISON_RADIUS.get();
-            Vec3d c = activeAnchors.origin;
-            AABB box = new AABB(c.x() - r - 1.5, c.y() - 2.0, c.z() - r - 1.5,
-                c.x() + r + 1.5, c.y() + 3.2, c.z() + r + 1.5);
-            long now = sl.getGameTime();
-            int interval = WhiteNightConfig.SWORD_PRISON_EDGE_INTERVAL_TICKS.get();
-            float dmg = WhiteNightConfig.SWORD_PRISON_EDGE_DAMAGE.get().floatValue() * phaseDamageMult();
-
-            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box)) {
-                if (!isValidDamageTarget(e)) continue;
-                // 允许玩家跳离地面结界高度
-                if (e.getY() > c.y() + 2.25 || e.getY() + e.getBbHeight() < c.y() - 0.5) continue;
-                double edgeDist = minDistanceToPolygonEdgesXZ(e.getX(), e.getZ(), ring);
-                if (edgeDist <= 0.72) {
-                    long last = prisonEdgeCooldowns.getOrDefault(e.getUUID(), Long.MIN_VALUE);
-                    if (now - last >= interval) {
-                        prisonEdgeCooldowns.put(e.getUUID(), now);
-                        e.hurt(sl.damageSources().indirectMagic(this, this), dmg);
-                        playSoundCue(SoundEvents.AMETHYST_BLOCK_HIT, 0.7F, 1.55F);
-                    }
+            if (f>=7 && f<12) {
+                if (f==7) {
+                    volleyHits.clear();
+                    playSoundCue(SoundEvents.TRIDENT_THROW,.8f,1.7f);
                 }
+                Vec3 u=point("u"+i),v=point("v"+i);
+                if(clear(u,u.lerp(v,(f-7)/5.0)))
+                    sweep(u.lerp(v,(f-7)/5.0),u.lerp(v,(f-6)/5.0),.59,WhiteNightConfig.SWORD_HUNT_DAMAGE.get().floatValue(),volleyHits,false,true);
+                if(f==11) playSoundCue(SoundEvents.TRIDENT_HIT,.65f,1.4f);
             }
         }
-        if (t == 70) {
-            playSoundCue(SoundEvents.TRIDENT_RETURN, 0.9F, 1.15F);
-        }
+        entityData.set(VOLLEY,time+1);
     }
-
-    private void tickSwordHunt(ServerLevel sl, int t, int activeMask) {
-        for (int h = 0; h < 3; h++) {
-            SwordSlot slot = SwordSlot.HUNT_SLOTS[h];
-            if ((activeMask & slot.bit) == 0) continue;
-            int detach = slot.detachTick(SwordSkill.SWORD_HUNT);
-            int reacquire = slot.huntReacquireTick();
-            int strike = slot.huntStrikeTick();
-
-            if (t == detach) {
-                playSoundCue(SoundEvents.TRIDENT_THROW, 0.95F, 1.35F);
-            }
-            if (t == reacquire) {
-                UUID targetId = huntTargetUuids[h];
-                if (targetId != null) {
-                    Entity ent = sl.getEntity(targetId);
-                    if (ent instanceof LivingEntity le && isValidCombatTarget(le)
-                        && le.level() == sl && le.distanceToSqr(this) <= 26.0 * 26.0
-                        && this.hasLineOfSight(le)) {
-                        activeAnchors.huntRefreshPoints[h] = new Vec3d(
-                            le.getX(), le.getY() + le.getBbHeight() * 0.55, le.getZ()
-                        );
-                        activeAnchors.huntHasRefresh[h] = true;
-                        WhiteNightNetwork.sendSwordCastToTracking(this, buildSwordCastPacket(false));
-                    }
-                }
-            }
-            if (t == strike && !huntBladeHitDone[h]) {
-                huntBladeHitDone[h] = true;
-                Vec3d tgt = (activeAnchors.huntHasRefresh[h] && activeAnchors.huntRefreshPoints[h] != null)
-                    ? activeAnchors.huntRefreshPoints[h]
-                    : activeAnchors.huntStrikePoints[h];
-                if (tgt == null) continue;
-                Vec3 targetPt = new Vec3(tgt.x(), tgt.y(), tgt.z());
-                // 从骑士肩翼到目标点做墙体遮挡检查（不穿墙）
-                Vec3 from = this.position().add(0.0, 2.1, 0.0);
-                BlockHitResult wallHit = sl.clip(new ClipContext(from, targetPt,
-                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
-                Vec3 effectivePt = wallHit.getType() != HitResult.Type.MISS ? wallHit.getLocation() : targetPt;
-                playSoundCue(SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, 1.45F);
-
-                if (wallHit.getType() == HitResult.Type.MISS || effectivePt.distanceToSqr(targetPt) <= 1.2 * 1.2) {
-                    float dmg = WhiteNightConfig.SWORD_HUNT_DAMAGE.get().floatValue() * phaseDamageMult();
-                    AABB box = new AABB(targetPt, targetPt).inflate(1.45);
-                    for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box)) {
-                        if (!isValidDamageTarget(e)) continue;
-                        if (e.getBoundingBox().inflate(0.55).distanceToSqr(targetPt) <= 1.45 * 1.45) {
-                            e.hurt(sl.damageSources().mobAttack(this), dmg);
-                            break; // 每柄每轮最多一次有效命中
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private void tickSwordConvergence(ServerLevel sl, int t) {
-        if (t == 18) playSoundCue(SoundEvents.TRIDENT_THROW, 1.1F, 0.95F);
-        if (t == 48) playSoundCue(SoundEvents.BEACON_POWER_SELECT, 1.25F, 1.35F);
-        if (t == 62) playSoundCue(SoundEvents.TRIDENT_RIPTIDE_3, 1.2F, 1.10F);
-
-        // 69-71t 落点冲击：竖直路径求交（屋顶/墙体可遮挡）+ 5 格半径每目标一次魔法伤害与轻度击退
-        if (t >= 69 && t <= 71) {
-            if (convergenceResolvedImpact == null) {
-                Vec3 top = new Vec3(activeAnchors.origin.x(), activeAnchors.origin.y() + 6.4, activeAnchors.origin.z());
-                Vec3 bottom = new Vec3(activeAnchors.origin.x(), activeAnchors.origin.y() + 0.1, activeAnchors.origin.z());
-                BlockHitResult hit = sl.clip(new ClipContext(top, bottom,
-                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
-                Vec3 resolved = hit.getType() != HitResult.Type.MISS ? hit.getLocation() : bottom;
-                convergenceResolvedImpact = new Vec3d(resolved.x, resolved.y, resolved.z);
-            }
-            if (!convergenceImpactCueSent) {
-                convergenceImpactCueSent = true;
-                Vec3 imp = new Vec3(convergenceResolvedImpact.x(), convergenceResolvedImpact.y(), convergenceResolvedImpact.z());
-                playSoundCue(SoundEvents.GENERIC_EXPLODE, 0.9F, 1.25F);
-                playSoundCue(SoundEvents.ANVIL_LAND, 1.0F, 0.78F);
-                WhiteNightNetwork.sendVisualCue(sl, VisualCueS2C.KIND_CONVERGENCE_IMPACT,
-                    imp, getHorizontalForward(), WhiteNightConfig.CONVERGENCE_RADIUS.get().floatValue(), getPhase() >= 2);
-            }
-
-            double r = WhiteNightConfig.CONVERGENCE_RADIUS.get();
-            Vec3 imp = new Vec3(convergenceResolvedImpact.x(), convergenceResolvedImpact.y(), convergenceResolvedImpact.z());
-            Vec3 losOrigin = imp.add(0.0, 0.85, 0.0);
-            AABB box = new AABB(imp.x - r, imp.y - 1.5, imp.z - r, imp.x + r, imp.y + 3.2, imp.z + r);
-            float dmg = WhiteNightConfig.CONVERGENCE_DAMAGE.get().floatValue() * phaseDamageMult();
-            double kb = WhiteNightConfig.CONVERGENCE_KNOCKBACK.get();
-
-            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box)) {
-                if (!isValidDamageTarget(e) || swordAoEHitSet.contains(e.getUUID())) continue;
-                double dx = e.getX() - imp.x;
-                double dz = e.getZ() - imp.z;
-                if (dx * dx + dz * dz > r * r) continue;
-                // 墙体遮挡校验
-                Vec3 targetEye = e.position().add(0.0, e.getBbHeight() * 0.5, 0.0);
-                BlockHitResult wall = sl.clip(new ClipContext(losOrigin, targetEye,
-                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
-                if (wall.getType() != HitResult.Type.MISS) continue;
-
-                swordAoEHitSet.add(e.getUUID());
-                if (e.hurt(sl.damageSources().indirectMagic(this, this), dmg)) {
-                    Vec3 push = new Vec3(dx, 0.0, dz);
-                    Vec3 pDir = push.lengthSqr() > 1.0e-4 ? push.normalize() : getHorizontalForward();
-                    e.push(pDir.x * kb, 0.28, pDir.z * kb);
-                }
-            }
-        }
-        if (t == 80) playSoundCue(SoundEvents.TRIDENT_RETURN, 1.0F, 1.05F);
-    }
-
-    private void finishSwordCast() {
-        this.entityData.set(DATA_SWORD_SKILL, SwordSkill.NONE.id);
-        this.entityData.set(DATA_SWORD_ELAPSED, 0);
-        this.entityData.set(DATA_ACTIVE_SWORD_MASK, 0);
-        this.entityData.set(DATA_DETACHED_SWORD_MASK, 0);
-        this.activeCastId = null;
-        this.activeAnchors = null;
-        this.swordAoEHitSet.clear();
-        this.prisonEdgeCooldowns.clear();
-        this.convergenceResolvedImpact = null;
-        this.convergenceImpactCueSent = false;
-    }
-
-    private void cancelSwordCast() {
-        boolean hadCast = getSwordSkill() != SwordSkill.NONE && activeCastId != null;
-        if (hadCast && !level().isClientSide) {
-            WhiteNightNetwork.sendSwordCastToTracking(this, buildSwordCastPacket(true));
-        }
-        finishSwordCast();
-    }
-
-    private SwordCastSyncS2C buildSwordCastPacket(boolean cancelled) {
-        Anchors a = activeAnchors;
-        Vec3d origin = a != null ? a.origin : new Vec3d(getX(), getY(), getZ());
-        float heading = a != null ? (float) a.headingRad : (float) Math.toRadians(this.yBodyRot);
-        Vec3d[] verts = a != null ? a.floorVertices : new Vec3d[6];
-        Vec3d[] strikes = a != null ? a.huntStrikePoints : new Vec3d[3];
-        Vec3d[] refreshes = a != null ? a.huntRefreshPoints : new Vec3d[3];
-        boolean[] hasRef = a != null ? a.huntHasRefresh : new boolean[3];
-        return new SwordCastSyncS2C(
-            this.getId(),
-            activeCastId != null ? activeCastId : UUID.randomUUID(),
-            activeCastSeq,
-            getSwordSkill().id,
-            getSwordElapsed(),
-            getPhase(),
-            getActiveSwordMask(),
-            cancelled,
-            origin.x(), origin.y(), origin.z(),
-            heading,
-            verts, strikes, refreshes, hasRef
-        );
-    }
-
-    // ==================== 战斗走位与技能调度 ====================
-
     private void handleCombatMovementAndDecision(LivingEntity target) {
-        double dist = this.distanceTo(target);
-        facePosition(target.position());
-
-        boolean swordBusy = getSwordSkill() != SwordSkill.NONE;
-        boolean canStartMelee = globalActionCooldown <= 0
-            && (!swordBusy || VesperAnimationState.canOverlapMeleeAndSword(getPhase()));
-        boolean canStartSword = globalActionCooldown <= 0 && !swordBusy && !phase2Pending;
-
-        // 1. 优先判定悬剑技能（远/中距离或二阶段压迫）
-        if (canStartSword) {
-            if (tryStartSwordSkill(target)) {
-                globalActionCooldown = 12;
-                if (!VesperAnimationState.canOverlapMeleeAndSword(getPhase())) {
-                    this.getNavigation().stop();
-                    return;
-                }
+        double d=distanceTo(target);
+        Vec3 pos=target.position();
+        facePosition(pos);
+        boolean visible=hasLineOfSight(target);
+        boolean retreat=target.getDeltaMovement().dot(flat(pos.subtract(position())))>.08;
+        boolean fleeing=retreat || target.getHealth()<target.getMaxHealth()*.25;
+        boolean second=getPhase()==2;
+        if (globalActionCooldown<=0 && visible && d<25) {
+            // A committed combo can redirect at most once after missing, then exposes a recovery.
+            if (chain>0 && !scored && d>8 && dashCd>0) {
+                globalActionCooldown=9;
+                chain=moves=0;
+                returning=false;
+                return;
             }
-        }
-
-        // 2. 近战技能与白夜反刃调度
-        if (canStartMelee) {
-            // 白夜反刃：近距离对峙时有概率举剑架势
-            if (cdGuard <= 0 && dist <= 5.5 && this.random.nextFloat() < 0.22F) {
+            if (edge()==6 && cdConvergence<=0 && d<=WhiteNightConfig.CONVERGENCE_TRIGGER_RANGE.get() && volley()<0) {
+                begin(second && d<=16?BodyClip.FLASH:BodyClip.LANCE,pos);
+                return;
+            }
+            if (volley()<0 && cdSwordHunt<=0 && d<=WhiteNightConfig.SWORD_HUNT_TRIGGER_RANGE.get() && (d>9 || second&&d>4))
+                hunt(target);
+            if (volley()<0 && cdSwordPrison<=0 && d<=WhiteNightConfig.SWORD_PRISON_TRIGGER_RANGE.get() && (fleeing || d>=7 || second)) {
+                begin(BodyClip.ARRAY,pos);
+                return;
+            }
+            if (stepCd<=0 && moves<3 && evadeDelay==0 && d>6 && recentHit>0) {
+                evadeDelay=-1;
+                begin(BodyClip.STEP,pos);
+                return;
+            }
+            if (d>=5 && d<=17 && moves<3 && (dashCd<=0 || second && !returning && edge()>=3 && edge()<6 && chain>0)) {
+                returning=dashCd>0;
+                if (returning) entityData.set(EDGE,edge()-3);
+                begin(BodyClip.RIFT,pos);
+                return;
+            }
+            if (d<=5 && recentHit>0 && cdGuard<=0 && volley()<0 && random.nextFloat()<.55f) {
                 startGuard();
                 return;
             }
-            // ① 圣裁：8 格内三连斩
-            if (cdHolyVerdict <= 0 && dist <= WhiteNightConfig.HOLY_VERDICT_TRIGGER_RANGE.get() && this.hasLineOfSight(target)) {
+            if (d<=6 && moves<3 && (stepCd<=0 && (recentHit>0 || chain>0 || random.nextFloat()<.33f)
+                    || second && stepCd>29 && chain==1 && random.nextFloat()<.28f)) {
+                begin(BodyClip.STEP,pos);
+                return;
+            }
+            if (d<=Math.min(7.5,WhiteNightConfig.HOLY_VERDICT_TRIGGER_RANGE.get()) && moves<=1 && cdHolyVerdict<=0) {
                 startHolyVerdict();
                 return;
             }
-            // 普通攻击：4 格内偏锋斩
-            if (meleeCooldown <= 0 && dist <= WhiteNightConfig.MELEE_REACH.get() && this.hasLineOfSight(target)) {
+            if (d<=WhiteNightConfig.MELEE_REACH.get() && meleeCooldown<=0) {
                 startSwordAttack();
                 return;
             }
         }
-
-        // 3. 敏捷步态追击（不抢占技能，保持压迫感）
-        double desiredDist = 3.0;
-        if (dist > desiredDist) {
-            boolean shouldRun = dist > 6.5;
-            double speed = shouldRun ? WhiteNightConfig.RUN_SPEED.get() : WhiteNightConfig.WALK_SPEED.get();
-            setAttr(Attributes.MOVEMENT_SPEED, speed);
-            this.getNavigation().moveTo(target, 1.0);
-            BodyClip moveClip = shouldRun ? BodyClip.RUN : BodyClip.WALK;
-            setBodyLocomotion(moveClip);
-            footstepTicker++;
-            int stepMod = shouldRun ? 9 : 14;
-            if (footstepTicker % stepMod == 0 && onGround()) {
-                playSoundCue(SoundEvents.IRON_GOLEM_STEP, 0.45F, shouldRun ? 1.35F : 1.15F);
-            }
+        if (!visible || d>3) {
+            setAttr(Attributes.MOVEMENT_SPEED,WhiteNightConfig.RUN_SPEED.get());
+            getNavigation().moveTo(target,1.0);
+            setBodyLocomotion(BodyClip.RUN);
+            if (++footstepTicker%7==0 && onGround()) playSoundCue(SoundEvents.IRON_GOLEM_STEP,.4f,1.5f);
         } else {
-            this.getNavigation().stop();
+            getNavigation().stop();
             setIdleLocomotion();
         }
     }
 
-    private boolean tryStartSwordSkill(LivingEntity target) {
-        double dist = this.distanceTo(target);
-        // ⑤ 六剑归一：冷却好且 16 格内可见目标
-        if (cdConvergence <= 0 && dist <= WhiteNightConfig.CONVERGENCE_TRIGGER_RANGE.get() && this.hasLineOfSight(target)) {
-            if (startSwordConvergence(target.position())) {
-                return true;
+    private void afterAction(BodyClip clip) {
+        if (clip.isMeleeSkill()) {
+            chain++;
+            moves+=switch(clip) {
+                case STEP,RIFT,GUARD_COUNTER -> 1;
+                case HOLY_VERDICT -> 2;
+                default -> 0;
+            };
+            if (chain>=3 || moves>=3 || clip==BodyClip.ARRAY || clip==BodyClip.FLASH ||
+                    clip==BodyClip.LANCE || clip==BodyClip.GUARD_FAIL || clip==BodyClip.HOLY_VERDICT) {
+                globalActionCooldown=clip==BodyClip.FLASH || clip==BodyClip.LANCE?2:getPhase()==2?9:13;
+                moves=chain=0;
+                returning=false;
             }
         }
-        // ② 剑牢：14 格内可见目标
-        if (cdSwordPrison <= 0 && dist <= WhiteNightConfig.SWORD_PRISON_TRIGGER_RANGE.get() && this.hasLineOfSight(target)) {
-            if (startSwordPrison(target.position())) {
-                return true;
-            }
-        }
-        // ③ 御剑巡猎：20 格内
-        if (cdSwordHunt <= 0 && dist <= WhiteNightConfig.SWORD_HUNT_TRIGGER_RANGE.get()) {
-            if (startSwordHunt(target)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private void startSwordAttack() {
+        getNavigation().stop();
         seg1HitSet.clear();
         meleeCooldown = WhiteNightConfig.MELEE_COOLDOWN_TICKS.get();
         globalActionCooldown = 10;
@@ -1177,135 +1022,20 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
     }
 
     private void startHolyVerdict() {
+        aim=getTarget()!=null?getTarget().position():aim;
         seg1HitSet.clear();
-        seg2HitSet.clear();
-        seg3HitSet.clear();
-        silverWaveFired = false;
         cdHolyVerdict = WhiteNightConfig.HOLY_VERDICT_COOLDOWN_TICKS.get();
         globalActionCooldown = 14;
         setBodyAction(BodyClip.HOLY_VERDICT, true);
     }
 
     private void startGuard() {
+        getNavigation().stop();
         guardCounterTriggered = false;
-        guardAttackerUuid = null;
         cdGuard = WhiteNightConfig.GUARD_COOLDOWN_TICKS.get();
         globalActionCooldown = 12;
         setBodyAction(BodyClip.GUARD_START, true);
     }
-
-    /** 启动 ② 剑牢：服务端探地校验全部 6 个六边形顶点，不合格则起手前取消。 */
-    private boolean startSwordPrison(Vec3 targetPos) {
-        if (!(level() instanceof ServerLevel sl)) return false;
-        double headingRad = Math.toRadians(this.yBodyRot);
-        Vec3 centerGround = probeGroundPoint(sl, targetPos);
-        if (centerGround == null) return false;
-
-        Vec3d origin = new Vec3d(centerGround.x, centerGround.y, centerGround.z);
-        Vec3d[] rawVerts = VesperBladeTrajectory.computePrisonHexVertices(
-            origin, headingRad, WhiteNightConfig.SWORD_PRISON_RADIUS.get()
-        );
-        Vec3d[] resolvedVerts = new Vec3d[6];
-        for (int i = 0; i < 6; i++) {
-            Vec3 vGround = probeGroundPoint(sl, new Vec3(rawVerts[i].x(), centerGround.y, rawVerts[i].z()));
-            if (vGround == null) return false; // 任一顶点无安全落点 -> 施法前整套取消
-            resolvedVerts[i] = new Vec3d(vGround.x, vGround.y, vGround.z);
-        }
-
-        commitSwordCast(
-            SwordSkill.SWORD_PRISON,
-            SwordSlot.ALL_MASK,
-            new Anchors(origin, headingRad, resolvedVerts, new Vec3d[3], new Vec3d[3], new boolean[3])
-        );
-        cdSwordPrison = WhiteNightConfig.SWORD_PRISON_COOLDOWN_TICKS.get();
-        playSoundCue(SoundEvents.AMETHYST_BLOCK_CHIME, 1.1F, 1.2F);
-        return true;
-    }
-
-    /** 启动 ③ 御剑巡猎：最多锁定 3 名不同目标，按距离再按 UUID 排序，绝不重复锁定同一玩家。 */
-    private boolean startSwordHunt(@Nullable LivingEntity fallbackTarget) {
-        if (!(level() instanceof ServerLevel sl)) return false;
-        double range = WhiteNightConfig.SWORD_HUNT_TRIGGER_RANGE.get();
-        AABB box = this.getBoundingBox().inflate(range, 12.0, range);
-        List<LivingEntity> candidates = new ArrayList<>();
-        for (Player p : sl.getEntitiesOfClass(Player.class, box)) {
-            if (isValidCombatTarget(p) && this.distanceToSqr(p) <= range * range) {
-                candidates.add(p);
-            }
-        }
-        // 单机/非玩家测试目标兜底
-        if (candidates.isEmpty() && fallbackTarget != null && isValidCombatTarget(fallbackTarget)
-            && this.distanceToSqr(fallbackTarget) <= range * range) {
-            candidates.add(fallbackTarget);
-        }
-        if (candidates.isEmpty()) return false;
-
-        candidates.sort(Comparator
-            .comparingDouble((LivingEntity e) -> e.distanceToSqr(this))
-            .thenComparing(Entity::getUUID));
-
-        Vec3d[] strikes = new Vec3d[3];
-        Vec3d[] refreshes = new Vec3d[3];
-        boolean[] hasRef = new boolean[3];
-        int mask = 0;
-        for (int h = 0; h < 3; h++) {
-            huntTargetUuids[h] = null;
-            huntBladeHitDone[h] = false;
-            if (h < candidates.size()) {
-                LivingEntity tgt = candidates.get(h);
-                huntTargetUuids[h] = tgt.getUUID();
-                strikes[h] = new Vec3d(tgt.getX(), tgt.getY() + tgt.getBbHeight() * 0.55, tgt.getZ());
-                mask |= SwordSlot.HUNT_SLOTS[h].bit;
-            }
-        }
-        if (mask == 0) return false;
-
-        Vec3d origin = new Vec3d(getX(), getY(), getZ());
-        commitSwordCast(
-            SwordSkill.SWORD_HUNT,
-            mask,
-            new Anchors(origin, Math.toRadians(this.yBodyRot), new Vec3d[6], strikes, refreshes, hasRef)
-        );
-        cdSwordHunt = WhiteNightConfig.SWORD_HUNT_COOLDOWN_TICKS.get();
-        playSoundCue(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 1.38F);
-        return true;
-    }
-
-    /** 启动 ⑤ 六剑归一：锁定服务端验证地面落点，全程不追踪玩家瞬移。 */
-    private boolean startSwordConvergence(Vec3 targetPos) {
-        if (!(level() instanceof ServerLevel sl)) return false;
-        Vec3 ground = probeGroundPoint(sl, targetPos);
-        if (ground == null) return false;
-
-        Vec3d origin = new Vec3d(ground.x, ground.y, ground.z);
-        commitSwordCast(
-            SwordSkill.SWORD_CONVERGENCE,
-            SwordSlot.ALL_MASK,
-            new Anchors(origin, Math.toRadians(this.yBodyRot), new Vec3d[6], new Vec3d[3], new Vec3d[3], new boolean[3])
-        );
-        cdConvergence = WhiteNightConfig.CONVERGENCE_COOLDOWN_TICKS.get();
-        playSoundCue(SoundEvents.BEACON_AMBIENT, 1.15F, 1.25F);
-        return true;
-    }
-
-    private void commitSwordCast(SwordSkill skill, int activeMask, Anchors anchors) {
-        this.activeCastId = UUID.randomUUID();
-        this.activeCastSeq = ++actionSeqCounter;
-        this.activeAnchors = anchors;
-        this.swordAoEHitSet.clear();
-        this.prisonEdgeCooldowns.clear();
-        this.convergenceResolvedImpact = null;
-        this.convergenceImpactCueSent = false;
-
-        this.entityData.set(DATA_SWORD_SKILL, skill.id);
-        this.entityData.set(DATA_SWORD_SEQ, activeCastSeq);
-        this.entityData.set(DATA_SWORD_ELAPSED, 0);
-        this.entityData.set(DATA_ACTIVE_SWORD_MASK, activeMask);
-        this.entityData.set(DATA_DETACHED_SWORD_MASK, 0);
-
-        WhiteNightNetwork.sendSwordCastToTracking(this, buildSwordCastPacket(false));
-    }
-
     // ==================== 调试命令入口 ====================
 
     public boolean debugTriggerSkill(String name, @Nullable LivingEntity target) {
@@ -1316,14 +1046,16 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
             this.bossBar.setVisible(true);
         }
         Vec3 aimPos = target != null ? target.position() : this.position().add(getHorizontalForward().scale(5.5));
+        aim=aimPos;
+        if (target!=null) facePosition(aimPos);
         return switch (name) {
             case "sword_attack" -> { startSwordAttack(); yield true; }
             case "holy_verdict" -> { startHolyVerdict(); yield true; }
             case "guard" -> { startGuard(); yield true; }
             case "guard_counter" -> {
                 guardCounterTriggered = true;
-                guardAttackerUuid = target != null ? target.getUUID() : null;
                 seg1HitSet.clear();
+                aim=aimPos;
                 setBodyAction(BodyClip.GUARD_COUNTER, true);
                 yield true;
             }
@@ -1331,18 +1063,18 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
                 setBodyAction(BodyClip.GUARD_FAIL, true);
                 yield true;
             }
-            case "sword_prison" -> {
+            case "rift","step","sword_prison","sword_convergence","six_flash" -> {
                 cancelSwordCast();
-                yield startSwordPrison(aimPos);
+                begin(switch(name) {
+                    case "rift" -> BodyClip.RIFT;
+                    case "step" -> BodyClip.STEP;
+                    case "sword_prison" -> BodyClip.ARRAY;
+                    case "sword_convergence" -> BodyClip.LANCE;
+                    default -> BodyClip.FLASH;
+                },aimPos);
+                yield true;
             }
-            case "sword_hunt" -> {
-                cancelSwordCast();
-                yield startSwordHunt(target);
-            }
-            case "sword_convergence" -> {
-                cancelSwordCast();
-                yield startSwordConvergence(aimPos);
-            }
+            case "sword_hunt" -> { if(target==null) yield false; hunt(target); yield true; }
             case "phase_transition" -> {
                 cancelSwordCast();
                 phase2ThresholdTriggered = true;
@@ -1367,7 +1099,7 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
     @Nullable
     private LivingEntity refreshCombatTarget() {
         if (!(level() instanceof ServerLevel sl)) return null;
-        double leash = WhiteNightConfig.LEASH_RANGE.get();
+        double leash = arenaGuard ? 26 : WhiteNightConfig.LEASH_RANGE.get();
         double leashSq = leash * leash;
         LivingEntity best = null;
         double bestScore = -1.0;
@@ -1397,6 +1129,9 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
                 .min(Comparator.comparingDouble(p -> p.distanceToSqr(this)))
                 .orElse(null);
         }
+        LivingEntity old=getTarget();
+        if (isValidCombatTarget(old) && old.distanceToSqr(homePos)<=leashSq && (focus>0 || getBodyClip().blocksNewAction())) return old;
+        if (best!=old) focus=48;
         this.setTarget(best);
         return best;
     }
@@ -1441,24 +1176,6 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
         return sl.noCollision(this, testBox) ? g : null;
     }
 
-    private static double minDistanceToPolygonEdgesXZ(double px, double pz, Vec3d[] ring) {
-        double bestSq = Double.MAX_VALUE;
-        for (int i = 0; i < ring.length; i++) {
-            Vec3d a = ring[i];
-            Vec3d b = ring[(i + 1) % ring.length];
-            double abx = b.x() - a.x();
-            double abz = b.z() - a.z();
-            double lenSq = abx * abx + abz * abz;
-            double t = lenSq > 1.0e-6 ? Mth.clamp(((px - a.x()) * abx + (pz - a.z()) * abz) / lenSq, 0.0, 1.0) : 0.0;
-            double cx = a.x() + abx * t;
-            double cz = a.z() + abz * t;
-            double dx = px - cx;
-            double dz = pz - cz;
-            bestSq = Math.min(bestSq, dx * dx + dz * dz);
-        }
-        return Math.sqrt(bestSq);
-    }
-
     public Vec3 getHorizontalForward() {
         double rad = Math.toRadians(this.yBodyRot);
         return new Vec3(-Math.sin(rad), 0.0, Math.cos(rad));
@@ -1485,6 +1202,7 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("KnightArenaGuard", arenaGuard);
+        tag.putInt("edge",edge());
         tag.putInt("phase", getPhase());
         tag.putBoolean("thresholdTriggered", phase2ThresholdTriggered);
         tag.putBoolean("phase2Pending", phase2Pending);
@@ -1503,6 +1221,7 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         arenaGuard = tag.getBoolean("KnightArenaGuard");
+        entityData.set(EDGE,Mth.clamp(tag.getInt("edge"),0,6));
         int savedPhase = Math.max(1, tag.getInt("phase"));
         this.entityData.set(DATA_PHASE, savedPhase);
         this.phase2ThresholdTriggered = tag.getBoolean("thresholdTriggered") || savedPhase >= 2;
@@ -1538,7 +1257,7 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "body", 2, this::bodyPredicate));
-        controllers.add(new AnimationController<>(this, "swords", 1, this::swordsPredicate));
+
     }
 
     private PlayState bodyPredicate(AnimationState<VesperCantorEntity> state) {
@@ -1546,7 +1265,7 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
         int seq = getBodySeq();
 
         // 若处于二阶段且空闲无悬剑技，自动展示 phase2_idle（此时 swords 控制器停播，零冲突）
-        if (VesperAnimationState.canPlayPhase2Idle(getPhase(), clip, getSwordSkill())) {
+        if (VesperAnimationState.canPlayPhase2Idle(getPhase(), clip, SwordSkill.NONE)) {
             clip = BodyClip.PHASE2_IDLE;
         }
 
@@ -1567,23 +1286,6 @@ public class VesperCantorEntity extends PathfinderMob implements GeoEntity {
         }
         return state.setAndContinue(RawAnimation.begin().thenPlayAndHold(clip.clipName));
     }
-
-    private PlayState swordsPredicate(AnimationState<VesperCantorEntity> state) {
-        BodyClip bodyClip = getBodyClip();
-        SwordSkill skill = getSwordSkill();
-        // 死亡与转阶独占全骨骼，悬剑层立即让出控制权
-        if (skill == SwordSkill.NONE || bodyClip == BodyClip.DEATH || bodyClip == BodyClip.PHASE_TRANSITION) {
-            clientLastSwordSeq = -1;
-            return PlayState.STOP;
-        }
-        int seq = getSwordSeq();
-        if (seq != clientLastSwordSeq) {
-            clientLastSwordSeq = seq;
-            state.getController().forceAnimationReset();
-        }
-        return state.setAndContinue(RawAnimation.begin().thenPlayAndHold(skill.clipName));
-    }
-
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return this.geoCache;

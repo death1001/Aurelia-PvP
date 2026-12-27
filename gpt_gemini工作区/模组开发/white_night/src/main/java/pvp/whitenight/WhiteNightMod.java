@@ -44,7 +44,7 @@ public final class WhiteNightMod {
             .sized(0.95F, 3.0F)
             .fireImmune()
             .clientTrackingRange(12)
-            .updateInterval(2)
+            .updateInterval(1)
             .build(new ResourceLocation(MOD_ID, "vesper_cantor").toString())
     );
 
@@ -65,7 +65,7 @@ public final class WhiteNightMod {
         modBus.addListener(this::onRegisterAttributes);
         modBus.addListener(this::onBuildCreativeTab);
         MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);
-        MinecraftForge.EVENT_BUS.addListener(this::onStartTracking);
+
     }
 
     private void onCommonSetup(FMLCommonSetupEvent event) {
@@ -86,10 +86,4 @@ public final class WhiteNightMod {
         WhiteNightCommands.register(event.getDispatcher());
     }
 
-    /** 迟加入/重进视距玩家立即获取当前权威悬剑快照，按 elapsedTicks 直接恢复相位。 */
-    private void onStartTracking(PlayerEvent.StartTracking event) {
-        if (event.getTarget() instanceof VesperCantorEntity boss && event.getEntity() instanceof ServerPlayer player) {
-            boss.syncActiveSwordCastTo(player);
-        }
-    }
 }

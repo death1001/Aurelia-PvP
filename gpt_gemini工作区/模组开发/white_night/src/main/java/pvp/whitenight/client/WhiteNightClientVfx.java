@@ -37,8 +37,6 @@ import pvp.whitenight.entity.VesperBladeTrajectory.Anchors;
 import pvp.whitenight.entity.VesperBladeTrajectory.Pose;
 import pvp.whitenight.entity.VesperBladeTrajectory.Vec3d;
 import pvp.whitenight.entity.VesperCantorEntity;
-import pvp.whitenight.network.WhiteNightNetwork.SwordCastSyncS2C;
-import pvp.whitenight.network.WhiteNightNetwork.VisualCueS2C;
 import software.bernie.geckolib.cache.GeckoLibCache;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
@@ -54,13 +52,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * 白夜·圣骸骑士客户端渲染管线：
- * 1. 注册主实体渲染器；
- * 2. 维护 6 柄独立悬剑代理的客户端只读状态（基于服务端快照零实体开销插值，单帧原子交接）；
- * 3. 绘制六套独立 GeckoLib 飞剑几何（vesper_blade_l1..r3.geo.json）及对应一/二阶段主贴图 + 自发光蒙版；
- * 4. 绘制预警线、剑牢六边形光墙、六剑归一巨十字法阵与冲击光柱、圣裁银白剑气波与反刃刀光。
- */
+import pvp.whitenight.entity.VesperAnimationState.BodyClip;
+import pvp.whitenight.entity.SwordTiming;
+import java.util.ArrayDeque;
+import java.util.WeakHashMap;
+import static java.lang.Math.*;
 public final class WhiteNightClientVfx {
     private static final ResourceLocation[] BLADE_GEO_IDS = new ResourceLocation[6];
     private static final ResourceLocation WHITE_TEX =
@@ -74,372 +70,8 @@ public final class WhiteNightClientVfx {
         }
     }
 
-    private static final class ClientSwordCast {
-        final int entityId;
-        final UUID castId;
-        int sequenceId;
-        final SwordSkill skill;
-        final long localStartTick;
-        int activeSlotsMask;
-        Anchors anchors;
-        final Pose[] releaseSockets = new Pose[6];
-
-        ClientSwordCast(int entityId, UUID castId, int sequenceId, SwordSkill skill,
-                        long localStartTick, int activeSlotsMask, Anchors anchors) {
-            this.entityId = entityId;
-            this.castId = castId;
-            this.sequenceId = sequenceId;
-            this.skill = skill;
-            this.localStartTick = localStartTick;
-            this.activeSlotsMask = activeSlotsMask;
-            this.anchors = anchors;
-        }
-    }
-
-    private record VisualCueInstance(
-        int kind, Vec3 pos, Vec3 dir, float radius, boolean phase2, long bornTick, int duration
-    ) {}
-
-    private static final Map<Integer, ClientSwordCast> ACTIVE_CASTS = new HashMap<>();
-    private static final Map<Integer, Pose[]> LIVE_SOCKETS = new HashMap<>();
-    private static final List<VisualCueInstance> VISUAL_CUES = new ArrayList<>();
-    private static ClientLevel currentLevel;
-
-    private WhiteNightClientVfx() {}
-
-    private static void syncWorld(ClientLevel level) {
-        if (level != currentLevel) {
-            ACTIVE_CASTS.clear();
-            LIVE_SOCKETS.clear();
-            VISUAL_CUES.clear();
-            currentLevel = level;
-        }
-    }
-
-    public static void recordLiveSocket(int entityId, SwordSlot slot, Pose pose) {
-        Pose[] arr = LIVE_SOCKETS.computeIfAbsent(entityId, k -> new Pose[6]);
-        arr[slot.index] = pose;
-    }
-
-    /**
-     * 主实体渲染器与独立代理渲染器共享的同一帧原子离体掩码，杜绝双显与闪烁。
-     */
-    public static int resolveAtomicDetachedMask(VesperCantorEntity entity, float partialTick) {
-        Minecraft mc = Minecraft.getInstance();
-        ClientLevel level = mc.level;
-        if (level == null || entity.isDeadOrDying()) return 0;
-
-        ClientSwordCast cast = ACTIVE_CASTS.get(entity.getId());
-        if (cast != null) {
-            float elapsed = (level.getGameTime() - cast.localStartTick) + partialTick;
-            if (elapsed >= 0.0F && elapsed < cast.skill.durationTicks) {
-                return VesperAnimationState.computeDetachedMask(cast.skill, cast.activeSlotsMask, elapsed);
-            }
-        }
-        return entity.getDetachedSwordMask();
-    }
-
-    public static void handleSwordCastSync(SwordCastSyncS2C msg) {
-        Minecraft mc = Minecraft.getInstance();
-        syncWorld(mc.level);
-        if (currentLevel == null) return;
-
-        ClientSwordCast existing = ACTIVE_CASTS.get(msg.entityId());
-        if (existing != null && msg.sequenceId() < existing.sequenceId) {
-            return; // 丢弃乱序旧包
-        }
-        if (msg.cancelled() || msg.skillId() == SwordSkill.NONE.id) {
-            ACTIVE_CASTS.remove(msg.entityId());
-            return;
-        }
-
-        SwordSkill skill = SwordSkill.byId(msg.skillId());
-        Anchors anchors = new Anchors(
-            new Vec3d(msg.originX(), msg.originY(), msg.originZ()),
-            msg.headingRad(),
-            msg.floorVertices(),
-            msg.huntStrikes(),
-            msg.huntRefreshes(),
-            msg.huntHasRefresh()
-        );
-        long localStart = currentLevel.getGameTime() - Math.max(0, msg.elapsedAtSend());
-
-        if (existing != null && existing.castId.equals(msg.castId())) {
-            // 同一次施法的修正快照（如巡猎单次 reacquire），保留已冻结的离体起点
-            existing.sequenceId = msg.sequenceId();
-            existing.activeSlotsMask = msg.activeSlotsMask();
-            existing.anchors = anchors;
-        } else {
-            ACTIVE_CASTS.put(msg.entityId(), new ClientSwordCast(
-                msg.entityId(), msg.castId(), msg.sequenceId(), skill, localStart, msg.activeSlotsMask(), anchors
-            ));
-        }
-    }
-
-    public static void handleVisualCue(VisualCueS2C msg) {
-        Minecraft mc = Minecraft.getInstance();
-        syncWorld(mc.level);
-        if (currentLevel == null) return;
-
-        Vec3 pos = new Vec3(msg.x(), msg.y(), msg.z());
-        Vec3 dir = new Vec3(msg.dx(), msg.dy(), msg.dz());
-        if (dir.lengthSqr() < 1.0e-4) dir = new Vec3(0.0, 0.0, 1.0);
-        else dir = dir.normalize();
-
-        int dur = switch (msg.kind()) {
-            case VisualCueS2C.KIND_SILVER_WAVE -> 11;
-            case VisualCueS2C.KIND_GUARD_CLANG -> 9;
-            case VisualCueS2C.KIND_CONVERGENCE_IMPACT -> 18;
-            case VisualCueS2C.KIND_PHASE2_BURST -> 22;
-            default -> 7;
-        };
-        if (VISUAL_CUES.size() >= 48) VISUAL_CUES.remove(0);
-        VISUAL_CUES.add(new VisualCueInstance(
-            msg.kind(), pos, dir, msg.radius(), msg.phase2(), currentLevel.getGameTime(), dur
-        ));
-
-        spawnCueParticles(currentLevel, msg.kind(), pos, dir, msg.radius(), msg.phase2());
-    }
-
-    private static void spawnCueParticles(ClientLevel level, int kind, Vec3 pos, Vec3 dir, float radius, boolean phase2) {
-        Vector3f primary = phase2 ? new Vector3f(0.76F, 0.62F, 1.0F) : new Vector3f(0.92F, 0.94F, 1.0F);
-        Vector3f accent = phase2 ? new Vector3f(1.0F, 0.88F, 0.56F) : new Vector3f(0.98F, 0.86F, 0.55F);
-        DustParticleOptions dustMain = new DustParticleOptions(primary, 1.4F);
-        DustParticleOptions dustAccent = new DustParticleOptions(accent, 1.2F);
-
-        switch (kind) {
-            case VisualCueS2C.KIND_SILVER_WAVE -> {
-                for (int i = 0; i < 18; i++) {
-                    double d = (i / 17.0) * radius;
-                    Vec3 p = pos.add(dir.scale(d));
-                    level.addParticle(dustMain, p.x, p.y, p.z, dir.x * 0.12, 0.02, dir.z * 0.12);
-                    if (i % 3 == 0) {
-                        level.addParticle(ParticleTypes.END_ROD, p.x, p.y + 0.15, p.z, dir.x * 0.15, 0.03, dir.z * 0.15);
-                    }
-                }
-            }
-            case VisualCueS2C.KIND_GUARD_CLANG -> {
-                for (int i = 0; i < 16; i++) {
-                    double a = (i / 16.0) * Math.PI * 2.0;
-                    level.addParticle(dustAccent, pos.x, pos.y, pos.z,
-                        Math.cos(a) * 0.25, 0.08 + (i % 3) * 0.05, Math.sin(a) * 0.25);
-                    if (i % 2 == 0) {
-                        level.addParticle(ParticleTypes.CRIT, pos.x, pos.y, pos.z,
-                            Math.cos(a) * 0.35, 0.12, Math.sin(a) * 0.35);
-                    }
-                }
-            }
-            case VisualCueS2C.KIND_CONVERGENCE_IMPACT -> {
-                for (int i = 0; i < 36; i++) {
-                    double a = (i / 36.0) * Math.PI * 2.0;
-                    double r = radius * 0.85;
-                    level.addParticle(dustMain,
-                        pos.x + Math.cos(a) * r, pos.y + 0.25, pos.z + Math.sin(a) * r,
-                        Math.cos(a) * 0.14, 0.15, Math.sin(a) * 0.14);
-                }
-                for (int y = 0; y < 12; y++) {
-                    level.addParticle(ParticleTypes.END_ROD, pos.x, pos.y + 0.4 + y * 0.5, pos.z, 0, 0.06, 0);
-                }
-            }
-            case VisualCueS2C.KIND_PHASE2_BURST -> {
-                for (int i = 0; i < 32; i++) {
-                    double a = (i / 32.0) * Math.PI * 2.0;
-                    level.addParticle(dustMain,
-                        pos.x + Math.cos(a) * 1.4, pos.y + 0.5, pos.z + Math.sin(a) * 1.4,
-                        Math.cos(a) * 0.22, 0.10, Math.sin(a) * 0.22);
-                    if (i % 2 == 0) {
-                        level.addParticle(dustAccent,
-                            pos.x + Math.cos(a) * 0.9, pos.y + 1.2, pos.z + Math.sin(a) * 0.9,
-                            Math.cos(a) * 0.14, 0.16, Math.sin(a) * 0.14);
-                    }
-                }
-            }
-            default -> {}
-        }
-    }
-
-    @Mod.EventBusSubscriber(modid = WhiteNightMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
-    public static final class ModBusEvents {
-        @SubscribeEvent
-        public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-            event.registerEntityRenderer(WhiteNightMod.VESPER_CANTOR.get(), VesperCantorRenderer::new);
-        }
-    }
-
-    @Mod.EventBusSubscriber(modid = WhiteNightMod.MOD_ID, value = Dist.CLIENT)
-    public static final class ForgeBusEvents {
-        @SubscribeEvent
-        public static void onClientTick(TickEvent.ClientTickEvent event) {
-            if (event.phase != TickEvent.Phase.END) return;
-            Minecraft mc = Minecraft.getInstance();
-            syncWorld(mc.level);
-            if (currentLevel == null) return;
-
-            long now = currentLevel.getGameTime();
-            VISUAL_CUES.removeIf(c -> now - c.bornTick() >= c.duration());
-
-            Iterator<Map.Entry<Integer, ClientSwordCast>> it = ACTIVE_CASTS.entrySet().iterator();
-            while (it.hasNext()) {
-                Map.Entry<Integer, ClientSwordCast> entry = it.next();
-                ClientSwordCast cast = entry.getValue();
-                Entity ent = currentLevel.getEntity(cast.entityId);
-                if (!(ent instanceof VesperCantorEntity boss) || !boss.isAlive()
-                    || (now - cast.localStartTick) >= cast.skill.durationTicks) {
-                    it.remove();
-                    LIVE_SOCKETS.remove(cast.entityId);
-                }
-            }
-        }
-
-        @SubscribeEvent
-        public static void onRenderLevelStage(RenderLevelStageEvent event) {
-            if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
-            Minecraft mc = Minecraft.getInstance();
-            syncWorld(mc.level);
-            if (currentLevel == null) return;
-
-            Vec3 cam = event.getCamera().getPosition();
-            PoseStack pose = event.getPoseStack();
-            float pt = event.getPartialTick();
-            long now = currentLevel.getGameTime();
-            MultiBufferSource.BufferSource batch = mc.renderBuffers().bufferSource();
-
-            // 1. 绘制 6 柄离体独立飞剑 + 预警圆/剑牢光墙/巨十字法阵
-            for (ClientSwordCast cast : ACTIVE_CASTS.values()) {
-                Entity ent = currentLevel.getEntity(cast.entityId);
-                if (!(ent instanceof VesperCantorEntity boss) || !boss.isAlive()) continue;
-                float elapsed = (now - cast.localStartTick) + pt;
-                if (elapsed < 0.0F || elapsed >= cast.skill.durationTicks) continue;
-
-                renderCastTelegraphAndField(pose, batch, cam, boss, cast, elapsed, pt);
-                renderDetachedBlades(pose, batch, cam, boss, cast, elapsed, pt);
-            }
-
-            // 2. 绘制圣裁银白剑气、反刃刀光、归一冲击柱、二阶段爆发环
-            if (!VISUAL_CUES.isEmpty()) {
-                renderVisualCues(pose, batch, cam, now, pt);
-            }
-        }
-    }
-
-    // ==================== 独立飞剑 3D 模型渲染（vesper_blade_l1..r3） ====================
-
-    private static void renderDetachedBlades(PoseStack poseStack, MultiBufferSource.BufferSource batch,
-                                             Vec3 cam, VesperCantorEntity boss, ClientSwordCast cast,
-                                             float elapsed, float partialTick) {
-        int detachedMask = VesperAnimationState.computeDetachedMask(cast.skill, cast.activeSlotsMask, elapsed);
-        if (detachedMask == 0) return;
-
-        double ex = Mth.lerp(partialTick, boss.xo, boss.getX());
-        double ey = Mth.lerp(partialTick, boss.yo, boss.getY());
-        double ez = Mth.lerp(partialTick, boss.zo, boss.getZ());
-        float bodyYaw = Mth.rotLerp(partialTick, boss.yBodyRotO, boss.yBodyRot);
-        Vec3d bossPos = new Vec3d(ex, ey, ez);
-
-        ResourceLocation diffuseTex = VesperCantorModel.getDiffuseTexture(boss, partialTick);
-        ResourceLocation glowTex = VesperCantorModel.getGlowTexture(boss, partialTick);
-        RenderType diffuseType = RenderType.entityCutoutNoCull(diffuseTex);
-        RenderType glowType = RenderType.entityTranslucentEmissive(glowTex);
-
-        Pose[] captured = LIVE_SOCKETS.get(boss.getId());
-        Map<ResourceLocation, BakedGeoModel> modelCache = GeckoLibCache.getBakedModels();
-
-        for (SwordSlot slot : SwordSlot.values()) {
-            if ((detachedMask & slot.bit) == 0) continue;
-            BakedGeoModel bladeModel = modelCache.get(BLADE_GEO_IDS[slot.index]);
-            if (bladeModel == null) continue;
-
-            Pose liveSocket = (captured != null && captured[slot.index] != null)
-                ? captured[slot.index]
-                : VesperBladeTrajectory.estimateSocketPose(bossPos, bodyYaw, slot);
-            if (cast.releaseSockets[slot.index] == null) {
-                cast.releaseSockets[slot.index] = liveSocket;
-            }
-
-            Pose sampled = VesperBladeTrajectory.sample(
-                cast.skill, slot, elapsed, cast.activeSlotsMask,
-                cast.anchors, cast.releaseSockets[slot.index], liveSocket
-            );
-            if (sampled == null) continue;
-
-            // 计算 vesper_blade.animation.json 规定的轻幅自转与入地微颤
-            float rollDeg = computeBladeRollDegrees(cast.skill, slot, elapsed);
-            float bounceY = computeBladeImpactBounceBlocks(cast.skill, slot, elapsed);
-
-            int packedLight = LevelRenderer.getLightColor(
-                currentLevel, BlockPos.containing(sampled.pos().x(), sampled.pos().y(), sampled.pos().z())
-            );
-
-            poseStack.pushPose();
-            try {
-                poseStack.translate(
-                    sampled.pos().x() - cam.x,
-                    sampled.pos().y() - cam.y + bounceY,
-                    sampled.pos().z() - cam.z
-                );
-                Quaternionf q = new Quaternionf(
-                    (float) sampled.rot().x(),
-                    (float) sampled.rot().y(),
-                    (float) sampled.rot().z(),
-                    (float) sampled.rot().w()
-                );
-                q.normalize();
-                poseStack.mulPose(q);
-                if (Math.abs(rollDeg) > 0.01F) {
-                    poseStack.mulPose(Axis.YP.rotationDegrees(rollDeg));
-                }
-
-                renderBakedGeoModel(poseStack, batch.getBuffer(diffuseType), bladeModel, packedLight);
-                renderBakedGeoModel(poseStack, batch.getBuffer(glowType), bladeModel, LightTexture.FULL_BRIGHT);
-            } finally {
-                poseStack.popPose();
-            }
-        }
-        batch.endBatch(diffuseType);
-        batch.endBatch(glowType);
-    }
-
-    private static float computeBladeRollDegrees(SwordSkill skill, SwordSlot slot, float elapsed) {
-        String clip = VesperAnimationState.resolveBladeClip(skill, slot, elapsed);
-        if (clip.endsWith("planted")) {
-            return 1.7F * Mth.sin((elapsed / 20.0F) * Mth.TWO_PI);
-        }
-        if (clip.endsWith("cross_hold")) {
-            return 3.0F * Mth.sin((elapsed / 16.0F) * Mth.TWO_PI);
-        }
-        if (clip.endsWith("recall")) {
-            float local = Math.max(0.0F, elapsed - slot.recallTick(skill));
-            return -10.0F * Mth.sin(Mth.clamp(local / 12.0F, 0.0F, 1.0F) * Mth.TWO_PI);
-        }
-        if (clip.endsWith("impact")) {
-            return 4.5F * Mth.sin((elapsed / 6.0F) * Mth.TWO_PI);
-        }
-        return 6.0F * Mth.sin((elapsed / 16.0F) * Mth.TWO_PI);
-    }
-
-    private static float computeBladeImpactBounceBlocks(SwordSkill skill, SwordSlot slot, float elapsed) {
-        int impactTick = skill == SwordSkill.SWORD_PRISON
-            ? slot.prisonPlantTick()
-            : (skill == SwordSkill.SWORD_CONVERGENCE ? slot.convergenceImpactTick() : -999);
-        float dt = elapsed - impactTick;
-        if (dt >= 0.0F && dt <= 6.0F) {
-            return (float) (0.05 * Math.sin((dt / 6.0) * Math.PI));
-        }
-        return 0.0F;
-    }
-
-    /** 将 GeckoLib 4 已烘焙的单骨模型（22 cubes）直接写入 VertexConsumer。 */
-    private static void renderBakedGeoModel(PoseStack poseStack, VertexConsumer vc,
-                                            BakedGeoModel model, int packedLight) {
-        Matrix4f poseMat = poseStack.last().pose();
-        Matrix3f normalMat = poseStack.last().normal();
-        for (GeoBone bone : model.topLevelBones()) {
-            renderGeoBoneCubes(poseStack, poseMat, normalMat, vc, bone, packedLight);
-        }
-    }
-
-    private static void renderGeoBoneCubes(PoseStack poseStack, Matrix4f poseMat, Matrix3f normalMat,
-                                           VertexConsumer vc, GeoBone bone, int packedLight) {
+    private static void renderGeoBoneCubes(PoseStack poseStack, VertexConsumer vc, float r,float g,float b,float alpha,
+                                            GeoBone bone, int packedLight) {
         for (GeoCube cube : bone.getCubes()) {
             poseStack.pushPose();
             try {
@@ -455,7 +87,7 @@ public final class WhiteNightClientVfx {
                     for (GeoVertex v : quad.vertices()) {
                         Vector3f p = v.position();
                         vc.vertex(cPose, p.x(), p.y(), p.z())
-                            .color(1.0F, 1.0F, 1.0F, 1.0F)
+                            .color(r,g,b,alpha)
                             .uv(v.texU(), v.texV())
                             .overlayCoords(OverlayTexture.NO_OVERLAY)
                             .uv2(packedLight)
@@ -467,275 +99,524 @@ public final class WhiteNightClientVfx {
                 poseStack.popPose();
             }
         }
-        for (GeoBone child : bone.getChildBones()) {
-            renderGeoBoneCubes(poseStack, poseMat, normalMat, vc, child, packedLight);
-        }
     }
 
-    // ==================== 预警图形与结界光墙渲染 ====================
-
-    private static void renderCastTelegraphAndField(PoseStack pose, MultiBufferSource.BufferSource batch,
-                                                    Vec3 cam, VesperCantorEntity boss, ClientSwordCast cast,
-                                                    float elapsed, float pt) {
-        boolean p2 = boss.isPhase2Visual(pt);
-        float rCol = p2 ? 0.80F : 0.96F;
-        float gCol = p2 ? 0.68F : 0.88F;
-        float bCol = p2 ? 1.00F : 0.62F;
-
-        RenderType rt = RenderType.entityTranslucentEmissive(WHITE_TEX);
-        VertexConsumer vc = batch.getBuffer(rt);
-
-        if (cast.skill == SwordSkill.SWORD_PRISON && elapsed < 76.0F) {
-            Vec3[] ring = new Vec3[6];
-            for (int k = 0; k < 6; k++) {
-                Vec3d v = cast.anchors.floorVertices[SwordSlot.PRISON_VERTEX_ORDER[k].index];
-                ring[k] = new Vec3(v.x(), v.y() + 0.05, v.z());
-            }
-            boolean fieldActive = elapsed >= 32.0F && elapsed < 70.0F;
-            float baseAlpha = elapsed < 32.0F
-                ? (0.35F + 0.35F * (elapsed / 32.0F))
-                : (fieldActive ? 0.82F : Mth.clamp((76.0F - elapsed) / 6.0F, 0.0F, 1.0F) * 0.55F);
-
-            // 六边形贴地光边 + 顶点定位环
-            for (int k = 0; k < 6; k++) {
-                Vec3 a = ring[k];
-                Vec3 b = ring[(k + 1) % 6];
-                drawGroundRibbon(pose, vc, cam, a, b, fieldActive ? 0.16F : 0.10F, rCol, gCol, bCol, baseAlpha);
-                drawGroundRing(pose, vc, cam, a, 0.42F, 0.08F, 12, rCol, gCol, bCol, baseAlpha * 0.9F);
-                // 32..70t 结界激活期：六面半透明竖直光墙（底亮顶羽化，清晰指示边缘触碰伤害）
-                if (fieldActive) {
-                    drawVerticalGradientWall(pose, vc, cam, a, b, 1.85F, rCol, gCol, bCol, 0.42F, 0.04F);
-                }
-            }
-        } else if (cast.skill == SwordSkill.SWORD_CONVERGENCE && elapsed < 78.0F) {
-            Vec3 center = new Vec3(cast.anchors.origin.x(), cast.anchors.origin.y() + 0.05, cast.anchors.origin.z());
-            float radius = WhiteNightConfig.CONVERGENCE_RADIUS.get().floatValue();
-            float charge = Mth.clamp(elapsed / 69.0F, 0.0F, 1.0F);
-            float fade = elapsed <= 71.0F ? (0.42F + 0.48F * charge) : Mth.clamp((78.0F - elapsed) / 7.0F, 0.0F, 1.0F) * 0.75F;
-
-            // 外圈 5 格大预警环 + 内收缩进度环 + 贴地圣十字线
-            drawGroundRing(pose, vc, cam, center, radius, 0.18F, 36, rCol, gCol, bCol, fade);
-            drawGroundRing(pose, vc, cam, center, radius * (1.0F - 0.82F * charge), 0.10F, 28, 1.0F, 0.96F, 0.85F, fade * 0.85F);
-
-            double c = Math.cos(cast.anchors.headingRad);
-            double s = Math.sin(cast.anchors.headingRad);
-            Vec3 ax = new Vec3(c * radius * 0.92, 0.0, s * radius * 0.92);
-            Vec3 az = new Vec3(-s * radius * 0.92, 0.0, c * radius * 0.92);
-            drawGroundRibbon(pose, vc, cam, center.subtract(ax), center.add(ax), 0.22F, rCol, gCol, bCol, fade * 0.9F);
-            drawGroundRibbon(pose, vc, cam, center.subtract(az), center.add(az), 0.22F, rCol, gCol, bCol, fade * 0.9F);
-
-            // 48..69t 巨型十字悬空蓄能光辉
-            if (elapsed >= 44.0F && elapsed <= 70.0F) {
-                float crossAlpha = Mth.clamp((elapsed - 44.0F) / 8.0F, 0.0F, 1.0F) * 0.55F;
-                Vec3 airCenter = center.add(0.0, 6.4, 0.0);
-                drawGroundRibbon(pose, vc, cam, airCenter.subtract(ax.scale(0.45)), airCenter.add(ax.scale(0.45)),
-                    0.18F, 1.0F, 0.95F, 0.82F, crossAlpha);
-            }
-        } else if (cast.skill == SwordSkill.SWORD_HUNT) {
-            for (int h = 0; h < 3; h++) {
-                SwordSlot slot = SwordSlot.HUNT_SLOTS[h];
-                if ((cast.activeSlotsMask & slot.bit) == 0) continue;
-                int strike = slot.huntStrikeTick();
-                if (elapsed > strike + 3) continue;
-                Vec3d sp = (cast.anchors.huntHasRefresh[h] && cast.anchors.huntRefreshPoints[h] != null)
-                    ? cast.anchors.huntRefreshPoints[h]
-                    : cast.anchors.huntStrikePoints[h];
-                if (sp == null) continue;
-                Vec3 mark = new Vec3(sp.x(), sp.y() - 0.75, sp.z());
-                drawGroundRing(pose, vc, cam, mark, 0.95F, 0.10F, 18, rCol, gCol, bCol, 0.65F);
-            }
-        }
-
-        batch.endBatch(rt);
+    private static final int INK=0x14234d, ICE=0x64caff, GOLD=0xffc15c, PEARL=0xebfcff, LILAC=0x9479ff;
+    private static final Vec3 UP=new Vec3(0,1,0), EAST=new Vec3(1,0,0);
+    private static final RenderType LIGHT=RenderType.entityTranslucentEmissive(WHITE_TEX);
+    private static final Map<VesperCantorEntity,Track> tracks=new WeakHashMap<>();
+    private record Joint(GeoBone bone, Matrix4f transform) {}
+    private record Frame(Vec3 base, float tick,List<Joint> joints,Vec3 hilt,Vec3 tip) {}
+    private static class Track {
+        final ArrayDeque<Frame> frames=new ArrayDeque<>();
+        int seq=-1, last=-1, edge=0;
     }
-
-    // ==================== 离散技能视觉事件（银白剑气 / 刀弧 / 冲击柱） ====================
-
-    private static void renderVisualCues(PoseStack pose, MultiBufferSource.BufferSource batch,
-                                         Vec3 cam, long now, float pt) {
-        RenderType rt = RenderType.entityTranslucentEmissive(WHITE_TEX);
-        VertexConsumer vc = batch.getBuffer(rt);
-
-        for (VisualCueInstance c : VISUAL_CUES) {
-            float age = (now - c.bornTick()) + pt;
-            float prog = Mth.clamp(age / c.duration(), 0.0F, 1.0F);
-            float alpha = (1.0F - prog) * (1.0F - prog * 0.35F);
-            float r = c.phase2() ? 0.82F : 0.94F;
-            float g = c.phase2() ? 0.72F : 0.96F;
-            float b = 1.0F;
-
-            switch (c.kind()) {
-                case VisualCueS2C.KIND_SILVER_WAVE -> {
-                    // 8 格高速推进的银白新月剑气弧（水平宽翼 + 竖直刀脊，任意角度清晰可读）
-                    Vec3 head = c.pos().add(c.dir().scale(prog * c.radius()));
-                    Vec3 right = new Vec3(-c.dir().z, 0.0, c.dir().x).normalize();
-                    Vec3 leftTip = head.subtract(right.scale(2.1)).subtract(c.dir().scale(0.95));
-                    Vec3 rightTip = head.add(right.scale(2.1)).subtract(c.dir().scale(0.95));
-                    Vec3 backCenter = head.subtract(c.dir().scale(0.60));
-                    drawGroundRibbon(pose, vc, cam, leftTip, head, 0.34F, r, g, b, alpha * 0.96F);
-                    drawGroundRibbon(pose, vc, cam, head, rightTip, 0.34F, r, g, b, alpha * 0.96F);
-                    drawGroundRibbon(pose, vc, cam, leftTip, backCenter, 0.16F, 1.0F, 0.98F, 0.92F, alpha * 0.72F);
-                    drawGroundRibbon(pose, vc, cam, backCenter, rightTip, 0.16F, 1.0F, 0.98F, 0.92F, alpha * 0.72F);
-                    drawFeatheredCrossBlade(pose, vc, cam, head.subtract(0.0, 0.35, 0.0), right.scale(1.8), 0.75F,
-                        r, g, b, alpha * 0.65F);
+    public static int resolveAtomicDetachedMask(VesperCantorEntity b,float partial) {
+        int t=b.getBodyElapsed();
+        switch (b.getBodyClip()) {
+            case ARRAY,FLASH -> { if (t< (b.getBodyClip()==BodyClip.FLASH?116:b.getPhase()==1?48:62)) return 63; }
+            case LANCE -> { if (t<44) return 63; }
+            case GUARD_HOLD -> {return 63;}
+            default -> {}
+        }
+        int mask=0;
+        for(int i=0;i<5;i++) if(SwordTiming.detached(b.volley(),i)) mask|=1<<i;
+        return mask;
+    }
+    static void sample(VesperCantorEntity boss,GeoBone root,float pt) {
+        if (!boss.isAlive() || !boss.isHostile()) return;
+        Track track=tracks.computeIfAbsent(boss,k->new Track());
+        float now=boss.tickCount+pt;
+        Frame f=track.frames.peekLast();
+        if (f!=null && now-f.tick<.64) return;
+        double distSq=Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(boss.position());
+        if (distSq>1024 || (!boss.getBodyClip().isMeleeSkill() && boss.edge()==0)) return;
+        if (distSq>324 && f!=null && now-f.tick<1.1f) return;
+        PoseStack ps=new PoseStack();
+        ps.mulPose(Axis.YP.rotationDegrees(180-Mth.rotLerp(pt,boss.yBodyRotO,boss.yBodyRot)));
+        List<Joint> joints=new ArrayList<>();
+        capture(ps,root,joints,resolveAtomicDetachedMask(boss,pt));
+        Vec3 pos=boss.getPosition(pt), hilt=pos,tip=pos;
+        for (Joint j:joints) if (j.bone.getName().equals("vesper_blade")) {
+            hilt=world(j.transform,pos,-.56f,1.25f,-.275f);
+            tip=world(j.transform,pos,-1.28f,.02f,-.275f);
+        }
+        track.frames.addLast(new Frame(pos,now,joints,hilt,tip));
+        while(track.frames.size()>7) track.frames.removeFirst();
+    }
+    private static Vec3 world(Matrix4f m,Vec3 pos,float x,float y,float z) {
+        Vector3f v=m.transformPosition(new Vector3f(x,y,z));
+        return pos.add(v.x,v.y,v.z);
+    }
+    private static void capture(PoseStack ps,GeoBone bone,List<Joint> joints,int mask) {
+        SwordSlot slot=SwordSlot.byBoneName(bone.getName());
+        if(slot!=null && (mask&slot.bit)!=0) return;
+        ps.pushPose();
+        RenderUtils.translateMatrixToBone(ps,bone);
+        RenderUtils.translateToPivotPoint(ps,bone);
+        RenderUtils.rotateMatrixAroundBone(ps,bone);
+        RenderUtils.scaleMatrixForBone(ps,bone);
+        RenderUtils.translateAwayFromPivotPoint(ps,bone);
+        if(!bone.getCubes().isEmpty()) joints.add(new Joint(bone,new Matrix4f(ps.last().pose())));
+        for (GeoBone child:bone.getChildBones()) capture(ps,child,joints,mask);
+        ps.popPose();
+    }
+    @Mod.EventBusSubscriber(modid=WhiteNightMod.MOD_ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
+    public static class ModBusEvents {
+        @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
+            event.registerEntityRenderer(WhiteNightMod.VESPER_CANTOR.get(),VesperCantorRenderer::new);
+        }
+    }
+    @Mod.EventBusSubscriber(modid=WhiteNightMod.MOD_ID,value=Dist.CLIENT)
+    public static class ForgeBusEvents {
+        @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
+            if(event.phase!=TickEvent.Phase.END) return;
+            ClientLevel level=Minecraft.getInstance().level;
+            tracks.keySet().removeIf(b->b.level()!=level || b.isRemoved() || !b.isAlive() || !b.isHostile());
+            if(level==null || Minecraft.getInstance().isPaused()) return;
+            for(var entry:tracks.entrySet()) {
+                VesperCantorEntity b=entry.getKey();
+                Track tr=entry.getValue();
+                int t=b.getBodyElapsed();
+                if(tr.seq!=b.getBodySeq()) {tr.seq=b.getBodySeq();tr.last=-1;}
+                if(tr.edge<b.edge()) for(int i=0;i<12;i++) {
+                    Vec3 p=b.position().add(b.getHorizontalForward().scale(1-i*.17)).add(0,1+i*.12,0);
+                    level.addParticle(ParticleTypes.END_ROD,p.x,p.y,p.z,0,.035,0);
                 }
-                case VisualCueS2C.KIND_SLASH_ARC -> {
-                    Vec3 right = new Vec3(-c.dir().z, 0.0, c.dir().x).normalize();
-                    int segs = 10;
-                    float arcR = Math.min(3.6F, c.radius() * 0.82F);
-                    Vec3 prev = null;
-                    for (int i = 0; i <= segs; i++) {
-                        double ang = Math.toRadians(-68.0 + 136.0 * (i / (double) segs));
-                        Vec3 p = c.pos()
-                            .add(c.dir().scale(Math.cos(ang) * arcR))
-                            .add(right.scale(Math.sin(ang) * arcR))
-                            .add(0.0, (i - segs * 0.5) * 0.04, 0.0);
-                        if (prev != null) {
-                            drawGroundRibbon(pose, vc, cam, prev, p, 0.22F * (1.0F - prog * 0.5F), r, g, b, alpha * 0.85F);
-                        }
-                        prev = p;
+                tr.edge=b.edge();
+                if(t<=tr.last) continue;
+                int prev=tr.last;
+                tr.last=t;
+                int[] events=switch(b.getBodyClip()) {
+                    case RIFT -> new int[]{7,11};
+                    case STEP -> new int[]{4,12};
+                    case HOLY_VERDICT -> new int[]{9,20,32};
+                    case GUARD_COUNTER -> new int[]{1,11};
+                    case PHASE_TRANSITION -> new int[]{20,50};
+                    case SWORD_ATTACK -> new int[]{8};
+                    case FLASH -> new int[]{21,35,49,63,77,91,110};
+                    case ARRAY -> b.getPhase()==1?new int[]{21,35}:new int[]{21,35,49};
+                    case LANCE -> new int[]{28,33};
+                    default -> new int[0];
+                };
+                for(int stamp:events) if(prev<stamp && stamp<=t && t-stamp<=2) {
+                    boolean burst=b.getBodyClip()==BodyClip.PHASE_TRANSITION || stamp==110;
+                    Vec3 p=b.position().add(0,1.2,0);
+                    if (Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(p)>1024) continue;
+                    AaaBridge.spawn(level,burst?"corona":b.getBodyClip().id>=18?"wake":"flare",p,b.getHorizontalForward(),burst?1.7f:.74f);
+                    for(int i=0;i<(burst?40:14);i++) {
+                        double ang=i*2.4;
+                        level.addParticle(i%3==0?ParticleTypes.END_ROD:ParticleTypes.SNOWFLAKE,
+                            p.x+cos(ang)*.6,p.y-(i%3==0?0:1),p.z+sin(ang)*.6,cos(ang)*.13,.07,sin(ang)*.13);
                     }
                 }
-                case VisualCueS2C.KIND_CONVERGENCE_IMPACT -> {
-                    float ringR = c.radius() * (0.25F + 0.80F * prog);
-                    drawGroundRing(pose, vc, cam, c.pos().add(0, 0.08, 0), ringR, 0.35F * (1.0F - prog * 0.5F),
-                        32, r, g, b, alpha * 0.9F);
-                    // 左右+顶底四向羽化圣十字光幕（无生硬矩形切边、不过曝）
-                    Vec3 ax = new Vec3(c.radius() * 0.68 * (1.0 - prog * 0.22), 0.0, 0.0);
-                    Vec3 az = new Vec3(0.0, 0.0, c.radius() * 0.68 * (1.0 - prog * 0.22));
-                    float h = 5.4F * (1.0F - prog * 0.28F);
-                    drawFeatheredCrossBlade(pose, vc, cam, c.pos(), ax, h, r, g, b, alpha * 0.62F);
-                    drawFeatheredCrossBlade(pose, vc, cam, c.pos(), az, h, r, g, b, alpha * 0.62F);
+            }
+        }
+        @SubscribeEvent public static void render(RenderLevelStageEvent event) {
+            if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+            Minecraft mc=Minecraft.getInstance();
+            if(mc.level==null) return;
+            Vec3 eye=event.getCamera().getPosition();
+            MultiBufferSource.BufferSource batch=mc.renderBuffers().bufferSource();
+            int budget=6;
+            for(VesperCantorEntity b:mc.level.getEntitiesOfClass(VesperCantorEntity.class,new net.minecraft.world.phys.AABB(eye,eye).inflate(64))) {
+                if(!b.isAlive() || !b.isHostile() || b.distanceToSqr(eye)>4096) continue;
+                Scene scene=new Scene(b,event.getPartialTick(),eye,event.getPoseStack(),batch);
+                budget-=scene.paint(budget);
+            }
+        }
+    }
+    private static class Scene {
+        final VesperCantorEntity b;
+        final BodyClip clip;
+        final float pt,t;
+        final PoseStack ps;
+        final MultiBufferSource.BufferSource batch;
+        final Vec3 eye,p,d,r;
+        final boolean near,detail;
+        final Track track;
+        VertexConsumer vc;
+        Scene(VesperCantorEntity boss,float partial,Vec3 cam,PoseStack pose,MultiBufferSource.BufferSource buffers) {
+            b=boss;clip=b.getBodyClip();pt=partial;t=b.getBodyElapsed()+pt;eye=cam;ps=pose;batch=buffers;
+            p=b.getPosition(pt);d=b.getHorizontalForward();r=new Vec3(d.z,0,-d.x);
+            near=eye.distanceToSqr(p)<1024;
+            detail=eye.distanceToSqr(p)<324;
+            track=tracks.computeIfAbsent(b,k->new Track());
+        }
+        void v(Vec3 pos,int color,double alpha) {
+            Vec3 q=pos.subtract(eye);
+            float a=(float)(min(1,alpha)*Mth.clamp((q.length()-.58)*.65,0,1));
+            vc.vertex(ps.last().pose(),(float)q.x,(float)q.y,(float)q.z)
+                .color((color>>16&255)/255f,(color>>8&255)/255f,(color&255)/255f,a)
+                .uv(.5f,.5f).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT)
+                .normal(0,1,0).endVertex();
+        }
+        void band(Vec3 a,Vec3 z,Vec3 w,Vec3 w2,int col,double opacity) {
+            v(a.subtract(w),col,opacity);v(z.subtract(w2),col,opacity);
+            v(z.add(w2),col,opacity);v(a.add(w),col,opacity);
+        }
+        void line(Vec3 a,Vec3 z,double size,int col,double alpha) {
+            Vec3 w=z.subtract(a).cross(eye.subtract(a)).normalize().scale(size);
+            band(a,z,w,w,col,alpha);
+        }
+        void spark(Vec3 center,double size,int col) {
+            for(int i=0;i<4;i++) {
+                double ang=PI*i/2;
+                Vec3 dir=r.scale(cos(ang)).add(UP.scale(sin(ang)));
+                Vec3 w=dir.cross(d).scale(size*.14);
+                band(center,center.add(dir.scale(size*(i%2==0?.75:1.3))),w,Vec3.ZERO,col,.96);
+            }
+        }
+        void ring(Vec3 center,Vec3 x,Vec3 y,double radius,double spin,int col,double alpha,int gaps) {
+            // Fewer quads on sub-pixel inner rings. Lane width and markers stay unchanged.
+            int n=radius<1.3?(detail?48:24):(detail?96:48);
+            for(int i=0;i<n;i++) {
+                if(gaps>0 && i%(n/gaps)==0) continue;
+                double f=i*2*PI/n+spin,g=f+2*PI/n;
+                Vec3 a=x.scale(cos(f)).add(y.scale(sin(f))),z=x.scale(cos(g)).add(y.scale(sin(g)));
+                Vec3 u=center.add(a.scale(radius)),w=center.add(z.scale(radius));
+                band(u,w,a.scale(.046),z.scale(.046),INK,.76*alpha);
+                band(u,w,a.scale(.022),z.scale(.022),col,alpha);
+                if(gaps>0 && i%(n/gaps)==1) {
+                    line(u,u.add(a.scale(.24)),.032,col,alpha);
+                    if(detail || radius>1.3) spark(u,.11*alpha,PEARL);
                 }
-                case VisualCueS2C.KIND_PHASE2_BURST -> {
-                    float ringR = 0.8F + c.radius() * prog;
-                    drawGroundRing(pose, vc, cam, c.pos().add(0, -1.35, 0), ringR, 0.26F, 28,
-                        0.82F, 0.68F, 1.0F, alpha * 0.85F);
-                    drawGroundRing(pose, vc, cam, c.pos().add(0, -0.35, 0), ringR * 0.72F, 0.16F, 24,
-                        1.0F, 0.90F, 0.60F, alpha * 0.72F);
+            }
+        }
+        void lane(Vec3 a,Vec3 z,double width) {
+            if(a==null||z==null) return;
+            Vec3 dir=z.subtract(a).normalize(), w=dir.cross(UP).normalize();
+            a=a.add(0,.045,0);z=z.add(0,.045,0);
+            band(a,z,w.scale(width),w.scale(width),INK,.27);
+            for(int sign:new int[]{-1,1}) {
+                Vec3 offset=w.scale(width*sign);
+                band(a.add(offset),z.add(offset),w.scale(.086),w.scale(.086),INK,.86);
+                band(a.add(offset),z.add(offset),w.scale(.042),w.scale(.042),GOLD,.99);
+                for(double j=(t*.14)%1.6;j<a.distanceTo(z);j+=1.6) {
+                    Vec3 u=a.add(dir.scale(j));
+                    line(u,u.add(w.scale(sign*.32)).subtract(dir.scale(.36)),.026,PEARL,.88);
                 }
-                case VisualCueS2C.KIND_GUARD_CLANG -> {
-                    float starR = 0.45F + 1.25F * prog;
-                    drawGroundRing(pose, vc, cam, c.pos(), starR, 0.14F, 16, 1.0F, 0.92F, 0.65F, alpha * 0.92F);
+            }
+        }
+        void seam(Vec3 from,Vec3 to,double strength,int index,boolean snap) {
+            if(from==null || to==null || strength<=0) return;
+            Vec3 a=from.add(0,.83+.23*(index%3),0),z=to.add(0,1.45-.28*(index%3),0);
+            double w=(snap?.78:.24)*strength;
+            for(int i=0;i<12;i++) {
+                double f=i/12.,g=(i+1)/12.;
+                Vec3 u=a.lerp(z,f),v=a.lerp(z,g);
+                Vec3 l=UP.scale(w*sin(PI*f)),h=UP.scale(w*sin(PI*g));
+                ribbon(u,v,l,h,snap?GOLD:b.getPhase()==2?LILAC:ICE,strength);
+                line(u.add(l.scale(1.06)),v.add(h.scale(1.06)),.022,GOLD,strength);
+                if(detail && i%4==2) spark(u,(snap?.48:.12)*strength,GOLD);
+            }
+        }
+
+        // Adjacent strips avoid z fighting and order-dependent overlap in Fabulous.
+        void ribbon(Vec3 a,Vec3 z,Vec3 w,Vec3 h,int hue,double alpha) {
+            if (alpha<=0) return;
+            for (int sign:new int[]{-1,1}) {
+                Vec3 l=w.scale(sign),q=h.scale(sign);
+                v(a,PEARL,alpha);v(z,PEARL,alpha);
+                v(z.add(q.scale(.28)),hue,alpha);v(a.add(l.scale(.28)),hue,alpha);
+                v(a.add(l.scale(.28)),hue,alpha);v(z.add(q.scale(.28)),hue,alpha);
+                v(z.add(q.scale(.74)),INK,.88*alpha);v(a.add(l.scale(.74)),INK,.88*alpha);
+                v(a.add(l.scale(.74)),INK,.88*alpha);v(z.add(q.scale(.74)),INK,.88*alpha);
+                v(z.add(q),hue,0);v(a.add(l),hue,0);
+            }
+        }
+        void wings(double s) {
+            Vec3 origin=p.subtract(d.scale(1.16)).add(0,1.8,0);
+            for(int sign:new int[]{-1,1}) for(int feather=0;feather<9;feather++) {
+                double ang=1.08-feather*.16+.055*sin(t*.28+feather*.8);
+                double len=(feather%3==0?5.6:4.45)-feather*.17;
+                Vec3 axis=r.scale(sign*cos(ang)).add(UP.scale(sin(ang)));
+                Vec3 normal=UP.scale(cos(ang)).subtract(r.scale(sign*sin(ang)));
+                Vec3 prev=origin,w=Vec3.ZERO;
+                for(int j=1;j<=10;j++) {
+                    double f=j*.1;
+                    Vec3 next=origin.add(axis.scale(len*f*s)).add(normal.scale((f*f-f)*1.4*s)).subtract(d.scale(f*f));
+                    Vec3 h=normal.scale(.255*s*sin(PI*f));
+                    ribbon(prev,next,w,h,feather%3==0?GOLD:feather%2==0?ICE:LILAC,s*.9);
+                    if(feather%3==0) line(prev.add(w),next.add(h),.024,GOLD,s);
+                    prev=next;w=h;
+                }
+                spark(prev,.2*s,GOLD);
+            }
+        }
+        void spiral(Vec3 a,Vec3 z,double power) {
+            if(a==null || z==null || power<=0) return;
+            Vec3 side=z.subtract(a).cross(UP).normalize();
+            for(int k=0;k<3;k++) {
+                Vec3 prev=a.add(UP);
+                for(int i=1;i<=56;i++) {
+                    double f=i/56.,angle=k*2*PI/3+f*PI*5-t*.22;
+                    double radius=sin(f*PI)*power*1.26;
+                    Vec3 next=a.lerp(z,f).add(0,1.45+radius*sin(angle),0).add(side.scale(radius*cos(angle)));
+                    line(prev,next,.046*power,k==0?GOLD:k==1?PEARL:ICE,power);
+                    if(i%9==4) spark(next,.18*power,GOLD);
+                    prev=next;
+                }
+            }
+        }
+        void shards(Vec3 a,Vec3 z,double age,int index) {
+            if(!near || age<0 || age>=10 || a==null || z==null) return;
+            double s=1-age/10;
+            for(int i=0;i<22;i++) {
+                double k=(index*31+i)*2.39996;
+                Vec3 center=a.lerp(z,(i+.5)/22).add(sin(k)*age*.18,1.1+age*(.18+.17*cos(k)),cos(k)*age*.15);
+                Vec3 axis=UP.scale(.44*s).add(r.scale(.16*s*sin(k)));
+                Vec3 w=r.scale(.13*s);
+                band(center.subtract(axis),center,Vec3.ZERO,w,INK,s);
+                band(center,center.add(axis),w,Vec3.ZERO,i%3==0?GOLD:ICE,s);
+                if(i%5==0) spark(center,.16*s,PEARL);
+            }
+        }
+
+        void slash(double age,double tilt,double sign) {
+            if(age<0 || age>7) return;
+            double alpha=min(1,(7-age)/4);
+            Vec3 core=p.add(0,1.54,0);
+            Vec3 axis=r.scale(cos(tilt)*sign).add(UP.scale(sin(tilt)));
+            int n=detail?42:24;
+            for(int i=0;i<n;i++) {
+                double f=(double)i/n,g=(i+1.)/n;
+                double start=-1.35+min(age,4)*.11, length=2.44*min(1,.46+age*.28);
+                Vec3 a=axis.scale(sin(start+length*f)).add(d.scale(cos(start+length*f)));
+                Vec3 z=axis.scale(sin(start+length*g)).add(d.scale(cos(start+length*g)));
+                double reach=switch(clip) {
+                    case GUARD_COUNTER -> 5.6;
+                    case HOLY_VERDICT -> t<16?5.25:t<28?5.5:3.6;
+                    case SWORD_ATTACK -> WhiteNightConfig.MELEE_REACH.get();
+                    case STEP -> 5;
+                    default -> 3.3;
+                };
+                double radius=reach*(.69+.24*min(1,age*.5));
+                a=new Vec3(a.x,1.17*tanh(a.y*radius/1.17)/radius,a.z);
+                z=new Vec3(z.x,1.17*tanh(z.y*radius/1.17)/radius,z.z);
+                Vec3 u=core.add(a.scale(radius)),v=core.add(z.scale(radius));
+                double s=sin(PI*f)*.57,h=sin(PI*g)*.57;
+                Vec3 l=a.scale(s),q=z.scale(h);
+                ribbon(u,v,l,q,b.getPhase()==2?LILAC:ICE,alpha);
+                ribbon(u.subtract(a.scale(.92)),v.subtract(z.scale(.92)),l.scale(.24),q.scale(.24),GOLD,alpha*.85);
+                if(i%3!=0) line(u.subtract(a.scale(.57)),v.subtract(z.scale(.57)),.024,GOLD,alpha);
+                if(detail) band(u.add(l.scale(1.36)),v.add(q.scale(1.36)),l.scale(.05),q.scale(.05),GOLD,alpha);
+                if(i%9==4) spark(u.add(l),s*.45*alpha,PEARL);
+            }
+        }
+        void translate(Vec3 pos) {ps.translate(pos.x-eye.x,pos.y-eye.y,pos.z-eye.z);}
+        int ghosts(int limit) {
+            if(!near || !clip.isMeleeSkill() || clip==BodyClip.GUARD_HOLD || clip==BodyClip.GUARD_START) return 0;
+            int count=0;
+            RenderType type=RenderType.entityTranslucent(VesperCantorModel.getDiffuseTexture(b,pt));
+            VertexConsumer buffer=batch.getBuffer(type);
+            for(var it=track.frames.descendingIterator();it.hasNext() && count<min(detail?4:2,limit);) {
+                Frame f=it.next();
+                float age=b.tickCount+pt-f.tick;
+                if(age>4.7 || f.base.distanceToSqr(p)<.33 || f.base.distanceToSqr(eye)<2) continue;
+                count++;
+                for(Joint j:f.joints) {
+                    if(!detail && (j.bone.getName().startsWith("orbit_") || j.bone.getName().startsWith("cape_"))) continue;
+                    ps.pushPose();
+                    translate(f.base);
+                    ps.mulPoseMatrix(j.transform);
+                    renderGeoBoneCubes(ps,buffer,.36f,.76f,1f,.19f*(1-age/5),j.bone,LightTexture.FULL_BRIGHT);
+                    ps.popPose();
+                }
+            }
+            batch.endBatch(type);
+            return count;
+        }
+        void blade(int i,Vec3 pos,Vec3 dir) {
+            BakedGeoModel model=GeckoLibCache.getBakedModels().get(BLADE_GEO_IDS[i]);
+            if(model==null || dir.lengthSqr()<.0001) return;
+            ps.pushPose();
+            translate(pos);
+            ps.mulPose(new Quaternionf().rotationTo(0,1,0,(float)dir.x,(float)dir.y,(float)dir.z));
+            for(GeoBone bone:model.topLevelBones()) renderGeoBoneCubes(ps,vc,1,1,1,1,bone,LightTexture.FULL_BRIGHT);
+            ps.popPose();
+        }
+        Vec3 dock(int i) {
+            return p.subtract(d.scale(1)).add(r.scale((i<3?1:-1)*(1+i%3*.38))).add(0,2.24-i%3*.54,0);
+        }
+        void swords(boolean mesh) {
+            int mask=resolveAtomicDetachedMask(b,pt);
+            for(int i=0;i<6;i++) {
+                Vec3 pos=dock(i), dir=UP;
+                if((mask&(1<<i))==0) {
+                    if(!mesh && i<b.edge()) {
+                        Vec3 top=pos.add(0,.8,0);
+                        Frame f=track.frames.peekLast();
+                        SwordSlot slot=SwordSlot.values()[i];
+                        if(f!=null && b.tickCount-f.tick<3) for(Joint j:f.joints) {
+                            if(!slot.socketBone.equals(j.bone.getName())) continue;
+                            float x=(float)-slot.bindPivotX,y=(float)slot.bindPivotY,z=(float)slot.bindPivotZ;
+                            pos=world(j.transform,f.base,x,y,z);
+                            float radians=(float)toRadians(slot.nativeBladeZDeg);
+                            top=world(j.transform,f.base,x+(float)sin(radians)*1.35f,y+(float)cos(radians)*1.35f,z);
+                        }
+                        spark(pos,.21,GOLD);
+                        line(pos,top,.047,GOLD,.89);
+                        spark(top,.16,PEARL);
+                    }
+                    continue;
+                }
+                if(clip==BodyClip.ARRAY || clip==BodyClip.FLASH) {
+                    Vec3 n=b.point("n"+i);
+                    if(n==null) continue;
+                    double fly=Mth.clamp((t-i*.6)/9,0,1);
+                    double recall=Mth.clamp((t-(clip==BodyClip.FLASH?108:b.getPhase()==1?40:54))/8,0,1);
+                    pos=pos.lerp(n.add(0,SwordSlot.values()[i].tipOffsetBlocks,0),fly*(1-recall)).add(0,2*sin(fly*PI),0);
+                    dir=UP.scale(-1);
+                    if(!mesh) {
+                        boolean active=t>=12 && t<96 && SwordTiming.node((int)(t-12)/14)==i;
+                        ring(n.add(0,.06,0),EAST,new Vec3(0,0,1),active?1.2:.79,t*.04,active?GOLD:ICE,.92,6);
+                        if(active) {
+                            spark(pos.add(0,.45,0),.56,GOLD);
+                            ribbon(n,n.add(0,3.7,0),r.scale(.25),Vec3.ZERO,GOLD,.8);
+                        }
+                        if(near && t>11 && t<108) {
+                            Vec3 next=b.point("n"+((i+1)%6));
+                            if(next!=null) {
+                                Vec3 off=next.subtract(n).cross(UP).normalize().scale(.05);
+                                band(n.add(0,.054,0),next.add(0,.054,0),off,off,LILAC,.68);
+                            }
+                        }
+                    }
+                } else if(clip==BodyClip.LANCE) {
+                    double angle=i*PI/3+t*.24, radius=2.15*Mth.clamp((26-t)/10,0,1);
+                    pos=p.add(0,1.55,0).add(d.scale(t<27?t*.055:1.6)).add(r.scale(cos(angle)*radius)).add(0,sin(angle)*radius,0);
+                    dir=d;
+                    if(t>=26 && i>0 && t<36) continue;
+                    if(t>=36) pos=pos.lerp(dock(i),(t-36)/8);
+                    if(!mesh) {
+                        if(t>=24 && t<36) {
+                            Vec3 end=pos.add(dir.scale(4.5));
+                            ribbon(pos,end,UP.scale(.62),Vec3.ZERO,GOLD,1);
+                            ribbon(pos,end,r.scale(.62),Vec3.ZERO,ICE,1);
+                            spark(end,.66,PEARL);
+                        }
+                        line(pos,pos.add(dir.scale(2)),.062,GOLD,.92);
+                        spark(pos.add(dir.scale(2)),.25,PEARL);
+                    }
+                } else if(clip==BodyClip.GUARD_HOLD) {
+                    pos=p.add(d.scale(1.1)).add(r.scale(i<3?-.65:.65)).add(0,.65+(i%3)*.42,0);
+                    dir=UP.add(r.scale(i<3?1:-1)).normalize();
+                } else {
+                    Vec3 u=b.point("u"+i),v=b.point("v"+i);
+                    if(u==null||v==null) continue;
+                    double f=b.volley()+pt-10*i;
+                    dir=v.subtract(u).normalize();
+                    Vec3 tip=u.lerp(v,Mth.clamp((f-7)/5,0,1));
+                    pos=tip.subtract(dir.scale(SwordSlot.values()[i].tipOffsetBlocks)).lerp(pos,Mth.clamp((f-12)/6,0,1));
+                    if(!mesh && f<12) {
+                        line(u,v,.045,INK,.91);
+                        line(u,v,.018,GOLD,1);
+                        spark(tip,.28,PEARL);
+                        if(f>=7) seam(u.subtract(UP),tip.subtract(UP),.86,0,false);
+                    }
+                }
+                if(mesh) blade(i,pos,dir);
+            }
+        }
+        int paint(int limit) {
+            int spent=ghosts(limit);
+            RenderType type=RenderType.entityCutoutNoCull(VesperCantorModel.getDiffuseTexture(b,pt));
+            vc=batch.getBuffer(type);
+            swords(true);
+            batch.endBatch(type);
+            vc=batch.getBuffer(LIGHT);
+            swords(false);
+            if(detail && clip.isMeleeSkill()) {
+                Frame prev=null;
+                for(Frame f:track.frames) {
+                    double age=b.tickCount+pt-f.tick;
+                    if(prev!=null && age<3.2 && f.tip.distanceToSqr(prev.tip)<12) {
+                        Vec3 a=prev.tip.lerp(prev.hilt,.36),z=f.tip.lerp(f.hilt,.36);
+                        band(a,z,prev.tip.subtract(a),f.tip.subtract(z),ICE,.39*(1-age/3.2));
+                        line(prev.tip,f.tip,.029,PEARL,.8*(1-age/3.2));
+                    }
+                    prev=f;
+                }
+            }
+            Vec3 a=b.point("a"),z=b.point("b"),center=p.add(0,clip==BodyClip.PHASE_TRANSITION?3.78:1.86,0).subtract(d.scale(.97));
+            if(clip==BodyClip.PHASE_TRANSITION || b.edge()==6 || b.getPhase()==2 && near) {
+                boolean change=clip==BodyClip.PHASE_TRANSITION;
+                double scale=change?Mth.clamp((t-10)/22,0,1)*Mth.clamp((64-t)/12,0,1):1;
+                if(scale>.02) {
+                    ring(center,r,UP,(change?3.4:1.48)*scale,(b.tickCount+pt)*.028,GOLD,scale,12);
+                    if(change) {
+                        if(near) wings(scale);
+                        for(int i=0;i<12;i++) {
+                            double ang=i*PI/6+t*.028;
+                            Vec3 axis=r.scale(cos(ang)).add(UP.scale(sin(ang)));
+                            Vec3 cross=UP.scale(cos(ang)).subtract(r.scale(sin(ang)));
+                            Vec3 mid=center.add(axis.scale(3.1*scale));
+                            band(mid.subtract(axis.scale(.23)),mid,Vec3.ZERO,cross.scale(.12),GOLD,scale);
+                            band(mid,mid.add(axis.scale(.23)),cross.scale(.12),Vec3.ZERO,ICE,scale);
+                        }
+                        ring(center,r,UP,2.85*scale,-t*.07,LILAC,scale,6);
+                        ring(center,r,UP,2.56*scale,t*.04,ICE,scale,3);
+                        if(t>=50) ring(p.add(0,.08,0),r,d,(t-49)*.64,0,GOLD,scale,12);
+                    }
+                }
+            }
+            switch(clip) {
+                case SWORD_ATTACK -> slash(t-7,-.15,1);
+                case HOLY_VERDICT -> {
+                    slash(t-8,-.16,1);
+                    slash(t-19,.48,-1);
+                    if(t>=26 && t<33) lane(a,z,2.0);
+                    slash(t-32,-.45,1);
+                    if(t>34) seam(a,z,(42-t)/8,1,false);
+                }
+                case GUARD_HOLD,GUARD_COUNTER -> {
+                    if(clip==BodyClip.GUARD_HOLD || t<4) {
+                        Vec3 front=p.add(d.scale(1.25)).add(0,1.54,0);
+                        ring(front,r,UP,1.43,t*.05,GOLD,1,8);
+                        spark(front,.64,GOLD);
+                    }
+                    if(clip==BodyClip.GUARD_COUNTER) slash(t-10,.29,-1);
+                }
+                case STEP -> slash(t-11,-.37,1);
+                case LANCE,RIFT -> {
+                    int start=clip==BodyClip.LANCE?28:7;
+                    if(t<=start) lane(a,z,start==28?1.9:1.32);
+                    else {
+                        seam(a,t<start+5?p:z,min(1,(start+12-t)/6),0,start==28);
+                        if(near) spiral(a,t<start+5?p:z,min(1,(start+13-t)/8));
+                        if(t<start+7) ring(p.add(0,1.43,0),r,UP,.5+(t-start)*.14,0,ICE,.9,6);
+                    }
+                }
+                case FLASH,ARRAY -> {
+                    int count=clip==BodyClip.FLASH?6:b.getPhase()==2?3:2;
+                    for(int i=0;i<count;i++) {
+                        float age=t-12-i*14;
+                        if(age<0) break;
+                        if(age<10) lane(a,z,1.24);
+                        if(clip==BodyClip.FLASH && t>=96 && t<=110) {
+                            Vec3 start=b.point("s"+i),end=b.point("e"+i);
+                            if(start!=null && end!=null) {
+                                Vec3 edge=end.subtract(start).cross(UP).normalize().scale(1.35);
+                                for(int sign:new int[]{-1,1}) {
+                                    Vec3 off=edge.scale(sign).add(0,.07,0);
+                                    band(start.add(off),end.add(off),edge.scale(.038),edge.scale(.038),GOLD,.96);
+                                }
+                            }
+                        }
+                        if(age<10) continue;
+                        if(age>=10) {
+                            double opacity=clip==BodyClip.FLASH?min(1,(120-t)/10):min(1,(21-age)/7);
+                            seam(b.point("s"+i),age<13?p:b.point("e"+i),opacity,i,t>=110);
+                            if(clip==BodyClip.FLASH && t>=110) shards(b.point("s"+i),b.point("e"+i),t-110,i);
+                            if(age<16) slash(age-9,(i%3-1)*.42,i%2==0?1:-1);
+                        }
+                    }
                 }
                 default -> {}
             }
+            batch.endBatch(LIGHT);
+            return spent;
         }
-        batch.endBatch(rt);
-    }
-
-    // ==================== 轻量级基础几何图元 ====================
-
-    private static void drawGroundRibbon(PoseStack pose, VertexConsumer vc, Vec3 cam,
-                                         Vec3 a, Vec3 b, float halfWidth,
-                                         float r, float g, float bl, float alpha) {
-        if (alpha <= 0.02F) return;
-        Vec3 diff = b.subtract(a);
-        Vec3 horiz = new Vec3(diff.x, 0.0, diff.z);
-        if (horiz.lengthSqr() < 1.0e-5) return;
-        Vec3 perp = new Vec3(-horiz.z, 0.0, horiz.x).normalize().scale(halfWidth);
-
-        Vec3 ar = a.subtract(cam);
-        Vec3 br = b.subtract(cam);
-        Matrix4f mat = pose.last().pose();
-        Matrix3f norm = pose.last().normal();
-        quadDouble(vc, mat, norm,
-            ar.subtract(perp), ar.add(perp), br.add(perp), br.subtract(perp),
-            r, g, bl, alpha, alpha);
-    }
-
-    private static void drawGroundRing(PoseStack pose, VertexConsumer vc, Vec3 cam,
-                                       Vec3 center, float radius, float halfWidth, int segments,
-                                       float r, float g, float bl, float alpha) {
-        if (alpha <= 0.02F || radius <= 0.05F) return;
-        float rIn = Math.max(0.02F, radius - halfWidth);
-        float rOut = radius + halfWidth;
-        Vec3 cRel = center.subtract(cam);
-        Matrix4f mat = pose.last().pose();
-        Matrix3f norm = pose.last().normal();
-        for (int i = 0; i < segments; i++) {
-            double a0 = (i / (double) segments) * Math.PI * 2.0;
-            double a1 = ((i + 1) / (double) segments) * Math.PI * 2.0;
-            Vec3 p0In = cRel.add(Math.cos(a0) * rIn, 0.0, Math.sin(a0) * rIn);
-            Vec3 p0Out = cRel.add(Math.cos(a0) * rOut, 0.0, Math.sin(a0) * rOut);
-            Vec3 p1Out = cRel.add(Math.cos(a1) * rOut, 0.0, Math.sin(a1) * rOut);
-            Vec3 p1In = cRel.add(Math.cos(a1) * rIn, 0.0, Math.sin(a1) * rIn);
-            quadDouble(vc, mat, norm, p0In, p0Out, p1Out, p1In, r, g, bl, alpha, alpha);
-        }
-    }
-
-    private static void drawVerticalGradientWall(PoseStack pose, VertexConsumer vc, Vec3 cam,
-                                                 Vec3 a, Vec3 b, float height,
-                                                 float r, float g, float bl, float bottomAlpha, float topAlpha) {
-        if (bottomAlpha <= 0.02F && topAlpha <= 0.02F) return;
-        Vec3 ar = a.subtract(cam);
-        Vec3 br = b.subtract(cam);
-        Vec3 aTop = ar.add(0.0, height, 0.0);
-        Vec3 bTop = br.add(0.0, height, 0.0);
-        Matrix4f mat = pose.last().pose();
-        Matrix3f norm = pose.last().normal();
-        quadDouble(vc, mat, norm, ar, br, bTop, aTop, r, g, bl, bottomAlpha, topAlpha);
-    }
-
-    /** 中心亮、左右端面与顶部全羽化归零的竖直光幕（杜绝矩形硬边）。 */
-    private static void drawFeatheredCrossBlade(PoseStack pose, VertexConsumer vc, Vec3 cam,
-                                                Vec3 center, Vec3 halfAxis, float height,
-                                                float r, float g, float bl, float centerBottomAlpha) {
-        if (centerBottomAlpha <= 0.02F) return;
-        Vec3 cRel = center.subtract(cam);
-        Vec3 lRel = cRel.subtract(halfAxis);
-        Vec3 rRel = cRel.add(halfAxis);
-        Vec3 cTop = cRel.add(0.0, height, 0.0);
-        Vec3 lTop = lRel.add(0.0, height, 0.0);
-        Vec3 rTop = rRel.add(0.0, height, 0.0);
-        Matrix4f mat = pose.last().pose();
-        Matrix3f norm = pose.last().normal();
-
-        // 左翼：外沿 alpha=0 -> 中轴 alpha=centerBottomAlpha，顶部 alpha=0
-        quadCornersDouble(vc, mat, norm, lRel, cRel, cTop, lTop, r, g, bl,
-            0.0F, centerBottomAlpha, 0.0F, 0.0F);
-        // 右翼：中轴 alpha=centerBottomAlpha -> 外沿 alpha=0，顶部 alpha=0
-        quadCornersDouble(vc, mat, norm, cRel, rRel, rTop, cTop, r, g, bl,
-            centerBottomAlpha, 0.0F, 0.0F, 0.0F);
-    }
-
-    private static void quadCornersDouble(VertexConsumer vc, Matrix4f mat, Matrix3f norm,
-                                          Vec3 a, Vec3 b, Vec3 c, Vec3 d,
-                                          float r, float g, float bl,
-                                          float aA, float aB, float aC, float aD) {
-        vtx(vc, mat, norm, a, 0.0F, 0.0F, r, g, bl, aA);
-        vtx(vc, mat, norm, b, 1.0F, 0.0F, r, g, bl, aB);
-        vtx(vc, mat, norm, c, 1.0F, 1.0F, r, g, bl, aC);
-        vtx(vc, mat, norm, d, 0.0F, 1.0F, r, g, bl, aD);
-
-        vtx(vc, mat, norm, d, 0.0F, 1.0F, r, g, bl, aD);
-        vtx(vc, mat, norm, c, 1.0F, 1.0F, r, g, bl, aC);
-        vtx(vc, mat, norm, b, 1.0F, 0.0F, r, g, bl, aB);
-        vtx(vc, mat, norm, a, 0.0F, 0.0F, r, g, bl, aA);
-    }
-
-    private static void quadDouble(VertexConsumer vc, Matrix4f mat, Matrix3f norm,
-                                   Vec3 a, Vec3 b, Vec3 c, Vec3 d,
-                                   float r, float g, float bl, float bottomAlpha, float topAlpha) {
-        vtx(vc, mat, norm, a, 0.0F, 0.0F, r, g, bl, bottomAlpha);
-        vtx(vc, mat, norm, b, 1.0F, 0.0F, r, g, bl, bottomAlpha);
-        vtx(vc, mat, norm, c, 1.0F, 1.0F, r, g, bl, topAlpha);
-        vtx(vc, mat, norm, d, 0.0F, 1.0F, r, g, bl, topAlpha);
-
-        vtx(vc, mat, norm, d, 0.0F, 1.0F, r, g, bl, topAlpha);
-        vtx(vc, mat, norm, c, 1.0F, 1.0F, r, g, bl, topAlpha);
-        vtx(vc, mat, norm, b, 1.0F, 0.0F, r, g, bl, bottomAlpha);
-        vtx(vc, mat, norm, a, 0.0F, 0.0F, r, g, bl, bottomAlpha);
-    }
-
-    private static void vtx(VertexConsumer vc, Matrix4f mat, Matrix3f norm,
-                            Vec3 p, float u, float v, float r, float g, float b, float a) {
-        vc.vertex(mat, (float) p.x, (float) p.y, (float) p.z)
-            .color(r, g, b, a)
-            .uv(u, v)
-            .overlayCoords(OverlayTexture.NO_OVERLAY)
-            .uv2(LightTexture.FULL_BRIGHT)
-            .normal(norm, 0.0F, 1.0F, 0.0F)
-            .endVertex();
     }
 }

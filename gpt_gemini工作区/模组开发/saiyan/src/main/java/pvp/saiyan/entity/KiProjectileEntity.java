@@ -190,9 +190,9 @@ public final class KiProjectileEntity extends Projectile {
         }
         float dmg = (float) (allowedRaw * totalDamageMult);
         if (caster != null) {
-            SaiyanManager.dealSkillDamage(caster, target, dmg, true);
+            SaiyanManager.dealSkillDamage(caster, target, dmg);
         } else {
-            target.hurt(this.damageSources().magic(), dmg);
+            target.hurt(this.damageSources().thrown(this, getOwner()), dmg);
         }
     }
 
@@ -215,9 +215,9 @@ public final class KiProjectileEntity extends Projectile {
                 }
                 float dmg = (float) (raw * totalDamageMult);
                 if (caster != null) {
-                    SaiyanManager.dealSkillDamage(caster, victim, dmg, true);
+                    SaiyanManager.dealSkillDamage(caster, victim, dmg);
                 } else {
-                    victim.hurt(this.damageSources().magic(), dmg);
+                    victim.hurt(this.damageSources().thrown(this, getOwner()), dmg);
                 }
                 Vec3 away = victim.position().subtract(pos);
                 if (away.lengthSqr() > 1.0e-4D) {

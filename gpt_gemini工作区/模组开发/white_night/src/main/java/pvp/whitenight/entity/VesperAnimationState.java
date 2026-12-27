@@ -33,8 +33,13 @@ public final class VesperAnimationState {
         GUARD_HOLD(13, "animation.vesper_cantor.guard_hold", 8, true, false),
         GUARD_COUNTER(14, "animation.vesper_cantor.guard_counter", 18, false, false),
         GUARD_FAIL(15, "animation.vesper_cantor.guard_fail", 16, false, false),
-        PHASE_TRANSITION(16, "animation.vesper_cantor.phase_transition", 48, false, false),
-        PHASE2_IDLE(17, "animation.vesper_cantor.phase2_idle", 80, true, false);
+        PHASE_TRANSITION(16, "animation.vesper_cantor.phase_transition", 64, false, false),
+        PHASE2_IDLE(17, "animation.vesper_cantor.phase2_idle", 80, true, false),
+        RIFT(18,"animation.vesper_cantor.rift",17,false,false),
+        STEP(19,"animation.vesper_cantor.step",19,false,false),
+        ARRAY(20,"animation.vesper_cantor.array",66,false,false),
+        LANCE(21,"animation.vesper_cantor.lance",60,false,false),
+        FLASH(22,"animation.vesper_cantor.flash",151,false,false);
 
         public final int id;
         public final String clipName;
@@ -51,7 +56,7 @@ public final class VesperAnimationState {
         }
 
         public boolean isMeleeSkill() {
-            return this == SWORD_ATTACK || this == HOLY_VERDICT
+            return id>=18 || this == SWORD_ATTACK || this == HOLY_VERDICT
                 || this == GUARD_START || this == GUARD_HOLD
                 || this == GUARD_COUNTER || this == GUARD_FAIL;
         }

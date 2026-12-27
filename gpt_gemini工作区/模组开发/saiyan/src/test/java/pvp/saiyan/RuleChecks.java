@@ -94,6 +94,9 @@ public final class RuleChecks {
         check(RuleChecks.class.getClassLoader().getResource("assets/saiyan/geo/big_bang_reference.geo.json") == null,
                 "big_bang_reference.geo.json must NOT be packaged");
 
+        checkResource("data/saiyan/tags/items/external_weapons.json");
+        checkResource("saiyan.mixins.json");
+
         // 8. 物品与 HUD 贴图存在性
         checkResource("assets/saiyan/textures/item/saiyan_morpher_transform.png");
         checkResource("assets/saiyan/textures/item/saiyan_morpher_untransform.png");

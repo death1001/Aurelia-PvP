@@ -50,7 +50,7 @@ public enum IronManArmorMaterial implements ArmorMaterial {
 
     @Override
     public String getName() {
-        return "ironman";
+        return "ironman:ironman";
     }
 
     @Override

@@ -1,6 +1,5 @@
 package pvp.saiyan.ability;
 
-import net.minecraft.world.phys.Vec3;
 import pvp.saiyan.SaiyanAction;
 import pvp.saiyan.SaiyanForm;
 import pvp.saiyan.SaiyanSkillId;
@@ -150,10 +149,6 @@ public final class SaiyanPlayerData {
         public final SaiyanSkillId rootSkill;
         public final Deque<CastStep> queue = new ArrayDeque<>();
         public CastStep currentStep = null;
-        public Vec3 startPos;
-        public boolean allowMovement = false;
-        public boolean cancelableByHit = true;
-        public boolean cancelableByMove = true;
 
         // 组合技/单技能的每目标累计原始伤害上限（防止乘算或连招爆发超标）
         public double sharedRawCapPerTarget = 999.0D;
@@ -162,11 +157,9 @@ public final class SaiyanPlayerData {
         // 超三 C / 超四 C 承诺降级标志（首个真实伤害阶段开始后即锁定）
         public boolean damagePhaseCommitted = false;
         public SaiyanForm commitDowngradeForm = null; // SSJ2 或 NORMAL
-        public int preDamageInterruptLockTicks = 0;   // 前摇打断防刷锁（30s / 60s）
 
-        public ActiveCast(SaiyanSkillId rootSkill, Vec3 startPos) {
+        public ActiveCast(SaiyanSkillId rootSkill) {
             this.rootSkill = rootSkill;
-            this.startPos = startPos;
         }
     }
 

@@ -1,0 +1,44 @@
+plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
+version='0.4.0'
+group='pvp.eclipseking'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+sourceSets {
+    gameTest {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+minecraft {
+    mappings channel:'official', version:'1.20.1'
+    runs {
+        gameTestServer {
+            workingDirectory project.file('run/gameTest')
+            property 'forge.enabledGameTestNamespaces','eclipseking'
+            args '--mixin.config', 'eclipseking.mixins.json'
+            mods { eclipseking { source sourceSets.main; source sourceSets.gameTest } }
+        }
+    }
+}
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
+    compileOnly files('../pvpbattle/build/libs/pvpbattle-1.2.0.jar')
+    compileOnly fileTree(dir:'../../../mods',include:['geckolib-forge-1.20.1-4.8.6.jar','puffish_skills-0.19.2*.jar','curios-forge-5.14.1*.jar','classskills-*.jar'])
+}
+tasks.withType(JavaCompile).configureEach { options.encoding='UTF-8' }
+jar { manifest.attributes('MixinConfigs':'eclipseking.mixins.json') }
+jar.finalizedBy 'reobfJar'
+check.dependsOn 'gameTestClasses'
+tasks.register('stageStructures',Copy) {
+    from 'src/gameTest/resources/gameteststructures'
+    into 'run/gameTest/gameteststructures'
+}
+tasks.matching { it.name=='runGameTestServer' }.configureEach { dependsOn 'stageStructures' }
+if (project.hasProperty('trialQA')) {
+    sourceSets.main.java.srcDir 'src/qa/java'
+    if (!project.hasProperty('noRings')) sourceSets.main.resources.srcDir 'src/qa/resources'
+    processResources {
+        from('../../../global_packs/required_data/pvp_character_skills') {
+            include 'data/pvp_skills/puffish_skills/**'
+        }
+    }
+}

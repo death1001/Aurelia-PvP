@@ -38,7 +38,6 @@ public final class KiProjectileRenderer extends EntityRenderer<KiProjectileEntit
 
         float pulse = 1.0F + 0.06F * (float) Math.sin((entity.tickCount + partialTick) * 0.45D);
         poseStack.pushPose();
-        poseStack.translate(0.0D, r * 0.25D, 0.0D);
 
         VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(WHITE_TEX));
         // 外层主色光壳

@@ -84,12 +84,23 @@ public final class SaiyanPlayerRenderer extends GeoObjectRenderer<SaiyanPlayerAn
 
         float bodyYaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
 
+        boolean aiming = entry.animatable.isPlayingSkillOrCombo() && switch (entry.action) {
+            case CHARGE, COMPOSITE, RELEASE, COMBO -> true;
+            default -> false;
+        };
+        if (aiming) bodyYaw = Mth.rotLerp(partialTick, player.yHeadRotO, player.yHeadRot);
         poseStack.pushPose();
         if (player.isCrouching()) {
             poseStack.translate(0.0D, -0.14D, 0.0D);
         }
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
 
+        if (aiming && entry.action != SaiyanAction.COMBO && isDirectional(entry.animClip)) {
+            double pivot = player.getEyeHeight();
+            poseStack.translate(0, pivot, 0);
+            poseStack.mulPose(Axis.XP.rotationDegrees(-player.getViewXRot(partialTick)));
+            poseStack.translate(0, -pivot, 0);
+        }
         RenderType renderType = RenderType.entityCutoutNoCull(INSTANCE.getTextureLocation(entry.animatable));
         VertexConsumer consumer = buffers.getBuffer(renderType);
         INSTANCE.render(poseStack, entry.animatable, buffers, renderType, consumer, light);
@@ -107,6 +118,15 @@ public final class SaiyanPlayerRenderer extends GeoObjectRenderer<SaiyanPlayerAn
         }
 
         poseStack.popPose();
+    }
+
+    private static boolean isDirectional(String clip) {
+        return switch (clip) {
+            case SaiyanAction.CLIP_KI_BLAST, SaiyanAction.CLIP_KI_BARRAGE, SaiyanAction.CLIP_KAMEHAMEHA,
+                    SaiyanAction.CLIP_SUPER_KAMEHAMEHA, SaiyanAction.CLIP_AZURE_VOLLEY,
+                    SaiyanAction.CLIP_DRAGON_FIST, SaiyanAction.CLIP_PALM_SUN -> true;
+            default -> false;
+        };
     }
 
     /** 客户端本地常驻气焰粒子（区分五档外观、界王拳红焰与超四 X 冲天红焰，按相机距离 LOD 降频）。 */
@@ -129,6 +149,7 @@ public final class SaiyanPlayerRenderer extends GeoObjectRenderer<SaiyanPlayerAn
             int stride = distSq <= fullDistSq ? 2 : 5;
             if ((p.tickCount + p.getId()) % stride != 0) continue;
 
+            if (p == mc.player && mc.options.getCameraType().isFirstPerson()) continue;
             spawnFormAura(p, e);
         }
     }

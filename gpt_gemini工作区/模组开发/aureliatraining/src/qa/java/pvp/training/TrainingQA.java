@@ -60,7 +60,7 @@ public final class TrainingQA {
                 click(p,31);check(s.skills.get(0).skillId().equals("warrior_active_4"),"replace");
                 click(p,10);
             }
-            case 245->Training.request(p,2);
+            case 245->Training.request(p,12);
             case 282->{
                 click(p,9);check(s.issued.size()==1,"weapon");
                 click(p,9);check(s.issued.size()==1,"unique");
@@ -76,8 +76,11 @@ public final class TrainingQA {
             case 353->{
                 check(s.targets.size()==1,"spawn");
                 var m=s.targets.get(0).mob();
+                float hp=m.getHealth();
                 m.hurt(p.damageSources().playerAttack(p),10);
-                check(s.meter.hits==1 && s.meter.total==10,"damage "+s.meter.total);
+                // Installed combat modifiers may scale base damage. Compare against actual health loss.
+                double loss=hp-m.getHealth();
+                check(loss>0 && s.meter.hits==1 && Math.abs(s.meter.total-loss)<.001,"damage "+s.meter.total+" hp loss "+loss);
             }
             case 375->{
                 s.cast(p,1);
@@ -234,10 +237,14 @@ public final class TrainingQA {
             }
             case 1005->{
                 var g=s.games;
-                s.targets.get(0).mob().hurt(p.damageSources().playerAttack(p),12);
-                check(g.running&&g.total==12,"damage start");
+                var dummy=s.targets.get(0).mob();
+                float before=dummy.getHealth();
+                dummy.hurt(p.damageSources().playerAttack(p),12);
+                double dealt=before-dummy.getHealth();
+                check(g.running&&dealt>0&&Math.abs(g.total-dealt)<.001,"damage start "+g.total+" hp loss "+dealt);
+                long expected=Math.round(g.total*100);
                 g.deadline=s.time();g.tick();
-                check(Records.get(s).best(s,5).value()==1200,"damage result");
+                check(Records.get(s).best(s,5).value()==expected,"damage result");
                 g.begin(6);footing(p);
             }
             case 1040->{

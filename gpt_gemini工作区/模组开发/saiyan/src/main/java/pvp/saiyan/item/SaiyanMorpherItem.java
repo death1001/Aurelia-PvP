@@ -22,7 +22,7 @@ import java.util.List;
  *  - 模式 0「继续变身 / 进阶」：未变身时右键变身基础赛亚人；已变身且满怒时右键进阶下一档（超三→超四需背包持有「月光」）
  *  - 模式 1「解除变身」：已变身时手持右键进入解除变身（20 tick 前摇后退回普通形态）
  *  - Ctrl+右键 或 Shift+右键：切换模式（10 tick 防抖，不触发变身动作）
- *  - 变身期间主手锁定为此变身器，禁止切换外置武器或丢弃，左键触发赛亚人三连击
+ *  - 变身期间保护变身器，禁止使用外置武器，左键触发赛亚人三连击
  */
 public final class SaiyanMorpherItem extends Item {
     public static final String NBT_MODE = "saiyan_device_mode";

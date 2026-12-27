@@ -7,10 +7,10 @@
     "MenuMixin",
     "InventoryHandlerMixin",
     "InventoryPickupMixin",
+    "WeaponSkillMixin",
+    "AxeSkillMixin",
+    "SwordSkillMixin",
     "CreativeMixin"
-  ],
-  "client": [
-    "HotbarLockMixin"
   ],
   "injectors": {
     "defaultRequire": 1

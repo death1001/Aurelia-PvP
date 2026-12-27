@@ -213,6 +213,26 @@ public final class PvpBattleClient {
         return String.format("%02d:%02d", m, s);
     }
 
+    public static PvpBattleMod.S2CSyncBattlePacket currentBattleState() {
+        return state;
+    }
+
+    public static String formatCountdown(int ticks) {
+        return fmtTime(ticks);
+    }
+
+    public static double currentInterpX(PvpBattleMod.S2CSyncBattlePacket st) {
+        return interpCurX(st);
+    }
+
+    public static double currentInterpZ(PvpBattleMod.S2CSyncBattlePacket st) {
+        return interpCurZ(st);
+    }
+
+    public static double currentInterpR(PvpBattleMod.S2CSyncBattlePacket st) {
+        return interpCurR(st);
+    }
+
     private static String relativeArrow(LocalPlayer p, double targetX, double targetZ) {
         Minecraft mc = Minecraft.getInstance();
         double refX = p.getX();
@@ -700,6 +720,7 @@ public final class PvpBattleClient {
             state = null;
             swapCanceled = false;
             swapRightSuppressed = false;
+            FtbMapCacheSeeder.resetSession();
         }
 
         @SubscribeEvent
@@ -761,6 +782,7 @@ public final class PvpBattleClient {
             if (swapRightSuppressed && !mc.options.keyUse.isDown()) {
                 swapRightSuppressed = false;
             }
+            FtbMapCacheSeeder.tickClientFallback(mc);
         }
 
         @SubscribeEvent

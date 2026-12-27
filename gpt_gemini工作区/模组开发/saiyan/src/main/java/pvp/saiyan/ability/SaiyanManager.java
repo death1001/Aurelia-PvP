@@ -120,7 +120,7 @@ public final class SaiyanManager {
     }
 
     /** 统一技能/普攻伤害出口（已施加倍率上限，同时标记 INTERNAL_DAMAGE 防止重复乘算，并按实扣血产怒）。 */
-    public static boolean dealSkillDamage(ServerPlayer caster, LivingEntity target, float amount, boolean magicSource) {
+    public static boolean dealSkillDamage(ServerPlayer caster, LivingEntity target, float amount) {
         if (caster == null || target == null || amount <= 0.0F || AllyCheck.isFriendly(caster, target)) {
             return false;
         }
@@ -128,9 +128,7 @@ public final class SaiyanManager {
         boolean hurt;
         INTERNAL_DAMAGE.set(Boolean.TRUE);
         try {
-            hurt = target.hurt(magicSource
-                    ? caster.damageSources().indirectMagic(caster, caster)
-                    : caster.damageSources().playerAttack(caster), amount);
+            hurt = target.hurt(caster.damageSources().playerAttack(caster), amount);
         } finally {
             INTERNAL_DAMAGE.set(Boolean.FALSE);
         }
@@ -492,7 +490,7 @@ public final class SaiyanManager {
             if (toTarget.lengthSqr() > 0.01D && toTarget.normalize().dot(fwd) < 0.25D && toTarget.lengthSqr() > 2.25D) {
                 continue;
             }
-            if (dealSkillDamage(sp, target, (float) (rawDmg * mult), false)) {
+            if (dealSkillDamage(sp, target, (float) (rawDmg * mult))) {
                 hitAny = true;
                 Vec3 horiz = new Vec3(fwd.x, 0.0D, fwd.z);
                 if (horiz.lengthSqr() > 1.0e-4D) horiz = horiz.normalize();
@@ -625,13 +623,12 @@ public final class SaiyanManager {
             return;
         }
 
-        // 校验装备与主手锁定
+        // 校验绑定战甲
         if (d.sessionToken != null) {
             if (!SaiyanMorphStorage.validArmor(sp, d.sessionToken)) {
                 forceResetToNormal(sp, false);
                 return;
             }
-            SaiyanMorphStorage.enforceLockedHands(sp, d.lockedSlot, d.sessionToken);
         }
 
         // 1. 变身 / 进阶 / 解除前摇推进

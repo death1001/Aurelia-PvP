@@ -41,6 +41,7 @@ public final class SaiyanVfxRenderer {
         final UUID casterId;
         final Vec3 origin;
         final Vec3 dirOrEnd;
+        final long castStart;
         final float radius;
         final float length;
         final int duration;
@@ -50,6 +51,8 @@ public final class SaiyanVfxRenderer {
         ActiveCue(SaiyanVfxPacket p) {
             this.type = p.vfxType;
             this.casterId = p.casterId;
+            var current = casterId == null ? null : ClientSaiyanState.get(casterId);
+            castStart = current == null ? -1L : current.startTick;
             this.origin = new Vec3(p.x, p.y, p.z);
             this.dirOrEnd = new Vec3(p.dx, p.dy, p.dz);
             this.radius = p.radius;
@@ -80,7 +83,9 @@ public final class SaiyanVfxRenderer {
         while (it.hasNext()) {
             ActiveCue c = it.next();
             c.age++;
-            if (c.age >= c.duration) {
+            var owner = c.casterId == null ? null : ClientSaiyanState.get(c.casterId);
+            if (c.age >= c.duration || (c.type == SaiyanVfxPacket.VFX_BEAM && c.castStart >= 0
+                    && (owner == null || owner.startTick != c.castStart || !owner.isTransformed()))) {
                 CUES.remove(c);
             }
         }
@@ -115,20 +120,33 @@ public final class SaiyanVfxRenderer {
             switch (cue.type) {
                 case SaiyanVfxPacket.VFX_BEAM, SaiyanVfxPacket.VFX_AZURE_BOLT -> {
                     Vec3 start = cue.origin;
+                    double length = cue.length;
+                    boolean localView = false;
                     Vec3 dir = cue.dirOrEnd.normalize();
                     if (cue.type == SaiyanVfxPacket.VFX_BEAM && cue.casterId != null) {
                         Player caster = mc.level.getPlayerByUUID(cue.casterId);
                         if (caster != null) {
                             dir = caster.getViewVector(pt).normalize();
-                            // 起点前移 1.45 格至双掌前方，避免遮挡人物主体与第三人称镜头
-                            start = caster.getEyePosition(pt).add(0, -0.22D, 0).add(dir.scale(1.45D));
+                            start = caster.getEyePosition(pt);
+                            var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(start,
+                                    start.add(dir.scale(length)), net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                                    net.minecraft.world.level.ClipContext.Fluid.NONE, caster));
+                            length = start.distanceTo(hit.getLocation());
+                            localView = caster == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
+                            double offset = Math.min(length, localView ? 2.8D : Mth.clamp(cue.radius * 0.4D, 0.93D, 1.45D));
+                            start = start.add(dir.scale(offset));
+                            length -= offset;
                         }
                     }
                     // 视觉半径收束为锐利能量束比例（保留 1x/Super/10x/100x 清晰分级，避免巨型多边形雾管）
                     float visR = cue.type == SaiyanVfxPacket.VFX_AZURE_BOLT
                             ? 0.24F
                             : Mth.clamp(cue.radius * 0.34F, 0.36F, 1.22F);
-                    renderBeam(poseStack, vc, cam, start, dir, visR, Math.max(1.5F, cue.length - 1.45F), fade,
+                    if (length < 0.01D) continue;
+                    if (localView || (cue.type == SaiyanVfxPacket.VFX_AZURE_BOLT
+                            && mc.player != null && mc.player == mc.getCameraEntity() && mc.player.getUUID().equals(cue.casterId)
+                            && mc.options.getCameraType().isFirstPerson())) fade *= 0.12F;
+                    renderBeam(poseStack, vc, cam, start, dir, visR, (float) length, fade,
                             r1, g1, b1, r2, g2, b2, cue.age + pt);
                 }
                 case SaiyanVfxPacket.VFX_RADIAL_BURST -> {

@@ -35,6 +35,8 @@ public final class SaiyanVfxShowcase {
     );
     private static volatile String pendingShot = null;
     private static volatile CameraType desiredCam = CameraType.THIRD_PERSON_FRONT;
+    private static volatile boolean side;
+    private static volatile boolean punch;
     private static volatile boolean finished = false;
 
     private SaiyanVfxShowcase() {}
@@ -94,10 +96,22 @@ public final class SaiyanVfxShowcase {
             ServerPlayer p = players.get(0);
             ServerLevel w = p.serverLevel();
             tick++;
+            // Wait for initial stage chunks and the first form to finish loading.
+            if (tick > 20 && tick <= 140) return;
+            int frame = tick > 140 ? tick - 120 : tick;
+            if (Boolean.getBoolean("saiyan.beamOnly") && frame >= 88) {
+                finished = true;
+                return;
+            }
 
-            switch (tick) {
+            if (frame > 657 && frame < 676) {
+                p.setDeltaMovement(0, 0, 0.22);
+                p.hurtMarked = true;
+            }
+            switch (frame) {
                 case 20 -> {
                     LOG.info("[SAIYAN_SHOWCASE] Building stage & testing BASE form + HUD...");
+                    s.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
                     p.setGameMode(GameType.SURVIVAL);
                     p.setInvulnerable(true);
                     buildStage(w);
@@ -107,8 +121,6 @@ public final class SaiyanVfxShowcase {
                     SaiyanManager.adminSetForm(p, SaiyanForm.BASE);
                     SaiyanManager.adminSetRage(p, 65);
                 }
-                case 36 -> pendingShot = "01_base_form_and_hud.png";
-
                 case 45 -> {
                     LOG.info("[SAIYAN_SHOWCASE] SSJ1 + 100% full rage + Kamehameha...");
                     resetPlayer(p, 0.0F, 0.0F);
@@ -118,8 +130,22 @@ public final class SaiyanVfxShowcase {
                     SaiyanManager.adminResetCooldowns(p);
                     SaiyanManager.tryCastSlot(p, 1); // B: Kamehameha (12t charge, 24t beam)
                 }
+                case 49 -> {
+                    p.setInvulnerable(false);
+                    p.getAbilities().invulnerable = false;
+                    p.invulnerableTime = 0;
+                    p.setHealth(p.getMaxHealth());
+
+                    p.teleportTo(p.serverLevel(), PX + 1.5, PY, PZ, 29, -12);
+                }
+                case 56 -> {
+                    LOG.info("[SAIYAN_QA] after displacement, casting = {}", SaiyanManager.getData(p).activeCast != null);
+                    side = true;
+                }
                 case 63 -> pendingShot = "02_ssj1_kamehameha_fullrage.png";
 
+                case 69 -> { side = false; desiredCam = CameraType.FIRST_PERSON; }
+                case 74 -> pendingShot = "02b_first.png";
                 case 92 -> {
                     LOG.info("[SAIYAN_SHOWCASE] SSJ2 (3372 cubes) + embedded Radial Burst...");
                     resetPlayer(p, 0.0F, 0.0F);
@@ -129,7 +155,7 @@ public final class SaiyanVfxShowcase {
                     SaiyanManager.adminResetCooldowns(p);
                     SaiyanManager.tryCastSlot(p, 3); // Z: Radial Burst (80t charge -> release)
                 }
-                case 176 -> pendingShot = "03_ssj2_radial_burst.png";
+                case 180 -> pendingShot = "03_ssj2_radial_burst.png";
 
                 case 195 -> {
                     LOG.info("[SAIYAN_SHOWCASE] SSJ3 + Dragon Fist (dragon.geo.json + aurum_glide)...");
@@ -140,8 +166,10 @@ public final class SaiyanVfxShowcase {
                     SaiyanManager.adminResetCooldowns(p);
                     SaiyanManager.tryCastSlot(p, 4); // X: Dragon Fist (40t pull + 34t dragon spawn)
                 }
-                case 276 -> pendingShot = "04_ssj3_dragon_fist.png";
+                case 270 -> side = true;
+                case 274 -> pendingShot = "04_ssj3_dragon_fist.png";
 
+                case 279 -> side = false;
                 case 315 -> {
                     LOG.info("[SAIYAN_SHOWCASE] SSJ4 + retargeted azure_volley & fx_azure_volley...");
                     resetPlayer(p, 0.0F, 0.0F);
@@ -161,6 +189,7 @@ public final class SaiyanVfxShowcase {
                     SaiyanManager.adminResetCooldowns(p);
                     SaiyanManager.tryCastSlot(p, 5); // C: 100x Super Kamehameha (64t charge -> beam)
                 }
+                case 451 -> side = true;
                 case 462 -> pendingShot = "06_ssj4_100x_kamehameha.png";
 
                 case 495 -> {
@@ -172,29 +201,101 @@ public final class SaiyanVfxShowcase {
                     SaiyanManager.adminResetCooldowns(p);
                     SaiyanManager.tryCastSlot(p, 2); // R: Prince Combo (ki_barrage -> big_bang -> azure_volley)
                 }
-                case 555 -> pendingShot = "07_ssj3_big_bang_and_fx.png";
-
-                case 575 -> {
-                    LOG.info("[SAIYAN_SHOWCASE] SSJ4 + retargeted azure_volley pose & FX check...");
-                    resetPlayer(p, 0.0F, 0.0F);
+                case 510 -> pendingShot = "07_barrage.png";
+                case 550 -> pendingShot = "07b_palm.png";
+                case 567 -> pendingShot = "08_big_bang.png";
+                case 594 -> pendingShot = "09_azure.png";
+                case 655 -> {
+                    resetPlayer(p, 0, 0);
+                    SaiyanManager.adminSetForm(p, SaiyanForm.BASE);
                     desiredCam = CameraType.THIRD_PERSON_FRONT;
-                    SaiyanManager.adminSetForm(p, SaiyanForm.SSJ4);
-                    SaiyanManager.adminSetRage(p, 75);
-                    SaiyanManager.adminResetCooldowns(p);
-                    // 直接演示 SSJ4 施放 azure_volley（校验 retarget.json 双肩/手腕/发型姿态）
-                    var data = SaiyanManager.getData(p);
-                    long now = w.getGameTime();
-                    data.action = SaiyanAction.RELEASE;
-                    data.animClip = SaiyanAction.CLIP_AZURE_VOLLEY;
-                    data.fxLayer = SaiyanAction.FX_AZURE_VOLLEY;
-                    data.actionStartTick = now;
-                    data.actionEndTick = now + 71;
-                    data.seq++;
-                    SaiyanManager.broadcastSnapshot(p, false);
                 }
-                case 602 -> pendingShot = "08_ssj4_azure_volley_retarget.png";
-
-                case 620 -> {
+                case 665 -> pendingShot = "10a_walk.png";
+                case 670 -> pendingShot = "10_walk.png";
+                case 679 -> {
+                    side = false;
+                    resetPlayer(p, 135, -8);
+                    desiredCam = CameraType.THIRD_PERSON_FRONT;
+                }
+                case 697 -> punch = true;
+                case 703 -> {
+                    LOG.info("[SAIYAN_QA] swing state = {}", SaiyanManager.getData(p).action);
+                    pendingShot = "11_air_punch.png";
+                }
+                case 719 -> {
+                    side = true;
+                    resetPlayer(p, 0, 0);
+                    SaiyanManager.tryCastSlot(p, 0);
+                }
+                case 732 -> pendingShot = "12_blast.png";
+                case 747 -> SaiyanManager.tryCastSlot(p, 5);
+                case 790 -> {
+                    p.invulnerableTime = 0;
+                    ensureDummy(w);
+                    float before = p.getHealth();
+                    p.hurt(p.damageSources().mobAttack(dummy), 6);
+                    LOG.info("[SAIYAN_QA] genki health lost = {}, casting = {}", before - p.getHealth(),
+                            SaiyanManager.getData(p).activeCast != null);
+                }
+                case 923 -> pendingShot = "13_genki.png";
+                case 924 -> {
+                    var inv = p.getInventory();
+                    int free = (inv.selected + 1) % 9;
+                    var prev = inv.items.get(free);
+                    int original = inv.selected;
+                    try {
+                        inv.selected = free;
+                        for (String id : new String[]{"crescentbow:crescent_bow", "starbolt:starbolt_crossbow",
+                                "alexweapon:alex_axe", "swordmagic:lan_dao"}) {
+                            var item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
+                                    net.minecraft.resources.ResourceLocation.tryParse(id));
+                            if (item == null || item == net.minecraft.world.item.Items.AIR) continue;
+                            inv.items.set(free, item.getDefaultInstance());
+                            var use = new net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickItem(
+                                    p, net.minecraft.world.InteractionHand.MAIN_HAND);
+                            LOG.info("[SAIYAN_QA] {} disabled = {}", id,
+                                    net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(use));
+                        }
+                    } finally {
+                        inv.items.set(free, prev);
+                        inv.selected = original;
+                    }
+                }
+                case 925 -> {
+                    float before = dummy.getHealth();
+                    boolean applied = SaiyanManager.dealSkillDamage(p, dummy, 4);
+                    LOG.info("[SAIYAN_QA] physical hit = {}, lost = {}, type = {}", applied, before - dummy.getHealth(),
+                            dummy.getLastDamageSource());
+                }
+                case 927 -> {
+                    int other = (p.getInventory().selected + 1) % 9;
+                    p.getInventory().selected = other;
+                    p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(other));
+                }
+                case 932 -> {
+                    var gear = p.getInventory();
+                    LOG.info("[SAIYAN_QA] free hotbar = {}, sword = {}, food = {}, pickaxe = {}",
+                            gear.selected != SaiyanManager.getData(p).lockedSlot,
+                            pvp.saiyan.item.SaiyanMorphStorage.isWeapon(net.minecraft.world.item.Items.IRON_SWORD.getDefaultInstance()),
+                            pvp.saiyan.item.SaiyanMorphStorage.isWeapon(net.minecraft.world.item.Items.APPLE.getDefaultInstance()),
+                            pvp.saiyan.item.SaiyanMorphStorage.isWeapon(net.minecraft.world.item.Items.IRON_PICKAXE.getDefaultInstance()));
+                }
+                case 935 -> {
+                    resetPlayer(p, 0, 0);
+                    SaiyanManager.adminSetForm(p, SaiyanForm.SSJ4);
+                    SaiyanManager.adminResetCooldowns(p);
+                    SaiyanManager.tryCastSlot(p, 3);
+                }
+                case 1005 -> pendingShot = "14_10x.png";
+                case 1058 -> {
+                    resetPlayer(p, 0, 0);
+                    SaiyanManager.adminSetForm(p, SaiyanForm.SSJ1);
+                    SaiyanManager.adminResetCooldowns(p);
+                    SaiyanManager.tryCastSlot(p, 5);
+                }
+                case 1173 -> pendingShot = "15_super.png";
+                case 1180 -> {
+                    side = false;
                     LOG.info("[SAIYAN_SHOWCASE] Complete! Requesting client exit.");
                     finished = true;
                 }
@@ -205,14 +306,43 @@ public final class SaiyanVfxShowcase {
 
     @Mod.EventBusSubscriber(modid = SaiyanMod.MODID, value = Dist.CLIENT)
     public static final class ClientDriver {
+        private static net.minecraft.world.entity.decoration.ArmorStand observer;
+
+        @SubscribeEvent
+        public static void onClientTick(TickEvent.ClientTickEvent e) {
+            if (!enabled() || e.phase != TickEvent.Phase.START) return;
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.level == null) return;
+            if (punch) {
+                punch = false;
+                LOG.info("[SAIYAN_QA] mouse target = {}, screen = {}", mc.hitResult.getType(), mc.screen);
+                net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                        new net.minecraftforge.client.event.InputEvent.MouseButton.Pre(
+                                mc.options.keyAttack.getKey().getValue(), 1, 0));
+            }
+            if (side && observer == null) {
+                observer = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, 11, 162, 4);
+                observer.moveTo(11, 162, 4, 90, 7);
+                observer.yHeadRot = observer.yHeadRotO = 90;
+                observer.yRotO = 90;
+                observer.xRotO = 7;
+                observer.setInvisible(true);
+                mc.setCameraEntity(observer);
+            } else if (!side && observer != null) {
+                mc.setCameraEntity(mc.player);
+                observer = null;
+            }
+        }
+
         @SubscribeEvent
         public static void onRenderTick(TickEvent.RenderTickEvent e) {
             if (!enabled() || e.phase != TickEvent.Phase.END) return;
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.level == null) return;
 
-            if (mc.options.getCameraType() != desiredCam) {
-                mc.options.setCameraType(desiredCam);
+            CameraType camera = side ? CameraType.FIRST_PERSON : desiredCam;
+            if (mc.options.getCameraType() != camera) {
+                mc.options.setCameraType(camera);
             }
 
             String shot = pendingShot;

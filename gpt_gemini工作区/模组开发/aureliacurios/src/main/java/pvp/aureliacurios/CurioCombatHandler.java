@@ -165,8 +165,23 @@ public final class CurioCombatHandler {
         return UUID.nameUUIDFromBytes(("aureliacurios:mod:" + key).getBytes(StandardCharsets.UTF_8));
     }
 
-    private static PlayerState state(UUID id) {
-        return STATES.computeIfAbsent(id, k -> new PlayerState());
+    // Keep live cooldown timestamps separate from transient practice buffs and hit counters.
+    private static final Map<UUID, PlayerState> PRACTICE = new HashMap<>();
+    private static final net.minecraft.resources.ResourceLocation TRAINING =
+        net.minecraft.resources.ResourceLocation.parse("aurelia:training_ground");
+    private static PlayerState state(ServerPlayer player) {
+        return (TRAINING.equals(player.level().dimension().location()) ? PRACTICE : STATES)
+            .computeIfAbsent(player.getUUID(), k -> new PlayerState());
+    }
+    @SubscribeEvent
+    public void changedWorld(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp &&
+                (TRAINING.equals(event.getFrom().location()) || TRAINING.equals(event.getTo().location())))
+            clearTraining(sp);
+    }
+    public static void clearTraining(ServerPlayer sp) {
+        PRACTICE.remove(sp.getUUID());
+        clearModifiers(sp);
     }
 
     private static long now(ServerPlayer sp) {
@@ -288,7 +303,7 @@ public final class CurioCombatHandler {
         ServerPlayer sp = event.getPlayer();
         if (sp == null || !sp.isAlive()) return;
         long t = now(sp);
-        PlayerState st = state(sp.getUUID());
+        PlayerState st = state(sp);
 
         boolean hasTimesand = hasCurio(sp, CurioItems.TIMESAND_BRACELET.get());
         boolean hasAstral = hasCurio(sp, CurioItems.ASTRAL_ECHO_BRACELET.get());
@@ -360,7 +375,7 @@ public final class CurioCombatHandler {
         boolean isCrit = event.getResult() == Event.Result.ALLOW
             || (event.getResult() == Event.Result.DEFAULT && event.isVanillaCritical());
         if (!isCrit || !(event.getTarget() instanceof LivingEntity target)) return;
-        PlayerState st = state(sp.getUUID());
+        PlayerState st = state(sp);
         st.vanillaCritTick = now(sp);
         st.vanillaCritTarget = target.getUUID();
     }
@@ -370,7 +385,7 @@ public final class CurioCombatHandler {
     public void onLivingAttack(LivingAttackEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer victim)) return;
         if (isStormDamage(victim, event.getSource())) return;
-        PlayerState st = state(victim.getUUID());
+        PlayerState st = state(victim);
         if (st.phantomInvulUntil > now(victim)) {
             event.setCanceled(true);
         }
@@ -393,7 +408,7 @@ public final class CurioCombatHandler {
             if (hasCurio(victim, CurioItems.PURIFIER_BELT.get())) {
                 amount *= 0.70f;
                 modified = true;
-                state(victim.getUUID()).lastStormHurtTick = now(victim);
+                state(victim).lastStormHurtTick = now(victim);
             }
             if (modified) event.setAmount(Math.max(0f, amount));
             return;
@@ -404,14 +419,14 @@ public final class CurioCombatHandler {
         // 记录双方交战时间（供同心契印脱战判定）
         if (attacker != null && target instanceof ServerPlayer victim && !attacker.getUUID().equals(victim.getUUID())) {
             long t = now(victim);
-            state(attacker.getUUID()).lastCombatTick = t;
-            state(victim.getUUID()).lastCombatTick = t;
+            state(attacker).lastCombatTick = t;
+            state(victim).lastCombatTick = t;
         }
 
         // ----- B. 攻击方饰品增益 -----
         if (attacker != null && isEnemyPlayer(attacker, target)) {
             long t = now(attacker);
-            PlayerState ast = state(attacker.getUUID());
+            PlayerState ast = state(attacker);
 
             // B1. 猩红赏金符：每层 +3% 全伤（最多 5 层 = +15%）
             Optional<ItemStack> bountyStack = findCurioStack(attacker, CurioItems.CRIMSON_BOUNTY_CHARM.get());
@@ -494,7 +509,7 @@ public final class CurioCombatHandler {
         // ----- A. 攻击方命中触发 -----
         if (attacker != null && isEnemyPlayer(attacker, target)) {
             long t = now(attacker);
-            PlayerState ast = state(attacker.getUUID());
+            PlayerState ast = state(attacker);
             ServerLevel lvl = attacker.serverLevel();
 
             // A1. 追猎血戒：暴击命中（原版跳劈暴击或 playerstats RPG 暴击）触发 2s 缓慢 I + 回血 1.5
@@ -568,7 +583,7 @@ public final class CurioCombatHandler {
         // ----- B. 受击方触发（苍镜护心徽 / 绝境心锁链） -----
         if (target instanceof ServerPlayer victim && !isStormDamage(victim, source)) {
             long t = now(victim);
-            PlayerState vst = state(victim.getUUID());
+            PlayerState vst = state(victim);
             ServerLevel lvl = victim.serverLevel();
 
             // B1. 苍镜护心徽：单次受敌方玩家 ≥10 点净伤，反弹 30%（上限 4.5）魔法伤并震退 4 格内敌方
@@ -637,7 +652,7 @@ public final class CurioCombatHandler {
 
         DamageSource source = event.getSource();
         long t = now(victim);
-        PlayerState vst = state(victim.getUUID());
+        PlayerState vst = state(victim);
         ServerLevel lvl = victim.serverLevel();
 
         // A. 幽影替身符：抵挡致死伤（不抵挡缩圈真伤），CD 90s
@@ -672,7 +687,7 @@ public final class CurioCombatHandler {
         ServerPlayer killer = resolveAttackingPlayer(source);
         if (killer != null && isEnemyPlayer(killer, victim)) {
             long kt = now(killer);
-            PlayerState kst = state(killer.getUUID());
+            PlayerState kst = state(killer);
 
             // C1. 猩红赏金符：每击杀 +1 层（最高 5 层）
             findCurioStack(killer, CurioItems.CRIMSON_BOUNTY_CHARM.get()).ifPresent(stack -> {
@@ -723,7 +738,7 @@ public final class CurioCombatHandler {
         if (eff.getCategory() != MobEffectCategory.HARMFUL) return;
 
         long t = now(sp);
-        PlayerState st = state(sp.getUUID());
+        PlayerState st = state(sp);
 
         // 受重控/致盲时自动给 2s 抗性提升 I（CD 15s）
         boolean isHeavyControl = eff == MobEffects.BLINDNESS || eff == MobEffects.DARKNESS
@@ -761,7 +776,7 @@ public final class CurioCombatHandler {
         if (!(event.getEntity() instanceof ServerPlayer sp) || sp.level().isClientSide()) return;
         float dist = event.getDistance();
         long t = now(sp);
-        PlayerState st = state(sp.getUUID());
+        PlayerState st = state(sp);
         ServerLevel lvl = sp.serverLevel();
 
         // A. 乘风滑翔披风：摔伤 -50%，≥5 格落地给 3s 移速 +22% + 跳跃提升 I（CD 10s）
@@ -837,7 +852,7 @@ public final class CurioCombatHandler {
             if (!hasCurio(sp, CurioItems.ARCANE_ENGINE_BELT.get())) return;
 
             long t = now(sp);
-            PlayerState st = state(sp.getUUID());
+            PlayerState st = state(sp);
             applyTransientAttr(sp, Attributes.MOVEMENT_SPEED, MOD_ENGINE_SPEED, "AureliaCurio:engine_spd", 0.20, AttributeModifier.Operation.MULTIPLY_BASE);
             st.engineSpeedUntil = t + 50; // 2.5s
             st.engineBuffUntil = t + 50;
@@ -855,7 +870,7 @@ public final class CurioCombatHandler {
         if (!hasCurio(sp, CurioItems.ARCANE_ENGINE_BELT.get())) return;
 
         long t = now(sp);
-        PlayerState st = state(sp.getUUID());
+        PlayerState st = state(sp);
         if (t >= st.engineScrollCd) {
             st.engineScrollCd = t + 200; // 10s CD
             sp.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 0, false, true, true));
@@ -871,7 +886,7 @@ public final class CurioCombatHandler {
         if (!sp.isAlive() || sp.isSpectator()) return;
 
         long t = now(sp);
-        PlayerState st = state(sp.getUUID());
+        PlayerState st = state(sp);
 
         // 1) 到期的瞬态属性清理（每 tick 检查，开销极低）
         if (st.timesandSpeedUntil > 0 && t >= st.timesandSpeedUntil) {
@@ -956,7 +971,7 @@ public final class CurioCombatHandler {
         }
 
         // 5) 窥影头环：每 6s 扫描 22 格内隐身/残血（≤40%）敌方玩家
-        if (hasCurio(sp, CurioItems.SHADOWSEER_CIRCLET.get()) && t >= st.nextShadowScanTick) {
+        if (t >= st.nextShadowScanTick && hasCurio(sp, CurioItems.SHADOWSEER_CIRCLET.get())) {
             st.nextShadowScanTick = t + 120; // 6s
             int spotted = 0;
             for (ServerPlayer other : lvl.players()) {
@@ -988,7 +1003,7 @@ public final class CurioCombatHandler {
                     if (ally.distanceToSqr(sp) > 12.0 * 12.0) continue;
                     applyTransientAttr(ally, Attributes.MOVEMENT_SPEED, MOD_STARVAULT_SPEED, "AureliaCurio:starvault_spd", 0.08, AttributeModifier.Operation.MULTIPLY_BASE);
                     applyTransientAttr(ally, Attributes.ATTACK_SPEED, MOD_STARVAULT_ASPD, "AureliaCurio:starvault_aspd", 0.10, AttributeModifier.Operation.MULTIPLY_BASE);
-                    state(ally.getUUID()).starvaultBuffUntil = t + 80; // 4s
+                    state(ally).starvaultBuffUntil = t + 80; // 4s
                     lvl.sendParticles(ParticleTypes.END_ROD, ally.getX(), ally.getY() + 2.0, ally.getZ(), 6, 0.35, 0.15, 0.35, 0.02);
                 }
                 lvl.playSound(null, sp.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.6f, 1.45f);
@@ -1055,6 +1070,10 @@ public final class CurioCombatHandler {
     @SubscribeEvent
     public void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer sp)) return;
+        clearTraining(sp);
+    }
+
+    private static void clearModifiers(ServerPlayer sp) {
         // 清理瞬态属性，保留 STATES 中的冷却时间戳以免重登刷冷却
         removeAttr(sp, Attributes.MOVEMENT_SPEED, MOD_TIMESAND_SPEED);
         removeAttr(sp, Attributes.MOVEMENT_SPEED, MOD_STARVAULT_SPEED);
@@ -1074,5 +1093,6 @@ public final class CurioCombatHandler {
     @SubscribeEvent
     public void onServerStopping(net.minecraftforge.event.server.ServerStoppingEvent event) {
         STATES.clear();
+        PRACTICE.clear();
     }
 }

@@ -19,7 +19,7 @@ import pvp.saiyan.SaiyanMod;
  *  - 拦截变身期间左键攻击改为赛亚人三连击（禁止携带外置武器叠加伤害）
  *  - 形态与界王拳减伤（总上限 35%）及进阶起始保护 10 tick
  *  - 仅按服务端真实扣血结算受击/命中/击杀怒气，严格屏蔽自伤、队友与免疫伤害
- *  - 有效受击打断可被打断的蓄力/前摇/连招（不自动打断进阶演出）
+ *  - 移动与受击均不影响施法
  */
 @Mod.EventBusSubscriber(modid = SaiyanMod.MODID)
 public final class SaiyanCombatEvents {
@@ -27,10 +27,10 @@ public final class SaiyanCombatEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onAttackEntity(AttackEntityEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer sp)) return;
-        if (!SaiyanManager.isWeaponLocked(sp)) return;
-        // 变身期间屏蔽原版/外置武器直伤，改由赛亚人三连击统一结算
+        if (!SaiyanManager.isWeaponLocked(event.getEntity())) return;
         event.setCanceled(true);
+        if (!(event.getEntity() instanceof ServerPlayer sp)) return;
+        // 变身期间屏蔽原版/外置武器直伤，改由赛亚人三连击统一结算
         SaiyanPlayerData d = SaiyanManager.getData(sp);
         if (d.isTransformed()) {
             SaiyanManager.tryTriggerCombo(sp, d);
@@ -41,6 +41,14 @@ public final class SaiyanCombatEvents {
     public static void onLivingHurt(LivingHurtEvent event) {
         LivingEntity victim = event.getEntity();
         Entity attacker = event.getSource().getEntity();
+        // 其他模组可能跳过 AttackEntityEvent，禁止外置武器直接结算伤害。
+        if (attacker instanceof ServerPlayer source && SaiyanManager.isWeaponLocked(source)
+                && !SaiyanManager.isInternalSkillDamage() && source != victim
+                && (event.getSource().getDirectEntity() == source
+                    || event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE))) {
+            event.setCanceled(true);
+            return;
+        }
 
         // 1. 赛亚人受击：进阶起始保护 10t + 形态/界王拳专属减伤（封顶 35%）
         if (victim instanceof ServerPlayer sp) {
@@ -60,16 +68,6 @@ public final class SaiyanCombatEvents {
             }
         }
 
-        // 2. 赛亚人非内部路径造成的合法伤害（兜底，避免重复乘算）
-        if (attacker instanceof ServerPlayer sp && !SaiyanManager.isInternalSkillDamage()) {
-            SaiyanPlayerData d = SaiyanManager.getDataIfPresent(sp.getUUID());
-            if (d != null && d.isTransformed() && !AllyCheck.isFriendly(sp, victim)) {
-                double mult = SaiyanManager.currentTotalDamageMult(sp);
-                if (mult > 1.001D) {
-                    event.setAmount((float) (event.getAmount() * mult));
-                }
-            }
-        }
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
@@ -80,17 +78,13 @@ public final class SaiyanCombatEvents {
         LivingEntity victim = event.getEntity();
         Entity attacker = event.getSource().getEntity();
 
-        // 赛亚人受击实际扣血 -> 仅有效敌方攻击才加怒气，并可打断技能蓄力/连招
+        // 赛亚人受击实际扣血 -> 仅有效敌方攻击才加怒气
         if (victim instanceof ServerPlayer sp) {
             SaiyanPlayerData d = SaiyanManager.getDataIfPresent(sp.getUUID());
             if (d != null && d.isTransformed()) {
                 boolean validEnemyAttacker = (attacker instanceof LivingEntity le && !AllyCheck.isFriendly(sp, le));
                 if (validEnemyAttacker) {
                     SaiyanManager.onValidCombatDamageTaken(sp, actual);
-                    // 受击不自动取消进阶演出，但可打断普通技能前摇/连招
-                    if (d.activeCast != null && d.activeCast.cancelableByHit && d.action != SaiyanAction.TRANSFORM) {
-                        SaiyanSkills.interruptCast(sp, d, "受到攻击");
-                    }
                 }
             }
         }

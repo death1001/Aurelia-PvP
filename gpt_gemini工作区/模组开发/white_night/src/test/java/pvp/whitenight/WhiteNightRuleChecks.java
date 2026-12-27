@@ -1,6 +1,7 @@
 package pvp.whitenight;
 
 import pvp.whitenight.entity.VesperAnimationState;
+import pvp.whitenight.entity.SwordTiming;
 import pvp.whitenight.entity.VesperAnimationState.BodyClip;
 import pvp.whitenight.entity.VesperAnimationState.SlotState;
 import pvp.whitenight.entity.VesperAnimationState.SwordSkill;
@@ -25,6 +26,25 @@ public final class WhiteNightRuleChecks {
     }
 
     public static void main(String[] args) {
+        int seen=0;
+        for(int i=0;i<6;i++) {
+            int n=SwordTiming.node(i);
+            check(n>=0 && n<6 && (seen&(1<<n))==0,"six unique nodes");
+            seen|=1<<n;
+        }
+        for(int t=-1;t<=60;t++) {
+            int detached=0;
+            for(int i=0;i<6;i++) if(SwordTiming.detached(t,i)) detached++;
+            check(!SwordTiming.detached(t,5) && detached<=2,"reserve sixth sword, cap simultaneous flights");
+            if(t<0 || t>=58) check(detached==0,"all blades docked");
+        }
+        for(BodyClip clip:BodyClip.values()) {
+            check(BodyClip.byId(clip.id)==clip,"wire id "+clip);
+            if(clip.id>=18) check(clip.blocksNewAction() && !clip.looping,"exclusive choreography");
+        }
+        check(BodyClip.FLASH.durationTicks-111==40,"flash recovery");
+        check(BodyClip.LANCE.durationTicks-33==27,"lance recovery");
+        check(VesperAnimationState.shouldTriggerPhase2Threshold(500,1000,.5,false),"50% phase");
         var slot = new pvp.whitenight.entity.KnightRound();
         check(slot.begin(1), "first match");
         var first = slot.id();
@@ -51,7 +71,7 @@ public final class WhiteNightRuleChecks {
         check(BodyClip.HOLY_VERDICT.durationTicks == 42, "holy_verdict");
         check(BodyClip.GUARD_START.durationTicks == 4 && BodyClip.GUARD_HOLD.durationTicks == 8, "guard start/hold");
         check(BodyClip.GUARD_COUNTER.durationTicks == 18 && BodyClip.GUARD_FAIL.durationTicks == 16, "guard counter/fail");
-        check(BodyClip.PHASE_TRANSITION.durationTicks == 48 && !BodyClip.PHASE_TRANSITION.looping, "phase_transition");
+        check(BodyClip.PHASE_TRANSITION.durationTicks == 64 && !BodyClip.PHASE_TRANSITION.looping, "phase_transition");
         check(BodyClip.PHASE2_IDLE.durationTicks == 80 && BodyClip.PHASE2_IDLE.looping, "phase2_idle");
 
         check(SwordSkill.SWORD_PRISON.durationTicks == 96, "sword_prison");
