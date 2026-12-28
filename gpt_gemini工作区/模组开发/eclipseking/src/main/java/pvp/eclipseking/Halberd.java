@@ -60,8 +60,17 @@ public final class Halberd {
         m.shieldFade=m.anchor+(r.time()-m.start);
         r.until("cdRIPOSTE",r.cd(120));m.type=0;m.last=0;m.buffered=false;
     }
+    /** A mode switch must not leave the older three-form fallback queued behind the native loop. */
+    static void relinquishLegacy(ServerPlayer p,Move m){
+        if(m==null || !RoyalPolearm.battle(p))return;
+        if(m.type>=SWEEP && m.type<=SLAM){m.type=0;m.buffered=false;m.landed=false;m.victims.clear();}
+        m.last=0;m.nextUntil=-1;
+    }
     static void input(ServerPlayer p,UUID session,int seq,int op){
         if(op<0||op>8||seq<0||!valid(p)||!session(p).equals(session))return;
+        // EF's own click queue and attack collider are authoritative in battle mode.
+        relinquishLegacy(p,states.get(p));
+        if(op==0 && RoyalPolearm.battle(p) && !guarding(p))return;
         Regalia r=Regalia.of(p);Move m=states.computeIfAbsent(p,x->new Move());
         if(seq<=m.sequence)return;m.sequence=seq;
         if(r.shifting() || (r.target()>r.phase() && m.type==0 && RoyalSkills.view(p)==null))return;
@@ -83,7 +92,7 @@ public final class Halberd {
     static boolean guarding(ServerPlayer p){var m=view(p);return m!=null&&m.type==WALL;}
     static boolean heavyRecovery(ServerPlayer p){var m=view(p);return m!=null&&m.type==SLAM&&Regalia.of(p).time()-m.start>=at(m,HIT[SLAM]);}
     static void update(ServerPlayer p,Regalia r){
-        Move m=view(p);if(m==null||m.type==0)return;
+        Move m=view(p);relinquishLegacy(p,m);if(m==null||m.type==0)return;
         if(!valid(p)||r.down()||(m.type==WALL && r.open())){if(m.type==WALL)exitWall(r,m);m.type=0;m.last=0;m.nextUntil=-1;return;}
         int type=m.type,age=r.time()-m.start;
         if(type!=WALL&&age==at(m,HIT[type])){
@@ -139,7 +148,8 @@ public final class Halberd {
         v.knockback(force,-d.x,-d.z);v.hurtMarked=true;
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST) public static void vanilla(AttackEntityEvent e){
-        if(e.getEntity() instanceof ServerPlayer p && Transformation.active(p))e.setCanceled(true);
+        if(e.getEntity() instanceof ServerPlayer p && Transformation.active(p)
+            && (!RoyalPolearm.nativeStrike(p) || !RoyalPolearm.canSwing(p) || !(e.getTarget() instanceof LivingEntity target) || !target(p,target)))e.setCanceled(true);
     }
     static boolean face(ServerPlayer p, DamageSource src){
         if(!guarding(p)||!valid(p)||Regalia.of(p).open()||Regalia.of(p).down())return false;

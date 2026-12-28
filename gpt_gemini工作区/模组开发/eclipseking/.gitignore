@@ -4,3 +4,6 @@ run/
 !/.gitignore
 !/src/main/resources/assets/eclipseking/models/item/red_meridian.obj
 !/src/main/resources/assets/eclipseking/models/item/red_meridian.mtl
+
+!/src/main/resources/assets/eclipseking/item_skins/
+!/src/main/resources/assets/eclipseking/item_skins/halberd.json

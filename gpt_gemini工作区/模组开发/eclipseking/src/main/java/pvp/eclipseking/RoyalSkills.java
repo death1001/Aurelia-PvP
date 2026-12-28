@@ -26,20 +26,42 @@ public final class RoyalSkills {
         final long anchor;
         final UUID id=UUID.randomUUID();
         final ServerLevel level;
-        final Vec3 origin;
+        final Vec3 origin,originEye;
         Vec3 pos;
         float yaw;
         int end=-1,regen;
         List<Vec3> points=List.of();
         final Set<UUID> hit=new HashSet<>();
         final Map<UUID,Integer> impacts=new HashMap<>();
-        Cast(ServerPlayer p,int k,Regalia r){type=k;start=r.time();form=r.phase();level=p.serverLevel();anchor=level.getGameTime();origin=p.position();pos=origin;yaw=p.getYRot();}
+        Cast(ServerPlayer p,int k,Regalia r){type=k;start=r.time();form=r.phase();level=p.serverLevel();anchor=level.getGameTime();origin=p.position();originEye=p.getEyePosition();pos=origin;yaw=p.getYRot();}
     }
     static Cast view(ServerPlayer p){return casts.get(p);}
     static int age(ServerPlayer p,Cast c){return Regalia.of(p).time()-c.start;}
-    static boolean rooted(ServerPlayer p){Cast c=view(p);return c!=null && (c.type==F||c.type==V||c.type==G&&age(p,c)<122);}
+    static boolean rooted(ServerPlayer p){Cast c=view(p);return c!=null && (c.type==F&&age(p,c)<=14||c.type==V&&age(p,c)<12||c.type==G&&age(p,c)<122);}
     static boolean inside(Vec3 a,Vec3 b,double radius,double height){return Math.abs(a.y-b.y)<=height && Math.hypot(a.x-b.x,a.z-b.z)<=radius;}
     static boolean bonus(ServerPlayer p){Cast d=domains.get(p);return d!=null && d.level==p.serverLevel() && age(p,d)>=40 && age(p,d)<280&&inside(d.origin,p.position(),24,12);}
+    /** Own only the temporary opt-out tag we created; never clear a pre-existing opt-out. */
+    static void dodgeLock(ServerPlayer p,boolean locked){
+        if(!net.minecraftforge.fml.ModList.get().isLoaded("aureliadodge"))return;
+        ownedDodgeLock(p,locked);
+    }
+    static void ownedDodgeLock(ServerPlayer p,boolean locked){
+        var d=Regalia.of(p).d;
+        String tag="aureliadodge.disabled";
+        if(locked){
+            if(!p.getTags().contains(tag)&&p.addTag(tag))d.putBoolean("kingDodgeLock",true);
+        }else if(d.getBoolean("kingDodgeLock")){
+            p.removeTag(tag);d.remove("kingDodgeLock");
+        }
+    }
+    static boolean canRecast(ServerPlayer p,int kind){
+        Cast c=view(p);return c!=null&&kind==c.type&&((kind==E&&age(p,c)>=11&&c.end<0)||(kind==F&&age(p,c)>=14&&age(p,c)<64));
+    }
+    static boolean blocked(ServerPlayer p,int kind){
+        Regalia r=Regalia.of(p);var m=Halberd.view(p);
+        return view(p)!=null||r.shifting()||r.open()||r.down()||r.active("action")||r.active("commitEnd")
+          ||(m!=null&&m.type!=0)||r.target()>r.phase();
+    }
     static void input(ServerPlayer p,int kind){
         Regalia r=Regalia.of(p);Cast c=view(p);
         if(c!=null){
@@ -49,8 +71,9 @@ public final class RoyalSkills {
         }
         var m=Halberd.view(p);if(m!=null && m.type!=0)return;
         if((kind==V||kind==G)&&domains.containsKey(p))return;
+        if(blocked(p,kind))return;
         if(!r.begin(Regalia.Skill.valueOf("QERFVG".substring(kind-Q,kind-Q+1))))return;
-        c=new Cast(p,kind,r);casts.put(p,c);send(p,c,false);if(kind==G){Totality.start(c);return;}
+        c=new Cast(p,kind,r);casts.put(p,c);dodgeLock(p,true);send(p,c,false);if(kind==G){Totality.start(c);return;}
         switch(kind){
             case Q -> KingSounds.play(p,KingSounds.STOMP_CHARGE,.84f,1f);
             case E -> KingSounds.play(p,KingSounds.CHARGE_WINDUP,.76f,1f);
@@ -88,7 +111,7 @@ public final class RoyalSkills {
         if(d!=null)send(p,d,true);
         Regalia r=Regalia.of(p);
         if(c!=null)r.interrupt();
-        r.d.remove("domain");ranged.remove(p);
+        r.d.remove("domain");ranged.remove(p);lastImpact.remove(p);dodgeLock(p,false);
     }
     static void stop(ServerPlayer p,Cast c){casts.remove(p,c);send(p,c,true);}
     static void send(ServerPlayer p,Cast c,boolean remove){KingSync.skill(p,c,remove);}
@@ -96,7 +119,27 @@ public final class RoyalSkills {
     static List<LivingEntity> candidates(ServerPlayer p,Vec3 center,double rad,double dy){
         return p.level().getEntitiesOfClass(LivingEntity.class,new AABB(center,center).inflate(rad,dy,rad),v->Halberd.target(p,v));
     }
-    static void hurt(ServerPlayer p,LivingEntity t,float power){t.hurt(p.damageSources().playerAttack(p),power);}
+    static final Map<ServerPlayer,Long> lastImpact=new WeakHashMap<>();
+    // Actual post-mitigation loss, not merely a scheduled strike or a shielded/canceled hit.
+    static void feedback(ServerPlayer p,LivingEntity victim,float before){
+        if(victim.getHealth()>=before)return;
+        long now=p.level().getGameTime();
+        if(now-lastImpact.getOrDefault(p,-999L)<4)return;
+        lastImpact.put(p,now);
+        KingSync.impact(p,now);
+        if(p.connection!=null && !(p instanceof net.minecraftforge.common.util.FakePlayer))KingSounds.privateTo(p,KingSounds.MELEE_CONTACT,.66f);
+        p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT,
+            victim.getX(),victim.getY()+victim.getBbHeight()*.55,victim.getZ(),6,.2,.25,.2,.07);
+    }
+    static void hurt(ServerPlayer p,LivingEntity t,float power){
+        float before=t.getHealth();t.hurt(p.damageSources().playerAttack(p),power);feedback(p,t,before);
+    }
+    // Solar energy is not a physical attack. Keep attribution and the same armor/iframe semantics.
+    static final net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> SOLAR =
+        net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE,new net.minecraft.resources.ResourceLocation("eclipseking:solar_edict"));
+    static void sunDamage(ServerPlayer p,LivingEntity t,float power){
+        float before=t.getHealth();t.hurt(new net.minecraft.world.damagesource.DamageSource(p.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(SOLAR),p),power);feedback(p,t,before);
+    }
     static boolean raised(ServerPlayer p,LivingEntity t){
         return p.level().clip(new ClipContext(t.position().add(0,.05,0),t.position().add(0,-.50,0),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()==HitResult.Type.MISS;
     }
@@ -135,6 +178,7 @@ public final class RoyalSkills {
     }
     static void finishCharge(ServerPlayer p,Cast c,int elapsed){
         if(c.end>=0)return;c.end=elapsed;c.pos=p.position();
+        Regalia r=Regalia.of(p);r.d.putInt("action",r.time()+3);
         for(var t:candidates(p,c.pos,4,3))if(inside(t.position(),c.pos,4,3)&&visible(p,p.getEyePosition(),t.getEyePosition())&&c.hit.add(t.getUUID()))hurt(p,t,36);
         KingSounds.at(c.level,c.pos,KingSounds.CHARGE_IMPACT,.98f,1f);send(p,c,false);
     }
@@ -160,14 +204,14 @@ public final class RoyalSkills {
             if(hits<2){
                 c.impacts.put(t.getUUID(),hits+1);
                 // Separate scheduled strikes cannot be swallowed by vanilla's prior damage window.
-                int old=t.invulnerableTime;t.invulnerableTime=0;hurt(p,t,24);t.invulnerableTime=Math.max(old,t.invulnerableTime);
+                int old=t.invulnerableTime;t.invulnerableTime=0;sunDamage(p,t,24);t.invulnerableTime=Math.max(old,t.invulnerableTime);
             }
         }
         KingSounds.at(c.level,point,KingSounds.SPEAR_IMPACT,.55f,.96f+index*.01f);
     }
     static void pull(ServerPlayer p,Cast c){
         double radius=c.form>=2?19:16;for(var t:candidates(p,c.origin,radius,5)){
-            if(!inside(t.position(),c.origin,radius,5)||!visible(p,p.getEyePosition(),t.getEyePosition()))continue;
+            if(!inside(t.position(),c.origin,radius,5)||!visible(p,c.originEye,t.getEyePosition()))continue;
             Vec3 d=c.origin.subtract(t.position());d=new Vec3(d.x,0,d.z);
             if(d.lengthSqr()>.25){Vec3 v=d.normalize().scale(Math.min(.16,d.length()*.12));t.push(v.x,0,v.z);t.hurtMarked=true;}
         }
@@ -181,8 +225,10 @@ public final class RoyalSkills {
         if(v.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE))return;
         try{
             int old=v.invulnerableTime;float prev=HURT_WINDOW.getFloat(v);
+            float before=v.getHealth();
             try{v.invulnerableTime=0;v.hurt(new DamageSource(p.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE,new net.minecraft.resources.ResourceLocation("eclipseking","domain_burn"))),p),4);}
             finally{v.invulnerableTime=old;HURT_WINDOW.setFloat(v,prev);}
+            feedback(p,v,before);
         }catch(IllegalAccessException e){throw new IllegalStateException("damage window",e);}
     }
     static void pulse(ServerPlayer p,Cast c){
@@ -208,14 +254,14 @@ public final class RoyalSkills {
                     case Q->{if(t==9||t==12||t==15)stomp(p,c,(t-9)/3);if(c.form>=2&&(t==17||t==20||t==23))stomp(p,c,(t-17)/3);}
                     case E->{if(t==11&&c.end<0)KingSounds.play(p,KingSounds.CHARGE_LAUNCH,.82f,1f);if(t>=11&&t<=22&&c.end<0)charge(p,c,t);if(t==23&&c.end<0)finishCharge(p,c,t);}
                     case R->{if(t==24){c.points=locks(p);if(!c.points.isEmpty())KingSounds.play(p,KingSounds.SPEAR_LOCK,.64f,1f);send(p,c,false);}if(t>=40&&t<=68&&(t-40)%4==0)spear(p,c,(t-40)/4);}
-                    case F->{if(t<64){if(p.position().distanceToSqr(c.origin)>.09){p.setPos(c.origin);syncPosition(p);}p.setDeltaMovement(Vec3.ZERO);}if(t==14)KingSounds.at(c.level,c.origin,KingSounds.VORTEX_PULL,.76f,1f);if(t>=14&&t<=63)pull(p,c);
-                        if(t==64){for(var v:candidates(p,c.origin,6,4))if(inside(v.position(),c.origin,6,4)&&visible(p,p.getEyePosition(),v.getEyePosition()))hurt(p,v,32);KingSounds.at(c.level,c.origin,KingSounds.VORTEX_BURST,1.05f,1f);}}
-                    case V->{if(t<40){if(p.position().distanceToSqr(c.origin)>.09){p.setPos(c.origin);syncPosition(p);}p.setDeltaMovement(Vec3.ZERO);}
+                    case F->{if(t<14){if(p.position().distanceToSqr(c.origin)>.09){p.setPos(c.origin);syncPosition(p);}p.setDeltaMovement(Vec3.ZERO);}if(t==14)KingSounds.at(c.level,c.origin,KingSounds.VORTEX_PULL,.76f,1f);if(t>=14&&t<=63)pull(p,c);
+                        if(t==64){for(var v:candidates(p,c.origin,6,4))if(inside(v.position(),c.origin,6,4)&&visible(p,c.originEye,v.getEyePosition()))sunDamage(p,v,32);KingSounds.at(c.level,c.origin,KingSounds.VORTEX_BURST,1.05f,1f);}}
+                    case V->{if(t<12){if(p.position().distanceToSqr(c.origin)>.09){p.setPos(c.origin);syncPosition(p);}p.setDeltaMovement(Vec3.ZERO);}
                         if(t==40){domains.put(p,c);casts.remove(p,c);r.until("domain",260);KingSounds.at(c.level,c.origin,KingSounds.DOMAIN_OPEN,1.05f,1f);send(p,c,false);}}
                 }
                 if(t%20==0&&casts.get(p)==c)send(p,c,false);
                 if(c.type!=V && (t>=Regalia.Skill.valueOf("QERFVG".substring(c.type-Q,c.type-Q+1)).length || c.type==E&&c.end>=0&&t>=c.end+9)){
-                    if(r.active("action"))r.interrupt();
+                    if(r.active("action")||r.active("commitEnd"))r.interrupt();
                     stop(p,c);
                 }
             }

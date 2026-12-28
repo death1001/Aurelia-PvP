@@ -14,6 +14,18 @@ final class KingRig {
     final Map<String,Matrix4f> model=new HashMap<>(),local=new HashMap<>();
     final KingPose pose;
     static float ease(float a,float b,float t){float u=Mth.clamp((t-a)/(b-a),0,1);return u*u*(3-2*u);}
+    private NativeSpearPose nativeSpear;
+    KingRig(GeoBone root,KingPose p,NativeSpearPose spear){
+        pose=p;nativeSpear=spear;scan(root,new Matrix4f());
+        // Native armature proportions differ from the King. Project the support wrist
+        // onto the actual haft and keep its animated elbow plane. No authored swing curve.
+        var g=at("red_grip");var d=axis();var hand=at("hand_l");var shoulder=at("arm_l");
+        float u=Mth.clamp(new Vector3f(hand).sub(g).dot(d),.30f,.90f);
+
+        var oldElbow=at("elbow_l").sub(shoulder);
+        solve("arm_l","elbow_l","hand_l",new Vector3f(g).fma(u,d),oldElbow,1);
+        compile(root,null);
+    }
     KingRig(GeoBone root,KingPose p){
         pose=p;scan(root,new Matrix4f());
         int k=KingMotion.kind(p);float t=KingMotion.time(p,k);
@@ -59,7 +71,7 @@ final class KingRig {
     static Vector3f pivot(GeoBone b){return new Vector3f(b.getPivotX()/16,b.getPivotY()/16,b.getPivotZ()/16);}
     Vector3f at(String name){return model.get(name).transformPosition(pivot(bones.get(name)));}
     void scan(GeoBone b,Matrix4f parent){
-        String n=b.getName();var s=new PoseStack();pose.apply(s,b);var m=new Matrix4f(parent).mul(s.last().pose());
+        String n=b.getName();var s=new PoseStack();if(nativeSpear==null || !nativeSpear.apply(s,b))pose.apply(s,b);var m=new Matrix4f(parent).mul(s.last().pose());
         bones.put(n,b);model.put(n,m);for(var c:b.getChildBones())scan(c,m);
     }
     void warp(GeoBone b,Matrix4f delta){var m=model.get(b.getName());delta.mul(m,m);for(var c:b.getChildBones())warp(c,delta);}

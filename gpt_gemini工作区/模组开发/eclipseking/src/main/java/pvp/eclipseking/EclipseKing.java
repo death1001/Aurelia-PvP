@@ -52,6 +52,7 @@ public final class EclipseKing {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, CONFIG);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, HudLayout.SPEC);
         KingSync.register();
+        RoyalPolearm.register(FMLJavaModLoadingContext.get().getModEventBus());
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(new Guards());
     }
@@ -62,7 +63,18 @@ public final class EclipseKing {
     }
 
     public static final class Blade extends Item {
-        Blade() { super(new Properties().stacksTo(1).fireResistant()); }
+        private final com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute,net.minecraft.world.entity.ai.attributes.AttributeModifier> nativeStats;
+        Blade() {
+            super(new Properties().stacksTo(1).fireResistant());
+            var b=com.google.common.collect.ImmutableMultimap.<net.minecraft.world.entity.ai.attributes.Attribute,net.minecraft.world.entity.ai.attributes.AttributeModifier>builder();
+            var add=net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION;
+            b.put(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,new net.minecraft.world.entity.ai.attributes.AttributeModifier(BASE_ATTACK_DAMAGE_UUID,"Royal polearm",19,add));
+            b.put(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED,new net.minecraft.world.entity.ai.attributes.AttributeModifier(BASE_ATTACK_SPEED_UUID,"Spear cadence",-2.8,add));
+            nativeStats=b.build();
+        }
+        @Override public com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute,net.minecraft.world.entity.ai.attributes.AttributeModifier> getDefaultAttributeModifiers(net.minecraft.world.entity.EquipmentSlot slot){
+            return slot==net.minecraft.world.entity.EquipmentSlot.MAINHAND?nativeStats:super.getDefaultAttributeModifiers(slot);
+        }
         @Override public boolean onDroppedByPlayer(ItemStack s, Player p) { return false; }
     }
 

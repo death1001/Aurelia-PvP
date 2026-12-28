@@ -53,10 +53,11 @@ public final class HalberdKeys {
         var s=current();if(s==null||action==GLFW.GLFW_REPEAT)return false;
         var o=Minecraft.getInstance().options;
         if(action==GLFW.GLFW_PRESS)for(int i=0;i<slots.length;i++)if(same(slot(i),key)){if(!s.session().equals(session)){session=s.session();serial=0;attack=use=false;}KingSync.request(session,++serial,3+i);return true;}
-        if(same(o.keyAttack,key)){edge(s,true,action==GLFW.GLFW_PRESS);return true;}
+        if(same(o.keyAttack,key)){if(nativeClick(s))return false;edge(s,true,action==GLFW.GLFW_PRESS);return true;}
         if(same(o.keyUse,key)){edge(s,false,action==GLFW.GLFW_PRESS);return true;}
         return false;
     }
+    static boolean nativeClick(KingSync s){return !use && s.melee()!=4 && pvp.eclipseking.RoyalPolearm.battle(Minecraft.getInstance().player);}
     @SubscribeEvent(priority=EventPriority.HIGHEST,receiveCanceled=true) public static void mouse(InputEvent.MouseButton.Pre e){
         if(e.getButton()>=0&&handle(InputConstants.Type.MOUSE.getOrCreate(e.getButton()),e.getAction())&&e.getAction()==GLFW.GLFW_PRESS)e.setCanceled(true);
     }
@@ -70,7 +71,7 @@ public final class HalberdKeys {
         }
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST,receiveCanceled=true) public static void vanilla(InputEvent.InteractionKeyMappingTriggered e){
-        if(current()!=null&&(e.isAttack()||e.isUseItem())){e.setSwingHand(false);e.setCanceled(true);}
+        var state=current();if(state!=null&&(e.isUseItem()||e.isAttack()&&!nativeClick(state))){e.setSwingHand(false);e.setCanceled(true);}
     }
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
         if(e.phase!=TickEvent.Phase.START)return;

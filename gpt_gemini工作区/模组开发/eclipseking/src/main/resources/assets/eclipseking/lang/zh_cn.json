@@ -1,4 +1,6 @@
 {
+  "death.attack.eclipseking.solar_edict": "%1$s 被 %2$s 的蚀日王权击倒了",
+  "death.attack.eclipseking.solar_edict.item": "%1$s 被 %2$s 用 %3$s 的蚀日王权击倒了",
   "item.eclipseking.authority": "蚀日王冠",
   "item.eclipseking.halberd": "赤衡·双月方天战戟",
   "item.eclipseking.helmet": "蚀日君王·狮冠",
@@ -62,5 +64,22 @@
   "subtitles.eclipseking.armor_break": "君王·破甲",
   "subtitles.eclipseking.armor_recover": "君王·韧性恢复",
   "subtitles.eclipseking.king_victory": "君王·胜利",
-  "subtitles.eclipseking.hunter_victory": "讨伐·胜利"
+  "subtitles.eclipseking.hunter_victory": "讨伐·胜利",
+  "hud.eclipseking.reference": "王权速查 · 范围 / 冷却",
+  "hud.eclipseking.hide": "关闭",
+  "hud.eclipseking.unbound": "未绑定",
+  "hud.eclipseking.skill.0": "践踏·冲击环9格",
+  "hud.eclipseking.skill.1": "征伐·冲锋≤24格/末端4格",
+  "hud.eclipseking.skill.2": "裁决·缚定40格/逐矛",
+  "hud.eclipseking.skill.3": "臣服·牵引16格/爆发6格",
+  "hud.eclipseking.skill.3.apex": "臣服·牵引19格/爆发6格",
+  "hud.eclipseking.skill.4": "领域·灼烧领域24格",
+  "hud.eclipseking.skill.5": "终焉·半径30格/留安全扇区",
+  "hud.eclipseking.ready": "就绪",
+  "hud.eclipseking.blocked": "锁定",
+  "hud.eclipseking.low": "缺能",
+  "hud.eclipseking.phase": "Ⅱ阶段",
+  "hud.eclipseking.recast": "再按",
+  "hud.eclipseking.domain": "领域",
+  "key.eclipseking.reference": "王权速查开关"
 }

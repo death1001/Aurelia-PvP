@@ -1,7 +1,7 @@
 // Explicit opt-in via -I. The witness never enters the main source set or production jar.
 beforeProject { p ->
     p.plugins.withId('java') {
-        p.layout.buildDirectory.set(p.file('run/build-witness'))
+        p.layout.buildDirectory.set(p.file(p.findProperty('witnessBuildDir') ?: 'run/build-witness'))
     }
     p.afterEvaluate {
         p.sourceSets.main.java.setSrcDirs([p.file('src/witness/java')])

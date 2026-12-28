@@ -70,6 +70,7 @@ public final class CrownHUD {
     right(g,"友 "+(allies.length()==0?"—":allies),x+pw-11,dy+3,TEAL);
   }
   p.popPose();
+  KingQuickCard.draw(g,v);
  }
 
  // Replace the two existing Forge overlays only for the local king.
@@ -92,16 +93,26 @@ public final class CrownHUD {
   for(int i:weapon?HalberdKeys.WEAPON:HalberdKeys.PROFESSION){
    long left=Math.max(0,v.clocks().at(i)-now);
    boolean lock=i>=4&&v.phase()<2,low=v.sun()<COST[i];
+   boolean blocked=(v.blockedMask()&(1<<i))!=0,recast=(v.recastMask()&(1<<i))!=0;
+   // Color AND short label distinguish readiness, including during the server-authoritative action lock.
+   var binding=HalberdKeys.slot(i);
+   boolean unbound=binding==null||binding.isUnbound();
+   int status=recast?GOLD:lock||blocked||unbound?MUTED:left>0?IVORY:low?RED:TEAL;
    panel(g,x,y,size,size);icon(g,i,x+2,y+1,size-4);
-   if(lock||low)g.fill(x+1,y+1,x+size-1,y+size-1,0x90130d18);
-   if(left>0){
+   if(!recast&&(lock||low||blocked||unbound||left>0))g.fill(x+1,y+1,x+size-1,y+size-1,0x90130d18);
+   if(left>0&&!recast){
     int fill=Mth.clamp((int)Math.ceil((size-2)*left/(CD[i]*((v.fastCdMask()&(1<<i))!=0?.8:1))),1,size-2);
     g.fill(x+1,y+size-1-fill,x+size-1,y+size-1,0xbd15101a);
-    g.drawCenteredString(mc.font,seconds(left),x+size/2,y+4,IVORY);
-   }else if(lock)g.drawCenteredString(mc.font,"Ⅱ",x+size/2,y+4,IVORY);
+   }
+   // Small status band on top, bottom remains the actual configured key label.
+   String caption=recast?KingQuickCard.local("recast"):unbound?"—":left>0?seconds(left):lock?"Ⅱ":low?KingQuickCard.local("low"):blocked?KingQuickCard.local("blocked"):KingQuickCard.local("ready");
+   caption=mc.font.plainSubstrByWidth(caption,size-2);
+   g.fill(x+1,y+1,x+size-1,y+10,0xd818151e);
+   center(g,caption,x+size/2,y+1,status);
+   g.fill(x+1,y+size-2,x+size-1,y+size-1,status);
    String key=mc.font.plainSubstrByWidth(HalberdKeys.label(i),size-3);
    g.fill(x+size-3-mc.font.width(key),y+size-10,x+size-1,y+size-1,0xe312101b);
-   right(g,key,x+size-2,y+size-9,lock?MUTED:low?RED:IVORY);
+   right(g,key,x+size-2,y+size-9,status);
    x+=stride;
   }
  }

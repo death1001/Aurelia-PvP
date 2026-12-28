@@ -34,6 +34,7 @@ public final class KingCombat {
         if(!r.d.contains("form") && !r.d.contains("formGoal"))r.settle();
         if(RoyalSkills.view(p)==null && java.util.Set.of("Q","E","R","F","V","G").contains(r.d.getString("move")))r.interrupt();
         if(!RoyalSkills.domains.containsKey(p))r.d.remove("domain");
+        RoyalSkills.dodgeLock(p,false);
         attached.remove(p);
         p.setHealth(Math.max(.01f,p.getMaxHealth()*r.hp()/r.max()));
         p.setAbsorptionAmount(0);
@@ -64,7 +65,7 @@ public final class KingCombat {
         double base=p.getStepHeight()-(prior==null?0:prior.getAmount());
         mod(p,step,r==null?0:Math.round((1.5-base)*1000)/1000d,add);
         mod(p,ForgeMod.ENTITY_REACH.get(),r==null?0:2.5,add);
-        double speed=r==null?1:r.down()||RoyalSkills.rooted(p)?0:(r.phase()==3?1.2:1)*.95*(r.active("weak")?.5:Halberd.guarding(p)?.55:Halberd.heavyRecovery(p)?.30:RoyalSkills.bonus(p)?1.1:1);
+        double speed=r==null?1:r.down()||RoyalSkills.rooted(p)?0:(r.phase()==3?1.2:1)*1.40*(r.active("weak")?.5:Halberd.guarding(p)?.55:Halberd.heavyRecovery(p)?.30:RoyalSkills.bonus(p)?1.1:1);
         mod(p,Attributes.MOVEMENT_SPEED,speed-1,AttributeModifier.Operation.MULTIPLY_TOTAL);
         mod(p,Attributes.ATTACK_SPEED,r!=null&&r.phase()==3?.2:0,AttributeModifier.Operation.MULTIPLY_TOTAL);
     }
@@ -73,11 +74,50 @@ public final class KingCombat {
         if(!attached.containsKey(p)) return requested;
         Regalia r=Regalia.of(p);
         if(r.max()==0) return requested;
+        if (displayWrite.get()==p) return requested;
         float delta=p.getHealth()-requested;
         if(Float.isNaN(delta) || delta<=0) return p.getHealth();
-        float hp=Math.max(0,r.hp()-delta);
+        float hp=Math.max(0,r.hp()-delta*(settling.get()==p?1f:0.85f));
         r.d.putFloat("hp",hp);r.observe();
         return hp==0?0:Math.max(.01f,p.getMaxHealth()*hp/r.max());
+    }
+    // Actual vanilla health write bracket, after Forge cancellation, armor and absorption.
+    // Both LivingEntity and Player implement actuallyHurt, so both call this at their final setter.
+    private static final ThreadLocal<ServerPlayer> settling = new ThreadLocal<>(), displayWrite = new ThreadLocal<>();
+    static final net.minecraft.tags.TagKey<DamageType> PHYSICAL = net.minecraft.tags.TagKey.create(
+        net.minecraft.core.registries.Registries.DAMAGE_TYPE,new net.minecraft.resources.ResourceLocation("eclipseking:physical"));
+    private static boolean crowned(ServerPlayer p){return attached.containsKey(p) && Transformation.active(p);}
+    @SubscribeEvent(priority=EventPriority.HIGH) public static void strength(LivingHurtEvent e){
+        if(e.getAmount()>0 && e.getSource().is(PHYSICAL) && e.getSource().getEntity() instanceof ServerPlayer a
+            && crowned(a) && Halberd.target(a,e.getEntity())){
+            float domain=RoyalPolearm.nativeDamage(e.getSource()) && RoyalSkills.bonus(a)?1.15f:1;
+            e.setAmount(e.getAmount()*1.50f*domain);
+        }
+    }
+    public static void settleHealth(LivingEntity victim,float requested,DamageSource src) {
+        ServerPlayer targetKing=victim instanceof ServerPlayer v && crowned(v)?v:null;
+        ServerPlayer attacker=src.getEntity() instanceof ServerPlayer a && crowned(a) && a.isAlive()
+            && Halberd.target(a,victim)?a:null;
+        if(targetKing==null && attacker==null){victim.setHealth(requested);return;}
+        float before=targetKing==null?victim.getHealth():Regalia.of(targetKing).hp();
+        ServerPlayer previous=settling.get();
+        if(targetKing!=null)settling.set(targetKing);
+        try{victim.setHealth(requested);}
+        finally{if(targetKing!=null){if(previous==null)settling.remove();else settling.set(previous);}}
+        if(attacker!=null){
+            float after=targetKing==null?victim.getHealth():Regalia.of(targetKing).hp();
+            float lost=Math.max(0,before-Math.max(0,after));
+            if(lost>0 && Float.isFinite(lost)) siphon(attacker,lost*.15f);
+        }
+    }
+    private static void siphon(ServerPlayer p,float amount){
+        Regalia r=Regalia.of(p);
+        if(r.hp()<=0 || r.hp()>=r.max())return;
+        float health=Math.min(r.max(),r.hp()+amount);
+        r.d.putFloat("hp",health);
+        ServerPlayer previous=displayWrite.get();displayWrite.set(p);
+        try{p.setHealth(Math.max(.01f,p.getMaxHealth()*health/r.max()));}
+        finally{if(previous==null)displayWrite.remove();else displayWrite.set(previous);}
     }
     @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent e) {
         if(e.phase!=TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || !attached.containsKey(p)) return;
@@ -96,6 +136,7 @@ public final class KingCombat {
                 }
             }
         }
+        RoyalSkills.dodgeLock(p,r.active("action")||r.down()||r.shifting());
         p.clearFire();
         p.setAbsorptionAmount(0);
         modifiers(p,r);
@@ -167,7 +208,10 @@ public final class KingCombat {
         if(e.getAmount()<=0) return;
         var src=e.getSource();
         if(src.getEntity() instanceof ServerPlayer a && attached.containsKey(a) && a!=e.getEntity()
-            && src.is(DamageTypes.PLAYER_ATTACK) && Halberd.view(a)==null && RoyalSkills.view(a)==null) Regalia.of(a).strike();
+            && src.is(DamageTypes.PLAYER_ATTACK)) {
+            if(RoyalPolearm.nativeDamage(src)) RoyalPolearm.credit(a);
+            else if(Halberd.view(a)==null&&RoyalSkills.view(a)==null)Regalia.of(a).strike();
+        }
         if(!(e.getEntity() instanceof ServerPlayer p) || !attached.containsKey(p)
             || src.is(DamageTypes.FELL_OUT_OF_WORLD) || src.is(DamageTypes.GENERIC_KILL)) return;
         Regalia r=Regalia.of(p);

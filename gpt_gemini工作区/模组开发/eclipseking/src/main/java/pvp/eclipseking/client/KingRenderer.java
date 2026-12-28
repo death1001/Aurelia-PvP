@@ -76,12 +76,14 @@ public final class KingRenderer extends GeoObjectRenderer<GeoAnimatable> {
                 double dx=p.getX()-p.xo,dz=p.getZ()-p.zo;
                 bodyYaw=skill.kind()==7 && dx*dx+dz*dz>.006? (float)Math.toDegrees(Math.atan2(-dx,dz)):skill.yaw();
             }
-            s.mulPose(Axis.YP.rotationDegrees(180-bodyYaw));
+
             Motion motion=motions.get(p);
             var pose=KingPose.sample(p,dt,motion==null?-100:motion.landed);
+            var nativePose=NativeSpearPose.read(p,dt,pose);
+            s.mulPose(Axis.YP.rotationDegrees(180-(nativePose==null?bodyYaw:nativePose.yaw)));
             boolean close=Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(p.position())<48*48;
             for(var root:model.topLevelBones())
-                INSTANCE.draw(s,p,e.getMultiBufferSource(),e.getPackedLight(),pose,root,false,close);
+                INSTANCE.draw(s,p,e.getMultiBufferSource(),e.getPackedLight(),pose,root,false,close,nativePose);
         } finally {s.popPose();}
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST)
@@ -101,10 +103,11 @@ public final class KingRenderer extends GeoObjectRenderer<GeoAnimatable> {
             s.translate(.48-.06*swing,-.36+.016*Mth.sin((p.tickCount+e.getPartialTick())*.14f),-.76);
             s.mulPose(Axis.XP.rotation(-.18f-.48f*swing));
             Motion motion=motions.get(p);var view=KingPose.sample(p,e.getPartialTick(),motion==null?-100:motion.landed);
-            KingMotion.first(s,view);
+            var nativePose=NativeSpearPose.read(p,e.getPartialTick(),view);
+            if(nativePose!=null)nativePose.first(s);else KingMotion.first(s,view);
             s.scale(.57f,.57f,.57f);
             s.translate(-hand.getPivotX()/16,-1.255,.434);
-            INSTANCE.draw(s,p,e.getMultiBufferSource(),e.getPackedLight(),view,forearm,true,true);
+            INSTANCE.draw(s,p,e.getMultiBufferSource(),e.getPackedLight(),view,forearm,true,true,nativePose);
         } finally {s.popPose();}
     }
     @SubscribeEvent public static void staggerFov(ComputeFovModifierEvent e) {
@@ -112,12 +115,13 @@ public final class KingRenderer extends GeoObjectRenderer<GeoAnimatable> {
         if(r!=null && r.down()) e.setNewFovModifier(1);
     }
     void draw(PoseStack s,AbstractClientPlayer p,MultiBufferSource out,int light,KingPose pose,
-              GeoBone root,boolean first,boolean close) {
+              GeoBone root,boolean first,boolean close,NativeSpearPose nativePose) {
         int f=KingSync.get(p.getUUID()).form();
         var grip=new PoseStack();
-        var rig=!first && pose!=null && KingMotion.kind(pose)!=0?new KingRig(root,pose):null;
-        pass(s,pose,rig,first,root,out.getBuffer(RenderType.entityCutoutNoCull(SKIN[f])),light,grip);
-        if(close) pass(s,pose,rig,first,root,out.getBuffer(RenderType.eyes(LIGHTS[f])),LightTexture.FULL_BRIGHT,null);
+        var rig=!first && close && nativePose!=null?new KingRig(root,pose,nativePose):
+            !first && pose!=null && KingMotion.kind(pose)!=0?new KingRig(root,pose):null;
+        pass(s,pose,rig,nativePose,first,root,out.getBuffer(RenderType.entityCutoutNoCull(SKIN[f])),light,grip);
+        if(close) pass(s,pose,rig,nativePose,first,root,out.getBuffer(RenderType.eyes(LIGHTS[f])),LightTexture.FULL_BRIGHT,null);
         if(!first && f>=2 && root.getName().equals("root")){
             s.pushPose();s.translate(0,2.53,.64);
             float radius=f==2?.76f:.86f;
@@ -141,10 +145,10 @@ public final class KingRenderer extends GeoObjectRenderer<GeoAnimatable> {
                 light,OverlayTexture.NO_OVERLAY,grip,out,p.level(),p.getId());
         }
     }
-    void pass(PoseStack s,KingPose pose,KingRig rig,boolean first,GeoBone b,VertexConsumer buf,int light,PoseStack grip) {
+    void pass(PoseStack s,KingPose pose,KingRig rig,NativeSpearPose nativePose,boolean first,GeoBone b,VertexConsumer buf,int light,PoseStack grip) {
         s.pushPose();
         if(first){if(pose!=null)KingMotion.viewBone(s,pose,b);}
-        else if(rig!=null)rig.apply(s,b);else if(pose!=null) pose.apply(s,b);
+        else if(rig!=null)rig.apply(s,b);else if((nativePose==null || !nativePose.apply(s,b)) && pose!=null)pose.apply(s,b);
         if(b.getName().equals("red_grip") && grip!=null) {
             RenderUtils.translateToPivotPoint(s,b);
             grip.last().pose().set(s.last().pose());
@@ -167,7 +171,7 @@ public final class KingRenderer extends GeoObjectRenderer<GeoAnimatable> {
                     s.popPose();
                 }
             }
-            for(var child:b.getChildBones()) pass(s,pose,rig,first,child,buf,light,grip);
+            for(var child:b.getChildBones()) pass(s,pose,rig,nativePose,first,child,buf,light,grip);
         }
         s.popPose();
     }

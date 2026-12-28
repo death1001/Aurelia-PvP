@@ -73,33 +73,35 @@ final class Regalia {
         Skill(int c,int t,int l){cost=c;cd=t;length=l;}
     }
     boolean begin(Skill skill) {
-        if(shifting() || open() || down() || active("action") || active("cd"+skill) || sun()<skill.cost) return false;
+        if(shifting() || open() || down() || active("action") || active("commitEnd") || active("cd"+skill) || sun()<skill.cost) return false;
         if((skill==Skill.V || skill==Skill.G) && (phase()==1 || active("domain"))) return false;
         d.putInt("sun",sun()-skill.cost);
         until("cd"+skill,cd(skill.cd));
         d.putInt("span"+skill,cd(skill.cd)); // capture duration at cast, not current form
-        until("action",skill.length);
+        int kind=switch(skill){case Q->6;case E->7;case R->8;case F->9;case V->10;case G->11;default->0;};
+        until("action",kind==0?skill.length:RoyalRecovery.ticks(kind,-1));
+        d.putInt("commitEnd",time()+skill.length);
         d.putString("move",skill.name());
         return true;
     }
     void interrupt() {
-        if(!active("action")) return;
-        d.remove("action");
+        if(!active("action")&&!active("commitEnd")) return;
+        d.remove("action");d.remove("commitEnd");
         d.remove("move");
         if(sun()==0) expose(80);
     }
     void tick() {
-        boolean wasDown=down(),wasOpen=open(),busy=active("action");
+        boolean wasDown=down(),wasOpen=open(),busy=active("commitEnd")||active("action");
         d.putInt("tick",time()+1);
         String move=d.getString("move");
         if(busy) {
-            int left=d.getInt("action")-time();
+            int left=d.getInt(d.contains("commitEnd")?"commitEnd":"action")-time();
             if(move.equals("G") && left==40) {expose(100);until("weak",100);}
             if(move.equals("F") && left==62) expose(50);
             if(left==0) {
                 if(move.equals("V")) until("domain",260);
                 if(sun()==0 && !move.equals("G")) expose(80);
-                d.remove("move");
+                d.remove("move");d.remove("commitEnd");
             }
         }
         if(wasDown && !down()) {d.putInt("guard",limit());until("protected",500);}
@@ -129,7 +131,7 @@ final class Regalia {
         if(left==0) {interrupt();until("down",60);expose(80);}
     }
     float factor(boolean core) {
-        float reduction=phase()==3?1:active("pressure")?.8f:.85f;
+        float reduction=phase()!=3 && active("pressure")?.8f:.85f;
         return reduction*(open()?(core?1.75f:1.3f):core && phase()==3?1.25f:1);
     }
     int control(String type,int ticks) {

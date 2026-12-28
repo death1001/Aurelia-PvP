@@ -16,15 +16,15 @@ public final class RoyalChecks {
     @GameTest(template="eclipsekit") public static void stomp(GameTestHelper h){
         var p=MeleeChecks.king(h);var a=MeleeChecks.cow(h,p,0,2);var b=MeleeChecks.cow(h,p,0,5);var c=MeleeChecks.cow(h,p,0,8);var jump=MeleeChecks.cow(h,p,1,8);
         plant(p,0,8);key(p,3);tick(p,8);ok(a.getHealth()==100,"windup");
-        tick(p,1);ok(a.getHealth()==68&&b.getHealth()==100,"inner");
-        tick(p,3);ok(b.getHealth()==76&&c.getHealth()==100,"mid");
-        tick(p,3);ok(c.getHealth()==84&&jump.getHealth()==100,"jump outer");
+        tick(p,1);ok(a.getHealth()==52&&b.getHealth()==100,"inner");
+        tick(p,3);ok(b.getHealth()==64&&c.getHealth()==100,"mid");
+        tick(p,3);ok(c.getHealth()==76&&jump.getHealth()==100,"jump outer");
         tick(p,9);ok(RoyalSkills.view(p)==null&&Regalia.of(p).active("cdQ"),"end");
         p.level().removeBlock(BlockPos.containing(p.getX(),p.getY()-1,p.getZ()+8),false);Transformation.end(p);h.succeed();
     }
     @GameTest(template="eclipsekit") public static void charge(GameTestHelper h){
         var p=MeleeChecks.king(h);var a=MeleeChecks.cow(h,p,0,3);Vec3 start=p.position();key(p,4);tick(p,10);ok(p.position().equals(start),"windup");
-        tick(p,1);ok(p.getZ()-start.z>1.5&&a.getHealth()==72,"swept");
+        tick(p,1);ok(p.getZ()-start.z>1.5&&a.getHealth()==58,"swept");
         p.setYRot(90);tick(p,1);var c=RoyalSkills.view(p);ok(Math.abs(c.yaw-4)<.01,"turn rate");
         key(p,4);ok(c.end==12,"manual stop");tick(p,9);ok(RoyalSkills.view(p)==null,"recovery");
         Transformation.end(p);h.succeed();

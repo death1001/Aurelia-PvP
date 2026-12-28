@@ -19,8 +19,15 @@ public record KingSync(UUID id, boolean transformed,int sun,int guard,int limit,
         return new KingSync(p.getUUID(),on,r.sun(),r.guard(),r.limit(),r.hp(),r.max(),r.open(),r.down(),r.active("protected"),Halberd.session(p),m==null?0:m.type,m==null||m.type==0?0:m.anchor,m==null||m.type==0?0:m.yaw,m==null?-999:m.shieldFade,m==null?-999:m.flash,ready(p,r,"Q"),ready(p,r,"E"),ready(p,r,"R"),ready(p,r,"F"),ready(p,r,"V"),ready(p,r,"G"),r.phase(),r.target(),r.shifting()?p.level().getGameTime()-r.shiftAge():-1L);
     }
     private static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
-        new ResourceLocation(EclipseKing.ID,"state"), () -> "8", "8"::equals, "8"::equals);
+        new ResourceLocation(EclipseKing.ID,"state"), () -> "9", "9"::equals, "9"::equals);
     public record Intent(UUID session,int seq,int op) {}
+    public record Impact(UUID actor,long tick) {}
+    private static final Map<UUID,Long> IMPACTS=new HashMap<>();
+    public static long lastImpact(UUID id){return IMPACTS.getOrDefault(id,-999L);}
+    static void impact(ServerPlayer p,long tick){
+        if(p.connection!=null && !(p instanceof net.minecraftforge.common.util.FakePlayer))
+            NET.send(PacketDistributor.PLAYER.with(()->p),new Impact(p.getUUID(),tick));
+    }
     public static void request(UUID session,int seq,int op){NET.sendToServer(new Intent(session,seq,op));}
     public record SkillView(UUID id,UUID actor,int kind,long start,net.minecraft.world.phys.Vec3 origin,net.minecraft.world.phys.Vec3 position,float yaw,int end,int form,List<net.minecraft.world.phys.Vec3> points,boolean remove,String dimension) {}
     static final Map<UUID,SkillView> SKILLS=new HashMap<>();
@@ -49,6 +56,10 @@ public record KingSync(UUID id, boolean transformed,int sun,int guard,int limit,
     static void register() {
         Crowning.register(NET);
         HudChannel.register(NET);
+        NET.messageBuilder(Impact.class,5,NetworkDirection.PLAY_TO_CLIENT)
+          .encoder((m,b)->{b.writeUUID(m.actor);b.writeLong(m.tick);})
+          .decoder(b->new Impact(b.readUUID(),b.readLong()))
+          .consumerMainThread((m,c)->{IMPACTS.put(m.actor,m.tick);c.get().setPacketHandled(true);}).add();
         NET.messageBuilder(SkillView.class,2,NetworkDirection.PLAY_TO_CLIENT)
           .encoder((m,b)->{b.writeUUID(m.id);b.writeUUID(m.actor);b.writeByte(m.kind);b.writeLong(m.start);vec(b,m.origin);vec(b,m.position);b.writeFloat(m.yaw);b.writeVarInt(m.end);b.writeByte(m.form);b.writeByte(m.points.size());for(var p:m.points)vec(b,p);b.writeBoolean(m.remove);b.writeUtf(m.dimension);})
           .decoder(b->{UUID id=b.readUUID(),actor=b.readUUID();int kind=b.readUnsignedByte();long start=b.readLong();var origin=vec(b);var pos=vec(b);float yaw=b.readFloat();int end=b.readVarInt(), form=b.readUnsignedByte();int n=b.readUnsignedByte();if(n>4)throw new IllegalArgumentException("locks");var points=new ArrayList<net.minecraft.world.phys.Vec3>();for(int i=0;i<n;i++)points.add(vec(b));return new SkillView(id,actor,kind,start,origin,pos,yaw,end,form,List.copyOf(points),b.readBoolean(),b.readUtf());})
@@ -61,7 +72,7 @@ public record KingSync(UUID id, boolean transformed,int sun,int guard,int limit,
             .encoder((msg,b) -> { b.writeUUID(msg.id); b.writeBoolean(msg.transformed); b.writeByte(msg.sun); b.writeVarInt(msg.guard); b.writeVarInt(msg.limit); b.writeFloat(msg.hp); b.writeVarInt(msg.max); b.writeBoolean(msg.open); b.writeBoolean(msg.down); b.writeBoolean(msg.protection); b.writeUUID(msg.session); b.writeByte(msg.melee); b.writeLong(msg.meleeStart); b.writeFloat(msg.meleeYaw);b.writeLong(msg.shieldFade);b.writeLong(msg.flash);for(int i=0;i<6;i++)b.writeLong(msg.ready(i));b.writeByte(msg.form);b.writeByte(msg.formGoal);b.writeLong(msg.shiftStart); })
             .decoder(b -> new KingSync(b.readUUID(),b.readBoolean(),b.readByte(),b.readVarInt(),b.readVarInt(),b.readFloat(),b.readVarInt(),b.readBoolean(),b.readBoolean(),b.readBoolean(),b.readUUID(),b.readUnsignedByte(),b.readLong(),b.readFloat(),b.readLong(),b.readLong(),b.readLong(),b.readLong(),b.readLong(),b.readLong(),b.readLong(),b.readLong(),b.readUnsignedByte(),b.readUnsignedByte(),b.readLong()))
             .consumerMainThread((msg,ctx) -> {
-                if (msg.transformed) CLIENT.put(msg.id,msg); else CLIENT.remove(msg.id);
+                if (msg.transformed) CLIENT.put(msg.id,msg); else {CLIENT.remove(msg.id);IMPACTS.remove(msg.id);}
                 ctx.get().setPacketHandled(true);
             }).add();
     }
@@ -79,7 +90,7 @@ public record KingSync(UUID id, boolean transformed,int sun,int guard,int limit,
     public static class Reset {
         @net.minecraftforge.eventbus.api.SubscribeEvent
         public static void logout(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) {
-            Crowning.scenes.clear();CLIENT.clear();SKILLS.clear();HudChannel.clear();
+            Crowning.scenes.clear();CLIENT.clear();SKILLS.clear();IMPACTS.clear();HudChannel.clear();
         }
     }
 }

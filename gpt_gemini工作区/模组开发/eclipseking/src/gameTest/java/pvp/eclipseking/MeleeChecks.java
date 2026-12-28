@@ -26,16 +26,16 @@ public final class MeleeChecks {
     }
     static void ticks(FakePlayer p,int n){var r=Regalia.of(p);for(int i=0;i<n;i++){r.tick();Halberd.update(p,r);}}
     @GameTest(template="eclipsekit") public static void meleeChain(GameTestHelper h){
-        var p=king(h);var front=cow(h,p,0,3);var rear=cow(h,p,0,-3);
-        input(p,0);ticks(p,4);ok(front.getHealth()==100,"windup");
-        ticks(p,1);ok(front.getHealth()==80 && rear.getHealth()==100,"sweep front only");
+        var p=king(h);var front=cow(h,p,0,3);var rear=cow(h,p,0,-3);front.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(160);front.setHealth(160);
+        input(p,0);ticks(p,4);ok(front.getHealth()==160,"windup");
+        ticks(p,1);ok(front.getHealth()==130 && rear.getHealth()==100,"sweep front only");
         ticks(p,2);input(p,0);ok(!Halberd.view(p).buffered,"early buffer");
         ticks(p,1);input(p,0);ticks(p,4);ok(Halberd.view(p).type==2,"queued rise");
-        front.invulnerableTime=0;ticks(p,7);ok(front.getHealth()==56 && front.getDeltaMovement().y>.5,"launch");
+        front.invulnerableTime=0;ticks(p,7);ok(front.getHealth()==94 && front.getDeltaMovement().y>.5,"launch");
         ticks(p,3);input(p,0);ticks(p,5);ok(Halberd.view(p).type==3,"queued slam");
         var rim=cow(h,p,2.4,4);front.invulnerableTime=0;ticks(p,13);
-        ok(front.getHealth()==20&&rim.getHealth()==100,"slam width");
-        front.invulnerableTime=0;ticks(p,3);ok(front.getHealth()==20&&rim.getHealth()==84,"rim once front="+front.getHealth()+" rim="+rim.getHealth()+" player="+p.position()+" cow="+rim.position()+" victims="+Halberd.view(p).victims+" rimid="+rim.getUUID()+" eye="+p.level().clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(),rim.getEyePosition(),net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p)).getType());
+        ok(front.getHealth()==40&&rim.getHealth()==100,"slam width");
+        front.invulnerableTime=0;ticks(p,3);ok(front.getHealth()==40&&rim.getHealth()==76,"rim once front="+front.getHealth()+" rim="+rim.getHealth()+" player="+p.position()+" cow="+rim.position()+" victims="+Halberd.view(p).victims+" rimid="+rim.getUUID()+" eye="+p.level().clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(),rim.getEyePosition(),net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p)).getType());
         ticks(p,8);ok(Halberd.view(p).type==0,"end");Transformation.end(p);h.succeed();
     }
     @GameTest(template="eclipsekit") public static void guardAndCounter(GameTestHelper h){
@@ -48,7 +48,7 @@ public final class MeleeChecks {
         var again=new net.minecraftforge.event.entity.living.LivingHurtEvent(p,p.damageSources().mobAttack(a),10);Halberd.guard(again);
         ok(!again.isCanceled()&&Math.abs(again.getAmount()-2)<.01&&r.sun()==4,"perfect only once");
         input(p,0);ok(Halberd.view(p).type==5&&r.sun()==2,"riposte start cost");
-        ticks(p,5);ok(a.getHealth()==72&&rear.getHealth()==100&&a.getDeltaMovement().horizontalDistance()>.5,"riposte arc and knockback");
+        ticks(p,5);ok(a.getHealth()==58&&rear.getHealth()==100&&a.getDeltaMovement().horizontalDistance()>.5,"riposte arc and knockback");
         ticks(p,8);input(p,1);ok(!Halberd.guarding(p),"shared cooldown");Transformation.end(p);h.succeed();
     }
     @GameTest(template="eclipsekit") public static void blockedAndInterrupted(GameTestHelper h){
@@ -87,7 +87,7 @@ public final class MeleeChecks {
         p.setPos(h.absolutePos(new net.minecraft.core.BlockPos(0,6,0)).getCenter());
         ok(Transformation.begin(p,null,false)==null,"duel equip");p.setPos(p.getX(),245,p.getZ());p.setYRot(0);
         var r=Regalia.of(p);r.d.putInt("sun",3);
-        var enemy=cow(h,p,0,3);enemy.setHealth(80);var friend=cow(h,p,-1,3);
+        var enemy=cow(h,p,0,3);enemy.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(128);enemy.setHealth(128);var friend=cow(h,p,-1,3);
         var board=p.level().getScoreboard();String team="e6"+UUID.randomUUID().toString().substring(0,9);
         var t=board.addPlayerTeam(team);
         try{
@@ -98,9 +98,9 @@ public final class MeleeChecks {
             var incoming=new net.minecraftforge.event.entity.living.LivingAttackEvent(p,p.damageSources().mobAttack(enemy),9);
             net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(incoming);
             ok(incoming.isCanceled()&&r.hp()==hp && p.hurtTime==0 && r.sun()==4,"exact parry event and resource");
-            input(p,0);ticks(p,5);ok(enemy.getHealth()==52 && friend.getHealth()==100,"enemy only counter");
-            ticks(p,8);input(p,0);enemy.invulnerableTime=0;ticks(p,5);ok(enemy.getHealth()==32,"sweep");
-            ticks(p,3);input(p,0);ticks(p,4);enemy.invulnerableTime=0;ticks(p,7);ok(enemy.getHealth()==8,"rise");
+            input(p,0);ticks(p,5);ok(enemy.getHealth()==86 && friend.getHealth()==100,"enemy only counter");
+            ticks(p,8);input(p,0);enemy.invulnerableTime=0;ticks(p,5);ok(enemy.getHealth()==56,"sweep");
+            ticks(p,3);input(p,0);ticks(p,4);enemy.invulnerableTime=0;ticks(p,7);ok(enemy.getHealth()==20,"rise");
             ticks(p,3);input(p,0);ticks(p,5);enemy.invulnerableTime=0;ticks(p,13);
             ok(enemy.isDeadOrDying()&&friend.getHealth()==100,"melee victory, no friendly damage");Transformation.end(p);
         }finally{board.removePlayerTeam(t);}

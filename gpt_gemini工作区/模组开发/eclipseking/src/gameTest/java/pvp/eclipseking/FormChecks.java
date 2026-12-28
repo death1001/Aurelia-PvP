@@ -29,19 +29,19 @@ public final class FormChecks {
   var r=init();damage(r,200);clock(r,5,false);damage(r,0);ok(clock(r,20,false)==0&&!r.shifting()&&r.phase()==1,"dead priority");
   var p=MeleeChecks.king(h);r=Regalia.of(p);settled(r,3);KingCombat.resume(p);var s=KingSync.snapshot(p,true);
   ok(s.form()==3&&s.shiftStart()<0&&s.formGoal()==3,"resume");
-  ok(Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)/p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).getBaseValue()-1.14)<.002,"movement");
+  ok(Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)/p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).getBaseValue()-1.68)<.002,"movement");
   var death=new net.minecraftforge.event.entity.living.LivingDeathEvent(p,p.damageSources().generic());new Guards().death(death);
   ok(!Transformation.active(p)&&!Regalia.of(p).apex(),"death restore");h.succeed();
  }
  @GameTest(template="eclipsekit") public static void openAndTempo(GameTestHelper h){
-  var r=init();settled(r,3);r.until("pressure",20);ok(r.factor(false)==1&&r.factor(true)==1.25f,"passive weakness");r.expose(80);ok(r.factor(true)==1.75f&&r.factor(false)==1.30f,"override not multiply");
+  var r=init();settled(r,3);r.until("pressure",20);ok(r.factor(false)==.85f&&r.factor(true)==.85f*1.25f,"passive weakness");r.expose(80);ok(r.factor(true)==.85f*1.75f&&r.factor(false)==.85f*1.30f,"override not multiply");
   var m=new Halberd.Move();m.form=3;m.type=3;ok(Halberd.at(m,13)==11&&Halberd.at(m,16)==14&&Halberd.at(m,24)==20,"ceil frames");
   m.type=4;ok(Halberd.at(m,60)==60,"unchanged guard timeline");h.succeed();
  }
  @GameTest(template="eclipsekit") public static void secondRingMissOnly(GameTestHelper h){
   var p=MeleeChecks.king(h);var r=Regalia.of(p);settled(r,2);var early=MeleeChecks.cow(h,p,0,2);var late=MeleeChecks.cow(h,p,0,11);
-  RoyalChecks.key(p,3);RoyalChecks.tick(p,15);ok(early.getHealth()==68&&late.getHealth()==100,"primary");
-  late.setPos(p.position().add(0,0,2));RoyalChecks.tick(p,2);ok(late.getHealth()==68&&early.getHealth()==68,"only misses");
+  RoyalChecks.key(p,3);RoyalChecks.tick(p,15);ok(early.getHealth()==52&&late.getHealth()==100,"primary");
+  late.setPos(p.position().add(0,0,2));RoyalChecks.tick(p,2);ok(late.getHealth()==52&&early.getHealth()==52,"only misses");
   Transformation.end(p);h.succeed();
  }
  @GameTest(template="eclipsekit") public static void trailCapAndRemoval(GameTestHelper h){

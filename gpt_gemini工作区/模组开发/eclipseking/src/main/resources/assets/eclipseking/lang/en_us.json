@@ -1,0 +1,22 @@
+{
+  "death.attack.eclipseking.solar_edict": "%1$s was eclipsed by %2$s",
+  "death.attack.eclipseking.solar_edict.item": "%1$s was eclipsed by %2$s using %3$s",
+  "hud.eclipseking.reference": "Regalia guide · Range / CD",
+  "hud.eclipseking.hide": "Hide",
+  "hud.eclipseking.unbound": "Unbound",
+  "hud.eclipseking.skill.0": "Stomp · 9m shockwaves",
+  "hud.eclipseking.skill.1": "Charge · ≤24m / 4m burst",
+  "hud.eclipseking.skill.2": "Spears · 40m lock range",
+  "hud.eclipseking.skill.3": "Vortex · 16m pull / 6m burst",
+  "hud.eclipseking.skill.3.apex": "Vortex · 19m pull / 6m burst",
+  "hud.eclipseking.skill.4": "Domain · 24m radius",
+  "hud.eclipseking.skill.5": "Totality · 30m / safe wedges",
+  "hud.eclipseking.ready": "Ready",
+  "hud.eclipseking.blocked": "Locked",
+  "hud.eclipseking.low": "Low sun",
+  "hud.eclipseking.phase": "Phase II",
+  "hud.eclipseking.recast": "Again",
+  "hud.eclipseking.domain": "Domain",
+  "key.eclipseking.reference": "Toggle regalia guide",
+  "key.categories.eclipseking": "Eclipse King"
+}

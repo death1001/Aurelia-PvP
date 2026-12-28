@@ -20,4 +20,14 @@ public final class HudChecks{
  @GameTest(template="eclipsekit") public static void publicPacketRedaction(GameTestHelper h){var p=MeleeChecks.king(h);var r=Regalia.of(p);r.until("cdG",1400);var own=KingSync.snapshot(p,true);var pub=KingSync.visual(own);ok(own.gReady()>0&&pub.gReady()==0&&pub.session().equals(new UUID(0,0))&&pub.hp()==0&&pub.limit()==0&&pub.sun()==own.sun());Transformation.end(p);h.succeed();}
  @GameTest(template="eclipsekit") public static void serializationAndRevocation(GameTestHelper h){var p=MeleeChecks.king(h);for(var v:List.of(HIDDEN,make(p,p,KING,4,255),make(p,p,HUNTER,4,129))){Frame f=new Frame(v,123456);var b=new FriendlyByteBuf(Unpooled.buffer());try{write(f,b);ok(read(b).equals(f)&&b.readableBytes()==0);}finally{b.release();}}Transformation.end(p);h.succeed();}
  @GameTest(template="eclipsekit") public static void countdownUsesCastAndRealSafeGeometry(GameTestHelper h){var p=MeleeChecks.king(h);var r=Regalia.of(p);FormChecks.settled(r,2);MeleeChecks.input(p,8);var v=make(p,p,HUNTER,2,0);ok(v.impact()-p.level().getGameTime()==100&&v.danger()&&!v.ultReady());p.setPos(p.getX(),p.getY(),p.getZ()+12);ok(!make(p,p,HUNTER,2,0).danger());Transformation.end(p);h.succeed();}
+ @GameTest(template="eclipsekit") public static void ownSkillLockMask_isAuthoritative(GameTestHelper h){
+  var p=MeleeChecks.king(h);var r=Regalia.of(p);
+  ok(make(p,p,KING,1,0).blockedMask()==0);
+  r.until("action",10);
+  ok(make(p,p,KING,1,0).blockedMask()==63);
+  ok(make(p,p,HUNTER,1,0).blockedMask()==0 && make(p,p,HUNTER,1,0).recastMask()==0);
+  r.d.remove("action");r.until("domain",10);
+  ok((make(p,p,KING,1,0).blockedMask()&48)==48);
+  Transformation.end(p);h.succeed();
+ }
 }

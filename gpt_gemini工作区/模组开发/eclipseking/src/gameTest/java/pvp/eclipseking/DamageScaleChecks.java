@@ -6,6 +6,7 @@ import net.minecraft.world.phys.Vec3;
 
 @GameTestHolder("eclipseking") @PrefixGameTestTemplate(false)
 public final class DamageScaleChecks {
+    static void durable(net.minecraft.world.entity.LivingEntity e){e.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(150);e.setHealth(150);}
     static final int EXPECTED_MULTIPLIER = 2;
     static void check(String id,float before,float after,float base) {
         float applied=before-after;
@@ -17,11 +18,11 @@ public final class DamageScaleChecks {
         try{
             var r=Regalia.of(p);FormChecks.settled(r,2);RoyalChecks.key(p,7);RoyalChecks.tick(p,40);
             MeleeChecks.ok(RoyalSkills.bonus(p),"domain really active");
-            var v=MeleeChecks.cow(h,p,0,3);MeleeChecks.input(p,0);MeleeChecks.ticks(p,5);
-            check("domain-sweep",100,v.getHealth(),11.5f);
+            var v=MeleeChecks.cow(h,p,0,3);durable(v);MeleeChecks.input(p,0);MeleeChecks.ticks(p,5);
+            check("domain-sweep",150,v.getHealth(),11.5f*1.50f);
             var move=new Halberd.Move();move.type=Halberd.SLAM;move.form=2;move.yaw=0;
             v.invulnerableTime=0;float before=v.getHealth();Halberd.strike(p,move,false);
-            check("domain-slam+phase-ember",before,v.getHealth(),18*1.15f+2);
+            check("domain-slam+phase-ember",before,v.getHealth(),18*1.15f*1.50f+2);
             MeleeChecks.ok(v.invulnerableTime>0,"retained immunity window");
         }finally{Transformation.end(p);}h.succeed();
     }
@@ -29,8 +30,8 @@ public final class DamageScaleChecks {
         var p=MeleeChecks.king(h);
         try{
             var r=Regalia.of(p);var charge=new RoyalSkills.Cast(p,RoyalSkills.E,r);
-            var v=MeleeChecks.cow(h,p,0,2);
-            RoyalSkills.finishCharge(p,charge,11);check("charge-endpoint",100,v.getHealth(),18);
+            var v=MeleeChecks.cow(h,p,0,2);durable(v);
+            RoyalSkills.finishCharge(p,charge,11);check("charge-endpoint",150,v.getHealth(),18*1.50f);
             float prev=v.getHealth();v.invulnerableTime=0;RoyalSkills.finishCharge(p,charge,12);
             check("no-duplicate-endpoint",prev,v.getHealth(),0);
             var c=new RoyalSkills.Cast(p,RoyalSkills.R,r);c.points=java.util.List.of(v.position());

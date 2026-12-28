@@ -41,7 +41,7 @@ public final class Totality {
     static void impact(ServerPlayer p,RoyalSkills.Cast c){
         for(var v:RoyalSkills.candidates(p,c.origin,RADIUS,RADIUS)){
             Vec3 d=v.position().subtract(c.origin);int amount=damage(d.x,d.y,d.z,c.yaw);
-            if(amount>0 && c.hit.add(v.getUUID()))RoyalSkills.hurt(p,v,amount);
+            if(amount>0 && c.hit.add(v.getUUID()))RoyalSkills.sunDamage(p,v,amount);
         }
     }
 }

@@ -22,7 +22,7 @@ public final class RoyalVisuals {
     static boolean current(KingSync.SkillView v){var mc=Minecraft.getInstance();return mc.level!=null && v.dimension().equals(mc.level.dimension().location().toString()) && age(v)>=0 && age(v)<(v.kind()==11?140:v.kind()==10?300:v.kind()==8?80:v.kind()==9?76:v.kind()==7?32:24);}
     static float poseFrame(KingSync.SkillView v,float dt){float t=age(v)+dt;return v.kind()==7&&v.end()>=0?23+Math.max(0,t-v.end()):t;}
     static KingSync.SkillView action(UUID id){
-        for(var v:KingSync.skills())if(v.actor().equals(id)&&current(v)&&(v.kind()!=10||age(v)<40))return v;
+        for(var v:KingSync.skills())if(v.actor().equals(id)&&current(v)&&pvp.eclipseking.RoyalRecovery.active(v.kind(),v.end(),age(v)))return v;
         return null;
     }
     static Vec3 delta(Vec3 a,Vec3 b){return a.subtract(b);}

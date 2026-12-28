@@ -26,9 +26,9 @@ public final class TrialChecks {
         p.setHealth(p.getHealth()-8);
         p.heal(8);
         p.setHealth(p.getMaxHealth());
-        check(r.hp()==2292,"direct damage and blocked healing "+r.hp());
+        check(Math.abs(r.hp()-2293.2f)<.001f,"direct damage and blocked healing "+r.hp());
         KingCombat.resume(p);
-        check(r.hp()==2292 && p.getEntityReach()==range+2.5,"resume");
+        check(Math.abs(r.hp()-2293.2f)<.001f && p.getEntityReach()==range+2.5,"resume");
         check(Transformation.end(p)==null && p.getEntityReach()==range && p.getSpeed()==speed,"remove");
         h.succeed();
     }
@@ -79,7 +79,7 @@ public final class TrialChecks {
         r.d.putFloat("hp",400);r.settle();r.d.putInt("sun",6);
         advance(r,60);check(r.sun()==7,"phase two");
         r.d.putFloat("hp",120);r.settle();advance(r,50);
-        check(r.sun()==8 && r.factor(false)==1 && r.factor(true)==1.25f,"phase three");
+        check(r.sun()==8 && r.factor(false)==.85f && r.factor(true)==.85f*1.25f,"phase three");
         check(r.begin(Regalia.Skill.G),"ultimate");
         advance(r,100);check(r.active("weak") && r.open(),"ultimate exposure");
         advance(r,100);check(!r.open() && r.sun()==1,"ultimate recovery");
