@@ -30,6 +30,13 @@ try {
     EpicFightDamageSourceClass = null;
 }
 
+var EntityKineticBulletClass = null;
+try {
+    EntityKineticBulletClass = Java.loadClass('com.tacz.guns.entity.EntityKineticBullet');
+} catch (err) {
+    EntityKineticBulletClass = null;
+}
+
 var EXCLUDED_ITEM_ID = 'magicbroom:magic_broom';
 var PVP_DMG_TAG_REGEX = /^pvp_dmg_(weapons|staves|bows)_(\d+)(?:_[a-z0-9_]+)?$/;
 var CAPTAIN_SHIELD_PROJECTILE_TYPE = 'captainamerica:shield_projectile';
@@ -41,8 +48,27 @@ var NON_WEAPON_PROJECTILE_TYPES = {
     'witherstorm:wither_bomb': true,
     'banquet67:milk_projectile': true,
     'banquet67:sausage_projectile': true,
-    'banquet67:arctic_shell_projectile': true
+    'banquet67:arctic_shell_projectile': true,
+    'tacz:bullet': true
 };
+
+function isTaczGunDamage(source, directEntity) {
+    if (EntityKineticBulletClass != null && directEntity != null && (directEntity instanceof EntityKineticBulletClass)) {
+        return true;
+    }
+    if (directEntity != null && String(directEntity.type) === 'tacz:bullet') {
+        return true;
+    }
+    if (source != null) {
+        var dmgType = String(source.getType());
+        if (dmgType === 'tacz.bullet' || dmgType === 'tacz.bullet_ignore_armor' ||
+            dmgType === 'tacz.bullet_void' || dmgType === 'tacz.bullet_void_ignore_armor' ||
+            dmgType.indexOf('tacz.') === 0) {
+            return true;
+        }
+    }
+    return false;
+}
 
 // 凝视（thegaze:gaze_staff）延时降罚与受击追踪表
 var gazePendingStrikes = [];
@@ -226,6 +252,9 @@ function hasActiveAlexAxeWindow(player) {
 }
 
 function resolveSpawnedProjectileCategory(entity, owner) {
+    if (EntityKineticBulletClass != null && (entity instanceof EntityKineticBulletClass)) {
+        return 'none';
+    }
     var entityType = String(entity.type);
     if (NON_WEAPON_PROJECTILE_TYPES[entityType]) {
         return 'none';
@@ -409,6 +438,11 @@ global.aureliaOnWeaponHurt = function (event) {
     var weaponCategory = null;
     var srcEntity = source.getActual();
     var directEntity = source.getImmediate();
+
+    // 永恒枪械工坊（TaCZ）保持独立结算：不吃职业武器增伤/减免、物理增伤与 RPG 随机暴击，仅保留原生爆头
+    if (isTaczGunDamage(source, directEntity)) {
+        return;
+    }
 
     var isGazeDelayedStrike = false;
 

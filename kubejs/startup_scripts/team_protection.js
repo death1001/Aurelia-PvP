@@ -95,3 +95,29 @@ ForgeEvents.onEvent('net.minecraftforge.event.entity.living.MobEffectEvent$Added
         }
     } catch (e) {}
 });
+
+// 拦截 TaCZ 枪械子弹对队友（含宠物/召唤物）的伤害、爆头与击退
+(function () {
+    try {
+        Java.loadClass('com.tacz.guns.api.event.common.EntityHurtByGunEvent$Pre');
+    } catch (e) {
+        return;
+    }
+    ForgeEvents.onEvent('com.tacz.guns.api.event.common.EntityHurtByGunEvent$Pre', event => {
+        try {
+            var target = event.getHurtEntity();
+            if (!target) return;
+            var attacker = event.getAttacker();
+            if (!attacker) {
+                var bullet = event.getBullet();
+                if (bullet && typeof bullet.getOwner === 'function') {
+                    attacker = bullet.getOwner();
+                }
+            }
+            if (!attacker || attacker === target) return;
+            if (areTeammates(attacker, target)) {
+                event.setCanceled(true);
+            }
+        } catch (e) {}
+    });
+})();

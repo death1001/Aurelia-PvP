@@ -8,6 +8,7 @@ import yesman.epicfight.api.animation.AnimationManager.*;
 import yesman.epicfight.api.animation.types.*;
 import yesman.epicfight.api.animation.AnimationClip;
 import yesman.epicfight.gameasset.*;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import java.util.function.Supplier;
 @Mod(Dodge.ID) public final class Dodge {
  public static final String ID="aureliadodge";
@@ -27,6 +28,7 @@ import java.util.function.Supplier;
  VisualStep(AnimationAccessor<StaticAnimation> a,Supplier<StaticAnimation> original){super(.04f,false,a,Armatures.BIPED);this.original=original;}
  @Override public void loadAnimation(){}
  @Override public AnimationClip getAnimationClip(){return original.get().getAnimationClip();}
- @Override public float getTotalTime(){return original==null?.3f:original.get().getTotalTime();}
+ @Override public float getTotalTime(){return original==null?.24f:Math.min(original.get().getTotalTime(),.36f);}
+ @Override public float getPlaySpeed(LivingEntityPatch<?> entitypatch,DynamicAnimation animation){return 1.6f;}
  }
 }

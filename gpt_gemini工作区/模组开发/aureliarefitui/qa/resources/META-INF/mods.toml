@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="MIT"
+[[mods]]
+modId="aureliainputqa"
+version="1"
+displayName="QA probe (test only)"

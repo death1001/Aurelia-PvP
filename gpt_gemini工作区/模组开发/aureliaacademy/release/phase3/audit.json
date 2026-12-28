@@ -1,0 +1,19 @@
+{
+  "file": "aureliaacademy-0.3.0.jar",
+  "bytes": 77783,
+  "sha256": "4E902B2E1A97D5105D55619E499B5B2CFB7CFF58B92C8987E2860CCA817EE483",
+  "entries": 33,
+  "required": [
+    "META-INF/mods.toml",
+    "aureliaacademy.mixins.json",
+    "pvp/academy/Academy.class",
+    "pvp/academy/client/AcademyClient.class",
+    "pvp/academy/CombatLessons.class",
+    "pvp/academy/SupplyLessons.class",
+    "pvp/academy/mixin/TrainingAdmissionMixin.class",
+    "pvp/academy/mixin/TreeReadOnlyMixin.class"
+  ],
+  "containsQa": false,
+  "installed": false,
+  "phase": 3
+}

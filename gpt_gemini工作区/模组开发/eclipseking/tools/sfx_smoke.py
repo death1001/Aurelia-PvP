@@ -4,7 +4,7 @@ Requires the original PCL workspace and its VFX test launcher; does not open the
 from pathlib import Path
 import os
 import sys
-import tempfile
+import time
 import subprocess
 
 mod = Path(__file__).resolve().parents[1]
@@ -19,10 +19,10 @@ for pattern in profiles:
     if len(matches) != 1: raise RuntimeError((pattern,len(matches)))
     extra += matches
 if not all(p.is_file() for p in [jar,*extra]): raise RuntimeError("missing build or witness")
-out = mod / "run/sfx-final-evidence"
+out = mod / "run" / ("sfx-final-evidence-" + str(time.time_ns()))
 out.mkdir(parents=True,exist_ok=True)
-sandbox = Path(tempfile.mkdtemp(prefix="ek-sfx-"))
-args = ["--mod-jar",str(jar),"--out",str(out),"--sandbox",str(sandbox),"--width","960","--height","540","--timeout","180","--extra-jvm=-Dcrown.release.test=true","--extra-jvm=-Dking.gilt.slots=true","--extra-jvm=-Dking.sfx.verify=true","--extra-jvm=-Dking.damage.verify=true"]
+
+args = ["--mod-jar",str(jar),"--out",str(out),"--width","960","--height","540","--timeout","180","--extra-jvm=-Dcrown.release.test=true","--extra-jvm=-Dking.gilt.slots=true","--extra-jvm=-Dking.sfx.verify=true","--extra-jvm=-Dking.damage.verify=true"]
 for f in extra: args+=["--extra-mod",str(f)]
 os.environ["ALSOFT_DRIVERS"]="null"
 # The upstream launcher always mutes its sandbox. Adjust only the in-memory

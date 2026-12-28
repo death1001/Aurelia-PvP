@@ -28,7 +28,7 @@ if args.suite=='reference':extras.append(next((root/'mods').glob('excalibur-*.ja
 jar=mod/'run/skeleton_0103/qa-build/libs/eclipseking-0.10.3.jar'
 if args.suite=='interrupt' or args.final:jar=mod/'run/skeleton_0103/qa-interrupt/libs/eclipseking-0.10.3.jar'
 if args.suite=='interrupt' and (mod/'run/skeleton_0103/qa-cut-fix/libs/eclipseking-0.10.3.jar').exists():jar=mod/'run/skeleton_0103/qa-cut-fix/libs/eclipseking-0.10.3.jar'
-settings=argparse.Namespace(sandbox=box,mod_jar=jar,world='vfx_stage',extra_mod=extras,width=1280,height=720,timeout=300,extra_jvm=['-Dking.model=true','-Dking.'+args.suite+'=true'],keep_sandbox_saves=False)
+settings=argparse.Namespace(sandbox=box,mod_jar=jar,world='vfx_stage',extra_mod=extras,width=1280,height=720,timeout=300,extra_jvm=['-Dking.model=true','-Dking.'+args.suite+'=true'],keep_sandbox_saves=False, max_screenshots=192, evidence_mib=192)
 settings.extra_jvm += ['-Dking.rigtest=true','-Dking.testbattle='+('true' if args.quality=='fabulous' else 'false')]
 if args.suite=='reference':settings.extra_jvm+=['-Dking.showcase=true','-Dking.refblade=true']
 # Only one graphics driver bootstrap at a time on this PC; independent tests still keep their own worlds.

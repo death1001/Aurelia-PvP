@@ -1,1 +1,1 @@
-{"skill.aureliadodge.afterstep":"Afterstep","skill.aureliadodge.afterstep.tooltip":"Dodge in your movement direction, or backward without input. Two uses; five seconds per charge.","hud.aureliadodge.charges":"Dodge %s/2"}
+{"skill.aureliadodge.afterstep":"Afterstep","skill.aureliadodge.afterstep.tooltip":"Dodge in your movement direction or backward. Base cost 4 stamina, adjusted for Epic Fight weight. Shares stamina with guard.","hud.aureliadodge.stamina":"Stamina %s (dodge %s)"}

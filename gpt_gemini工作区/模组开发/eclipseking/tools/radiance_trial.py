@@ -26,7 +26,7 @@ patterns=['curios-forge*.jar','crescentbow*.jar','ftb-chunks*.jar','aureliacurio
 extras=[next((root/'mods').glob(p)) for p in patterns]+[mod.parent/'pvpbattle/build/libs/pvpbattle-1.2.1.jar']
 if args.suite=='reference':extras.append(next((root/'mods').glob('excalibur-*.jar')))
 jar=mod/'run/build-forms-qa/libs/eclipseking-0.10.2.jar'
-settings=argparse.Namespace(sandbox=box,mod_jar=jar,world='vfx_stage',extra_mod=extras,width=1280,height=720,timeout=300,extra_jvm=['-Dking.model=true','-Dking.'+args.suite+'=true'],keep_sandbox_saves=False)
+settings=argparse.Namespace(sandbox=box,mod_jar=jar,world='vfx_stage',extra_mod=extras,width=1280,height=720,timeout=300,extra_jvm=['-Dking.model=true','-Dking.'+args.suite+'=true'],keep_sandbox_saves=False, max_screenshots=192, evidence_mib=192)
 if args.suite=='reference':settings.extra_jvm+=['-Dking.showcase=true','-Dking.refblade=true']
 import hashlib
 print('QA root:',out,'instrumented artifact SHA256:',hashlib.sha256(jar.read_bytes()).hexdigest(),flush=True)

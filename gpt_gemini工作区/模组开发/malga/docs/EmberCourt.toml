@@ -1,0 +1,169 @@
+#Range: 1.0 ~ 1024.0
+health = 300.0
+#Range: 0.0 ~ 1024.0
+perAdditionalPlayer = 180.0
+#Range: 1.0 ~ 1024.0
+healthCap = 1024.0
+#Range: 0.0 ~ 30.0
+armor = 12.0
+#Range: 0.0 ~ 20.0
+toughness = 4.0
+#Range: 0.05 ~ 0.6
+speed = 0.28
+#Range: 0.0 ~ 1.0
+knockbackResistance = 0.95
+#Range: 10.0 ~ 96.0
+battleRadius = 59.0
+#Range: 1.0 ~ 48.0
+lookRadius = 16.0
+#Range: 0.0 ~ 16.0
+patrolRadius = 0.0
+#Range: 1.0 ~ 12.0
+verticalLimit = 4.0
+#Range: 0.0 ~ 10.0
+proximityWeight = 0.52
+#Range: 0.0 ~ 20.0
+damageWeight = 1.0
+#Range: 0.0 ~ 100.0
+targetFatigue = 12.0
+#Range: 10.0 ~ 135.0
+sweepHalfDegrees = 68.0
+#Range: 0.0 ~ 1000.0
+reverseDamage = 4.0
+#Range: 0.0 ~ 1000.0
+finisherDamage = 6.0
+#Range: 1.0 ~ 24.0
+finisherRange = 9.0
+#Range: 5.0 ~ 90.0
+finisherHalfDegrees = 28.0
+#Range: 0.0 ~ 3.0
+finisherPush = 1.1
+#Range: 0.0 ~ 1.0
+comboChance = 0.85
+#Range: 0.0 ~ 6.0
+pullBlocks = 6.0
+#Range: 0.2 ~ 3.0
+chainHalfWidth = 0.85
+#Range: 2.0 ~ 30.0
+fissureLength = 15.0
+#Range: 0.4 ~ 5.0
+fissureWidth = 1.5
+#Range: 10.0 ~ 65.0
+fissureAngle = 30.0
+#Range: 0.0 ~ 1000.0
+fissureDamage = 2.0
+#Range: 1.0 ~ 10.0
+impactDistance = 5.0
+#Range: 2.0 ~ 24.0
+minimumCharge = 10.0
+#Range: 1.0 ~ 9.0
+uppercutRadius = 4.0
+#Range: 0.0 ~ 2.0
+uppercutLift = 0.9
+#Range: 1.0 ~ 3.0
+vulnerableMultiplier = 1.25
+#Range: 0.0 ~ 3.0
+blastPush = 0.9
+#Range: 0.0 ~ 10.0
+crowdWeightMultiplier = 3.0
+#Range: 1 ~ 72000
+disengageTicks = 200
+#Range: 1 ~ 72000
+restTicks = 14
+#Range: 1 ~ 72000
+targetReviewTicks = 20
+#Range: 1 ~ 72000
+vulnerableTicks = 16
+#Range: 1 ~ 72000
+fissureTicks = 80
+#Range: 1 ~ 72000
+fissurePeriod = 20
+#Range: 0.0 ~ 1.0
+coveredMultiplier = 0.35
+#Range: 0.25 ~ 4.0
+pillarHalfWidth = 3.45
+#Range: 10.0 ~ 40.0
+rockRadius = 12.4
+#Range: 65.0 ~ 130.0
+gateHeight = 26.6
+#Range: 60 ~ 120
+impactTick = 72
+pillarBlocks = "minecraft:polished_blackstone_bricks,minecraft:chiseled_polished_blackstone,minecraft:polished_deepslate,minecraft:deepslate_bricks,minecraft:stone_bricks,minecraft:deepslate_tiles,minecraft:blackstone"
+#Range: 0.05 ~ 0.95
+overloadFraction = 0.4
+#Range: 0.4 ~ 1.0
+phaseTwoIntervalFactor = 0.85
+#Range: 1.0 ~ 3.0
+phaseTwoFissureFactor = 1.25
+arenaLayout = "minecraft:overworld;13824.5,-7,-2847.5;13869.5,-7,-2847.5;13865.5,-7,-2816.5;13824.5,-7,-2802.5;13783.5,-7,-2816.5;13779.5,-7,-2847.5;13783.5,-7,-2878.5;13824.5,-7,-2892.5;13865.5,-7,-2878.5;court"
+
+[sweep]
+	#Range: 0.0 ~ 1000.0
+	damage = 4.0
+	#Range: 1.0 ~ 96.0
+	range = 7.0
+	#Range: 1 ~ 72000
+	cooldownTicks = 60
+	#Range: 0.0 ~ 1000.0
+	weight = 10.0
+
+[chain]
+	#Range: 0.0 ~ 1000.0
+	damage = 3.0
+	#Range: 1.0 ~ 96.0
+	range = 18.0
+	#Range: 1 ~ 72000
+	cooldownTicks = 240
+	#Range: 0.0 ~ 1000.0
+	weight = 5.0
+
+[hammer]
+	#Range: 0.0 ~ 1000.0
+	damage = 7.0
+	#Range: 1.0 ~ 96.0
+	range = 3.5
+	#Range: 1 ~ 72000
+	cooldownTicks = 280
+	#Range: 0.0 ~ 1000.0
+	weight = 5.0
+
+[execution]
+	#Range: 0.0 ~ 1000.0
+	damage = 6.0
+	#Range: 1.0 ~ 96.0
+	range = 25.0
+	#Range: 1 ~ 72000
+	cooldownTicks = 240
+	#Range: 0.0 ~ 1000.0
+	weight = 6.0
+
+[furnace]
+	#Range: 0.0 ~ 1000.0
+	damage = 5.0
+	#Range: 1.0 ~ 96.0
+	range = 7.0
+	#Range: 1 ~ 72000
+	cooldownTicks = 320
+	#Range: 0.0 ~ 1000.0
+	weight = 7.0
+
+[pillars]
+	#Range: 0.0 ~ 1000.0
+	damage = 5.0
+	#Range: 1.0 ~ 96.0
+	range = 59.0
+	#Range: 1 ~ 72000
+	cooldownTicks = 800
+	#Range: 0.0 ~ 1000.0
+	weight = 3.0
+
+[star]
+	#Range: 0.0 ~ 1000.0
+	damage = 14.0
+	#Range: 1.0 ~ 96.0
+	range = 59.0
+	#Range: 1 ~ 72000
+	cooldownTicks = 1500
+	#Range: 0.0 ~ 1000.0
+	weight = 3.0
+

@@ -1,0 +1,14 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="MIT"
+[[mods]]
+modId="aureliavirtualrefit"
+version="1.0.0"
+displayName="Aurelia Virtual Refit"
+description="Inventory-independent virtual game attachment choices in the existing TaCZ UI."
+[[dependencies.aureliavirtualrefit]]
+modId="tacz"
+mandatory=true
+versionRange="[1.2,1.3)"
+ordering="AFTER"
+side="BOTH"

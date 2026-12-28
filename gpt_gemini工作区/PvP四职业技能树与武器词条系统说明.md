@@ -1,5 +1,10 @@
 # PvP 四职业技能树、武器词条与技能结晶系统说明
 
+> **历史版本说明｜2026-12-28 核对**
+> 下文保留旧方案供追溯，并非当前验收规范。现行战士、法师、弓箭手、辅助技能树均不提供轻功。旧文中的轻功节点、标签授予和解锁测试不再适用；模组仍识别兼容标签不代表技能树会授予它们。
+> 维护时以 `global_packs/required_data/pvp_character_skills/data/pvp_skills/puffish_skills/` 下的 `config.json` 及各职业的 `categories/<职业>/skills.json`、`definitions.json` 为准。装备能力另查 `gpt_gemini工作区/模组开发/qinggong/src/main/java/pvp/`。
+
+
 > 适用环境：Minecraft `1.20.1` + Forge `47.4.10`  
 > 核心依赖：`puffish_skills 0.19.2`、`puffish_attributes 0.8.4`、`pufferfishskillsjs 1.3.0`、`kubejs 2001.6.5`、`globalpacks 19.3.7`、`epic-fight 20.14.17`、`ftb-teams`、`qinggong 1.0.0`  
 > 本文档对应当前实例已完成重构的真实文件与代码逻辑，可直接用于团队验收、日常维护与后续扩展。

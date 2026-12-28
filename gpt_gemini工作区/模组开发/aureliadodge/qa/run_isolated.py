@@ -9,5 +9,5 @@ m=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 m.MINIMAL_MOD_PREFIXES=tuple(x for x in m.MINIMAL_MOD_PREFIXES if x not in ('photon-', 'aaa_particles-', 'ldlib-','classskills-'))
 here=Path(__file__).resolve().parent
-sys.argv=['run_isolated.py','--mod-jar',str(here.parent/'build/libs/aureliadodge-1.0.0.jar'),'--out',str(here/'captures'),'--sandbox',str(here/'isolated_client_v6'),'--world','afterstep_qa','--dual-graphics','--timeout','180','--extra-jvm=-Ddodge.qa=true','--keep-sandbox-saves']
+sys.argv=['run_isolated.py','--mod-jar',str(here.parent/'build/libs/aureliadodge-1.0.0.jar'),'--out',str(here/'captures'),'--world','afterstep_qa','--dual-graphics','--timeout','180','--extra-jvm=-Ddodge.qa=true']
 raise SystemExit(m.main())

@@ -1,0 +1,1 @@
+{"required":false,"minVersion":"0.8","package":"pvp.hud.mixin","compatibilityLevel":"JAVA_17","client":["GuandaoWitness","StarboltWitness","CrownAuxMixin"],"injectors":{"defaultRequire":0}}

@@ -1,0 +1,22 @@
+plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
+version = '0.3.1'
+group = 'pvp.academy'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+minecraft { mappings channel: 'official', version: '1.20.1' }
+dependencies {
+    compileOnly fileTree(dir: '../../../mods', include: ['classskills-*.jar','tacz-forge-*.jar','epic-fight-*.jar'])
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
+}
+// Immutable phase-3 subset, for reproducing this milestone while phase-4 UI is being authored.
+if (project.hasProperty('academyCoreOnly')) {
+    sourceSets.main.java.setIncludes(['Academy','AcademyGuard','AcademyNet','CombatLessons','CombatProfession','Coursebook','FieldKit','Journey','SupplyLessons'].collect { 'pvp/academy/'+it+'.java' } as Set)
+    sourceSets.main.java.include 'pvp/academy/client/AcademyClient.java','pvp/academy/mixin/TrainingAdmissionMixin.java','pvp/academy/mixin/TreeReadOnlyMixin.java'
+    sourceSets.main.resources.include 'pack.mcmeta','META-INF/mods.toml','aureliaacademy.mixins.json'
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+jar.manifest.attributes('MixinConfigs':'aureliaacademy.mixins.json')
+jar.finalizedBy('reobfJar')
+if (project.hasProperty('academyQA')) { sourceSets.main.java.srcDir 'src/qa/java'; sourceSets.main.resources.srcDir 'src/qa/resources'; jar.archiveClassifier='qa' }
+
+// The art fixtures are QA-only; release installs the datapack separately.
+if(project.hasProperty('academyGuideQA') && project.hasProperty('academyQA')) { tasks.processResources.from('architecture/out/Whitecourt_1.20.1') { include 'data/whitecourt/**' } }

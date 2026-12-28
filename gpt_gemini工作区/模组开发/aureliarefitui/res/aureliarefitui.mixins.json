@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.aurelia.refit.mixins",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "TargetOutlineMixin",
+    "TargetAdornmentMixin",
+    "ContextualReloadMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

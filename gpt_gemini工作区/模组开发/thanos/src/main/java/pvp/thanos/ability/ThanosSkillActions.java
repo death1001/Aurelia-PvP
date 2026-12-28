@@ -39,7 +39,7 @@ public final class ThanosSkillActions {
         ThanosAbilities.triggerSkillAnim(sp, ThanosStatePacket.ACTION_ATTACK, 10);
 
         double baseDmg = sp.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        if (sp.getMainHandItem().isEmpty() && baseDmg < 8.0D) {
+        if ((sp.getMainHandItem().isEmpty() || pvp.thanos.item.ThanosMorphStorage.isSessionMorpher(sp.getMainHandItem())) && baseDmg < 8.0D) {
             baseDmg = 8.0D;
         }
         float boostedDmg = (float) (baseDmg * 2.0D);

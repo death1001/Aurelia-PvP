@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="Private QA"
+[[mods]]
+modId="courtprobe"
+version="1.0"
+displayName="Court isolated QA"

@@ -1,7 +1,6 @@
 package pvp.thanos.item;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
@@ -17,7 +16,7 @@ import java.util.List;
 /**
  * 灭霸变身器：
  *  - 未变身时右键进入“宝石形态”（3 格全骨骼变身，主/副手与原护甲安全托管，完全禁用外置武器与消耗品）
- *  - 变身后按专属解除键（默认 G 键）触发 1 秒过渡解除并原位还原物品
+ *  - 变身后再使用手中变身器触发 1 秒过渡解除并原位还原物品
  */
 public final class ThanosMorpherItem extends Item {
     public ThanosMorpherItem() {
@@ -31,8 +30,8 @@ public final class ThanosMorpherItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("§6右键使用：§f变身灭霸“宝石形态”（3 格全骨骼，按 §eG§f 键解除）"));
-        tooltip.add(Component.literal("§d宝石形态规则：§f主副手置空锁定，禁止使用一切外置武器/工具/消耗品"));
+        tooltip.add(Component.translatable("tip.thanos.morpher.toggle"));
+        tooltip.add(Component.literal("§d宝石形态规则：§f主手锁定为变身器，禁止使用一切外置武器/工具/消耗品"));
         tooltip.add(Component.literal("§b变身加成：§f护甲 20 · 韧性 4 · 击退抗性 60% · 最大生命 +20 · 空手基础伤害 8"));
         tooltip.add(Component.literal("§e六宝石技能（V/B/R 接管职业栏 + Z/X/C 专属第二排）："));
         tooltip.add(Component.literal("  §5[V] 力量宝石 §7(5s)  §f强化挥拳 200% 伤害 + 强击退"));
@@ -46,9 +45,8 @@ public final class ThanosMorpherItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (player instanceof ServerPlayer sp) {
-            ThanosMorphStorage.activateFromMorpher(sp, stack);
-        }
+        // The client forwards one use-key edge, independently of the crosshair target and combat mode.
+        // Vanilla auto-repeat must not submit a second toggle.
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 }

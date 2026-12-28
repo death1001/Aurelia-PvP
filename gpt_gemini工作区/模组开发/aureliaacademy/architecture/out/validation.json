@@ -1,0 +1,13 @@
+{
+  "validated": true,
+  "format": "Sponge v2 and 1.20.1 NBT independent binary readback",
+  "fullNonAirMatches": 583391,
+  "totalCellsVerified": 2217600,
+  "tileCount": 64,
+  "nonAirStates": 56,
+  "reachableFloorCells": 28787,
+  "mcDataVersion": 3465,
+  "blockEntities": 0,
+  "entities": 0,
+  "sha256": "a8468f9b22fc41ef368d3b720e221779666bfbe4ba3faf21e11fea4e40fbf727"
+}

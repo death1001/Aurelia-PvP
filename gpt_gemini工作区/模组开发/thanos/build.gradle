@@ -74,3 +74,4 @@ tasks.register('ruleChecks', JavaExec) {
     mainClass = 'pvp.thanos.RuleChecks'
 }
 check.dependsOn 'ruleChecks'
+if (project.hasProperty('thanosInputQa')) sourceSets.main.java.srcDir('src/inputQa/java')

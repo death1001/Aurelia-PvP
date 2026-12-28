@@ -12,7 +12,7 @@
   "key.thanos.reality": "Reality Stone (Illusions)",
   "key.thanos.beam": "Six-Stone Beam",
   "key.thanos.snap": "Infinity Snap",
-  "key.thanos.untransform": "Exit Thanos Morph",
+  "tip.thanos.morpher.toggle": "Use while held to transform. Release and use again to revert; gear returns after one second.",
   "subtitles.thanos.transform": "Thanos transforms",
   "subtitles.thanos.power_punch": "Power Stone strike",
   "subtitles.thanos.space_blink": "Space Stone blink",

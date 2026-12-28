@@ -18,6 +18,15 @@ ItemEvents.tooltip(function (event) {
 
     event.addAdvancedToAll(function (item, advanced, text) {
         if (!item || item.isEmpty()) return;
+        if (String(item.id) === 'tacz:modern_kinetic_gun') {
+            if (!hasTooltipLine(text, '§e【分类：现代枪械（独立结算）】')) {
+                text.add(Text.of('§e【分类：现代枪械（独立结算）】'));
+            }
+            if (!hasTooltipLine(text, '§7不吃职业武器增伤/RPG暴击，保留原生爆头')) {
+                text.add(Text.of('§7不吃职业武器增伤/RPG暴击，保留原生爆头'));
+            }
+            return;
+        }
         for (var i = 0; i < WEAPON_TAG_LINES.length; i++) {
             var spec = WEAPON_TAG_LINES[i];
             if (item.hasTag(spec.tag)) {

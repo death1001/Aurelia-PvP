@@ -1,0 +1,19 @@
+{
+  "sha256": "EBAACD2541498644044F5F6670C61B93DAEEB6072141FFE5C2E64A869B409FB6",
+  "bytes": 10938,
+  "qaLeak": 0,
+  "entries": [
+    "META-INF/",
+    "META-INF/MANIFEST.MF",
+    "META-INF/mods.toml",
+    "pack.mcmeta",
+    "pvp/",
+    "pvp/hud/",
+    "pvp/hud/CombatHud.class",
+    "pvp/hud/client/",
+    "pvp/hud/client/BattlePanel$Layout.class",
+    "pvp/hud/client/BattlePanel$Registration.class",
+    "pvp/hud/client/BattlePanel$Stats.class",
+    "pvp/hud/client/BattlePanel.class"
+  ]
+}

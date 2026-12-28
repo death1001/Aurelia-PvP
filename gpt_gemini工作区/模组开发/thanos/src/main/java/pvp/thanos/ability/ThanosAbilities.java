@@ -166,10 +166,15 @@ public final class ThanosAbilities {
         }
     }
 
-    /** 玩家按 G 键发起主动解除：进入 1 秒不可切武器的还原过渡。 */
+    /** 玩家使用当前会话的变身器发起主动解除：进入 1 秒不可切武器的还原过渡。 */
     public static void requestUntransform(ServerPlayer p) {
         UUID id = p.getUUID();
-        if (!TRANSFORMED.contains(id)) return;
+        if (!TRANSFORMED.contains(id) || !p.isAlive() || p.isSpectator()) return;
+        var device = p.getMainHandItem();
+        UUID token = SESSIONS.get(id);
+        if (!ThanosMorphStorage.isSessionMorpher(device) || token == null
+                || !token.equals(device.getTag().getUUID(ThanosMorphStorage.TOKEN))
+                || getLockedSlot(p) != p.getInventory().selected || !ThanosMorphStorage.valid(p, token)) return;
         if (SNAP_BURST_TICK.containsKey(id)) {
             p.displayClientMessage(Component.literal("§6打响指蓄力期间无法打断解除！"), true);
             return;
@@ -471,7 +476,7 @@ public final class ThanosAbilities {
         Long untransEnd = UNTRANSFORM_END.get(id);
         if (untransEnd != null) {
             int lockedSlot = LOCKED_SLOTS.getOrDefault(id, 0);
-            ThanosMorphStorage.keepHandsClearSafe(sp, lockedSlot);
+            ThanosMorphStorage.keepHandsClearSafe(sp, lockedSlot, SESSIONS.get(id));
             if (now >= untransEnd) {
                 ThanosMorphStorage.completeStopAndRestore(sp);
                 sp.sendSystemMessage(Component.literal("§e已解除灭霸宝石形态，原物品与职业技能已还原。"));
@@ -486,7 +491,7 @@ public final class ThanosAbilities {
         }
 
         int lockedSlot = LOCKED_SLOTS.getOrDefault(id, 0);
-        ThanosMorphStorage.keepHandsClearSafe(sp, lockedSlot);
+        ThanosMorphStorage.keepHandsClearSafe(sp, lockedSlot, SESSIONS.get(id));
 
         // 时间宝石预知状态到期自动结算与绿光残影粒子
         var data = sp.getPersistentData();

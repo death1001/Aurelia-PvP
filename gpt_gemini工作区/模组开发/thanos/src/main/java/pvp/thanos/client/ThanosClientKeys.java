@@ -4,6 +4,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionHand;
+import pvp.thanos.item.ThanosMorphStorage;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
@@ -32,7 +35,7 @@ import pvp.thanos.network.ThanosUntransformPacket;
  *  - Z：现实宝石（20s CD）
  *  - X：六宝石射线（30s CD）
  *  - C：打响指（5 分钟 CD，使用后显著标记“已使用”）
- *  - G：解除灭霸变身（1 秒还原过渡）
+ *  - 使用手中变身器：解除灭霸变身（1 秒还原过渡）
  *  - V / B / R 仍由 ClassSkillsAPI 职业技能栏原生处理，本 HUD 在其正上方绘制同风格第二排 3 格
  *  - 变身及过渡期间本地同步拦截 1~9 快捷栏数字键与 F 副手交换键，并给出动作栏提示 + 音效
  */
@@ -57,8 +60,6 @@ public final class ThanosClientKeys {
             "key.thanos.beam", THANOS_CTX, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, "key.categories.thanos");
     public static final KeyMapping KEY_SNAP = new KeyMapping(
             "key.thanos.snap", THANOS_CTX, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, "key.categories.thanos");
-    public static final KeyMapping KEY_UNTRANSFORM = new KeyMapping(
-            "key.thanos.untransform", THANOS_CTX, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "key.categories.thanos");
 
     private static final ResourceLocation ICON_REALITY = ThanosMod.rl("textures/gui/reality_stone.png");
     private static final ResourceLocation ICON_BEAM    = ThanosMod.rl("textures/gui/six_beam.png");
@@ -72,7 +73,6 @@ public final class ThanosClientKeys {
         event.register(KEY_REALITY);
         event.register(KEY_BEAM);
         event.register(KEY_SNAP);
-        event.register(KEY_UNTRANSFORM);
     }
 
     public static void registerOverlays(RegisterGuiOverlaysEvent event) {
@@ -123,9 +123,9 @@ public final class ThanosClientKeys {
             header = "§e解除过渡中...";
         } else if (entry.isTimeForesightActive(now)) {
             int sec = (int) Math.ceil((entry.timeBuffEndTick - now) / 20.0D);
-            header = "§a预知生效 " + sec + "s §7[" + shortKeyLabel(KEY_UNTRANSFORM) + "解]";
+            header = "§a预知生效 " + sec + "s §7[" + mc.options.keyUse.getTranslatedKeyMessage().getString() + "解]";
         } else {
-            header = "§d灭霸宝石 §7[" + shortKeyLabel(KEY_UNTRANSFORM) + "解]";
+            header = "§d灭霸宝石 §7[" + mc.options.keyUse.getTranslatedKeyMessage().getString() + "解]";
         }
         gg.drawString(font, header, baseX, baseY - 10, accent, true);
 
@@ -190,19 +190,51 @@ public final class ThanosClientKeys {
     @Mod.EventBusSubscriber(modid = ThanosMod.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
     public static final class ForgeEvents {
 
+        private static LocalPlayer lastPlayer;
+        private static boolean useLatch;
+        private static boolean routeDeviceUse(Minecraft mc) {
+            LocalPlayer p = mc.player;
+            if (p == null || p.isSpectator() || mc.screen != null || !mc.isWindowActive()) return false;
+            InteractionHand hand = p.getMainHandItem().is(ThanosMod.MORPHER.get()) ? InteractionHand.MAIN_HAND
+                    : p.getOffhandItem().is(ThanosMod.MORPHER.get()) ? InteractionHand.OFF_HAND : null;
+            if (hand == null) return false;
+            if (!useLatch) {
+                useLatch = true;
+                ModPackets.CHANNEL.sendToServer(new ThanosUntransformPacket(hand,
+                        ThanosMorphStorage.isSessionMorpher(p.getItemInHand(hand))));
+            }
+            return true;
+        }
+
+        @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+        public static void onUse(InputEvent.InteractionKeyMappingTriggered event) {
+            Minecraft mc = Minecraft.getInstance();
+            if (event.isUseItem() && routeDeviceUse(mc)) {
+                event.setSwingHand(false);
+                event.setCanceled(true);
+            }
+        }
+
         @SubscribeEvent
         public static void onClientTick(TickEvent.ClientTickEvent event) {
             if (event.phase != TickEvent.Phase.END) return;
             Minecraft mc = Minecraft.getInstance();
             LocalPlayer p = mc.player;
+            if (lastPlayer != p) { lastPlayer = p; useLatch = false; }
             if (p == null) return;
+            if (!mc.options.keyUse.isDown()) useLatch = false;
+            else if (!useLatch) {
+                // Epic Fight may consume vanilla Use before the interaction event is fired.
+                routeDeviceUse(mc);
+                // Switching to the device while already holding Use is not a fresh press.
+                useLatch = true;
+            }
 
             ClientThanosState.Entry entry = ClientThanosState.get(p.getUUID());
             if (entry == null || (!entry.transformed && !entry.untransforming)) {
                 while (KEY_REALITY.consumeClick()) {}
                 while (KEY_BEAM.consumeClick()) {}
                 while (KEY_SNAP.consumeClick()) {}
-                while (KEY_UNTRANSFORM.consumeClick()) {}
                 return;
             }
 
@@ -230,11 +262,10 @@ public final class ThanosClientKeys {
                 while (KEY_REALITY.consumeClick()) {}
                 while (KEY_BEAM.consumeClick()) {}
                 while (KEY_SNAP.consumeClick()) {}
-                while (KEY_UNTRANSFORM.consumeClick()) {}
                 return;
             }
 
-            // 2. 派发第二排 3 键技能与 G 键解除
+            // 2. 派发第二排 3 键技能
             while (KEY_REALITY.consumeClick()) {
                 ModPackets.CHANNEL.sendToServer(new ThanosCastExtraPacket(ThanosCastExtraPacket.SLOT_REALITY));
             }
@@ -243,9 +274,6 @@ public final class ThanosClientKeys {
             }
             while (KEY_SNAP.consumeClick()) {
                 ModPackets.CHANNEL.sendToServer(new ThanosCastExtraPacket(ThanosCastExtraPacket.SLOT_SNAP));
-            }
-            while (KEY_UNTRANSFORM.consumeClick()) {
-                ModPackets.CHANNEL.sendToServer(new ThanosUntransformPacket());
             }
         }
 

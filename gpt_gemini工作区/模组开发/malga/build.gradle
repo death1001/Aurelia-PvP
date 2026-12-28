@@ -1,0 +1,90 @@
+plugins {
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+version = '0.7.1'
+group = 'pvp.malga'
+archivesBaseName = 'malga'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+}
+
+repositories {
+    flatDir { dirs '../../../mods' }
+    maven { url = 'https://maven.aliyun.com/repository/public' }
+    maven { url = 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+    maven { url = 'https://maven.minecraftforge.net/' }
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroup 'software.bernie.geckolib' }
+    }
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
+    compileOnly fg.deobf('local:aaa_particles-forge-1.20.1:2.2.3')
+    implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.20.1:4.8.6')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+jar {
+    manifest.attributes([
+        'Specification-Title'    : 'malga',
+        'Specification-Vendor'   : 'pvp',
+        'Specification-Version'  : '1',
+        'Implementation-Title'   : project.name,
+        'Implementation-Version' : project.jar.archiveVersion,
+        'Implementation-Vendor'  : 'pvp'
+    ])
+}
+
+jar.finalizedBy('reobfJar')
+
+
+
+if (project.hasProperty('malgaShowcase')) {
+    sourceSets.main.java.setSrcDirs(['src/showcase/java'])
+    tasks.named('jar') { archiveClassifier.set('showcase') }
+} else if (project.hasProperty('starQA')) {
+    sourceSets.main.java.srcDir 'src/starQA/java'
+    tasks.named('jar') { archiveClassifier.set('starqa') }
+} else if (project.hasProperty('combatQA')) {
+    sourceSets.main.java.srcDir 'src/combatQA/java'
+    tasks.named('jar') { archiveClassifier.set('combatqa') }
+}
+if(project.hasProperty('combatTests')){
+    def suite = project.findProperty('stressSuite') ?: (project.hasProperty('starTests') ? 'star/server' : 'combat/server')
+    if (project.hasProperty('stressSuite') && !(suite ==~ /soak-[0-9a-f]{9}\/runtime\/saves\/server/)) throw new GradleException('Invalid private test path')
+    sourceSets {
+        gameTest {
+            compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+            runtimeClasspath += sourceSets.main.runtimeClasspath
+        }
+    }
+    minecraft.runs {
+        gameTestServer {
+            workingDirectory project.file("../../../tools/vfx/.work/malga/${suite}")
+            property 'forge.enabledGameTestNamespaces','malga'
+            mods { malga { source sourceSets.main; source sourceSets.gameTest } }
+        }
+    }
+    tasks.register('stageStructures',Copy){
+        from 'src/gameTest/resources/gameteststructures'
+        into "../../../tools/vfx/.work/malga/${suite}/gameteststructures"
+    }
+    tasks.matching {it.name=='runGameTestServer'}.configureEach { dependsOn 'stageStructures' }
+}
+
+if(project.hasProperty('courtProbe')){
+    sourceSets.main.java.setSrcDirs(['src/courtProbe/java'])
+    sourceSets.main.resources.setSrcDirs(['src/courtProbe/resources'])
+    tasks.named('jar'){archiveClassifier.set('probe')}
+}

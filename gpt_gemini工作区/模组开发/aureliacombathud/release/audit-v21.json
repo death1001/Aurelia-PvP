@@ -1,0 +1,33 @@
+{
+  "sha256": "C635078F48F1245B3EAA39F8A51BFF5D3D1A13600B4370C4C3C05F61A7B51C9C",
+  "bytes": 51072,
+  "qaLeak": 0,
+  "entries": [
+    "META-INF/",
+    "META-INF/MANIFEST.MF",
+    "META-INF/mods.toml",
+    "pack.mcmeta",
+    "pvp/",
+    "pvp/hud/",
+    "pvp/hud/CombatHud.class",
+    "pvp/hud/client/",
+    "pvp/hud/client/BattlePanel$Layout.class",
+    "pvp/hud/client/BattlePanel$Registration.class",
+    "pvp/hud/client/BattlePanel$Stats.class",
+    "pvp/hud/client/BattlePanel.class",
+    "pvp/hud/client/PanelGeometry$HealthParts.class",
+    "pvp/hud/client/PanelGeometry$Rect.class",
+    "pvp/hud/client/PanelGeometry.class",
+    "pvp/hud/client/SkillBridge$Atlas.class",
+    "pvp/hud/client/SkillBridge$Profession.class",
+    "pvp/hud/client/SkillBridge$Slot.class",
+    "pvp/hud/client/SkillBridge$State.class",
+    "pvp/hud/client/SkillBridge$Track.class",
+    "pvp/hud/client/SkillBridge$Transform.class",
+    "pvp/hud/client/SkillBridge.class",
+    "pvp/hud/client/TransformBridge.class",
+    "pvp/hud/client/WeaponBridge.class"
+  ],
+  "validatedClient": "0.2.0 actual visual pass; 0.2.1 ceil/fail-open patch math+compile only",
+  "installed": false
+}

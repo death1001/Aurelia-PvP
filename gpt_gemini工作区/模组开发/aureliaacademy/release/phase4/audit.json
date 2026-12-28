@@ -1,0 +1,14 @@
+{
+  "size": 99596,
+  "sha256": "740EE2A99BB92FB5C40169F0C9DDD8A2B54CB5DBC22CD7D65DF32A0BC7C6766E",
+  "releaseClassCount": 29,
+  "phase4ClientEntries": [
+    "pvp/academy/client/AcademyGuide.class",
+    "pvp/academy/client/GuideScreen.class",
+    "pvp/academy/client/GuideText$Cue.class",
+    "pvp/academy/client/GuideText$Goal.class",
+    "pvp/academy/client/GuideText.class"
+  ],
+  "qaLeakCount": 0,
+  "installed_formal": false
+}

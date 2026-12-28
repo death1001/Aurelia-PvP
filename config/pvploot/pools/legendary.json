@@ -236,6 +236,40 @@
         { "item": "aureliacurios:crimson_bounty_charm", "weight": 5, "minCount": 1, "maxCount": 1 },
         { "item": "aureliacurios:concord_sigil", "weight": 5, "minCount": 1, "maxCount": 1 }
       ]
+    },
+    {
+      "_comment": "[11. 现代枪械] 金箱 60% 概率刷出 1 把 TaCZ 裸枪（常规枪预装；新增游戏内火箭筒/榴弹发射器为单次装填，转轮机枪使用背包弹药）",
+      "chance": 0.6,
+      "minRolls": 1,
+      "maxRolls": 1,
+      "unique": true,
+      "entries": [
+        { "item": "tacz:modern_kinetic_gun", "weight": 18, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:ai_awp\",GunCurrentAmmoCount:5,HasBulletInBarrel:1b,GunFireMode:\"SEMI\"}" },
+        { "item": "tacz:modern_kinetic_gun", "weight": 18, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:m700\",GunCurrentAmmoCount:5,HasBulletInBarrel:1b,GunFireMode:\"SEMI\"}" },
+        { "item": "tacz:modern_kinetic_gun", "weight": 16, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:svd\",GunCurrentAmmoCount:10,HasBulletInBarrel:1b,GunFireMode:\"SEMI\"}" },
+        { "item": "tacz:modern_kinetic_gun", "weight": 18, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:scar_h\",GunCurrentAmmoCount:20,HasBulletInBarrel:1b,GunFireMode:\"AUTO\"}" },
+        { "item": "tacz:modern_kinetic_gun", "weight": 15, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:m249\",GunCurrentAmmoCount:75,HasBulletInBarrel:1b,GunFireMode:\"AUTO\"}" },
+        { "item": "tacz:modern_kinetic_gun", "weight": 15, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:pkm\",GunCurrentAmmoCount:75,HasBulletInBarrel:1b,GunFireMode:\"AUTO\"}" },
+        { "item": "tacz:modern_kinetic_gun", "weight": 4, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:rpg7\",GunCurrentAmmoCount:1,HasBulletInBarrel:0b,GunFireMode:\"SEMI\"}" },
+        { "item": "tacz:modern_kinetic_gun", "weight": 6, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:m320\",GunCurrentAmmoCount:1,HasBulletInBarrel:0b,GunFireMode:\"SEMI\"}" },
+        { "item": "tacz:modern_kinetic_gun", "weight": 5, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:minigun\",GunCurrentAmmoCount:0,HasBulletInBarrel:0b,GunFireMode:\"AUTO\"}" }
+      ]
+    },
+    {
+      "_comment": "[12. 枪械弹药] 金箱 80% 概率刷出 1~2 份对应游戏弹药",
+      "chance": 0.8,
+      "minRolls": 1,
+      "maxRolls": 2,
+      "unique": true,
+      "entries": [
+        { "item": "tacz:ammo", "weight": 16, "minCount": 10, "maxCount": 20, "nbt": "{AmmoId:\"tacz:338\"}" },
+        { "item": "tacz:ammo", "weight": 14, "minCount": 12, "maxCount": 24, "nbt": "{AmmoId:\"tacz:30_06\"}" },
+        { "item": "tacz:ammo", "weight": 16, "minCount": 30, "maxCount": 60, "nbt": "{AmmoId:\"tacz:762x54\"}" },
+        { "item": "tacz:ammo", "weight": 14, "minCount": 24, "maxCount": 48, "nbt": "{AmmoId:\"tacz:308\"}" },
+        { "item": "tacz:ammo", "weight": 12, "minCount": 45, "maxCount": 60, "nbt": "{AmmoId:\"tacz:556x45\"}" },
+        { "item": "tacz:ammo", "weight": 8, "minCount": 2, "maxCount": 3, "nbt": "{AmmoId:\"tacz:rpg_rocket\"}" },
+        { "item": "tacz:ammo", "weight": 10, "minCount": 3, "maxCount": 5, "nbt": "{AmmoId:\"tacz:40mm\"}" }
+      ]
     }
   ],
   "entries": [

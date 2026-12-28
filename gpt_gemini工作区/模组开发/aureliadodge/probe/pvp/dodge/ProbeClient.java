@@ -9,15 +9,16 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.client.event.InputEvent;
 import org.lwjgl.glfw.GLFW;
 import java.io.File;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
 @Mod.EventBusSubscriber(modid=Dodge.ID,value=Dist.CLIENT) public final class ProbeClient{
- static int count=0;static final File out=new File(System.getProperty("taotie.vfx.capture","."));
- @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){if(!Boolean.getBoolean("dodge.qa")||e.phase!=TickEvent.Phase.END)return;var m=Minecraft.getInstance();if(m.player==null||m.level==null||m.screen!=null||!Client.enabled||!m.isWindowActive())return;count++;
- if(count==460){m.options.setCameraType(CameraType.THIRD_PERSON_BACK);MinecraftForge.EVENT_BUS.post(new InputEvent.Key(GLFW.GLFW_KEY_LEFT_ALT,0,GLFW.GLFW_PRESS,0));}
- if(count>=461&&count<=467){MinecraftForge.EVENT_BUS.post(new InputEvent.Key(GLFW.GLFW_KEY_LEFT_ALT,0,GLFW.GLFW_REPEAT,0));System.out.println("DODGE_QA clientstep "+count+" pos="+m.player.position()+" echoes="+Echo.frames.size()+" debt="+Client.debt);if(count==465)shot(m,"thirdperson.png");}
- if(count==469)MinecraftForge.EVENT_BUS.post(new InputEvent.Key(GLFW.GLFW_KEY_LEFT_ALT,0,GLFW.GLFW_RELEASE,0));
- if(count==490){m.options.setCameraType(CameraType.FIRST_PERSON);MinecraftForge.EVENT_BUS.post(new InputEvent.Key(GLFW.GLFW_KEY_LEFT_ALT,0,GLFW.GLFW_PRESS,0));}
- if(count>=491&&count<=498)System.out.println("DODGE_QA firstperson "+count+" pos="+m.player.position()+" echoes="+Echo.frames.size()+" debt="+Client.debt);if(count==494)shot(m,"firstperson.png");
- if(count==496)MinecraftForge.EVENT_BUS.post(new InputEvent.Key(GLFW.GLFW_KEY_LEFT_ALT,0,GLFW.GLFW_RELEASE,0));
- if(count==520)m.stop();}
- static void shot(Minecraft m,String name){Screenshot.grab(out,name,m.getMainRenderTarget(),msg->System.out.println("DODGE_CAPTURE "+msg.getString()));}
+ static int count=0;static float before;static double z;static final File out=new File(System.getProperty("taotie.vfx.capture","."));
+ static void event(int type){MinecraftForge.EVENT_BUS.post(new InputEvent.Key(GLFW.GLFW_KEY_LEFT_ALT,0,type,0));}
+ static void check(String key,boolean ok){System.out.println("STAMINA_CLIENT "+key+"="+ok);if(!ok)throw new AssertionError(key);}
+ @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){if(!Boolean.getBoolean("dodge.qa")||e.phase!=TickEvent.Phase.END)return;var m=Minecraft.getInstance();if(m.player==null||m.level==null||m.screen!=null||!Client.enabled||!m.isWindowActive())return;count++;var pp=EpicFightCapabilities.getEntityPatch(m.player,LocalPlayerPatch.class);if(pp==null)return;
+ if(count==320){before=pp.getStamina();z=m.player.getZ();m.options.setCameraType(CameraType.THIRD_PERSON_BACK);event(GLFW.GLFW_PRESS);}
+ if(count>=321&&count<=330){event(GLFW.GLFW_REPEAT);if(count==325)shot(m,"stamina.png");}
+ if(count==331){event(GLFW.GLFW_RELEASE);System.out.println("STAMINA_CLIENT before="+before+" after="+pp.getStamina()+" displacement="+Math.abs(m.player.getZ()-z));check("left_alt_exact_shared_cost",Math.abs(before-pp.getStamina()-Server.cost(pp))<.05);check("dodge_moved",Math.abs(m.player.getZ()-z)>1);}
+ if(count==370)m.stop();}
+ static void shot(Minecraft m,String name){Screenshot.grab(out,name,m.getMainRenderTarget(),msg->System.out.println("STAMINA_CAPTURE "+msg.getString()));}
 }

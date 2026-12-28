@@ -1,0 +1,12 @@
+{
+  "artifact": "release/aureliacombathud-0.4.1-preview.jar",
+  "sha256": "F8AAA809217FB02BC915F111A70ABCC8BAB57EB9814AB0F202509A77D0137E7D",
+  "bytes": 66950,
+  "qaLeak": 0,
+  "validatedClient": true,
+  "installed": false,
+  "rollback": "0.4.0-preview",
+  "clientChecks": 33,
+  "validatedImages": 6,
+  "runtimeCleaned": true
+}

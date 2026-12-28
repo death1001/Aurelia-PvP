@@ -1,1 +1,1 @@
-{"skill.aureliadodge.afterstep":"掠影步","skill.aureliadodge.afterstep.tooltip":"沿移动方向瞬闪；没有方向输入时后撤。可储存两层，每五秒恢复一层。","hud.aureliadodge.charges":"闪避 %s/2"}
+{"skill.aureliadodge.afterstep":"掠影步","skill.aureliadodge.afterstep.tooltip":"沿移动方向瞬闪，无输入时后撤。基础消耗4耐力，按史诗战斗负重修正。与格挡共享耐力。","hud.aureliadodge.stamina":"耐力 %s（闪避 %s）"}

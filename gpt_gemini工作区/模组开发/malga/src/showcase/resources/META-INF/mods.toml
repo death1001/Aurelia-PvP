@@ -1,0 +1,8 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+[[mods]]
+modId="malga"
+version="0.1.0"
+displayName="Malga | Studio"
+description="Static model tests in isolation."

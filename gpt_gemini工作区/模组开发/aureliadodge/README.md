@@ -1,10 +1,6 @@
-# 掠影步（Aurelia Afterstep）v1.0.0
-Minecraft Java 1.20.1 / Forge 47.4.10 / Epic Fight 20.14.17（双端安装）。
-独立模块；不替换依赖 JAR，不要求对局或技能书。玩家原有 Epic Fight DODGE 按键（默认左 Alt）启动；保留玩家自定义键。WASD 相对当前服务器朝向，斜向单位化，无输入后撤。只在地面、未乘骑、未睡眠、非飞行非游泳、Epic Fight 当前可用技能且未锁移动时启动。
-每次 4 格目标位移，6 tick 连续服务器碰撞移动，上限受方块和边境影响；无敌判定从获准时瞬时生效，精确六个世界 tick。消耗一层，容量二，100 tick 依次恢复。计时采用服务器主世界 gameTime 和玩家 NBT，死亡克隆/维度切换/退出清除在途动作，不重置充能。网络注册限定方向，意图只接受方向整数。
-有攻击者归因的普通物理/魔法及自定义源可躲避；明确 BYPASS_DODGE、BYPASSES_INVULNERABILITY、爆炸、未归因环境伤害不拦截。未直接取消其它模组副作用事件；如其它模组直接施加状态而不经过伤害事件，不提供自动免疫。遵循现有 Epic Fight dodge slot disabled，以及服务器 tag 或 persistent bool aureliadodge.disabled（适合特殊 Boss 明确限制闪避的测试/联动）。不强制改变变身状态。
-客户端仅显示皮肤与原版形状盔甲贴图、3 个采样位置的半透明残影（12 tick 消退），非实体、没有生命值或碰撞；复杂自定义盔甲几何、手持物模型不复制。动画重用本机 Epic Fight 四向 step clip 为纯显示，不使用原生 DodgeAnimation 附加伤害免疫与根运动。
-## 编译
-使用 JDK17、本机 Gradle 8.8、ForgeGradle 6.0.54；依赖从正式实例的 mods 目录只读定位。执行 gradle --offline build，产物 build/libs/aureliadodge-1.0.0.jar。正式安装包不含可选 probe；服务器与客户端使用同 JAR。请从备份好的实例中自行安装，未自动复制进正式 mods。
-## 验收
-qa/RulesRegression.java 纯数学回归（698 项）。另可用 -Pprobe 构建 opt-in QA 包，再以 -Ddodge.qa=true 启动隔离实机（不要在生产实例使用此测试 JAR）。QA 工具复用项目下的无光影启动器并排除 Photon，仅在独立副本创建测试地面/攻击者。qa 目录内保存实测证据；真人网络抖动、整合包全部自定义 Boss 兼容需本地多人验收。
+# 掠影步 · Aurelia Afterstep 1.1.0
+Minecraft Java 1.20.1 / Forge 47.4.10 / Epic Fight 20.14.17。双方安装同版本。
+**原生耐力资源**：基础4点（原版 Roll 的消耗），按 Epic Fight 负重修正计算实际值，最低4点；普通角色默认最大耐力15。消耗/格挡共享 Epic Fight PlayerPatch.STAMINA 同步数据。成功施放 resetActionTick，沿用原生30 tick等待及自然恢复；不更改格挡、全局恢复或其他技能。没有旧两层充能与五秒冷却。战斗模式使用 Epic Fight 原生耐力条；普通模式只读反馈当前/最大与实际消耗。
+默认左 Alt（沿用原 Epic Fight 键位配置），WASD 方向，无输入后撤。原本已安装版本的地面4格、空中2.4格、5tick曲线+carry和残影保持不变。获准后0前摇；6 tick免伤窗口、8 tick最短施放间隔（结束后留2tick空档）；原生攻击者归因的物理/魔法可躲避，虚空、管理命令、爆炸、环境、BYPASS_DODGE不误挡。失败不扣；已成功的请求序号拒绝重放；所有消耗在服务端完成，客户端不得修改耐力授权。登出记录原生耐力与等待值供重登恢复，不另设并行能量池。普通换维度/死亡清理在途动作；不改原生死亡耐力规则。手感与本机已有版本一致；实际跨机延迟仍待测。
+学院0.3.1同时适配：成功施放计数仅为课程证明（非资源），保留位移实证；进入实训临时借满原生耐力，离开恢复入场前耐力及再生等待。
+详情见 qa/STAMINA-REPORT.md。

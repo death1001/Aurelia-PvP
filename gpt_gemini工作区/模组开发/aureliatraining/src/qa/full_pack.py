@@ -23,16 +23,14 @@ base=v.ROOT/'gpt_gemini工作区/模组开发'
 old=v.prepare_sandbox
 def prep(s,m,w,g,*extra):
     old(s,m,w,g,*extra)
-    for d in ['dimensions/aurelia/training_ground','datapacks/AureliaTraining','datapacks/AlbaHall']:shutil.copytree(src/d,s/'saves'/w/d,dirs_exist_ok=True)
-    for f in (v.ROOT/'mods').glob('*.jar'):
-        if not f.name.startswith('aureliatraining-'): shutil.copy2(f,s/'mods'/f.name)
+    for d in ['dimensions/aurelia/training_ground','datapacks/AureliaTraining','datapacks/AlbaHall']:shutil.copytree(src/d,s/'saves'/w/d,dirs_exist_ok=True,ignore=shutil.ignore_patterns('DistantHorizons*','session.lock','playerdata'))
     for d in ['kubejs','config/pvploot','config/puffish_skills','defaultconfigs']:
         if (v.ROOT/d).exists():shutil.copytree(v.ROOT/d,s/d,dirs_exist_ok=True)
     for f in (v.ROOT/'config').glob('*-common.toml'):shutil.copy2(f,s/'config'/f.name)
     for f in (src/'serverconfig').glob('*.toml'):
         (s/'saves'/w/'serverconfig').mkdir(exist_ok=True)
         shutil.copy2(f,s/'saves'/w/'serverconfig'/f.name)
-    shutil.copy2(base/'aureliacurios/build/libs/aureliacurios-1.0.0.jar',s/'mods/aureliacurios-1.0.0.jar')
+
     installed = {f.name for f in (v.ROOT/'mods').glob('*.jar') if not f.name.startswith('aureliatraining-')}
     loaded = {f.name for f in (s/'mods').glob('*.jar')}
     if loaded != installed | {m.name}:
@@ -53,9 +51,18 @@ def main():
     jar = base/"aureliatraining/build/libs/aureliatraining-1.4.1-qa.jar"
     if not jar.is_file():
         parser.error("Build the QA jar with -PtrainingQA first")
+    # Explicitly size the additional selected map and config copies before launch.
+    selected = [src/d for d in ['dimensions/aurelia/training_ground','datapacks/AureliaTraining','datapacks/AlbaHall','serverconfig']]
+    selected += [v.ROOT/d for d in ['kubejs','config/pvploot','config/puffish_skills','defaultconfigs']]
+    extra_bytes = sum(v.safety.scan(p) for p in selected if p.exists())
+    extra_bytes += sum(p.stat().st_size for p in (v.ROOT/'config').glob('*-common.toml'))
+    reserve = (extra_bytes + v.safety.MIB - 1)//v.safety.MIB + 16
     v.prepare_sandbox = prep
     sys.argv = ["qa", "--mod-jar", str(jar), "--out", str(target), "--sandbox", str(target),
-                "--timeout", "290", "--world", "training_stage"]
+                "--timeout", "290", "--world", "training_stage", "--full-pack", "--full-map",
+                "--reason", "Training integration requires selected training dimension and complete mod pack",
+                "--replace-prefix", "aureliatraining-", "--projected-extra-mib", str(reserve),
+                "--extra-mod", str(base/'aureliacurios/build/libs/aureliacurios-1.0.0.jar')]
     rc = v.main()
     if rc:
         return rc

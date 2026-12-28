@@ -4,6 +4,28 @@
 
 所有示例从实例根目录运行。工具路径、版本和本机已验证文件的 SHA-256 基线集中于 [vfx_env.json](../tools/vfx/vfx_env.json)。Python 依赖为 NumPy、Pillow、nbtlib。换机器只调整配置中的路径。升级工具先核对来源和版本，单独评审基线变更，禁止遇到哈希不符就自动更新。
 
+## 第零步　隔离实例与磁盘预算（硬性闸门）
+
+中央启动器默认生成种子 20261228 的 Y=80 平坦石基测试世界，不读/复制正式世界或旧 saves/test。现有 Forge libraries、assets、natives 共享，模组依赖只复制轻量白名单和指定 QA JAR，不装 Distant Horizons；renderDistance=4、simulationDistance=5，无光影，保留完整渲染优化栈。临时世界每次新建、同一全局跨进程客户端锁保证只运行一套客户端；如果玩家/其他 Agent 的 MC 已在运行则拒绝。双画质依次运行。复制前检查预计用量、空闲地板及路径（含 symlink/junction）；持续监测实际用量、截图数与空间。默认 20 GiB 空闲下限、1536 MiB 单次临时预算、96 张 PNG、128 MiB 截图预算。超限终止**本次**自有客户端并保留预算内证据，返回非零。每次输出 disk_postflight.json，记录模式、预检/清理后空间、捕获数和清理标记。
+
+- --out 必须是全新的项目 QA 证据目录；--sandbox 可省略，自动创建一次性运行目录（旧复用目录不得覆盖）。目录限制为 tools/vfx/.work 或单模块 qa/run/build；路径跨界、链接、已有运行文件一律拒绝。
+- 特定隔离场地：--world-template <已关闭的独立测试世界> --reason "必要性"。仅正式地图相关验收才可加 --full-map，明确选择必要维度/模板；完整整合包加 --full-pack 并注明兼容性目标。自定义 prepare hook 额外复制须声明 --projected-extra-mib；未声明的完整 mod 集被拒绝。平地不能替代地图联机。
+- 真正需要视频连续帧才加 --sequence --reason "..." --max-screenshots <N> --evidence-mib <MiB>（上限 1500 / 768）。记录逐帧 CSV，优先保留精选帧、紧凑视频/日志，归档校验后删除重复原图。超限结果不能标为验收成功。
+- --keep-sandbox-saves 已废弃；正常退出、异常、超时或 Ctrl+C 一律清理本次运行状态；如果异常断电，OS 锁自动释放，超过 24 小时且进程确已结束的自有默认实例才自动回收。未知旧目录不猜测删除。不得接受未授权 EULA；禁止擅停他人的游戏。
+- 本流程不触碰正式 saves、mods、配置和原始美术，也不自动发布；不跑 Photon 光影。真实地图/完整整合包、多人性能等各自独立记录。
+
+
+### 磁盘闸门验收（2026-12-28）
+
+运行 `python -B tools/vfx/test_vfx_sandbox.py`：12 项，11 通过，1 项因 Windows 不允许创建符号链接跳过；另有实际 Windows junction 拒绝通过。包括跨进程锁、空间预算拒绝、目录边界、已存在文件拒绝、占用中的 session.lock 拒绝、固定地图、截图上限、异常及遗留实例安全清理。已接入 vfx_check.py 回归。
+
+已用既有 Gaze QA JAR 在新世界 GazeTrial 实机跑通：
+- 旧测试驱动使用错误 world 名称时启动成功但 120s 超时，退出非零，52,376,156 字节临时状态已清，0 张图片，`qa-disk-smoke-20261228-152117/disk_postflight.json`。
+- Fancy：20 模组，7 张实机图，2,185,754 字节证据，58,572,266 字节运行状态清理，返回 0；`qa-disk-capture-20261228-152340/disk_postflight.json`。
+- Fabulous：20 模组，7 张实机图，2,193,402 字节证据，58,571,209 字节运行状态清理，返回 0；`qa-disk-final-20261228-152659/disk_postflight.json`。运行日志证实 simulationDistance=5、实际登录平坦场地，SKYQA 完成 115 次采样。以上路径均相对 tools/vfx/.work；临时 runs 目录最终为空。均未启用光影。
+- 只验证中央隔离流程、平地客户端和该 QA 捕获入口；不等于已重新验收全模组、各自专服、正式地图或联机延迟。训练场与 Malga 自定义模板包装器已迁移显式参数，下一次各自的 QA 批次再验证。
+
+
 ## 快速回归
 
 ```powershell
@@ -84,7 +106,7 @@ python tools/vfx/vfx_preview.py source/skill.efkproj --out tools/vfx/.work/previ
 python tools/vfx/vfx_ingame_launch.py --mod-jar <showcase-jar> --out tools/vfx/.work/<项目>/ingame --dual-graphics
 ```
 
-1. **同构渲染栈与双画质防回归**：隔离目录 `tools/vfx/.work/vfx_client/` 必须加载正式实例的渲染优化模组并同步 `config/`，严禁在剔除 `Embeddium/Oculus/ImmediatelyFast` 的“裸奔沙箱”里宣告验收通过；涉及 `AAA Particles` / 自定义 FBO / Mixin 渲染时必须双测 `graphicsMode:1` 与 `graphicsMode:2`（防止 Fabulous 透明合成通道导致离屏 FBO 丢弃或深度错乱）。
+1. **同构渲染栈与双画质防回归**：中央启动器分配的隔离目录 必须加载正式实例的渲染优化模组并同步 `config/`，严禁在剔除 `Embeddium/Oculus/ImmediatelyFast` 的“裸奔沙箱”里宣告验收通过；涉及 `AAA Particles` / 自定义 FBO / Mixin 渲染时必须双测 `graphicsMode:1` 与 `graphicsMode:2`（防止 Fabulous 透明合成通道导致离屏 FBO 丢弃或深度错乱）。
 2. **逐技原图目视核验（禁止只看退出码 `0`）**：必须逐张查看每个技能的真实截图，对照检查：
    - 第三人称主轮廓饱满度与动态辨识度；
    - 冲刺/近身技能的第一人称准星无遮挡、无白屏过曝；

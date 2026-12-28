@@ -106,3 +106,24 @@ shaderpacks/
 /gpt_gemini工作区/模组开发/aureliadodge/qa/captures/
 /gpt_gemini工作区/模组开发/aureliadodge/qa/classes/
 /gpt_gemini工作区/模组开发/aureliadodge/release-*/
+
+# Malga editable studio masters and reviewed plates
+!/gpt_gemini工作区/模组开发/malga/art/Malga.bbmodel
+!/gpt_gemini工作区/模组开发/malga/art/Malga.blend
+!/gpt_gemini工作区/模组开发/malga/art/Malga.glb
+!/gpt_gemini工作区/模组开发/malga/previews/**/*.png
+!/gpt_gemini工作区/模组开发/malga/previews/index.html
+!/gpt_gemini工作区/模组开发/malga/previews/motion/index.html
+!/gpt_gemini工作区/模组开发/malga/previews/motion/*.mp4
+
+# Keep authored runtime shaders and Whitecourt's deployable structure tiles.
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/*.fsh
+!/gpt_gemini工作区/模组开发/*/src/**/resources/**/*.vsh
+!/gpt_gemini工作区/模组开发/aureliaacademy/architecture/out/Whitecourt_1.20.1/data/whitecourt/structures/*.nbt
+
+# Keep generated QA evidence out of Git; retain it locally per the VFX workflow.
+/gpt_gemini工作区/模组开发/malga/previews/
+/gpt_gemini工作区/模组开发/aureliaacademy/architecture/out/preview/
+/gpt_gemini工作区/模组开发/aureliaacademy/qa/*/disk_postflight.json
+/gpt_gemini工作区/模组开发/aureliacombathud/qa/*/disk_postflight.json
+/gpt_gemini工作区/模组开发/aureliadodge/qa/*/disk_postflight.json

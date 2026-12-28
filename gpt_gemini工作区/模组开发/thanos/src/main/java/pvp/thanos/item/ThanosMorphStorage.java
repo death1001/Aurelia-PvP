@@ -98,7 +98,19 @@ public final class ThanosMorphStorage {
     private ThanosMorphStorage() {}
 
     public static boolean locked(ItemStack s) {
-        return !s.isEmpty() && s.getItem() instanceof ThanosArmorItem;
+        return !s.isEmpty() && (s.getItem() instanceof ThanosArmorItem || isSessionMorpher(s));
+    }
+
+    public static boolean isSessionMorpher(ItemStack s) {
+        return s.is(ThanosMod.MORPHER.get()) && s.hasTag() && s.getTag().getBoolean(BOUND)
+                && s.getTag().hasUUID(TOKEN);
+    }
+
+    private static ItemStack control(UUID token) {
+        ItemStack s = new ItemStack(ThanosMod.MORPHER.get());
+        s.getOrCreateTag().putBoolean(BOUND, true);
+        s.getOrCreateTag().putUUID(TOKEN, token);
+        return s;
     }
 
     public static Item pieceFor(EquipmentSlot slot) {
@@ -122,7 +134,8 @@ public final class ThanosMorphStorage {
             notifyBlocked(p);
             return;
         }
-        if (!p.isAlive() || p.isSpectator() || device.getCount() != 1) return;
+        if (!p.isAlive() || p.isSpectator() || device.getCount() != 1 || !device.is(ThanosMod.MORPHER.get())
+                || isSessionMorpher(device) || (p.getMainHandItem() != device && p.getOffhandItem() != device)) return;
         enterMorph(p, true);
     }
 
@@ -150,6 +163,7 @@ public final class ThanosMorphStorage {
         inv.offhand.set(0, ItemStack.EMPTY);
 
         UUID token = UUID.randomUUID();
+        inv.items.set(lockedSlot, control(token));
         for (EquipmentSlot slot : ARMOR_SLOTS) {
             ItemStack piece = new ItemStack(pieceFor(slot));
             piece.getOrCreateTag().putBoolean(BOUND, true);
@@ -160,7 +174,7 @@ public final class ThanosMorphStorage {
         ThanosAbilities.activateTransformed(p, token, lockedSlot);
         p.inventoryMenu.broadcastChanges();
         p.sendSystemMessage(Component.literal(
-                "§d已进入灭霸【宝石形态】！主副手已锁定为空，外置武器与消耗品全部禁用；使用 §eV/B/R/Z/X/C §d释放六宝石技能，按 §eG §d键解除变身。"));
+                "§d已进入灭霸【宝石形态】！主手锁定为变身器，外置武器与消耗品禁用；使用 §eV/B/R/Z/X/C §d释放技能，再次使用手中变身器解除。"));
     }
 
     /** 校验会话与绑定战甲完整性。 */
@@ -177,15 +191,15 @@ public final class ThanosMorphStorage {
     }
 
     /** 若被容器 Shift 点击等意外放入主手/副手，无损移至背包其他空位（绝不在 tick 中删除玩家物品）。 */
-    public static void keepHandsClearSafe(ServerPlayer p, int lockedSlot) {
+    public static void keepHandsClearSafe(ServerPlayer p, int lockedSlot, UUID token) {
         Inventory inv = p.getInventory();
         if (inv.selected != lockedSlot) {
             inv.selected = lockedSlot;
         }
         ItemStack strayMain = inv.items.get(lockedSlot);
-        if (!strayMain.isEmpty()) {
-            inv.items.set(lockedSlot, ItemStack.EMPTY);
-            stashStrayIntoBackpack(p, strayMain, lockedSlot);
+        if (token != null && (!isSessionMorpher(strayMain) || !token.equals(strayMain.getTag().getUUID(TOKEN)))) {
+            inv.items.set(lockedSlot, control(token));
+            if (!strayMain.isEmpty() && !isSessionMorpher(strayMain)) stashStrayIntoBackpack(p, strayMain, lockedSlot);
         }
         ItemStack strayOff = inv.offhand.get(0);
         if (!strayOff.isEmpty()) {
@@ -234,11 +248,11 @@ public final class ThanosMorphStorage {
     private static void stripBoundArmor(ServerPlayer p) {
         Inventory inv = p.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
-            if (inv.getItem(i).getItem() instanceof ThanosArmorItem) {
+            if (locked(inv.getItem(i))) {
                 inv.setItem(i, ItemStack.EMPTY);
             }
         }
-        if (p.containerMenu.getCarried().getItem() instanceof ThanosArmorItem) {
+        if (locked(p.containerMenu.getCarried())) {
             p.containerMenu.setCarried(ItemStack.EMPTY);
         }
     }
@@ -362,7 +376,7 @@ public final class ThanosMorphStorage {
         Player p = e.getEntity();
         if (!ThanosAbilities.isWeaponLocked(p)) return;
         // 仅放行灭霸空手本体攻击；若主手有任何外置物品则拦截取消
-        if (!p.getMainHandItem().isEmpty()) {
+        if (!p.getMainHandItem().isEmpty() && !isSessionMorpher(p.getMainHandItem())) {
             e.setCanceled(true);
             notifyBlocked(p);
         }

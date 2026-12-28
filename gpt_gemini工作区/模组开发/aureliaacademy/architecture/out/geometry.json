@@ -1,0 +1,965 @@
+{
+  "cells": 2217600,
+  "nonAir": 583391,
+  "blocks": {
+    "minecraft:deepslate_bricks": 67050,
+    "minecraft:stone_bricks": 333660,
+    "minecraft:polished_diorite": 37842,
+    "minecraft:polished_deepslate": 34650,
+    "minecraft:quartz_bricks": 53010,
+    "minecraft:smooth_stone": 15445,
+    "minecraft:andesite": 5394,
+    "minecraft:smooth_quartz": 8162,
+    "minecraft:chiseled_quartz_block": 1188,
+    "minecraft:blue_stained_glass": 76,
+    "minecraft:light_blue_stained_glass": 1378,
+    "minecraft:smooth_quartz_slab[type=bottom,waterlogged=false]": 286,
+    "minecraft:quartz_pillar": 2212,
+    "minecraft:quartz_slab[type=bottom,waterlogged=false]": 640,
+    "minecraft:cyan_stained_glass": 350,
+    "minecraft:deepslate_tiles": 5874,
+    "minecraft:cut_copper": 179,
+    "minecraft:lightning_rod[facing=up,powered=false,waterlogged=false]": 10,
+    "minecraft:dark_oak_planks": 5396,
+    "minecraft:green_terracotta": 53,
+    "minecraft:sea_lantern": 67,
+    "minecraft:blue_terracotta": 1637,
+    "minecraft:deepslate_tile_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]": 990,
+    "minecraft:deepslate_tile_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]": 990,
+    "minecraft:chain[axis=y,waterlogged=false]": 84,
+    "minecraft:lantern[hanging=true,waterlogged=false]": 36,
+    "minecraft:moss_block": 1023,
+    "minecraft:green_wool": 150,
+    "minecraft:red_terracotta": 53,
+    "minecraft:stripped_spruce_log": 6,
+    "minecraft:target": 6,
+    "minecraft:spruce_slab[type=bottom,waterlogged=false]": 36,
+    "minecraft:purple_terracotta": 49,
+    "minecraft:red_glazed_terracotta": 9,
+    "minecraft:blue_glazed_terracotta": 15,
+    "minecraft:yellow_glazed_terracotta": 15,
+    "minecraft:green_glazed_terracotta": 9,
+    "minecraft:yellow_terracotta": 107,
+    "minecraft:polished_blackstone_button[face=floor,facing=north,powered=false]": 2,
+    "minecraft:anvil": 2,
+    "minecraft:cyan_terracotta": 111,
+    "minecraft:spruce_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]": 20,
+    "minecraft:spruce_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]": 20,
+    "minecraft:smooth_sandstone": 3618,
+    "minecraft:cut_sandstone": 16,
+    "minecraft:polished_andesite": 128,
+    "minecraft:azure_bluet": 36,
+    "minecraft:blue_orchid": 36,
+    "minecraft:flowering_azalea": 0,
+    "minecraft:oak_leaves[persistent=true]": 0,
+    "minecraft:water[level=0]": 56,
+    "minecraft:cyan_glazed_terracotta": 9,
+    "minecraft:blue_concrete": 240,
+    "minecraft:white_terracotta": 24,
+    "minecraft:stripped_dark_oak_log[axis=z]": 264,
+    "minecraft:spruce_log": 40,
+    "minecraft:spruce_leaves[persistent=true]": 320,
+    "minecraft:azalea_leaves[persistent=true]": 312
+  },
+  "reachableFloorCells": 28787,
+  "debug": {},
+  "tiles": [
+    {
+      "key": "t_0_0_0",
+      "pos": [
+        304,
+        208,
+        -79
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 15216
+    },
+    {
+      "key": "t_32_0_0",
+      "pos": [
+        336,
+        208,
+        -79
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 16387
+    },
+    {
+      "key": "t_64_0_0",
+      "pos": [
+        368,
+        208,
+        -79
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 16864
+    },
+    {
+      "key": "t_96_0_0",
+      "pos": [
+        400,
+        208,
+        -79
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 16817
+    },
+    {
+      "key": "t_128_0_0",
+      "pos": [
+        432,
+        208,
+        -79
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 16301
+    },
+    {
+      "key": "t_160_0_0",
+      "pos": [
+        464,
+        208,
+        -79
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 16185
+    },
+    {
+      "key": "t_192_0_0",
+      "pos": [
+        496,
+        208,
+        -79
+      ],
+      "sh": [
+        18,
+        32,
+        32
+      ],
+      "count": 8051
+    },
+    {
+      "key": "t_0_0_32",
+      "pos": [
+        304,
+        208,
+        -47
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 15804
+    },
+    {
+      "key": "t_32_0_32",
+      "pos": [
+        336,
+        208,
+        -47
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 18182
+    },
+    {
+      "key": "t_64_0_32",
+      "pos": [
+        368,
+        208,
+        -47
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 17737
+    },
+    {
+      "key": "t_96_0_32",
+      "pos": [
+        400,
+        208,
+        -47
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 17756
+    },
+    {
+      "key": "t_128_0_32",
+      "pos": [
+        432,
+        208,
+        -47
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 18035
+    },
+    {
+      "key": "t_160_0_32",
+      "pos": [
+        464,
+        208,
+        -47
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 18590
+    },
+    {
+      "key": "t_192_0_32",
+      "pos": [
+        496,
+        208,
+        -47
+      ],
+      "sh": [
+        18,
+        32,
+        32
+      ],
+      "count": 8318
+    },
+    {
+      "key": "t_0_0_64",
+      "pos": [
+        304,
+        208,
+        -15
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 16410
+    },
+    {
+      "key": "t_32_0_64",
+      "pos": [
+        336,
+        208,
+        -15
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 18706
+    },
+    {
+      "key": "t_64_0_64",
+      "pos": [
+        368,
+        208,
+        -15
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 17985
+    },
+    {
+      "key": "t_96_0_64",
+      "pos": [
+        400,
+        208,
+        -15
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 18197
+    },
+    {
+      "key": "t_128_0_64",
+      "pos": [
+        432,
+        208,
+        -15
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 18200
+    },
+    {
+      "key": "t_160_0_64",
+      "pos": [
+        464,
+        208,
+        -15
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 18887
+    },
+    {
+      "key": "t_192_0_64",
+      "pos": [
+        496,
+        208,
+        -15
+      ],
+      "sh": [
+        18,
+        32,
+        32
+      ],
+      "count": 8409
+    },
+    {
+      "key": "t_0_0_96",
+      "pos": [
+        304,
+        208,
+        17
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 16423
+    },
+    {
+      "key": "t_32_0_96",
+      "pos": [
+        336,
+        208,
+        17
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 18663
+    },
+    {
+      "key": "t_64_0_96",
+      "pos": [
+        368,
+        208,
+        17
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 18285
+    },
+    {
+      "key": "t_96_0_96",
+      "pos": [
+        400,
+        208,
+        17
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 18480
+    },
+    {
+      "key": "t_128_0_96",
+      "pos": [
+        432,
+        208,
+        17
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 18466
+    },
+    {
+      "key": "t_160_0_96",
+      "pos": [
+        464,
+        208,
+        17
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 18933
+    },
+    {
+      "key": "t_192_0_96",
+      "pos": [
+        496,
+        208,
+        17
+      ],
+      "sh": [
+        18,
+        32,
+        32
+      ],
+      "count": 8665
+    },
+    {
+      "key": "t_0_0_128",
+      "pos": [
+        304,
+        208,
+        49
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 15047
+    },
+    {
+      "key": "t_32_0_128",
+      "pos": [
+        336,
+        208,
+        49
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 16358
+    },
+    {
+      "key": "t_64_0_128",
+      "pos": [
+        368,
+        208,
+        49
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 16181
+    },
+    {
+      "key": "t_96_0_128",
+      "pos": [
+        400,
+        208,
+        49
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 16220
+    },
+    {
+      "key": "t_128_0_128",
+      "pos": [
+        432,
+        208,
+        49
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 16171
+    },
+    {
+      "key": "t_160_0_128",
+      "pos": [
+        464,
+        208,
+        49
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 16462
+    },
+    {
+      "key": "t_192_0_128",
+      "pos": [
+        496,
+        208,
+        49
+      ],
+      "sh": [
+        18,
+        32,
+        32
+      ],
+      "count": 8190
+    },
+    {
+      "key": "t_0_32_0",
+      "pos": [
+        304,
+        240,
+        -79
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 2113
+    },
+    {
+      "key": "t_32_32_0",
+      "pos": [
+        336,
+        240,
+        -79
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 358
+    },
+    {
+      "key": "t_64_32_0",
+      "pos": [
+        368,
+        240,
+        -79
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 854
+    },
+    {
+      "key": "t_96_32_0",
+      "pos": [
+        400,
+        240,
+        -79
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 1508
+    },
+    {
+      "key": "t_128_32_0",
+      "pos": [
+        432,
+        240,
+        -79
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 204
+    },
+    {
+      "key": "t_160_32_0",
+      "pos": [
+        464,
+        240,
+        -79
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 364
+    },
+    {
+      "key": "t_192_32_0",
+      "pos": [
+        496,
+        240,
+        -79
+      ],
+      "sh": [
+        18,
+        32,
+        32
+      ],
+      "count": 1964
+    },
+    {
+      "key": "t_0_32_32",
+      "pos": [
+        304,
+        240,
+        -47
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 727
+    },
+    {
+      "key": "t_32_32_32",
+      "pos": [
+        336,
+        240,
+        -47
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 835
+    },
+    {
+      "key": "t_128_32_32",
+      "pos": [
+        432,
+        240,
+        -47
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 230
+    },
+    {
+      "key": "t_160_32_32",
+      "pos": [
+        464,
+        240,
+        -47
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 964
+    },
+    {
+      "key": "t_192_32_32",
+      "pos": [
+        496,
+        240,
+        -47
+      ],
+      "sh": [
+        18,
+        32,
+        32
+      ],
+      "count": 368
+    },
+    {
+      "key": "t_0_32_64",
+      "pos": [
+        304,
+        240,
+        -15
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 877
+    },
+    {
+      "key": "t_32_32_64",
+      "pos": [
+        336,
+        240,
+        -15
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 951
+    },
+    {
+      "key": "t_128_32_64",
+      "pos": [
+        432,
+        240,
+        -15
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 231
+    },
+    {
+      "key": "t_160_32_64",
+      "pos": [
+        464,
+        240,
+        -15
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 1177
+    },
+    {
+      "key": "t_192_32_64",
+      "pos": [
+        496,
+        240,
+        -15
+      ],
+      "sh": [
+        18,
+        32,
+        32
+      ],
+      "count": 420
+    },
+    {
+      "key": "t_0_32_96",
+      "pos": [
+        304,
+        240,
+        17
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 707
+    },
+    {
+      "key": "t_32_32_96",
+      "pos": [
+        336,
+        240,
+        17
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 816
+    },
+    {
+      "key": "t_128_32_96",
+      "pos": [
+        432,
+        240,
+        17
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 230
+    },
+    {
+      "key": "t_160_32_96",
+      "pos": [
+        464,
+        240,
+        17
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 931
+    },
+    {
+      "key": "t_192_32_96",
+      "pos": [
+        496,
+        240,
+        17
+      ],
+      "sh": [
+        18,
+        32,
+        32
+      ],
+      "count": 362
+    },
+    {
+      "key": "t_0_32_128",
+      "pos": [
+        304,
+        240,
+        49
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 2132
+    },
+    {
+      "key": "t_32_32_128",
+      "pos": [
+        336,
+        240,
+        49
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 366
+    },
+    {
+      "key": "t_64_32_128",
+      "pos": [
+        368,
+        240,
+        49
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 616
+    },
+    {
+      "key": "t_96_32_128",
+      "pos": [
+        400,
+        240,
+        49
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 946
+    },
+    {
+      "key": "t_128_32_128",
+      "pos": [
+        432,
+        240,
+        49
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 196
+    },
+    {
+      "key": "t_160_32_128",
+      "pos": [
+        464,
+        240,
+        49
+      ],
+      "sh": [
+        32,
+        32,
+        32
+      ],
+      "count": 394
+    },
+    {
+      "key": "t_192_32_128",
+      "pos": [
+        496,
+        240,
+        49
+      ],
+      "sh": [
+        18,
+        32,
+        32
+      ],
+      "count": 1969
+    }
+  ],
+  "sha256": "a8468f9b22fc41ef368d3b720e221779666bfbe4ba3faf21e11fea4e40fbf727"
+}

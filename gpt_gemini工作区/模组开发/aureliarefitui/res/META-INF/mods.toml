@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="MIT"
+[[mods]]
+modId="aureliarefitui"
+version="0.2.0"
+displayName="Aurelia Refit UI"
+displayTest="IGNORE_ALL_VERSION"
+description="Contextual native TaCZ reload on the swap-hands key; hide Epic Fight's world guides ONLY while the TaCZ attachment inspection screen is open."
+[[dependencies.aureliarefitui]]
+modId="epicfight"
+mandatory=true
+versionRange="[20.14.17,20.14.18)"
+ordering="AFTER"
+side="CLIENT"
+[[dependencies.aureliarefitui]]
+modId="tacz"
+mandatory=true
+versionRange="[1.2,1.3)"
+ordering="AFTER"
+side="CLIENT"

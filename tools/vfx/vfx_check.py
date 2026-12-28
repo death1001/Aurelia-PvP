@@ -22,6 +22,7 @@ def main():
     print('Run directory:', root, flush=True)
     run('vfx_doctor.py')
     run('test_workflow.py')
+    run('test_vfx_sandbox.py')
     run('tex_gen.py', 'seamless_noise', root/'noise.png', '--seed', 7)
     run('blender_run.py', '--script', bow/'gen_meshes.py', '--', root/'fbx')
     meshes = list((root/'fbx').glob('*.fbx'))

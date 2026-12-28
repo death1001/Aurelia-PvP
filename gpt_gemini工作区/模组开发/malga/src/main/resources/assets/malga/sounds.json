@@ -1,0 +1,65 @@
+{
+  "wind": {
+    "subtitle": "subtitles.malga.wind",
+    "sounds": [
+      {
+        "name": "malga:wind",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "iron": {
+    "subtitle": "subtitles.malga.iron",
+    "sounds": [
+      {
+        "name": "malga:iron",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "shackle": {
+    "subtitle": "subtitles.malga.shackle",
+    "sounds": [
+      {
+        "name": "malga:shackle",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "quake": {
+    "subtitle": "subtitles.malga.quake",
+    "sounds": [
+      {
+        "name": "malga:quake",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "drag": {
+    "subtitle": "subtitles.malga.drag",
+    "sounds": [
+      {
+        "name": "malga:drag",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "charge": {
+    "subtitle": "subtitles.malga.charge",
+    "sounds": [
+      {
+        "name": "malga:charge",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "vent": {
+    "subtitle": "subtitles.malga.vent",
+    "sounds": [
+      {
+        "name": "malga:vent",
+        "attenuation_distance": 36
+      }
+    ]
+  }
+}
