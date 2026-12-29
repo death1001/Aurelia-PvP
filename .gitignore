@@ -127,3 +127,14 @@ shaderpacks/
 /gpt_gemini工作区/模组开发/aureliaacademy/qa/*/disk_postflight.json
 /gpt_gemini工作区/模组开发/aureliacombathud/qa/*/disk_postflight.json
 /gpt_gemini工作区/模组开发/aureliadodge/qa/*/disk_postflight.json
+
+# Local QA run evidence and cleanup reports (reproducible; keep locally only).
+/gpt_gemini工作区/模组开发/*/qa/**/disk_postflight.json
+/gpt_gemini工作区/模组开发/*/qa/**/*-disk-postflight.json
+/gpt_gemini工作区/模组开发/*/qa/**/cleanup.json
+/gpt_gemini工作区/模组开发/*/qa/**/*-cleanup.json
+/gpt_gemini工作区/模组开发/*/qa/**/*-tested-hashes.json
+# Authored tribunal structure and editable Malga slab master.
+!/gpt_gemini工作区/建筑项目/EclipseTribunal/tribunal.nbt
+!/gpt_gemini工作区/建筑项目/EclipseTribunal/qa/src/main/resources/data/tribunalqa/structures/tribunal.nbt
+!/gpt_gemini工作区/模组开发/malga/art/forge2/Slabs.blend

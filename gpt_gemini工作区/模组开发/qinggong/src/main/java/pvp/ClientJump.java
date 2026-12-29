@@ -43,11 +43,20 @@ public final class ClientJump {
 
     static void launch(Launch m){
         var p=Minecraft.getInstance().player;
-        if(p==null || p!=owner || p.onGround() || blocked(p)) return;
+        if(p==null || p!=owner || !p.isAlive()) return; // authoritative acceptance; never skip paid launch on delayed ground/state sample
         arc=profile(m.plus());
         remaining=arc.ticks();
         p.fallDistance=0;
         p.setDeltaMovement(velocity(m.yaw(),arc));
+    }
+
+    static void enhanced(EnhancedLaunch m) {
+        var p=Minecraft.getInstance().player;
+        if(p==null || p!=owner || !p.isAlive()) return;
+        remaining=0;
+        p.setOnGround(false);
+        p.fallDistance=0;
+        p.setDeltaMovement(m.x(),m.y(),m.z());
     }
 
     static void fx(JumpFx m){
@@ -102,7 +111,7 @@ public final class ClientJump {
     }
 
     @SubscribeEvent public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e){
-        TRAILS.clear();
+        TRAILS.clear(); owner=null; remaining=0; down=false;
     }
 
     @SubscribeEvent public static void advance(TickEvent.PlayerTickEvent e){

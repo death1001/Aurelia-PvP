@@ -157,7 +157,7 @@ public final class RuleChecks {
                 "conflicting Z/X/C/G/H/J/K/L keys removed");
         String abilities = src("ability/SpiderAbilities.java");
         check(abilities != null && abilities.contains("MAX_JUMPS = 2")
-                && abilities.contains("if (p.onGround()) JUMPS.remove")
+                && abilities.contains("tryStartGroundJump(p)") && abilities.contains("trySpendExtraJump(p, MAX_JUMPS-1)")
                 && abilities.contains("ClassSkillsAPI.setOverride")
                 && abilities.contains("ClassSkillsAPI.clearOverride"),
                 "super jump capped at 2 and ClassSkillsAPI override wired");

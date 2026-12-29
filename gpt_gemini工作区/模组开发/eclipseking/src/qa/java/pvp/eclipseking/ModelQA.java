@@ -28,8 +28,7 @@ public final class ModelQA {
             if(Math.abs(p.getStepHeight()-1.5)>.001 || p.getArmorValue()!=20) throw new AssertionError("armor or step");
             p.setHealth(p.getHealth()-5);
             p.heal(10);
-            p.setHealth(20);
-            if(Math.abs(r.hp()-695)>.01) throw new AssertionError("ledger "+r.hp());
+            if(Math.abs(r.hp()-695)>.01 || p.getHealth()!=r.hp()) throw new AssertionError("actual HP "+r.hp());
             p.invulnerableTime=0;
             p.hurt(p.damageSources().generic(),20);
             System.out.println("CORE DAMAGE "+r.hp());
@@ -105,7 +104,7 @@ public final class ModelQA {
             if(CORE && st>60 && !done) { combat(p);return; }
             if(st==60) {
                 String error=Transformation.begin(p,null,false);
-                if(error!=null || p.getBbHeight()!=3) throw new IllegalStateException("size "+error);
+                if(error!=null || p.getBbHeight()!=1.8f) throw new IllegalStateException("size "+error);
                 System.out.println("KING SERVER SIZE "+p.getBbWidth()+" "+p.getBbHeight()+" "+p.getEyeHeight());
                 ready=true;
             }

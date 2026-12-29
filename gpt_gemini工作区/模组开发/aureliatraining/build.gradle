@@ -1,17 +1,19 @@
 plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
-version = '1.4.1'
+version = '1.5.0'
 group = 'pvp.training'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 minecraft { mappings channel: 'official', version: '1.20.1' }
 dependencies {
-    compileOnly fileTree(dir: '../../../mods', include: ['classskills-*.jar','curios-forge-*.jar'])
+    compileOnly fileTree(dir: '../../../mods', include: ['classskills-*.jar','curios-forge-*.jar','tacz-forge-*.jar'])
     def curioBuild = file('../aureliacurios/build/libs/aureliacurios-1.0.0.jar')
     compileOnly files(curioBuild.exists() ? curioBuild : file('../../../mods/aureliacurios-1.0.0.jar'))
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+jar.manifest.attributes('MixinConfigs':'aureliatraining.shelf.mixins.json')
 jar.finalizedBy('reobfJar')
 
 
 
+if (project.hasProperty('trialShelfQA')) { sourceSets.main.java.srcDir 'src/shelfqa/java'; sourceSets.main.resources.srcDir 'src/shelfqa/resources'; jar.archiveClassifier = 'shelfqa' }
 if (project.hasProperty('trainingQA')) { sourceSets.main.java.srcDir 'src/qa/java'; jar.archiveClassifier = 'qa' }

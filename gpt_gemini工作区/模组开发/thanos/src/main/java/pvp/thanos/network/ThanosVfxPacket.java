@@ -20,7 +20,7 @@ public record ThanosVfxPacket(
         double x2, double y2, double z2,
         float scale,
         int durationTicks,
-        boolean flag
+        int casterId, boolean flag
 ) {
     public static final int TYPE_TRANSFORM     = 1;
     public static final int TYPE_POWER_IMPACT  = 2;
@@ -41,17 +41,19 @@ public record ThanosVfxPacket(
         buf.writeDouble(p.z2);
         buf.writeFloat(p.scale);
         buf.writeVarInt(p.durationTicks);
+        if (p.type >= PLAYER_FX_BASE) buf.writeVarInt(p.casterId);
         buf.writeBoolean(p.flag);
     }
 
     public static ThanosVfxPacket decode(FriendlyByteBuf buf) {
+        int type = buf.readVarInt();
         return new ThanosVfxPacket(
-                buf.readVarInt(),
+                type,
                 buf.readDouble(), buf.readDouble(), buf.readDouble(),
                 buf.readDouble(), buf.readDouble(), buf.readDouble(),
                 buf.readFloat(),
                 buf.readVarInt(),
-                buf.readBoolean());
+                type >= PLAYER_FX_BASE ? buf.readVarInt() : -1, buf.readBoolean());
     }
 
     public static void handle(ThanosVfxPacket msg, Supplier<NetworkEvent.Context> ctx) {
@@ -60,9 +62,20 @@ public record ThanosVfxPacket(
         ctx.get().setPacketHandled(true);
     }
 
+    // Dedicated player timeline. Legacy 1..8 continue to render NPCs unchanged.
+    public static final int PLAYER_FX_BASE = 16;
+    public static void player(net.minecraft.server.level.ServerPlayer caster, int kind, Vec3 start, Vec3 end, int ticks) {
+        if (kind < 0 || kind > 11) throw new IllegalArgumentException("player gem effect " + kind);
+        Vec3 mid = start.add(end).scale(0.5);
+        ThanosVfxPacket pkt = new ThanosVfxPacket(PLAYER_FX_BASE + kind, start.x, start.y, start.z,
+                end.x, end.y, end.z, 1F, Math.max(1, Math.min(ticks, 100)), caster.getId(), false);
+        ModPackets.CHANNEL.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(
+                mid.x, mid.y, mid.z, 80D, caster.level().dimension())), pkt);
+    }
+
     public static void sendToTracking(ServerLevel level, Vec3 pos, int type, float scale, Vec3 dir) {
         Vec3 d = dir != null ? dir : new Vec3(0, 0, 1);
-        ThanosVfxPacket pkt = new ThanosVfxPacket(type, pos.x, pos.y, pos.z, d.x, d.y, d.z, scale, 0, false);
+        ThanosVfxPacket pkt = new ThanosVfxPacket(type, pos.x, pos.y, pos.z, d.x, d.y, d.z, scale, 0, -1, false);
         ModPackets.CHANNEL.send(
                 PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(
                         pos.x, pos.y, pos.z, 72.0D, level.dimension())),
@@ -71,7 +84,7 @@ public record ThanosVfxPacket(
 
     public static void sendBeamToTracking(ServerLevel level, Vec3 start, Vec3 end, boolean hitBlock, int durationTicks) {
         ThanosVfxPacket pkt = new ThanosVfxPacket(
-                TYPE_SIX_BEAM, start.x, start.y, start.z, end.x, end.y, end.z, 1.0F, durationTicks, hitBlock);
+                TYPE_SIX_BEAM, start.x, start.y, start.z, end.x, end.y, end.z, 1.0F, durationTicks, -1, hitBlock);
         Vec3 mid = start.add(end).scale(0.5D);
         ModPackets.CHANNEL.send(
                 PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(

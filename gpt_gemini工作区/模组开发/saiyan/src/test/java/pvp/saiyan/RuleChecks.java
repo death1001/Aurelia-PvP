@@ -104,6 +104,22 @@ public final class RuleChecks {
         checkResource("assets/saiyan/textures/gui/rage_orb.png");
         checkResource("assets/saiyan/textures/gui/rage_flow_mask.png");
 
+        for (int original = 0; original <= 600; original++) {
+            int actual = SaiyanMath.windup(original);
+            check(actual * 2 >= original && actual * 2 <= original+1,"ceil windup " + original);
+        }
+        for (SaiyanForm f : SaiyanForm.values()) {
+            for (float raw : new float[]{.5F,4F, 8F, 18F, 60F,75F}) {
+                float capped = (float)(raw*SaiyanMath.computeTotalDamageMult(f,1.4,1.8));
+                check(SaiyanMath.outgoing(capped)==2*capped,"outgoing single multiplier "+f);
+            }
+        }
+        check(SaiyanPoseClock.at(SaiyanAction.CLIP_KAMEHAMEHA,6,6,24,46)==34.4,"beam release landmark");
+        check(SaiyanPoseClock.at(SaiyanAction.CLIP_TRIPLE_COMBO,3,0,0,27)==5 &&
+                SaiyanPoseClock.at(SaiyanAction.CLIP_TRIPLE_COMBO,11,0,0,27)==13 &&
+                SaiyanPoseClock.at(SaiyanAction.CLIP_TRIPLE_COMBO,20,0,0,27)==22,"combo contact timing");
+        check(SaiyanPoseClock.at(SaiyanAction.CLIP_DRAGON_FIST,17,20,39,55)==34,"dragon spawn landmark");
+        check(SaiyanPoseClock.at(SaiyanAction.CLIP_IDLE,8,0,0,40)<0,"idle unchanged");
         System.out.println("Saiyan RuleChecks PASSED (" + passed + " assertions)");
     }
 }

@@ -10,7 +10,7 @@ import java.util.*;
 public final class FormChecks {
  static void ok(boolean v,String msg){MeleeChecks.ok(v,msg);}
  static Regalia init(){var r=new Regalia(new CompoundTag());r.init(4);return r;}
- static void damage(Regalia r,float hp){r.d.putFloat("hp",hp);r.observe();}
+ static void damage(Regalia r,float hp){if(r.owner==null)r.d.putFloat("hp",hp);else r.owner.setHealth(hp);r.observe();}
  static int clock(Regalia r,int n,boolean busy){int count=0;while(n-->0){r.tick();if(r.shift(busy)!=0)count++;}return count;}
  static void settled(Regalia r,int phase){damage(r,phase==3?210:455);clock(r,31,false);ok(r.phase()==phase&&!r.shifting(),"settled "+phase);}
  @GameTest(template="eclipsekit") public static void thresholdAndRoar(GameTestHelper h){

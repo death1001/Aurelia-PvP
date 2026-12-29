@@ -15,7 +15,7 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid="pvpbattle")
 public final class RaidDamage {
-    private static UUID owner(Entity e) {
+    static UUID owner(Entity e) {
         for(int depth=0;e!=null && depth<5;depth++) {
             if(e instanceof Player) return e.getUUID();
             if(e instanceof Projectile p) e=p.getOwner();
@@ -27,14 +27,15 @@ public final class RaidDamage {
         }
         return null;
     }
+    static UUID responsible(DamageSource source){UUID a=owner(source.getEntity());return a!=null?a:owner(source.getDirectEntity());}
     static boolean blocked(Entity source,Entity victim) {
         if(victim.level().isClientSide || !BattleManager.raidActive()) return false;
         UUID a=owner(source),b=owner(victim);
         if(a==null || b==null || a.equals(b)) return false;
-        return BattleManager.raidSettled() || BattleManager.raidRelation(a,b)!=-1 || BattleManager.isEliminated(a) || BattleManager.isEliminated(b);
+        return Judgment.split(a,b) || BattleManager.raidSettled() || BattleManager.raidRelation(a,b)!=-1 || BattleManager.isEliminated(a) || BattleManager.isEliminated(b);
     }
     private static boolean friendly(DamageSource src,Entity victim) {
-        return blocked(src.getEntity(),victim) || blocked(src.getDirectEntity(),victim);
+        return Judgment.blocked(src,victim) || blocked(src.getEntity(),victim) || blocked(src.getDirectEntity(),victim);
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST)
     public static void attack(AttackEntityEvent e) {

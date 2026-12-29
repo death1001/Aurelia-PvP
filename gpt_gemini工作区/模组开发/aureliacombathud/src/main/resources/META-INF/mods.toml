@@ -3,7 +3,7 @@ loaderVersion="[47,48)"
 license="All Rights Reserved"
 [[mods]]
 modId="aureliacombathud"
-version="0.4.1-preview"
+version="0.5.0"
 displayName="Aurelia · 战斗铭牌"
 description="仅客户端的精简战斗状态显示；依赖史诗战斗。"
 displayTest="IGNORE_ALL_VERSION"

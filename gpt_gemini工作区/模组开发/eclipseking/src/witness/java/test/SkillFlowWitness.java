@@ -51,7 +51,7 @@ public final class SkillFlowWitness {
         drop(target);drop(nativeDummy);drop(safe);target=null;nativeDummy=null;safe=null;stage=index;stageStart=tick;castTick=0;skillHits.clear();nativeHits=0;
         king.teleportTo(king.serverLevel(),.5,121,.5,0,0);
         CompoundTag d=data();d.putInt("sun",8);d.remove("open");d.remove("weak");d.remove("shiftStart");d.remove("formGoal");
-        int f=index<4?1:2;d.putInt("form",f);d.putFloat("hp",d.getInt("max")*(f==1?.95f:.6f));d.remove("down");d.remove("cd"+IDS[index]);
+        int f=index<=4?1:2;d.putInt("form",f);king.setHealth(d.getInt("max")*(f==1?.95f:.6f));d.remove("down");d.remove("cd"+IDS[index]);
         cd0=d.getInt("cd"+IDS[index]);startX=king.getX();
         if(index==0)target=cow(1.25,0);
         if(index==2)target=cow(0,10);
@@ -80,7 +80,7 @@ public final class SkillFlowWitness {
                 var item=ForgeRegistries.ITEMS.getValue(new ResourceLocation("eclipseking","authority"));
                 king.setItemSlot(EquipmentSlot.HEAD,new ItemStack(item));
             }
-            if(tick==140){must(king.getBbHeight()==3,"transformation");patch(king).toEpicFightMode(true);input=100;}
+            if(tick==140){must(king.getBbHeight()==1.8f,"transformation");patch(king).toEpicFightMode(true);input=100;}
             if(tick==147)input=104;
             if(tick==156)prep(0);
             if(stage>=0&&stage<6){
@@ -98,9 +98,9 @@ public final class SkillFlowWitness {
                 if(stage==3&&castTick!=0&&tick-castTick==37){must(!king.getTags().contains("aureliadodge.disabled"),"dodge tag not released");dodgeDebt=king.getPersistentData().getLong("AureliaAfterstepFullAt");input=342;} if(stage==3&&castTick!=0&&tick-castTick==46){must(king.getPersistentData().getLong("AureliaAfterstepFullAt")>dodgeDebt,"actual Left Alt did not dodge after B recovery");System.out.println("FLOW DODGE PASS during B lingering cast");} if(stage==3&&t==88){near(target.getHealth(),968,"B delayed damage");must(skillHits.equals(List.of(32f)),"B one magic hit");}
                 if(stage==4&&castTick!=0&&tick-castTick==15){startX=king.getX();input=102;}
                 if(stage==4&&castTick!=0&&tick-castTick==32){input=103;must(Math.abs(king.getX()-startX)>.4,"V movement locked");}
-                if(stage==4&&t==52){must(d.getInt("domain")>d.getInt("tick"),"V domain failed to open");}
+                if(stage==4&&t==52){must(d.getInt("domain")==0&&king.serverLevel().getEntitiesOfClass(pvp.eclipseking.RoyalRetainer.class,king.getBoundingBox().inflate(32)).size()==2,"V summons two and does not open domain");}
                 if(stage==5&&castTick!=0&&tick-castTick==20){must(king.getTags().contains("aureliadodge.disabled"),"R lock tag missing");dodgeDebt=king.getPersistentData().getLong("AureliaAfterstepFullAt");input=342;} if(stage==5&&castTick!=0&&tick-castTick==30){must(king.getPersistentData().getLong("AureliaAfterstepFullAt")==dodgeDebt,"R hard lock allowed dodge");System.out.println("FLOW DODGE PASS ultimate hard-lock rejected");} if(stage==5&&t==90){near(target.getHealth(),1000,"ultimate telegraph no early damage");}
-                if(stage==5&&t==150){near(target.getHealth(),920,"ultimate inner damage");near(safe.getHealth(),1000,"ultimate safe sector");must(skillHits.equals(List.of(80f)),"ultimate one hit");}
+                if(stage==5&&t==150){near(target.getHealth(),920,"ultimate inner damage");near(safe.getHealth(),920,"former safe sector no longer immune");must(skillHits.equals(List.of(80f)),"ultimate one hit");}
                 if(t>=LENGTH[stage]){
                     System.out.println("FLOW SKILL PASS "+IDS[stage]+" hits="+skillHits+" nativeHits="+nativeHits);
                     if(stage<5)prep(stage+1);

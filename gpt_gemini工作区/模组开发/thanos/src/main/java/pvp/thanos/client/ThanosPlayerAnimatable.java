@@ -52,6 +52,11 @@ public final class ThanosPlayerAnimatable implements GeoAnimatable {
     public AbstractClientPlayer getBoundPlayer() { return boundPlayer; }
     public float getPartialTick() { return partialTick; }
 
+    boolean usesGemPose(){
+        return boundState!=null && (boundState.snapWindup || boundState.beamActive ||
+            (boundState.action!=ThanosStatePacket.ACTION_NONE && boundPlayer.level().getGameTime()<boundState.actionEndTick));
+    }
+
     public boolean shouldShowStarShield() {
         return currentAction == ThanosStatePacket.ACTION_SNAP
                 || currentAction == ThanosStatePacket.ACTION_BEAM
@@ -80,6 +85,8 @@ public final class ThanosPlayerAnimatable implements GeoAnimatable {
             }
 
             long now = p.level().getGameTime();
+            // Player-only playback: retain shared NPC animation assets and align the fist peak with tick 3.
+            state.getController().setAnimationSpeed(s.action == ThanosStatePacket.ACTION_ATTACK && now < s.actionEndTick ? 1.45D : 1.0D);
             if (s.snapWindup) {
                 if (s.actionSeq != lastActionSeq) {
                     lastActionSeq = s.actionSeq;

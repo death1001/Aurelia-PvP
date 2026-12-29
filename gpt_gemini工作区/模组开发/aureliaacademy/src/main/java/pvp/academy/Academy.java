@@ -36,7 +36,43 @@ public final class Academy {
     static boolean valid(ServerPlayer p,int i){return active(p)&&live(p)&&i>=0&&i<6&&Coursebook.inHall(i,p.getX(),p.getY(),p.getZ());}
     static Motion motion(ServerPlayer p){return MOTION.computeIfAbsent(p.getUUID(),id->new Motion());}
     static void resetProof(ServerPlayer p){var m=motion(p);m.nonce=java.util.concurrent.ThreadLocalRandom.current().nextLong(1,Long.MAX_VALUE);m.prev=p.position();m.dist=0;m.park=0;m.armed=false;}
-    static Coursebook.Task task(ServerPlayer p){int i=index(p),j=step(p);if(i<0||i>=6)return null;var steps=Coursebook.HALLS.get(i).tasks();return j>=0&&j<steps.size()?steps.get(j):null;}
+    static Coursebook.Task task(ServerPlayer p){
+        normalizeStep(p,false);
+        int i=index(p),j=step(p);if(i<0||i>=6)return null;var steps=Coursebook.HALLS.get(i).tasks();return j>=0&&j<steps.size()?steps.get(j):null;
+    }
+    static boolean normalizeStep(ServerPlayer p,boolean notify){
+        var n=Journey.session(p);if(n==null)return false;
+        int i=n.getInt("hall");if(i<0||i>=6)return false;
+        var steps=Coursebook.HALLS.get(i).tasks();
+        if(steps.isEmpty())return false;
+        int j=n.getInt("step");
+        String prevTask=n.getString("taskId");
+        boolean legacyCombat=i==1&&!n.getBoolean("v032Migrated")&&prevTask.isEmpty();
+        int fixed=j;
+        if(i==1&&"guard".equals(prevTask)){
+            fixed=Math.min(2,steps.size()-1);
+        }else if(legacyCombat){
+            // Legacy 0.3.1 combat hall had no taskId: 0=combat_mode, 1=hit, 2=guard(removed), 3=dodge1, 4=dodge2, 5=target_lock.
+            // Map 2->2(dodge1), 3->2(dodge1), 4->3(dodge2), 5->4(target_lock) once without skipping unfinished dodges.
+            if(j<0)fixed=0;
+            else if(j<=1)fixed=j;
+            else if(j<=3)fixed=2;
+            else fixed=Math.min(j-1,steps.size()-1);
+        }else if(fixed<0){
+            fixed=0;
+        }else if(fixed>=steps.size()){
+            fixed=steps.size()-1;
+        }
+        boolean shieldCleared=i==1&&FieldKit.cleanShield(p);
+        String nextTask=steps.get(fixed).id();
+        boolean migratedNow=legacyCombat||"guard".equals(prevTask)||(i==1&&!n.getBoolean("v032Migrated"));
+        boolean changed=fixed!=j||!nextTask.equals(prevTask)||shieldCleared||migratedNow;
+        if(fixed!=j)n.putInt("step",fixed);
+        if(!nextTask.equals(prevTask))n.putString("taskId",nextTask);
+        if(i==1&&!n.getBoolean("v032Migrated"))n.putBoolean("v032Migrated",true);
+        if(notify&&(fixed!=j||"guard".equals(prevTask)||shieldCleared||(legacyCombat&&j>=2))){resetProof(p);send(p);}
+        return changed;
+    }
     static void send(ServerPlayer p){
         var t=task(p);var h=Journey.history(p);String id=hall(p),hint=t==null?"":t.hint();
         AcademyNet.snapshot(p,id,step(p),t==null?"":t.id(),hint,active(p)?motion(p).nonce:0,h.getInt("completed"),h.getInt("skipped"));
@@ -49,9 +85,9 @@ public final class Academy {
         var n=Journey.session(p);int next=step(p)+1;
         if(next>=Coursebook.HALLS.get(i).tasks().size()){
             var h=Journey.history(p);h.putInt("completed",h.getInt("completed")|1<<i);h.putInt("skipped",h.getInt("skipped")&~(1<<i));
-            dispose(p);n.putInt("last",i);n.putInt("hall",-1);n.putInt("step",0);
+            dispose(p);n.putInt("last",i);n.putInt("hall",-1);n.putInt("step",0);n.remove("taskId");n.remove("v032Migrated");
             msg(p,"§a"+Coursebook.HALLS.get(i).title()+"实操通过。由回廊进入下一厅，或 /academy next。");
-        }else {n.putInt("step",next);SupplyLessons.prepare(p);}
+        }else {n.putInt("step",next);n.putString("taskId",Coursebook.HALLS.get(i).tasks().get(next).id());if(i==1)n.putBoolean("v032Migrated",true);SupplyLessons.prepare(p);}
         resetProof(p);send(p);return true;
     }
     public static boolean wants(ServerPlayer p,String id){var t=task(p);return valid(p,index(p))&&t!=null&&t.id().equals(id);}public static boolean proof(ServerPlayer p,String id){return pass(p,id,false);}
@@ -85,13 +121,13 @@ public final class Academy {
         if(!live(p)||!active(p)||i<0||i>=6)return false;
         var h=Coursebook.HALLS.get(i);
         if(warp&&!safe(p.serverLevel(),h.x(),231,h.z())){msg(p,"该厅中心不可安全站立，未传送。");return false;}
-        dispose(p);var n=Journey.session(p);n.putInt("hall",i);n.putInt("step",0);
+        dispose(p);var n=Journey.session(p);n.putInt("hall",i);n.putInt("step",0);n.putString("taskId",h.tasks().get(0).id());if(i==1)n.putBoolean("v032Migrated",true);else n.remove("v032Migrated");
         if(warp)p.teleportTo(p.serverLevel(),h.x(),231,h.z(),i<3?90:-90,0);
         resetProof(p);FieldKit.arm(p,i);CombatLessons.prepare(p);SupplyLessons.prepare(p);send(p);return true;
     }
     static boolean skip(ServerPlayer p){if(!active(p)||index(p)<0)return false;var h=Journey.history(p);int i=index(p);
         if((h.getInt("completed")&1<<i)==0)h.putInt("skipped",h.getInt("skipped")|1<<i);
-        dispose(p);var n=Journey.session(p);n.putInt("last",i);n.putInt("hall",-1);n.putInt("step",0);resetProof(p);send(p);msg(p,"已跳过本厅，未计实操通过。可用 /academy lesson 重新修读。");return true;}
+        dispose(p);var n=Journey.session(p);n.putInt("last",i);n.putInt("hall",-1);n.putInt("step",0);n.remove("taskId");n.remove("v032Migrated");resetProof(p);send(p);msg(p,"已跳过本厅，未计实操通过。可用 /academy lesson 重新修读。");return true;}
     static boolean next(ServerPlayer p){if(!active(p)||!live(p))return false;if(index(p)>=0){msg(p,"当前课程未结束。想跳过请用 /academy skip。");return false;}
         var h=Journey.history(p);int i=Coursebook.after(Journey.session(p).getInt("last"),h.getInt("completed"),h.getInt("skipped"));
         if(i<0)i=Coursebook.after(-1,h.getInt("completed"),h.getInt("skipped"));
@@ -132,6 +168,7 @@ public final class Academy {
                 if(k!=n.getInt("last")&&p.distanceToSqr(x,231,h.z())<6.25){beginHall(p,k,false);break;}}
         }return;}
         if(!valid(p,i)){CombatLessons.leave(p);motion(p).prev=p.position();return;}
+        normalizeStep(p,true);
         if(i==0)move(p);else{CombatLessons.tick(p);SupplyLessons.tick(p);}
     }
     static void move(ServerPlayer p){

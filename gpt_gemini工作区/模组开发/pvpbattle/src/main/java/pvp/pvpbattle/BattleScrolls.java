@@ -79,7 +79,7 @@ final class BattleScrolls {
         p.sendSystemMessage(Component.translatable("scroll.pvpbattle."+key));
     }
     static boolean enemy(ServerPlayer a,ServerPlayer b) {
-        return ScrollRules.opponent(BattleManager.scrollView(a),BattleManager.scrollView(b),a.level()==b.level(),
+        return !Judgment.split(a.getUUID(),b.getUUID()) && ScrollRules.opponent(BattleManager.scrollView(a),BattleManager.scrollView(b),a.level()==b.level(),
             a.isAlliedTo(b) || b.isAlliedTo(a));
     }
     private static boolean ally(ServerPlayer a,ServerPlayer b) {

@@ -38,7 +38,7 @@ public class TransformItem extends Item {
         tooltip.add(Component.literal("  §b[V] 蛛丝减速 §7(5s CD) §f— 发射蛛丝，命中施加 3s 缓慢 II"));
         tooltip.add(Component.literal("  §b[B] 蛛丝拉扯 §7(10s CD) §f— 发射蛛丝，命中将敌人拉向自身"));
         tooltip.add(Component.literal("  §b[R] 辣条领域 §7(5min CD) §f— 半径12格持续30s，敌方未吃辣条每秒受1心魔法伤害"));
-        tooltip.add(Component.literal("§a机动被动：§f空格替换为二段超级跳 · 免疫摔落伤害 · 贴墙自动爬墙"));
+        tooltip.add(Component.literal("§a机动被动：§f空格超级跳（地面免费，空中续跳消耗 4 点耐力） · 免疫摔落伤害 · 贴墙自动爬墙"));
     }
 
     @Override

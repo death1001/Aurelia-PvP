@@ -1,0 +1,1 @@
+{"required":true,"minVersion":"0.8","package":"pvp.training.mix","compatibilityLevel":"JAVA_17","mixins":["ShelfInventoryGuard"],"injectors":{"defaultRequire":1}}

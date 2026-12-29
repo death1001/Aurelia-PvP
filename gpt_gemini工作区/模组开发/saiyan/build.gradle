@@ -42,7 +42,8 @@ dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
     implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.20.1:4.8.6')
     compileOnly fg.deobf('local:aaa_particles-forge-1.20.1:2.2.3')
-    compileOnly files('../classskills/build/classes/java/main')
+    // Compile against the actually installed API, not another agent's disposable build/ tree.
+    compileOnly fileTree(dir: '../../../mods', include: 'classskills-*.jar')
 }
 
 tasks.withType(JavaCompile).configureEach {

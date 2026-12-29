@@ -4,7 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="classskills"
-version="1.0.0"
+version="1.0.1"
 displayName="Class Active Skills"
 description='''
 四职业 3 格主动技能栏、可改键触发 HUD、加点入槽与满 3 禁点框架。

@@ -232,6 +232,7 @@ final class Practice {
         if(armory.transformed()){msg("§c请先解除变身");return;}
         var available=ClassSkillRegistry.get().allSkills().stream().filter(k->k.classId().equals(id)).toList();
         if(available.size()<3){msg("§c该职业技能未注册");return;}
+        if(!role.isEmpty()&&!role.equals(id))TrialShelf.clear(player);
         clearSkills();
         role=id;
         skills.addAll(available.subList(0,3));sync();

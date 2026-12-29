@@ -8,7 +8,7 @@ import pvp.thanos.ThanosMod;
 import java.util.Optional;
 
 public final class ModPackets {
-    private static final String PROTOCOL = "2";
+    private static final String PROTOCOL = "3";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ThanosMod.rl("net"),
             () -> PROTOCOL,

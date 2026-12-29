@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="All Rights Reserved"
 [[mods]]
 modId="malga"
-version="0.7.1"
+version="0.8.0"
 displayName="Ashen Grand Duke Malga"
 description="Aurelia neutral encounter • seven arts"
 [[dependencies.malga]]

@@ -111,7 +111,7 @@ public final class AcademyEndQA {
      if(!d.isEmpty())invoke(d,"server",new Class<?>[]{ServerPlayer.class,String.class,int.class},p,k,sa);else moveSrv(p,k,sa);
     }catch(Throwable ex){logFail(hall+"/"+k+": "+ex);L.error("ACADEMY_END_SCOPE_EXCEPTION",ex);clientError="";serverLast="";authoritative="";as(p,"academy skip");}return;}
    if(stage==3){if(t-at==1){L.info("ACADEMY_END_MASK complete={} skipped={} pass={}",mask(p,"completed"),mask(p,"skipped"),PASS);
-     if(mask(p,"completed")!=63||mask(p,"skipped")!=0||PASS.size()!=29)logFail("not all 29 steps proven");
+     if(mask(p,"completed")!=63||mask(p,"skipped")!=0||PASS.size()!=28)logFail("not all 28 steps proven");
      stance(p,408.5,231,-70.5,180);}
     if(t-at>80)throw new IllegalStateException("north gate exit timeout: "+p.position()+" "+p.level().dimension());
     if(Academy.active(p))return;

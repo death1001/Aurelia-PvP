@@ -25,7 +25,7 @@ public final class Training {
     static final String DIM="aurelia:training_ground", DUMMY="aurelia_training_dummy", LOAN="AureliaTrainingLoan";
     private static final net.minecraft.resources.ResourceLocation WORLD=net.minecraft.resources.ResourceLocation.parse(DIM);
     static final Map<UUID,Practice> sessions=new HashMap<>();
-    public Training(){MinecraftForge.EVENT_BUS.register(this);MinecraftForge.EVENT_BUS.register(Bridge.class);MinecraftForge.EVENT_BUS.register(new Guard());}
+    public Training(){MinecraftForge.EVENT_BUS.register(this);MinecraftForge.EVENT_BUS.register(Bridge.class);MinecraftForge.EVENT_BUS.register(new Guard());MinecraftForge.EVENT_BUS.register(ShelfCustody.class);}
     static boolean inside(Entity e){return WORLD.equals(e.level().dimension().location());}
     static boolean allowed(ServerPlayer p){
         if(!inside(p)||!p.isAlive()||p.isSpectator())return false;
@@ -109,6 +109,10 @@ public final class Training {
             return;
         }
         reclaim(p,false);
+    }
+    @SubscribeEvent public void externalContainer(PlayerContainerEvent.Open e){
+        if(e.getEntity() instanceof ServerPlayer p && inside(p) && !(e.getContainer() instanceof Panel) && e.getContainer()!=p.inventoryMenu)
+            TrialShelf.clear(p);
     }
     @SubscribeEvent public void commands(RegisterCommandsEvent e){
         e.getDispatcher().register(Commands.literal("train").then(Commands.literal("snap").executes(c->{

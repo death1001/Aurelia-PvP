@@ -46,6 +46,17 @@ public final class BattleManager {
     static boolean raidSettled() { return raid!=null && mode==MODE_VICTORY; }
     public static boolean raidActive() { return raid!=null; }
     public static int raidRelation(UUID a, UUID b) { return raid==null ? 0 : raid.relation(a,b); }
+    public static boolean judgmentSplit(UUID a,UUID b){return Judgment.split(a,b);}
+    public static float[] judgmentOutsideVitals(ServerPlayer king,UUID viewer){return Judgment.outsideVitals(king,viewer);}
+    public static float judgmentHealth(ServerPlayer victim,float requested){return Judgment.protectHealth(victim,requested);}
+    public static boolean judgmentDamage(ServerPlayer victim,net.minecraft.world.damagesource.DamageSource source,float lost){return Judgment.actualDamage(victim,source,lost,raid);}
+    public static long judgmentWarning(ServerPlayer king){return Judgment.warningEnd(king,raid);}
+    static boolean judgmentAudience(UUID id,RaidRound r){return r!=null&&(r.side(id)!=0||START_PRESENT.contains(id)||ELIMINATED.contains(id));}
+    static void judgmentForfeit(MinecraftServer s,UUID id){
+        if(!ELIMINATED.add(id))return;PENDING_SAFE_RESPAWN.remove(id);SCROLL_DEATHS.remove(id);BattleScrolls.invalidate(id);
+        FollowerCleanup.onPlayerEliminated(s,id);var p=s.getPlayerList().getPlayer(id);if(p!=null&&p.isAlive())enforceRaid(p);
+        SpectateManager.onTargetInvalidated(s,id,KNOWN_NAMES.getOrDefault(id,id.toString()));scheduleSyncNextTick();
+    }
     public static boolean raidKing(ServerPlayer p,UUID token) {
         return raid!=null && mode!=MODE_VICTORY && raid.token().equals(token)
             && raid.king().equals(p.getUUID()) && !ELIMINATED.contains(p.getUUID());
@@ -90,6 +101,7 @@ public final class BattleManager {
             releaseKing=release;
             equippedKing=equipped;
             raid=next;
+            Judgment.startClock(next,server);
             CHECK_LATE.clear();
             SCROLL_DEATHS.clear();
             ELIMINATED.addAll(PENDING_SAFE_RESPAWN);
@@ -108,8 +120,8 @@ public final class BattleManager {
             }
             for(ServerPlayer q:server.getPlayerList().getPlayers()) {
                 enforceRaid(q);
-                sendTitle(q,"§6蚀日君王 · "+p.getScoreboardName(),q==p?"§c消灭所有讨伐军":"§b讨伐军集结，击败君王！");
-                q.sendSystemMessage(Component.literal("§6[蚀日讨伐] §c赤焰席为君王 §f"+p.getScoreboardName()
+                if(judgmentAudience(q.getUUID(),next))sendTitle(q,"§4终局降临 · 复活已禁用","§6蚀日君王 · "+p.getScoreboardName()+" §f全场永久淘汰 · 60秒无受伤触发王权裁决");
+                if(judgmentAudience(q.getUUID(),next))q.sendSystemMessage(Component.literal("§6[蚀日讨伐] §c赤焰席为君王 §f"+p.getScoreboardName()
                     +" §b苍蓝席为讨伐军。禁止友伤、换队与复活，缩圈继续。"));
             }
             syncAll(server);
@@ -125,6 +137,7 @@ public final class BattleManager {
     private static void enforceRaid(ServerPlayer p) {
         UUID id=p.getUUID();
         int side=raid.side(id);
+        if(side==0 && p.serverLevel()!=p.server.overworld() && !START_PRESENT.contains(id) && !ELIMINATED.contains(id))return;
         if(side==0 || ELIMINATED.contains(id)) {
             if(!p.isCreative() && p.isAlive() && !p.isSpectator()) {
                 p.setGameMode(GameType.SPECTATOR);
@@ -141,6 +154,7 @@ public final class BattleManager {
     }
 
     private static void finishRaid(MinecraftServer s) {
+        Judgment.abort(s);
         if(raid==null) return;
         ServerPlayer king=s.getPlayerList().getPlayer(raid.king());
         if(king!=null && releaseKing!=null) releaseKing.accept(king);
@@ -163,6 +177,7 @@ public final class BattleManager {
             enforceRaid(q);
             if(raid.side(id)!=0 && !q.isRemoved()) alive.add(id);
         }
+        Judgment.tick(s,raid);
         alive.removeAll(ELIMINATED);
         RaidRound.Result result=raid.result(alive::contains);
         if(result==RaidRound.Result.LIVE) return;
@@ -171,6 +186,7 @@ public final class BattleManager {
             case HUNTERS -> "§b讨伐军";
             default -> "§7君王与讨伐军同归于尽（平局）";
         };
+        Judgment.abort(s);
         declareWinner(s,winner);
         if(onVerdict!=null) onVerdict.accept(s,result==RaidRound.Result.KING?1:result==RaidRound.Result.HUNTERS?2:0);
         onVerdict=null;
@@ -237,7 +253,7 @@ public final class BattleManager {
     private static final Set<UUID> SNAP_WORLD_RESPAWN = new HashSet<>();
     static long gauntletScope(ServerPlayer p) {
         if (!isRunning() || !SCROLL_ROSTER.containsKey(p.getUUID())) return 0L;
-        if (mode==MODE_VICTORY || !scrollView(p).actor()) return -1L;
+        if (mode==MODE_VICTORY || Judgment.participant(p.getUUID()) || !scrollView(p).actor()) return -1L;
         return scrollRound;
     }
     static boolean claimGauntlet(ServerPlayer p) {
@@ -298,6 +314,7 @@ public final class BattleManager {
         return board.getOrCreatePlayerScore(holder,objective).getScore();
     }
     static void noteScrollLogin(ServerPlayer p) {
+        Judgment.recoverLogin(p);
         UUID id = p.getUUID();
         Integer pendingRestore = PENDING_TEAM_RESTORE.remove(id);
         if (pendingRestore != null && !START_PRESENT.contains(id) && p.server != null) {
@@ -1149,7 +1166,7 @@ public final class BattleManager {
         ServerLevel overworld = server.overworld();
         double r2 = curR * curR;
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
-            if (sp.serverLevel() != overworld) continue;
+            if (sp.serverLevel() != overworld || Judgment.participant(sp.getUUID())) continue;
             if (!sp.isAlive() || sp.isCreative() || sp.isSpectator()) continue;
             double dx = sp.getX() - curX;
             double dz = sp.getZ() - curZ;
@@ -1164,6 +1181,7 @@ public final class BattleManager {
         boolean snapped=SNAP_FORCED.contains(victim.getUUID());
         if(snapped)killer=null; // random elimination is not an old combatant\u0027s kill credit
         if (mode == MODE_IDLE || mode == MODE_VICTORY) return;
+        if(raid!=null && (ELIMINATED.contains(victim.getUUID()) || (raid.side(victim.getUUID())==0 && victim.serverLevel()!=victim.server.overworld() && !START_PRESENT.contains(victim.getUUID()))))return;
         rememberPlayer(victim);
         if (killer != null && killer != victim) {
             rememberPlayer(killer);
@@ -1205,19 +1223,20 @@ public final class BattleManager {
     }
 
     public static void onPlayerRespawn(ServerPlayer player, boolean endConquered) {
+        boolean royalReturn=Judgment.recoverRespawn(player);
         if(SNAP_WORLD_RESPAWN.remove(player.getUUID()))return;
         if (endConquered || mode == MODE_IDLE) return;
         UUID id = player.getUUID();
         MinecraftServer server = player.server;
         if (server == null) return;
-
+        if(raid!=null && raid.side(id)==0 && player.serverLevel()!=server.overworld() && !START_PRESENT.contains(id)&&!ELIMINATED.contains(id))return;
         if (ELIMINATED.contains(id) || !isRespawnAllowed()) {
             ELIMINATED.add(id);
             PENDING_SAFE_RESPAWN.remove(id);
             FollowerCleanup.onPlayerEliminated(server, id);
             player.setGameMode(GameType.SPECTATOR);
             Vec3 dp = DEATH_POS.get(id);
-            if (dp != null) {
+            if (dp != null && !royalReturn) {
                 player.teleportTo(server.overworld(), dp.x, Math.max(70.0D, dp.y + 4.0D), dp.z, player.getYRot(), player.getXRot());
             }
             SpectateManager.onEliminatedEnterSpectator(player);
@@ -1531,7 +1550,7 @@ public final class BattleManager {
                 } else {
                     status = 0;
                 }
-                boolean sameDim = sp.level().dimension() == target.level().dimension() && status == 0;
+                boolean sameDim = sp.level().dimension() == target.level().dimension() && status == 0 && !Judgment.split(selfId,uid);
                 out.add(new PvpBattleMod.SquadMateEntry(
                     sp.getName().getString(),
                     detectClassShort(sp),

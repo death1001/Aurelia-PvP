@@ -81,6 +81,7 @@ public final class KingRenderer extends GeoObjectRenderer<GeoAnimatable> {
             var pose=KingPose.sample(p,dt,motion==null?-100:motion.landed);
             var nativePose=NativeSpearPose.read(p,dt,pose);
             s.mulPose(Axis.YP.rotationDegrees(180-(nativePose==null?bodyYaw:nativePose.yaw)));
+            s.scale(KingScale.BODY,KingScale.BODY,KingScale.BODY);
             boolean close=Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(p.position())<48*48;
             for(var root:model.topLevelBones())
                 INSTANCE.draw(s,p,e.getMultiBufferSource(),e.getPackedLight(),pose,root,false,close,nativePose);
@@ -145,10 +146,20 @@ public final class KingRenderer extends GeoObjectRenderer<GeoAnimatable> {
                 light,OverlayTexture.NO_OVERLAY,grip,out,p.level(),p.getId());
         }
     }
+    static void compactOrnaments(PoseStack s,GeoBone b){
+        // Helmet ornaments may exceed the anatomical silhouette; compact them about their
+        // base so a normal two-block doorway no longer slices through a giant crest.
+        if(b.getName().equals("lion_crown")){
+            RenderUtils.translateToPivotPoint(s,b);s.scale(1,.53f,1);RenderUtils.translateAwayFromPivotPoint(s,b);
+        }else if(b.getName().equals("sunwheel")){
+            RenderUtils.translateToPivotPoint(s,b);s.scale(.78f,.73f,.78f);RenderUtils.translateAwayFromPivotPoint(s,b);
+        }
+    }
     void pass(PoseStack s,KingPose pose,KingRig rig,NativeSpearPose nativePose,boolean first,GeoBone b,VertexConsumer buf,int light,PoseStack grip) {
         s.pushPose();
         if(first){if(pose!=null)KingMotion.viewBone(s,pose,b);}
         else if(rig!=null)rig.apply(s,b);else if((nativePose==null || !nativePose.apply(s,b)) && pose!=null)pose.apply(s,b);
+        compactOrnaments(s,b);
         if(b.getName().equals("red_grip") && grip!=null) {
             RenderUtils.translateToPivotPoint(s,b);
             grip.last().pose().set(s.last().pose());

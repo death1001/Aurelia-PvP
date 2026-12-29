@@ -167,6 +167,64 @@ public final class AcademyCoreQA {
                 as(p,"train"); // Forge returns 1 for a canceled command; check effects, not its integer.
                 check("old panel stays closed and its loan is absent in academy",p.containerMenu==p.inventoryMenu&&p.getInventory().items.stream().noneMatch(a->a.hasTag()&&a.getTag().hasUUID("AureliaTrainingLoan")));
                 check("open combat lesson",as(p,"academy lesson combat")==1);
+                var combatTasks=pvp.academy.Coursebook.HALLS.get(1).tasks();
+                check("guard tutorial removed from combat hall",combatTasks.size()==5&&combatTasks.stream().noneMatch(t->"guard".equals(t.id())));
+                check("combat hall no longer loans shield",p.getOffhandItem().isEmpty()&&p.getInventory().items.stream().noneMatch(a->a.is(Items.SHIELD)));
+            }
+            if(n==34){
+                // Legacy 0.3.1 step 2 (guard, no taskId, no v032Migrated) + loaned shield -> step 2 (dodge1), shield stripped
+                var sess=p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound(KEY);
+                sess.putInt("step",2);sess.remove("taskId");sess.remove("v032Migrated");
+                var shield=new ItemStack(Items.SHIELD);shield.getOrCreateTag().putUUID("AureliaAcademyLoan",p.getUUID());shield.getOrCreateTag().putBoolean("WhitecourtFieldKit",true);
+                p.getInventory().setItem(40,shield);
+            }
+            if(n==36){
+                var sess=p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound(KEY);
+                check("legacy 0.3.1 step 2 (guard, no taskId) migrates 2->2 (dodge1), marks migrated, strips shield",
+                    Academy.step(p)==2&&"dodge1".equals(sess.getString("taskId"))&&sess.getBoolean("v032Migrated")&&Academy.wants(p,"dodge1")&&p.getOffhandItem().isEmpty());
+                // Legacy 0.3.1 step 3 (dodge1, no taskId) -> step 2 (dodge1), must NOT skip dodge1
+                sess.putInt("step",3);sess.remove("taskId");sess.remove("v032Migrated");
+            }
+            if(n==38){
+                var sess=p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound(KEY);
+                check("legacy 0.3.1 step 3 (dodge1, no taskId) migrates 3->2 (dodge1) without skipping dodge1",
+                    Academy.step(p)==2&&"dodge1".equals(sess.getString("taskId"))&&sess.getBoolean("v032Migrated")&&Academy.wants(p,"dodge1"));
+                // Legacy 0.3.1 step 4 (dodge2, no taskId) -> step 3 (dodge2), must NOT skip dodge2
+                sess.putInt("step",4);sess.remove("taskId");sess.remove("v032Migrated");
+            }
+            if(n==40){
+                var sess=p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound(KEY);
+                check("legacy 0.3.1 step 4 (dodge2, no taskId) migrates 4->3 (dodge2) without skipping dodge2",
+                    Academy.step(p)==3&&"dodge2".equals(sess.getString("taskId"))&&sess.getBoolean("v032Migrated")&&Academy.wants(p,"dodge2"));
+                // Verify migrated session at step 3 (dodge2) is NOT double-migrated back to step 2 on subsequent ticks!
+                sess.putInt("step",5);sess.remove("taskId");sess.remove("v032Migrated");
+            }
+            if(n==42){
+                var sess=p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound(KEY);
+                check("legacy 0.3.1 step 5 (target_lock, no taskId) migrates 5->4 (target_lock)",
+                    Academy.step(p)==4&&"target_lock".equals(sess.getString("taskId"))&&sess.getBoolean("v032Migrated")&&Academy.wants(p,"target_lock"));
+                // Also test explicit taskId=guard migration
+                sess.putInt("step",2);sess.putString("taskId","guard");
+            }
+            if(n==44){
+                var sess=p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound(KEY);
+                check("explicit taskId=guard migrates to dodge1",
+                    Academy.step(p)==2&&"dodge1".equals(sess.getString("taskId"))&&Academy.wants(p,"dodge1"));
+                // Advance a fresh 0.3.2 session through dodge1 -> dodge2 (step 3) and confirm NO double-migration!
+                check("new session advances dodge1 -> dodge2 (step 3)",Academy.proof(p,"dodge1")&&Academy.step(p)==3&&"dodge2".equals(sess.getString("taskId")));
+            }
+            if(n==47){
+                var sess=p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound(KEY);
+                check("new 0.3.2 session at step 3 (dodge2) is NOT double-migrated back to 2",
+                    Academy.step(p)==3&&"dodge2".equals(sess.getString("taskId"))&&sess.getBoolean("v032Migrated")&&Academy.wants(p,"dodge2"));
+                check("new session advances dodge2 -> target_lock (step 4)",Academy.proof(p,"dodge2")&&Academy.step(p)==4&&"target_lock".equals(sess.getString("taskId")));
+            }
+            if(n==50){
+                var sess=p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound(KEY);
+                check("new 0.3.2 session at step 4 (target_lock) is NOT double-migrated back to 3",
+                    Academy.step(p)==4&&"target_lock".equals(sess.getString("taskId"))&&sess.getBoolean("v032Migrated")&&Academy.wants(p,"target_lock"));
+                check("migrated target_lock UI receipt completes combat hall smoothly",Academy.ui(p,"target_lock",nonce(p))&&Academy.hall(p).isEmpty());
+                check("re-open combat lesson cleanly after migration check",as(p,"academy lesson combat")==1&&Academy.step(p)==0);
             }
             if(n==63){
                 check("real forge level contains one owned sparring target",targets(p)==1);

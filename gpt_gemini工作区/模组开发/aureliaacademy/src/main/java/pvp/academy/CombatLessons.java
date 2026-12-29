@@ -22,11 +22,8 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.*;
 import net.minecraftforge.registries.ForgeRegistries;
-import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
-import yesman.epicfight.world.entity.eventlistener.PlayerEventListener;
-import yesman.epicfight.world.entity.eventlistener.TakeDamageEvent;
 
 /** Personal targets, ephemeral exercises. No real-player damage is ever submitted by a lesson. */
 public final class CombatLessons {
@@ -37,7 +34,7 @@ public final class CombatLessons {
         final String hall;
         Villager bot;
         Vec3 home,prev,dashOrigin;
-        long nextSpawn,guardAt=-1,lastAttempt=-40,deadline,dashUntil=-1,credited=-1;
+        long nextSpawn,deadline,dashUntil=-1,credited=-1;
         String dashTask="";
         final long[] cds=new long[3];
         String pendingHit=""; Villager hitBot; float beforeHp; long hitAt=-1;
@@ -153,40 +150,13 @@ public final class CombatLessons {
                 if(ds>=.36&&ds<30){var proof=s.dashTask;s.dashUntil=-1;s.dashOrigin=null;prove(s,proof);}
             }
             s.deadline=d;s.prev=p.position();
-            if(s.guardAt>=0&&t>=s.guardAt){s.guardAt=-1;guard(s);}
         }else if(s.hall.equals("professions"))CombatProfession.tick(s);
     }
     static boolean near(Session s,double dist){return bot(s)&&s.p.distanceToSqr(s.bot)<=dist*dist&&s.p.hasLineOfSight(s.bot);}
     static boolean facing(Session s){var p=s.p;return p.getLookAngle().dot(s.bot.getBoundingBox().getCenter().subtract(p.getEyePosition()).normalize())>.66;}
-    static void guard(Session s){
-        if(!wants(s,"guard")||!near(s,4.5))return;
-        var p=s.p;var m=s.bot;m.swing(InteractionHand.MAIN_HAND,true);
-        p.serverLevel().sendParticles(ParticleTypes.SWEEP_ATTACK,m.getX(),m.getY()+1.1,m.getZ(),1,0,0,0,0);
-        var source=p.damageSources().mobAttack(m);
-        // Never call p.hurt(): a missed parry is harmless. Evaluate against *the actual direction of the bot*.
-        boolean ok=p.isDamageSourceBlocked(source);
-        if(!ok && facing(s)){
-            var pp=EpicFightCapabilities.getEntityPatch(p,ServerPlayerPatch.class);
-            if(pp!=null && pp.isEpicFightMode()){
-                var event=new TakeDamageEvent.Attack(pp,source,1);
-                var stopped=pp.getEventListener().triggerEvents(PlayerEventListener.EventType.TAKE_DAMAGE_EVENT_ATTACK,event);
-                ok=stopped&&event.getResult()==AttackResult.ResultType.BLOCKED;
-            }
-        }
-        if(ok){
-            p.serverLevel().playSound(null,p.blockPosition(),SoundEvents.SHIELD_BLOCK,SoundSource.PLAYERS,.6f,1.15f);prove(s,"guard");
-        }else msg(p,"§e未格挡。面向教官，发起试探后持续举盾或使用史诗战斗格挡。");
-    }
     public static boolean interact(ServerPlayer p){
         var s=get(p);if(s==null)return false;summon(s);
-        if(wants(s,"guard")){
-            if(!near(s,4.5)){msg(p,"§e先走到自己的教官面前（4 格内）。");return true;}
-            if(s.guardAt<0 && now(p)-s.lastAttempt>=15){
-                s.lastAttempt=now(p);s.guardAt=now(p)+25;
-                p.serverLevel().playSound(null,s.bot.blockPosition(),SoundEvents.NOTE_BLOCK_HAT.value(),SoundSource.PLAYERS,.8f,1);
-                msg(p,"§6教官准备试探！现在面向教官按住格挡。");
-            }
-        }else if(s.hall.equals("professions")&&!s.loadout){
+        if(s.hall.equals("professions")&&!s.loadout){
             CombatProfession.open(s);
         }else msg(p,"§7请对带有自己名字的陪练完成当前动作，指令本身不计分。");
         return true;

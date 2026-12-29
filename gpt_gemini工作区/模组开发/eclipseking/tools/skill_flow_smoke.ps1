@@ -4,10 +4,10 @@ $ErrorActionPreference='Stop'
 Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
   if($EvidenceName -notmatch '^[a-zA-Z0-9_-]+$'){throw 'Unsafe evidence dir'}
-  $candidate=Get-Item 'build/libs/eclipseking-1.0.0.jar'
+  $candidate=Get-Item 'build/libs/eclipseking-1.0.1.jar'
   $sha=(Get-FileHash -LiteralPath $candidate.FullName).Hash
   $script=Resolve-Path tools/sfx_smoke.py
-  $source=(Get-Content -Raw -LiteralPath $script).Replace('"run/sfx-final-evidence"',('"run/'+$EvidenceName+'"')).Replace('"playerstats*.jar")','"playerstats*.jar","aureliadodge*.jar")').Replace('"--timeout","180"','"--timeout","220"').Replace('"run/build-witness/libs/crownwitness-1.0.0.jar"','"run/build-skillflow/libs/crownwitness-1.0.0.jar"').Replace('"--extra-jvm=-Dcrown.release.test=true","--extra-jvm=-Dking.gilt.slots=true","--extra-jvm=-Dking.sfx.verify=true","--extra-jvm=-Dking.damage.verify=true"','"--extra-jvm=-Dking.skillflow.verify=true"')
+  $source=(Get-Content -Raw -LiteralPath $script).Replace('"run/sfx-final-evidence"',('"run/'+$EvidenceName+'"')).Replace('"playerstats*.jar")','"playerstats*.jar","aureliadodge*.jar")').Replace('"--timeout","180"','"--timeout","220"').Replace('"run/build-witness/libs/crownwitness-1.0.1.jar"','"run/build-skillflow/libs/crownwitness-1.0.1.jar"').Replace('"--extra-jvm=-Dcrown.release.test=true","--extra-jvm=-Dking.gilt.slots=true","--extra-jvm=-Dking.sfx.verify=true","--extra-jvm=-Dking.damage.verify=true"','"--extra-jvm=-Dking.skillflow.verify=true"')
   $source | python -c "import sys; p=sys.argv[1]; exec(compile(sys.stdin.read(),p,'exec'), {'__name__':'__main__','__file__':p})" $script
   if($LASTEXITCODE -ne 0){throw 'Forge launch failed'}
   $log=Get-Content -Raw "run/$EvidenceName/client_launch.log"

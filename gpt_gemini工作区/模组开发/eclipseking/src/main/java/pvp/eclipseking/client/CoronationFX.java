@@ -74,10 +74,10 @@ public final class CoronationFX {
                             RoyalVisuals.lion(p,batch.getBuffer(RoyalVisuals.SOLID),(float)(164*smooth((t-17)/9)*smooth((61-t)/13)));
                             p.popPose();
                         }
-                        if(t>=20) armor(p,t);
+                        if(t>=20){p.pushPose();p.scale(KingScale.BODY,KingScale.BODY,KingScale.BODY);armor(p,t);p.popPose();}
                         if(t>=58){
                             p.pushPose();
-                            p.translate(.87,1.37+4.4*(1-smooth((t-58)/18)),0);
+                            p.translate(KingScale.body(.87),KingScale.body(1.37)+4.4*(1-smooth((t-58)/18)),0);p.scale(KingScale.BODY,KingScale.BODY,KingScale.BODY);
                             p.mulPose(Axis.ZP.rotation(-.33f));p.mulPose(Axis.YP.rotation(1.46f));
                             mc.getItemRenderer().renderStatic(new ItemStack(EclipseKing.WEAPON.get()),ItemDisplayContext.NONE,
                                 LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,p,batch,mc.level,0);
@@ -140,6 +140,7 @@ public final class CoronationFX {
             if(n.startsWith("sun_shard_")) p.translate(s*bone.getPivotX()/16,s*(bone.getPivotY()-40)/16,s*.65);
             else p.translate(0,s*.58,0);
         }
+        KingRenderer.compactOrnaments(p,bone);
         KingRenderer.INSTANCE.renderCubesOfBone(p,bone,out,LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,1,1,1,1);
         for(var child:bone.getChildBones())piece(p,out,child,t);
         p.popPose();

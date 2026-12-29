@@ -19,7 +19,7 @@ public final class RoyalVisuals {
     static final RenderType SOLID=HalberdFX.layer("royal_solid");
     static float clamp(float a){return Mth.clamp(a,0,1);}
     static float age(KingSync.SkillView v){return (float)(Minecraft.getInstance().level.getGameTime()-v.start());}
-    static boolean current(KingSync.SkillView v){var mc=Minecraft.getInstance();return mc.level!=null && v.dimension().equals(mc.level.dimension().location().toString()) && age(v)>=0 && age(v)<(v.kind()==11?140:v.kind()==10?300:v.kind()==8?80:v.kind()==9?76:v.kind()==7?32:24);}
+    static boolean current(KingSync.SkillView v){var mc=Minecraft.getInstance();return mc.level!=null && v.dimension().equals(mc.level.dimension().location().toString()) && age(v)>=0 && age(v)<(v.kind()==11?140:v.kind()==12?300:v.kind()==10?40:v.kind()==8?80:v.kind()==9?76:v.kind()==7?32:24);}
     static float poseFrame(KingSync.SkillView v,float dt){float t=age(v)+dt;return v.kind()==7&&v.end()>=0?23+Math.max(0,t-v.end()):t;}
     static KingSync.SkillView action(UUID id){
         for(var v:KingSync.skills())if(v.actor().equals(id)&&current(v)&&pvp.eclipseking.RoyalRecovery.active(v.kind(),v.end(),age(v)))return v;
@@ -75,7 +75,7 @@ public final class RoyalVisuals {
     static KingSync.SkillView domain(){
         var mc=Minecraft.getInstance();if(mc.level==null||mc.player==null)return null;
         Vec3 p=mc.gameRenderer.getMainCamera().getPosition();
-        for(var v:KingSync.skills())if(current(v)&&v.kind()==10&&age(v)>=40&&Math.hypot(p.x-v.origin().x,p.z-v.origin().z)<=24&&Math.abs(mc.player.position().y-v.origin().y)<=12)return v;
+        for(var v:KingSync.skills())if(current(v)&&v.kind()==12&&age(v)>=40&&Math.hypot(p.x-v.origin().x,p.z-v.origin().z)<=24&&Math.abs(mc.player.position().y-v.origin().y)<=12)return v;
         return null;
     }
     @SubscribeEvent public static void tick(net.minecraftforge.event.TickEvent.ClientTickEvent e){

@@ -13,7 +13,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import pvp.classskills.core.ClassSkillRegistry;
 
 final class Panel extends ChestMenu {
-    static final String[] HEAD={"英灵演武场　·　训练控制台","职业试用与自由加点　·　按 K 键打开技能树","皇家武库　·　点击借用","训练假人　·　选择类型后布置","传送　·　选择目的地","本轮伤害　·　按个人统计","专项训练　·　选择距离","对战　·　切磋与邀请","竞速与游乐　·　选择项目","荣誉榜　·　全服前十","挑战中　·　训练控制台","白昼圣殿　·　集结与启程","神兵武器","防具装备","魔法饰品 · 上下二选一","变身装置 · 下排补给","传奇圣物 · 六石与响指","特殊召唤","机动装备","娱乐道具"};
+    static final String[] HEAD={"英灵演武场　·　训练控制台","职业试用与自由加点　·　按 K 键打开技能树","皇家武库　·　点击借用","训练假人　·　选择类型后布置","传送　·　选择目的地","本轮伤害　·　按个人统计","专项训练　·　选择距离","对战　·　切磋与邀请","竞速与游乐　·　选择项目","荣誉榜　·　全服前十","挑战中　·　训练控制台","白昼圣殿　·　集结与启程","神兵武器","防具装备","魔法饰品 · 上下二选一","变身装置 · 下排补给","传奇圣物 · 六石与响指","特殊召唤","机动装备","娱乐道具","靶场装备 · 裸装借用","战场限定 · 展示手册"};
     static final String[] ROLES={"warrior","mage","archer","support"};
     static final String[] NAMES={"战士","法师","弓箭手","辅助"};
     static final Item[] ICONS={Items.IRON_SWORD,Items.BLAZE_ROD,Items.BOW,Items.GOLDEN_APPLE};
@@ -52,7 +52,7 @@ final class Panel extends ChestMenu {
             case 0->{
                 button(4,Items.BOOK,"§e左键选择 · 蓝色底栏可返回，借物离场收回",null);
                 link(11,Items.ENCHANTED_BOOK,"职业试用 / 自由加点 · "+label(s.role),1);
-                link(13,Armory.icon(KIT[2],Items.NETHERITE_SWORD),"皇家武库 · 装备 / 饰品 / 变身 / 玩具",2);
+                link(13,Armory.icon(KIT[2],Items.NETHERITE_SWORD),"皇家武库 · 兵器 / 变身 / 靶场 / 补给",2);
                 link(15,Items.ARMOR_STAND,"布置训练假人",3);
                 link(40,Items.BELL,"正式比赛 · 选队 / 准备 / 房主启程",11);
                 link(39,Items.FIREWORK_ROCKET,"竞速与游乐 · 跑酷 / 穿环 / 小游戏",8);
@@ -73,7 +73,7 @@ final class Panel extends ChestMenu {
                 });
             }
             case 1->roles();
-            case 2,12,13,14,15,16,17,18,19->s.armory.paint(this);
+            case 2,12,13,14,15,16,17,18,19,20,21->s.armory.paint(this);
             case 3->dummies();
             case 11->Bridge.menu(this);
             case 8,9->games();

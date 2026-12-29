@@ -408,6 +408,7 @@ public final class SaiyanSkills {
             case DRAGON_FIST -> {
                 // 蓄力 thunder_idle 结束，切 dragon_fist 动作并于末段释放独立神龙实体
                 d.animClip = SaiyanAction.CLIP_DRAGON_FIST;
+                d.actionStartTick = now; // start of strike clip, not the start of the pull
                 d.action = SaiyanAction.RELEASE;
                 d.seq++;
                 SaiyanManager.broadcastSnapshot(sp, false);
@@ -476,7 +477,7 @@ public final class SaiyanSkills {
             }
             case DRAGON_FIST -> {
                 // 在 dragon_fist 末段（约第 34 tick）释放独立神龙实体
-                if (step.firedCount == 0 && activeElapsed >= 34) {
+                if (step.firedCount == 0 && activeElapsed >= SaiyanMath.windup(34)) {
                     step.firedCount = 1;
                     Vec3 look = sp.getLookAngle().normalize();
                     Vec3 origin = sp.getEyePosition().add(look.scale(1.5D));

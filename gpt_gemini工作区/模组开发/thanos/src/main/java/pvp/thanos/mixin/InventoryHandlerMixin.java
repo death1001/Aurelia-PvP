@@ -34,10 +34,7 @@ abstract class InventoryHandlerMixin {
                 ci.cancel();
                 return;
             }
-            if (ThanosAbilities.isWeaponLocked(inv.player)
-                    && (slot == ThanosAbilities.getLockedSlot(inv.player) || slot == 40)) {
-                ci.cancel();
-            }
+
         }
     }
 
@@ -47,10 +44,6 @@ abstract class InventoryHandlerMixin {
             cir.setReturnValue(stack);
             return;
         }
-        var wrapper = (InvWrapper) (Object) this;
-        if (wrapper.getInv() instanceof Inventory inv && ThanosAbilities.isWeaponLocked(inv.player)
-                && (slot == ThanosAbilities.getLockedSlot(inv.player) || slot == 40)) {
-            cir.setReturnValue(stack);
-        }
+
     }
 }

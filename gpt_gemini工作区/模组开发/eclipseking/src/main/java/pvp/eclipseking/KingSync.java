@@ -11,15 +11,16 @@ public record KingSync(UUID id, boolean transformed,int sun,int guard,int limit,
     public float meleeFrame(float tick){return form==3&&melee>=1&&melee<=3?tick*1.2f:tick;}
     private static final Map<UUID,KingSync> CLIENT = new HashMap<>();
     public static KingSync get(UUID id){return CLIENT.get(id);}
+    public static double[] clientAttributeBonuses(UUID id){return clientActive(id)?new double[]{EclipseKing.PHYSICAL_BONUS,EclipseKing.BASE_DAMAGE_REDUCTION,EclipseKing.LIFESTEAL,EclipseKing.MOVE_BONUS}:new double[0];}
     static long ready(ServerPlayer p,Regalia r,String name){int left=r.d.getInt("cd"+name)-r.time();return left<=0?0:p.level().getGameTime()+left;}
     public long ready(int n){return switch(n){case 0->qReady;case 1->eReady;case 2->rReady;case 3->fReady;case 4->vReady;default->gReady;};}
     static KingSync snapshot(ServerPlayer p,boolean on) {
         Regalia r=Regalia.of(p);
         var m=Halberd.view(p);
-        return new KingSync(p.getUUID(),on,r.sun(),r.guard(),r.limit(),r.hp(),r.max(),r.open(),r.down(),r.active("protected"),Halberd.session(p),m==null?0:m.type,m==null||m.type==0?0:m.anchor,m==null||m.type==0?0:m.yaw,m==null?-999:m.shieldFade,m==null?-999:m.flash,ready(p,r,"Q"),ready(p,r,"E"),ready(p,r,"R"),ready(p,r,"F"),ready(p,r,"V"),ready(p,r,"G"),r.phase(),r.target(),r.shifting()?p.level().getGameTime()-r.shiftAge():-1L);
+        return new KingSync(p.getUUID(),on,r.sun(),r.guard(),r.limit(),on?p.getHealth():0,on?Math.round(p.getMaxHealth()):0,r.open(),r.down(),false,Halberd.session(p),m==null?0:m.type,m==null||m.type==0?0:m.anchor,m==null||m.type==0?0:m.yaw,m==null?-999:m.shieldFade,m==null?-999:m.flash,ready(p,r,"Q"),ready(p,r,"E"),ready(p,r,"R"),ready(p,r,"F"),ready(p,r,"V"),ready(p,r,"G"),r.phase(),r.target(),r.shifting()?p.level().getGameTime()-r.shiftAge():-1L);
     }
     private static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
-        new ResourceLocation(EclipseKing.ID,"state"), () -> "9", "9"::equals, "9"::equals);
+        new ResourceLocation(EclipseKing.ID,"state"), () -> "11", "11"::equals, "11"::equals);
     public record Intent(UUID session,int seq,int op) {}
     public record Impact(UUID actor,long tick) {}
     private static final Map<UUID,Long> IMPACTS=new HashMap<>();
@@ -37,12 +38,16 @@ public record KingSync(UUID id, boolean transformed,int sun,int guard,int limit,
 
         var msg=new SkillView(c.id,p.getUUID(),c.type,c.anchor,c.origin,c.pos,c.yaw,c.end,c.form,c.points,remove,c.level.dimension().location().toString());
         // A locked domain must be visible also to late arrivals not tracking the monarch.
-        for(var watcher:c.level.players())if(watcher.connection!=null)NET.send(PacketDistributor.PLAYER.with(()->watcher),msg);
+        for(var watcher:c.level.players())if(watcher.connection!=null){
+            if(remove){if(!c.audience.contains(watcher.getUUID()))continue;}
+            else {if(CrownVitality.duel(p)&&p!=watcher&&RaidLink.split(p,watcher))continue;c.audience.add(watcher.getUUID());}
+            NET.send(PacketDistributor.PLAYER.with(()->watcher),msg);
+        }
     }
     // One short-lived set of visible embers per viewer and pulse. Never publish hidden player coordinates.
     static void pulse(ServerPlayer p,RoyalSkills.Cast c,List<ServerPlayer> targets){
         for(var watcher:c.level.players()){
-            if(watcher.connection==null||watcher.distanceToSqr(c.origin)>64*64)continue;
+            if(watcher.connection==null||watcher.distanceToSqr(c.origin)>64*64||CrownVitality.duel(p)&&p!=watcher&&RaidLink.split(p,watcher))continue;c.audience.add(watcher.getUUID());
             var visible=targets.stream().filter(q->q==watcher||watcher.hasLineOfSight(q))
                 .sorted(java.util.Comparator.comparingDouble(q->watcher.distanceToSqr(q)))
                 .limit(4).map(q->q.position()).toList();

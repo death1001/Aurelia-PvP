@@ -1,0 +1,86 @@
+{
+  "training": {
+    "origin": [
+      -304,
+      -370
+    ],
+    "size": [
+      834,
+      630
+    ],
+    "height_filter": [
+      180,
+      420
+    ],
+    "read_chunks": 2173,
+    "nonempty_columns": 143356,
+    "surface_range": [
+      187,
+      313
+    ],
+    "sha256": "6cb9c223456855770e02ac18d2731abb7a78f350f50b666302589a902906f5d3"
+  },
+  "court_south": {
+    "origin": [
+      13807,
+      -2772
+    ],
+    "size": [
+      35,
+      41
+    ],
+    "height_filter": [
+      64,
+      170
+    ],
+    "read_chunks": 16,
+    "nonempty_columns": 1281,
+    "surface_range": [
+      64,
+      157
+    ],
+    "sha256": "6d3e0cbc1e3745138b8165063dc43544639bf605a666a04f234eaa3f4666d946"
+  },
+  "court_west": {
+    "origin": [
+      13723,
+      -2859
+    ],
+    "size": [
+      23,
+      23
+    ],
+    "height_filter": [
+      68,
+      170
+    ],
+    "read_chunks": 6,
+    "nonempty_columns": 529,
+    "surface_range": [
+      68,
+      91
+    ],
+    "sha256": "d3f222d4b68f0fcdc0cacba58bca763b9e4d50e64b9f407127612847ad500356"
+  },
+  "court_east": {
+    "origin": [
+      13903,
+      -2859
+    ],
+    "size": [
+      23,
+      23
+    ],
+    "height_filter": [
+      120,
+      170
+    ],
+    "read_chunks": 6,
+    "nonempty_columns": 529,
+    "surface_range": [
+      124,
+      148
+    ],
+    "sha256": "29febbe55a07527750d718b63832d1cdbe62ddea648e859c599acff68c44fb76"
+  }
+}

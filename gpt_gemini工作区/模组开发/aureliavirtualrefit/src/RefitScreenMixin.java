@@ -35,7 +35,16 @@ public abstract class RefitScreenMixin {
             if(e.getKey().equals(current))return;
             var stack=VirtualRefit.choice(held,gun,type,e.getKey()); if(!stack.m_41619_())out.add(stack);
         });
-        cb.setReturnValue(out);
+        if(type==AttachmentType.SCOPE && net.aurelia.virtualrefit.SniperBalance.eligible(gun.getGunId(held))) out.sort(Comparator.comparingInt(stack -> net.aurelia.virtualrefit.SniperBalance.opticRank(IAttachment.getIAttachmentOrNull(stack).getAttachmentId(stack)))); cb.setReturnValue(out);
+    }
+    @Redirect(method="addInventoryAttachmentButtons",at=@At(value="INVOKE",target="Ljava/util/List;sort(Ljava/util/Comparator;)V"),require=1,remap=false)
+    private void aurelia$nativeSort(List<Object> entries, Comparator<Object> original){
+        var p=Minecraft.m_91087_().f_91074_;
+        if(p!=null && RefitTransform.getCurrentTransformType()==AttachmentType.SCOPE){
+            var held=p.m_21205_();var gun=IGun.getIGunOrNull(held);
+            if(gun!=null && net.aurelia.virtualrefit.SniperBalance.eligible(gun.getGunId(held)))return;
+        }
+        entries.sort(original);
     }
     @Unique private static void aurelia$send(AttachmentType type,ResourceLocation id){
         var m=Minecraft.m_91087_(); if(!(m.f_91080_ instanceof GunRefitScreen)||m.f_91074_==null)return;

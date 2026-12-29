@@ -5,7 +5,7 @@ $here=Split-Path -Parent $PSScriptRoot
 Push-Location $here
 try {
     if ($EvidenceName -notmatch '^[a-zA-Z0-9_-]+$') { throw 'Unsafe evidence directory name' }
-    $candidate=Get-Item 'build/libs/eclipseking-1.0.0.jar'
+    $candidate=Get-Item 'build/libs/eclipseking-1.0.2.jar'
     $candidateSha=(Get-FileHash -Algorithm SHA256 $candidate.FullName).Hash
     $w=Resolve-Path tools/sfx_smoke.py
     $source=(Get-Content -Raw -LiteralPath $w).Replace('"run/sfx-final-evidence"',('"run/'+$EvidenceName+'"')).Replace('"--extra-jvm=-Dcrown.release.test=true","--extra-jvm=-Dking.gilt.slots=true","--extra-jvm=-Dking.sfx.verify=true","--extra-jvm=-Dking.damage.verify=true"','"--extra-jvm=-Dking.polearm.verify=true","--dual-graphics"').Replace('"180","--extra-jvm','"240","--extra-jvm')

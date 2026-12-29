@@ -146,8 +146,13 @@ public final class ThanosMath {
         for (double d = hitDist; d >= 1.5D; d -= 0.5D) {
             Vec3 sample = eye.add(dir.scale(d));
             // 优先在采样点附近向下寻找 3 格内的实心地面
+            if(!level.hasChunkAt(BlockPos.containing(sample)))continue;
             Vec3 grounded = snapToGround(level, player, sample, 3);
-            if (grounded != null) {
+            if (grounded != null && grounded.distanceToSqr(player.position()) <= maxDist*maxDist
+                    && grounded.distanceToSqr(player.position()) >= 1
+                    && level.hasChunkAt(BlockPos.containing(grounded))
+                    && level.getWorldBorder().isWithinBounds(BlockPos.containing(grounded))
+                    && safeBlinkPath(level,player,grounded)) {
                 return grounded;
             }
         }
@@ -157,6 +162,37 @@ public final class ThanosMath {
     /**
      * 生物灭霸闪现：朝向目标方向固定 10 格，无站立方块则沿射线回退最多 5 次。
      */
+    // Sweep the transformed body, not only a zero-width camera ray.
+    private static boolean safeBlinkPath(ServerLevel level,LivingEntity player,Vec3 spot){
+        boolean arena=level.dimension()==net.minecraft.world.level.Level.OVERWORLD
+                && net.minecraftforge.fml.ModList.get().isLoaded("aureliabounds")
+                && "Aurelia".equals(level.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
+                        .toAbsolutePath().normalize().getFileName().toString());
+        Vec3 delta=spot.subtract(player.position()); int steps=Math.max(1,(int)Math.ceil(delta.length()*4));
+        for(int i=1;i<=steps;i++){
+            AABB box=player.getBoundingBox().move(delta.scale((double)i/steps)).deflate(.005);
+            if((arena && !ArenaBounds.contains(box)) || !level.getWorldBorder().isWithinBounds(box) || !level.noCollision(player,box) || level.containsAnyLiquid(box))return false;
+        }
+        return true;
+    }
+
+    // Optional add-on owns the irregular wall polygon. Never duplicate its coordinate table.
+    private static final class ArenaBounds {
+        static final java.lang.invoke.MethodHandle INSIDE=find();
+        static java.lang.invoke.MethodHandle find(){
+            try{return java.lang.invoke.MethodHandles.publicLookup().findStatic(Class.forName("pvp.bounds.Arena"),"inside",java.lang.invoke.MethodType.methodType(boolean.class,double.class,double.class,double.class));}
+            catch(ReflectiveOperationException|LinkageError ex){return null;}
+        }
+        static boolean contains(AABB b){
+            if(INSIDE==null)return false;
+            try {
+                for(double x:new double[]{b.minX,b.maxX}) for(double z:new double[]{b.minZ,b.maxZ})
+                    if(!(boolean)INSIDE.invokeExact(x,b.minY,z) || !(boolean)INSIDE.invokeExact(x,b.maxY,z))return false;
+                return true;
+            }catch(Throwable ex){if(ex instanceof VirtualMachineError fatal)throw fatal;return false;}
+        }
+    }
+
     @Nullable
     public static Vec3 findMobBlinkSpot(ServerLevel level, LivingEntity mob, Vec3 dir, double distance, int maxTries) {
         Vec3 flat = new Vec3(dir.x, 0.0D, dir.z);

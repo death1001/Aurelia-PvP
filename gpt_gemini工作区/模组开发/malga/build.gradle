@@ -2,7 +2,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '6.0.54'
 }
 
-version = '0.7.1'
+version = '0.8.0'
 group = 'pvp.malga'
 archivesBaseName = 'malga'
 
@@ -87,4 +87,30 @@ if(project.hasProperty('courtProbe')){
     sourceSets.main.java.setSrcDirs(['src/courtProbe/java'])
     sourceSets.main.resources.setSrcDirs(['src/courtProbe/resources'])
     tasks.named('jar'){archiveClassifier.set('probe')}
+}
+
+if (project.hasProperty('forgeSample')) {
+    sourceSets.main.java.srcDir 'src/forgeSample/java'
+    tasks.named('jar') { archiveClassifier.set('forge-sample') }
+}
+if (project.hasProperty('calderaQA')) {
+    sourceSets.main.java.srcDir 'src/calderaQA/java'
+    tasks.named('jar') { archiveClassifier.set('caldera-qa') }
+}
+if(project.hasProperty('tribunalQA')){
+    sourceSets.main.java.srcDir 'src/tribunalQA/java'
+    tasks.named('jar') { archiveClassifier.set('tribunal-qa') }
+}
+if(project.hasProperty('forge3Build')){
+    layout.buildDirectory.set(file("build/forge3"))
+}
+if(project.hasProperty('courtFinalBuild')){
+    layout.buildDirectory.set(file("build/courtFinal"))
+}
+if(project.hasProperty('courtFinalQA')){
+    sourceSets.main.java.srcDir 'src/courtFinalQA/java'
+    tasks.named('jar') { archiveClassifier.set('court-qa') }
+}
+if(project.hasProperty('courtFinalSoak')){
+    layout.buildDirectory.set(file("build/courtFinalSoak"))
 }

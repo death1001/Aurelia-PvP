@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="MIT"
+[[mods]]
+modId="aureliasniperqa"
+version="1"
+displayName="Sandbox only: Aurelia optics and HP acceptance"

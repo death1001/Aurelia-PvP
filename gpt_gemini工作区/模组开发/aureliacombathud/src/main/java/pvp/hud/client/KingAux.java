@@ -35,9 +35,9 @@ public final class KingAux {
   var ss=BattlePanel.skills(mc);var ch=ResourceBridge.read(mc,ss);var v=ResourceBridge.kingView();
   if(ch==null||!"eclipseking".equals(ch.source())||v==null||iv(v,"role")!=1)return false;
   var r=bind(v);if(r==null)return false;
-  int phase=iv(v,"phase"),guard=iv(v,"guard"),limit=iv(v,"limit"),remaining=iv(v,"remaining");long impact=lv(v,"impact"),domain=lv(v,"domainEnd");
+  int phase=iv(v,"phase"),remaining=iv(v,"remaining");long impact=lv(v,"impact"),domain=lv(v,"domainEnd");
   Boolean down=bv(v,"down"),exposed=bv(v,"exposed"),ult=bv(v,"ultReady"),danger=bv(v,"danger");
-  if(phase<=0||phase>3||guard<0||limit<=0||remaining<-2||impact<0||domain<0||down==null||exposed==null||ult==null||danger==null)return false;
+  if(phase<=0||phase>3||remaining<-2||impact<0||domain<0||down==null||exposed==null||ult==null||danger==null)return false;
   int w=g.guiWidth(),h=g.guiHeight();float scale;int x,y,pw=204;
   try{Number sc=config(r.scale),nx=config(r.x),ny=config(r.y);if(sc==null||nx==null||ny==null)return false;
    scale=((Number)r.automatic.invoke(null,w,h)).floatValue()*sc.floatValue();scale=Math.min(scale,(w-8f)/211f);if(scale<=0)return false;
@@ -58,10 +58,7 @@ public final class KingAux {
    g.pose().scale(scale,scale,1);panel(g,x,y,pw,31);
    g.drawString(f,PHASE[phase],x+7,y+5,GOLD,false);
    right(g,f,"王座"+(remaining>=0?" · 余 "+remaining:remaining==-1?" · 试炼":" · 余 —"),x+pw-7,y+5,MUTED);
-   g.drawString(f,down?"失衡 · 进攻":exposed?"核心暴露":phase==3?"核心半开":"核心闭合",x+7,y+19,exposed?RED:MUTED,false);
-   g.drawString(f,"韧",x+80,y+19,MUTED,false);g.fill(x+92,y+22,x+150,y+25,0xFF39363D);
-   int bar=Mth.clamp(Math.round(58*guard/(float)limit),0,58);if(bar>0){g.fill(x+92,y+22,x+92+bar,y+25,0xFF488E92);g.fill(x+92,y+22,x+92+bar,y+23,TEAL);}
-   right(g,f,guard+"/"+limit,x+pw-7,y+19,TEAL);
+   g.drawString(f,exposed?"核心暴露":phase==3?"核心半开":"核心闭合",x+7,y+19,exposed?RED:MUTED,false);
    if(notice!=null){panel(g,x+22,y+31,pw-44,14);g.drawCenteredString(f,notice,x+pw/2,y+34,tint);}
   }finally{g.pose().popPose();}
   renders++;return true;

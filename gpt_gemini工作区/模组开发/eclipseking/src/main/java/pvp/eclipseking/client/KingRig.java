@@ -20,10 +20,12 @@ final class KingRig {
         // Native armature proportions differ from the King. Project the support wrist
         // onto the actual haft and keep its animated elbow plane. No authored swing curve.
         var g=at("red_grip");var d=axis();var hand=at("hand_l");var shoulder=at("arm_l");
-        float u=Mth.clamp(new Vector3f(hand).sub(g).dot(d),.30f,.90f);
+        float u=Mth.clamp(new Vector3f(hand).sub(g).dot(d),-.78f,.78f);
 
         var oldElbow=at("elbow_l").sub(shoulder);
-        solve("arm_l","elbow_l","hand_l",new Vector3f(g).fma(u,d),oldElbow,1);
+        // The native sprint already animates the support arm. Fully pinning it to
+        // the haft over that authored clip flattens the shoulder and makes the arm jerk.
+        solve("arm_l","elbow_l","hand_l",new Vector3f(g).fma(u,d),oldElbow,1-spear.sprintBlend);
         compile(root,null);
     }
     KingRig(GeoBone root,KingPose p){

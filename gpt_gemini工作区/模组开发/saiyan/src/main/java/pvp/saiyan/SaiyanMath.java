@@ -16,6 +16,14 @@ public final class SaiyanMath {
 
     private SaiyanMath() {}
 
+    /** Compress only the lead-in, rounding up to a whole server tick. */
+    public static int windup(int oldTicks) {
+        return oldTicks <= 0 ? 0 : (oldTicks / 2) + (oldTicks & 1);
+    }
+
+    /** One change at the outgoing Saiyan damage boundary, after per-target caps / form buffs. */
+    public static float outgoing(float balancedDamage) { return balancedDamage * 2.0F; }
+
     /** 受击实际扣血 -> 半点怒气增量（每 1 伤 +2 怒气 = 4 半点，单次上限 20 怒气 = 40 半点）。 */
     public static int rageGainFromDamageTaken(double actualDamage) {
         if (actualDamage <= 0.0D || !Double.isFinite(actualDamage)) return 0;

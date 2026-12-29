@@ -106,8 +106,8 @@ public final class Halberd {
         }
     }
     static boolean target(ServerPlayer p,LivingEntity v){
-        if(v==p||!v.isAlive()||v.isSpectator()||v instanceof net.minecraft.world.entity.decoration.ArmorStand ||v instanceof Player q&&q.isCreative())return false;
-        if(RaidLink.marked(p))return v instanceof ServerPlayer && RaidLink.relation(p.getUUID(),v.getUUID())<0;
+        if(v==p||v instanceof RoyalRetainer guard&&p.getUUID().equals(guard.getOwnerUUID())||!v.isAlive()||v.isSpectator()||v instanceof net.minecraft.world.entity.decoration.ArmorStand ||v instanceof Player q&&q.isCreative())return false;
+        if(RaidLink.marked(p))return v instanceof ServerPlayer && RaidLink.combatRelation(p.getUUID(),v.getUUID())<0;
         return !p.isAlliedTo(v)&&!(v instanceof TamableAnimal pet && p.getUUID().equals(pet.getOwnerUUID()));
     }
     static boolean shape(int type,boolean outer,double front,double side,double dy){

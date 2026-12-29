@@ -10,12 +10,9 @@ public final class Totality {
     public static final double RADIUS=30, HALF_WEDGE=15, CENTER=.5;
     private Totality(){}
     public static double bearing(double dx,double dz){return Math.toDegrees(Math.atan2(-dx,dz));}
-    public static boolean safe(double dx,double dz,float yaw){
-        if(dx*dx+dz*dz<CENTER*CENTER)return false;
-        return Math.abs(Math.IEEEremainder(bearing(dx,dz)-yaw,90.0))<=HALF_WEDGE+1e-8;
-    }
+    public static boolean safe(double dx,double dz,float yaw){return false;} // old ABI; no refuge wedges remain
     public static int damage(double dx,double dy,double dz,float yaw){
-        double r=dx*dx+dy*dy+dz*dz;if(r>RADIUS*RADIUS||safe(dx,dz,yaw))return 0;
+        double r=dx*dx+dy*dy+dz*dz;if(r>RADIUS*RADIUS)return 0;
         return r<=64?80:r<=400?60:40;
     }
     static void start(RoyalSkills.Cast c){KingSounds.at(c.level,c.origin,KingSounds.TOTALITY_START,1.1f,1f);}
@@ -35,7 +32,7 @@ public final class Totality {
             int i=(t-70)/3;double a=Math.toRadians(c.yaw+22.5+45*i);
             KingSounds.at(c.level,c.origin.add(-Math.sin(a)*13,6,Math.cos(a)*13),KingSounds.TOTALITY_PILLAR,.50f,.97f+i*.01f);
         }
-        if(t==IMPACT){impact(p,c);KingSounds.at(c.level,c.origin,KingSounds.TOTALITY_IMPACT,1.65f,1f);}
+        if(t==IMPACT){impact(p,c);RoyalSkills.openDomain(p,c);KingSounds.at(c.level,c.origin,KingSounds.TOTALITY_IMPACT,1.65f,1f);}
         if(t==122)KingSounds.at(c.level,c.origin,KingSounds.TOTALITY_LANDING,.77f,1f);
     }
     static void impact(ServerPlayer p,RoyalSkills.Cast c){

@@ -9,17 +9,7 @@ import net.minecraftforge.event.entity.player.*;
 import net.minecraftforge.eventbus.api.*;
 
 public final class Guards {
-    static final net.minecraft.world.entity.EntityDimensions STANDING =
-        net.minecraft.world.entity.EntityDimensions.scalable(.95f,3);
-    @SubscribeEvent public void size(EntityEvent.Size e) {
-        if (!(e.getEntity() instanceof net.minecraft.world.entity.player.Player p) || p.level()==null) return;
-        if (!(p.level().isClientSide ? KingSync.clientActive(p.getUUID()) : Transformation.active(p))) return;
-        if (e.getPose()==net.minecraft.world.entity.Pose.STANDING || e.getPose()==net.minecraft.world.entity.Pose.CROUCHING) {
-            boolean low=e.getPose()==net.minecraft.world.entity.Pose.CROUCHING;
-            e.setNewSize(low ? STANDING.scale(1,.9f) : STANDING);
-            e.setNewEyeHeight(low ? 2.35f : 2.65f);
-        }
-    }
+    // Ordinary player dimensions, eye height and pose transitions are owned by vanilla/Forge.
     @SubscribeEvent(priority=EventPriority.HIGHEST)
     public void tick(TickEvent.PlayerTickEvent e) {
         if (!(e.player instanceof ServerPlayer p) || !Transformation.active(p)) return;

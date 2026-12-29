@@ -24,9 +24,9 @@ public final class TotalityChecks {
  @GameTest(template="eclipsekit") public static void fourAngularRefuges(GameTestHelper h){
   for(float yaw:new float[]{0,11.5f,90,-135,359.9f})for(int i=0;i<4;i++)for(double offset:new double[]{-15.01,-15,-14.99,0,14.99,15,15.01,45}){
    double a=Math.toRadians((double)yaw+i*90+offset),x=-Math.sin(a)*12,z=Math.cos(a)*12;boolean inside=Math.abs(offset)<=15;
-   ok(Totality.safe(x,z,yaw)==inside && (Totality.damage(x,0,z,yaw)==0)==inside,"wedge "+yaw+"/"+i+"/"+offset);
+   ok(!Totality.safe(x,z,yaw) && Totality.damage(x,0,z,yaw)==60,"wedge "+yaw+"/"+i+"/"+offset);
   }
-  ok(!Totality.safe(0,.499,0)&&Totality.safe(0,.5,0),"core threshold");h.succeed();
+  ok(!Totality.safe(0,.499,0)&&!Totality.safe(0,.5,0),"core threshold");h.succeed();
  }
  @GameTest(template="eclipsekit") public static void damageShellsAndHeight(GameTestHelper h){
   for(double r:new double[]{0,7.999,8,8.001,19.999,20,20.001,29.999,30,30.001})
@@ -38,7 +38,7 @@ public final class TotalityChecks {
   var far=MeleeChecks.cow(h,p,22,0);var mid=MeleeChecks.cow(h,p,12,0);
   key(p,8);t(p,29);ok(Math.abs(p.getY()-center.y-4)<.02,"lift "+p.getY()+" vs "+center.y);
   p.setYRot(90);t(p,70);ok(hit.getHealth()==100&&RoyalSkills.view(p).origin.equals(center),"no early beam damage");
-  t(p,1);ok(hit.getHealth()==20&&safe.getHealth()==100&&mid.getHealth()==40&&far.getHealth()==60,"impact "+hit.getHealth()+"/"+safe.getHealth()+"/"+mid.getHealth()+"/"+far.getHealth());
+  t(p,1);ok(hit.getHealth()==20&&safe.getHealth()==20&&mid.getHealth()==40&&far.getHealth()==60,"impact "+hit.getHealth()+"/"+safe.getHealth()+"/"+mid.getHealth()+"/"+far.getHealth());
   Totality.impact(p,RoyalSkills.view(p));ok(hit.getHealth()==20,"dedup");
   t(p,39);ok(Math.abs(p.getY()-center.y)<.4,"lands without block replacement");done(h,p);
  }
@@ -49,12 +49,12 @@ public final class TotalityChecks {
   t(p,59);ok(r.open()&&r.active("weak"),"tick199");t(p,1);ok(!r.open()&&!r.active("weak")&&r.sun()==1,"tick200");r.d.putInt("sun",8);key(p,8);ok(RoyalSkills.view(p)==null,"cooldown persists");done(h,p);
  }
  @GameTest(template="eclipsekit") public static void domainAndThirdForm(GameTestHelper h){
-  var p=king(h);FormChecks.settled(Regalia.of(p),3);var r=Regalia.of(p);key(p,7);t(p,40);r.d.putInt("sun",8);key(p,8);
+  var p=king(h);FormChecks.settled(Regalia.of(p),3);var r=Regalia.of(p);RoyalSkills.openDomain(p,new RoyalSkills.Cast(p,RoyalSkills.G,r));r.d.putInt("sun",8);key(p,8);
   ok(RoyalSkills.view(p)==null&&r.sun()==8,"domain blocks ultimate");RoyalSkills.clear(p);key(p,8);ok(r.d.getInt("cdG")-r.time()==1200,"third form reduction");done(h,p);
  }
  @GameTest(template="eclipsekit") public static void brokenBeforeBlast(GameTestHelper h){
   var p=king(h);key(p,8);var r=Regalia.of(p);t(p,80);r.d.putInt("guard",2);r.hit(UUID.randomUUID(),true,false,false);t(p,1);
-  ok(RoyalSkills.view(p)==null&&!r.active("weak")&&r.open()&&r.sun()==0,"broken: ordinary exposure");done(h,p);
+  ok(RoyalSkills.view(p)!=null&&!r.active("weak")&&!r.down()&&r.sun()==0,"no posture break before blast");done(h,p);
  }
  @GameTest(template="eclipsekit") public static void leaveDimensionDeathAndEnd(GameTestHelper h){
   for(int mode=0;mode<4;mode++){var p=king(h);key(p,8);t(p,35);
@@ -67,6 +67,6 @@ public final class TotalityChecks {
  }
  @GameTest(template="eclipsekit") public static void ceilingAndBlocks(GameTestHelper h){
   var p=king(h);var pos=p.blockPosition().above(4);var world=p.serverLevel();var old=world.getBlockState(pos);world.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());double base=p.getY();
-  try{key(p,8);t(p,40);ok(p.getY()<base+2&&world.getBlockState(pos).is(Blocks.STONE),"ceiling safe "+p.getY());t(p,85);ok(world.getBlockState(pos).is(Blocks.STONE),"no grief");}finally{world.setBlockAndUpdate(pos,old);}done(h,p);
+  try{key(p,8);t(p,40);ok(p.getY()+p.getBbHeight()<=pos.getY()+.02&&world.getBlockState(pos).is(Blocks.STONE),"ceiling safe "+p.getY());t(p,85);ok(world.getBlockState(pos).is(Blocks.STONE),"no grief");}finally{world.setBlockAndUpdate(pos,old);}done(h,p);
  }
 }

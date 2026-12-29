@@ -35,7 +35,7 @@ final class StarMesh {
     private final Vec3 eye,gate;
     private final boolean cave;
     final Vec3 center;
-    final double radius;
+    final double radius,floor;
     private final float time;
     private final int seed;
     private final Hull hull;
@@ -43,6 +43,7 @@ final class StarMesh {
     static double clamp(double x){return Mth.clamp(x,0,1);}
     StarMesh(CompoundTag t,float time,Matrix4f matrix,Vec3 eye){
         cave=t.getBoolean("court");this.eye=eye;this.matrix=matrix;this.time=time;seed=t.getInt("seed");
+        floor=vec(t,"center").y;
         radius=t.getDouble("radius");
         gate=vec(t,"center").add(0,t.getDouble("sky"),0);
         hull=eye.distanceTo(vec(t,"center"))>88?FAR:NEAR;
@@ -54,7 +55,7 @@ final class StarMesh {
         center=vec(t,"center").add(0,y,0);
     }
     Vec3 hook(Vec3 direction,int i){
-        Vec3 aim=direction.cross(UP).scale(i==0?.57:-.57).add(0,-.82,0);
+        Vec3 aim=direction.cross(UP).scale(i%2==0?.62:-.62).add(direction.scale(i<2?-.42:.42)).add(0,-.66,0);
         Vec3 best=hull.vertices[0];double dist=100;
         for(Vec3 v:hull.vertices){
             double d=v.distanceToSqr(aim);
@@ -64,7 +65,7 @@ final class StarMesh {
     }
     private int encode(double x){return (int)Math.round((.5+x/2.4)*255);}
     private void vertex(Vec3 p,Vec3 local,int mode,double light){
-        if(cave&&mode!=3&&time>=77)p=new Vec3(p.x,Mth.clamp(p.y,gate.y-26.54,gate.y+2),p.z);
+        if(cave&&mode==0)p=new Vec3(p.x,Mth.clamp(p.y,floor+.035,gate.y+.08),p.z);
         buf.vertex(matrix,(float)(p.x-eye.x),(float)(p.y-eye.y),(float)(p.z-eye.z))
             .color(encode(local.x),encode(local.y),encode(local.z),(int)(255*clamp(opacity)))
             .uv(mode,(float)light).endVertex();
@@ -103,15 +104,37 @@ final class StarMesh {
         }
     }
     private void portal(){
-        double spread=clamp(time/12)*clamp((78-time)/19);
+        double spread=clamp(time/5)*clamp((78-time)/19);
         if(spread<=0)return;
-        double r=radius*1.21*spread;
+        double r=radius*1.32*spread;
+        double gape=.035+.965*Math.pow(clamp(time/13),1.65);
         opacity=clamp(time/6)*clamp((78-time)/9);
         for(int i=0;i<96;i++){
             Vec3 a=Arena.ray(i*Math.PI/48),b=Arena.ray((i+1)*Math.PI/48);
-            vertex(gate.add(0,3,0),Vec3.ZERO,2,1);
-            vertex(gate.add(a.scale(r)),a,2,1);
-            vertex(gate.add(b.scale(r)),b,2,1);
+            // Paired jagged lips open along local Z. Depth comes from a recessed throat.
+            double ra=r*(1+.055*Math.sin(i*Math.PI*11/48+time*.23));
+            double rb=r*(1+.055*Math.sin((i+1)*Math.PI*11/48+time*.23));
+            Vec3 x=gate.add(a.x*ra,0,a.z*ra*gape),y=gate.add(b.x*rb,0,b.z*rb*gape);
+            Vec3 u=x.add(0,-(.4+.9*Math.pow(Math.sin(i*.785398),4))*gape,0);
+            Vec3 v=y.add(0,-(.4+.9*Math.pow(Math.sin((i+1)*.785398),4))*gape,0);
+            quad(x,y,v,u,.65+.3*Math.cos(i*.392699+time*.2));
+            vertex(gate.add(0,4*gape,0),Vec3.ZERO,2,1);
+            vertex(x,a,2,1);
+            vertex(y,b,2,1);
+        }
+        opacity*=clamp((time-6)/7);
+        if(opacity<=0)return;
+        for(int j=0;j<48;j++){
+            double theta=j*Math.PI/24+time*.012;
+            Vec3 foot=gate.add(Arena.ray(theta).scale(r*1.07)).add(0,-.6,0);
+            Vec3 next=gate.add(Arena.ray(theta+Math.PI/24).scale(r*1.07)).add(0,-.6,0);
+            Vec3 tip=gate.add(Arena.ray(theta+Math.PI/48).scale(r*(j%2==0?1.41:1.22))).add(0,j%2==0?-2.6:-1,0);
+            stroke(foot,tip,r*.006);
+            stroke(next,tip,r*.006);
+            double phase=(j*.618+time*.043)%1;
+            Vec3 ember=foot.add(0,-phase*phase*r*.6,0);
+            Vec3 w=Arena.ray(theta+1.57).scale(.13*(1-phase));
+            tri(ember.add(w),ember.subtract(w),ember.add(0,.3+phase*1.7,0),.96);
         }
         inscriptions(r);ring(r,r*.028,0,96,0,0);
         ring(r*1.09,r*.043,.9,96,8,time*.018);
@@ -176,7 +199,7 @@ final class StarMesh {
         shader.safeGetUniform("Age").set(time);
         shader.safeGetUniform("Rim").set((float)((gate.y-center.y)/radius));
         buf.begin(VertexFormat.Mode.TRIANGLES,DefaultVertexFormat.POSITION_COLOR_TEX);
-        if(sky){
+        if(sky&&!cave){
             opacity=.77*clamp(time/32)*clamp((99-time)/23);
             for(int[] f:FAR.faces)for(int k:f){
                 Vec3 v=FAR.vertices[k];vertex(eye.add(v.scale(32)),v,3,1);

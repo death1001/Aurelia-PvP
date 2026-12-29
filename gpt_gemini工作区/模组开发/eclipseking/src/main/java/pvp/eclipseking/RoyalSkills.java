@@ -18,7 +18,7 @@ import net.minecraftforge.fml.common.Mod;
 /** Cast clocks and hit detection are server-owned. All visual state is derived from compact snapshots. */
 @Mod.EventBusSubscriber(modid="eclipseking")
 public final class RoyalSkills {
-    static final int Q=6,E=7,R=8,F=9,V=10,G=11;
+    static final int Q=6,E=7,R=8,F=9,V=10,G=11,DOMAIN=12;
     static final Map<ServerPlayer,Cast> casts=new WeakHashMap<>(), domains=new WeakHashMap<>();
     static final Map<ServerPlayer,Map<UUID,Integer>> ranged=new WeakHashMap<>();
     static final class Cast {
@@ -31,9 +31,13 @@ public final class RoyalSkills {
         float yaw;
         int end=-1,regen;
         List<Vec3> points=List.of();
-        final Set<UUID> hit=new HashSet<>();
+        final Set<UUID> hit=new HashSet<>(), audience=new HashSet<>();
         final Map<UUID,Integer> impacts=new HashMap<>();
-        Cast(ServerPlayer p,int k,Regalia r){type=k;start=r.time();form=r.phase();level=p.serverLevel();anchor=level.getGameTime();origin=p.position();originEye=p.getEyePosition();pos=origin;yaw=p.getYRot();}
+        Cast(ServerPlayer p,int k,Regalia r){this(p,k,r,p.position(),0,r.phase(),p.getYRot());}
+        Cast(ServerPlayer p,int k,Regalia r,Vec3 center,int offset,int phase,float angle){
+            type=k;start=r.time()-offset;form=phase;level=p.serverLevel();anchor=level.getGameTime()-offset;
+            origin=center;originEye=center.add(0,p.getEyeHeight(),0);pos=origin;yaw=angle;
+        }
     }
     static Cast view(ServerPlayer p){return casts.get(p);}
     static int age(ServerPlayer p,Cast c){return Regalia.of(p).time()-c.start;}
@@ -60,7 +64,7 @@ public final class RoyalSkills {
     static boolean blocked(ServerPlayer p,int kind){
         Regalia r=Regalia.of(p);var m=Halberd.view(p);
         return view(p)!=null||r.shifting()||r.open()||r.down()||r.active("action")||r.active("commitEnd")
-          ||(m!=null&&m.type!=0)||r.target()>r.phase();
+          ||(m!=null&&m.type!=0)||r.target()>r.phase()||kind==V&&(!Retainers.allowed(p)||Retainers.active(p))||kind==G&&domains.containsKey(p);
     }
     static void input(ServerPlayer p,int kind){
         Regalia r=Regalia.of(p);Cast c=view(p);
@@ -70,7 +74,7 @@ public final class RoyalSkills {
             return;
         }
         var m=Halberd.view(p);if(m!=null && m.type!=0)return;
-        if((kind==V||kind==G)&&domains.containsKey(p))return;
+        if(kind==G&&domains.containsKey(p)||kind==V&&!Retainers.ready(p))return;
         if(blocked(p,kind))return;
         if(!r.begin(Regalia.Skill.valueOf("QERFVG".substring(kind-Q,kind-Q+1))))return;
         c=new Cast(p,kind,r);casts.put(p,c);dodgeLock(p,true);send(p,c,false);if(kind==G){Totality.start(c);return;}
@@ -105,7 +109,7 @@ public final class RoyalSkills {
         }
     }
     static void clear(ServerPlayer p){
-        trails.remove(p);
+        trails.remove(p);Retainers.clear(p);
         Cast c=casts.remove(p),d=domains.remove(p);
         if(c!=null)send(p,c,true);
         if(d!=null)send(p,d,true);
@@ -243,6 +247,13 @@ public final class RoyalSkills {
         KingSync.pulse(p,c,embers);
         KingSounds.at(c.level,c.origin,KingSounds.DOMAIN_PULSE,.45f,1f);
     }
+    /** Open the original domain at the R impact. Start at previous V's post-cast frame (40),
+     * retaining the exact 260-tick independent record and original pulse/bonus timing. */
+    static void openDomain(ServerPlayer p,Cast ultimate){
+        if(!Halberd.valid(p)||ultimate.level!=p.serverLevel()||domains.containsKey(p))return;
+        Regalia r=Regalia.of(p);Cast domain=new Cast(p,DOMAIN,r,ultimate.origin,40,ultimate.form,ultimate.yaw);
+        domains.put(p,domain);r.until("domain",260);KingSounds.at(domain.level,domain.origin,KingSounds.DOMAIN_OPEN,1.05f,1f);send(p,domain,false);
+    }
     static void update(ServerPlayer p,Regalia r){
         trailTick(p,r);Cast c=view(p);
         if(c!=null){
@@ -257,10 +268,14 @@ public final class RoyalSkills {
                     case F->{if(t<14){if(p.position().distanceToSqr(c.origin)>.09){p.setPos(c.origin);syncPosition(p);}p.setDeltaMovement(Vec3.ZERO);}if(t==14)KingSounds.at(c.level,c.origin,KingSounds.VORTEX_PULL,.76f,1f);if(t>=14&&t<=63)pull(p,c);
                         if(t==64){for(var v:candidates(p,c.origin,6,4))if(inside(v.position(),c.origin,6,4)&&visible(p,c.originEye,v.getEyePosition()))sunDamage(p,v,32);KingSounds.at(c.level,c.origin,KingSounds.VORTEX_BURST,1.05f,1f);}}
                     case V->{if(t<12){if(p.position().distanceToSqr(c.origin)>.09){p.setPos(c.origin);syncPosition(p);}p.setDeltaMovement(Vec3.ZERO);}
-                        if(t==40){domains.put(p,c);casts.remove(p,c);r.until("domain",260);KingSounds.at(c.level,c.origin,KingSounds.DOMAIN_OPEN,1.05f,1f);send(p,c,false);}}
+                        if(t==12 && !Retainers.spawn(p,c.origin)){
+                            // No terrain slot / group creation: transactional refund, no second summon or cooldown.
+                            r.d.putInt("sun",Math.min(8,r.sun()+Regalia.Skill.V.cost));r.d.remove("cdV");r.d.remove("spanV");r.interrupt();stop(p,c);
+                            p.displayClientMessage(net.minecraft.network.chat.Component.literal("§7王之近卫：此处没有足够的安全召唤空间。"),true);
+                        }}
                 }
                 if(t%20==0&&casts.get(p)==c)send(p,c,false);
-                if(c.type!=V && (t>=Regalia.Skill.valueOf("QERFVG".substring(c.type-Q,c.type-Q+1)).length || c.type==E&&c.end>=0&&t>=c.end+9)){
+                if(casts.get(p)==c && (t>=Regalia.Skill.valueOf("QERFVG".substring(c.type-Q,c.type-Q+1)).length || c.type==E&&c.end>=0&&t>=c.end+9)){
                     if(r.active("action")||r.active("commitEnd"))r.interrupt();
                     stop(p,c);
                 }

@@ -49,12 +49,16 @@ public final class FtbMapOverlayRenderer {
     private record MapPoi(String shortName, String fullName, double x, double z, int accentColor, int kind, double arenaRadius) {}
     // kind: 0 = 白昼圣殿(大厅), 1 = 6大标志战区, 2 = 5座城门, 3 = BOSS刷新点
     private static final List<MapPoi> POIS = List.of(
+        new MapPoi("地下·玛尔迦", "地下 Y−7·灰烬大公玛尔迦", 13824.5D, -2847.5D, 0xFFFFA75C, 3, 59D),
+        new MapPoi("灰庭南门", "灰庭南门 Y71", 13824.5D, -2749.5D, 0xFFFFB075, 4, 0D),
+        new MapPoi("灰庭西门", "灰庭西门 Y71", 13734.5D, -2847.5D, 0xFFFFB075, 4, 0D),
+        new MapPoi("灰庭东门", "灰庭东门 Y128", 13914.5D, -2847.5D, 0xFFFFB075, 4, 0D),
         new MapPoi("BOSS·白夜骑士", "BOSS·白夜·圣骸骑士", 14861.5D, -3147.5D, 0xFFFF4D6D, 3, 34.0D),
         new MapPoi("BOSS·祖蓝泰坦", "BOSS·祖蓝泰坦·断线守卫", 14334.5D, -1515.5D, 0xFFFF5252, 3, 38.5D),
-        new MapPoi("白昼圣殿", "白昼圣殿·集结大厅", ArenaBounds.HALL_SPAWN_X, ArenaBounds.HALL_SPAWN_Z, 0xFFFACC15, 0, 0.0D),
+        new MapPoi("白昼圣殿", "白昼圣殿·新手教程入口", ArenaBounds.HALL_SPAWN_X, ArenaBounds.HALL_SPAWN_Z, 0xFFFACC15, 0, 0.0D),
         new MapPoi("帝国宫殿", "帝国宫殿·星辉圣堂", 14277.0D, -2831.0D, 0xFF38BDF8, 1, 0.0D),
         new MapPoi("云上树城", "东侧·云上树城", 14830.0D, -2844.0D, 0xFF4ADE80, 1, 0.0D),
-        new MapPoi("黑石要塞", "西侧·黑石浮空要塞", 13823.0D, -2843.0D, 0xFFC084FC, 1, 0.0D),
+        new MapPoi("黑石要塞", "上空·黑石浮空要塞", 13823.0D, -2843.0D, 0xFFC084FC, 1, 0.0D),
         new MapPoi("商贸小镇", "南侧·冒险者商贸小镇", 14238.0D, -1767.0D, 0xFFFB923C, 1, 0.0D),
         new MapPoi("山城花园", "山城街区·空中花园", 14180.0D, -2450.0D, 0xFF2DD4BF, 1, 0.0D),
         new MapPoi("跑马场", "圣都·椭圆形跑马场", 14650.0D, -2612.0D, 0xFFF472B6, 1, 0.0D),
@@ -65,14 +69,35 @@ public final class FtbMapOverlayRenderer {
         new MapPoi("水门", "水门", 14944.5D, -1711.5D, 0xFF60A5FA, 2, 0.0D)
     );
 
+    private static final List<MapPoi> TRAINING = List.of(
+        new MapPoi("白石学院", "白石学院·南门入口", 408.5D, 73.5D, 0xFFF5CD79, 0, 0D),
+        new MapPoi("演武场", "演武场·南门广场", 0.5D, 44.5D, 0xFF89DED9, 0, 0D),
+        new MapPoi("近战庭院", "近战庭院", 132.5D, 61.5D, 0xFF92DED7, 1, 0D),
+        new MapPoi("百格靶道", "百格靶道", 141.5D, 28.5D, 0xFF92DED7, 1, 0D),
+        new MapPoi("天衡试验场", "天衡试验场", 0.5D, -166.5D, 0xFF92DED7, 1, 0D),
+        new MapPoi("断桥遗迹", "断桥遗迹", -151.5D, 0.5D, 0xFF92DED7, 1, 0D),
+        new MapPoi("御风航道", "御风航道", -167.5D, -151.5D, 0xFF92DED7, 1, 0D),
+        new MapPoi("星辉棋园", "星辉棋园", -111.5D, 120.5D, 0xFF92DED7, 1, 0D),
+        new MapPoi("赤旗斗场", "赤旗斗场", 112.5D, 120.5D, 0xFF92DED7, 1, 0D),
+        new MapPoi("空中主殿", "空中主殿", 0.5D, -67.5D, 0xFF92DED7, 1, 0D),
+        new MapPoi("步法庭", "步法庭", 333.5D, 41.5D, 0xFFD0CEFF, 4, 0D),
+        new MapPoi("格斗堂", "格斗堂", 333.5D, 1.5D, 0xFFD0CEFF, 4, 0D),
+        new MapPoi("兵器廊", "兵器廊", 333.5D, -38.5D, 0xFFD0CEFF, 4, 0D),
+        new MapPoi("四职议厅", "四职议厅", 484.5D, -38.5D, 0xFFD0CEFF, 4, 0D),
+        new MapPoi("补给工坊", "补给工坊", 484.5D, 1.5D, 0xFFD0CEFF, 4, 0D),
+        new MapPoi("战前集结厅", "战前集结厅", 484.5D, 41.5D, 0xFFD0CEFF, 4, 0D),
+        new MapPoi("北门", "北门", 408.5D, -70.5D, 0xFFD0CEFF, 4, 0D)
+    );
+    static boolean training(LargeMapScreen m){return m.currentDimension()!=null && "aurelia:training_ground".equals(m.currentDimension().location().toString());}
     private FtbMapOverlayRenderer() {}
 
     public static void render(GuiGraphics gg, LargeMapScreen largeMap, RegionMapPanel panel,
                               int regionMinX, int regionMinZ, int x, int y, int w, int h) {
         if (gg == null || largeMap == null || panel == null || w <= 0 || h <= 0) return;
-        if (!Level.OVERWORLD.equals(largeMap.currentDimension())) return;
+        boolean training = training(largeMap);
+        if (!training && !Level.OVERWORLD.equals(largeMap.currentDimension())) return;
 
-        boolean showStorm = isStormOverlayEnabled();
+        boolean showStorm = !training && isStormOverlayEnabled();
         boolean showLandmarks = isLandmarkOverlayEnabled();
         if (!showStorm && !showLandmarks) return;
 
@@ -86,7 +111,7 @@ public final class FtbMapOverlayRenderer {
         double scrollOffY = panel.getScrollY() - panel.getY();
 
         PvpBattleMod.S2CSyncBattlePacket st = PvpBattleClient.currentBattleState();
-        boolean battleActive = st != null && st.mode() != BattleManager.MODE_IDLE;
+        boolean battleActive = !training && st != null && st.mode() != BattleManager.MODE_IDLE;
 
         // 预先计算右上角图例卡边界，避免地标标签与图例卡重叠
         int legendW = battleActive ? 136 : 124;
@@ -140,7 +165,7 @@ public final class FtbMapOverlayRenderer {
             }
 
             // 2. 奥瑞利亚 12 转角城墙轮廓
-            if (showLandmarks) {
+            if (showLandmarks && !training) {
                 double[] wx = new double[WALL_CORNERS.length];
                 double[] wy = new double[WALL_CORNERS.length];
                 for (int i = 0; i < WALL_CORNERS.length; i++) {
@@ -223,7 +248,8 @@ public final class FtbMapOverlayRenderer {
             // 5. 地标与 BOSS 刷新点几何标记（BOSS 附带竞技场范围预警环 + 脉冲光环）
             if (showLandmarks) {
                 float bossPulse = 0.72f + 0.28f * (float) Math.sin((System.currentTimeMillis() % 1400L) / 1400.0D * Math.PI * 2.0D);
-                for (MapPoi poi : POIS) {
+                for (MapPoi poi : (training ? TRAINING : POIS)) {
+                    if (poi.kind == 4 && pixelsPerBlock < (training ? 0.47D : 0.24D)) continue;
                     if (poi.kind == 2 && pixelsPerBlock < 0.14D) continue;
                     double px = worldToScreenX(poi.x, regionMinX, tileSize, scrollOffX);
                     double py = worldToScreenY(poi.z, regionMinZ, tileSize, scrollOffY);
@@ -278,7 +304,8 @@ public final class FtbMapOverlayRenderer {
 
             if (showLandmarks && pixelsPerBlock >= 0.075D) {
                 boolean useFullNames = pixelsPerBlock >= 0.24D;
-                for (MapPoi poi : POIS) {
+                for (MapPoi poi : (training ? TRAINING : POIS)) {
+                    if (poi.kind == 4 && pixelsPerBlock < (training ? 0.47D : 0.24D)) continue;
                     if (poi.kind == 2 && pixelsPerBlock < 0.16D) continue;
                     double px = worldToScreenX(poi.x, regionMinX, tileSize, scrollOffX);
                     double py = worldToScreenY(poi.z, regionMinZ, tileSize, scrollOffY);
@@ -293,14 +320,14 @@ public final class FtbMapOverlayRenderer {
                         default -> 0xFFE5E7EB;
                     };
                     int bgColor = poi.kind == 3 ? 0xD6210B12 : 0xC40D111A;
-                    int offsetY = poi.kind == 2 ? -15 : (poi.kind == 3 ? 8 : 6);
+                    int offsetY = poi.shortName.equals("黑石要塞") ? -17 : (!training && poi.kind==4 && !poi.shortName.equals("灰庭南门")) ? 25 : poi.kind == 2 ? -15 : (poi.kind == 3 ? 8 : 6);
                     drawPillLabelIfFree(gg, font, text, (int) Math.round(px), (int) Math.round(py) + offsetY,
                         poi.accentColor, textColor, bgColor, x, y, w, h, occupiedRects);
                 }
             }
 
             // 7. 右上角紧凑战术图例与毒圈状态卡
-            drawLegendCard(gg, font, st, battleActive, showStorm, showLandmarks, legendX, legendY, legendW);
+            drawLegendCard(gg, font, st, battleActive, showStorm, showLandmarks, training, legendX, legendY, legendW);
         } finally {
             gg.disableScissor();
             RenderSystem.enableCull();
@@ -310,13 +337,18 @@ public final class FtbMapOverlayRenderer {
     }
 
     private static void drawLegendCard(GuiGraphics gg, Font font, PvpBattleMod.S2CSyncBattlePacket st,
-                                       boolean battleActive, boolean showStorm, boolean showLandmarks,
+                                       boolean battleActive, boolean showStorm, boolean showLandmarks, boolean training,
                                        int lx, int ly, int lw) {
         List<String> lines = new ArrayList<>();
         int accent = 0xFFE5B842;
         String header;
 
-        if (battleActive && showStorm) {
+        if (training) {
+            header="§e✦ 白石训练营";accent=0xFF9CDADB;
+            lines.add("§b◆ §7演武场   §e✦ §7白石学院");
+            lines.add("§7学院：南门进入，北门离院");
+            lines.add("§7放大查看六馆与训练点");
+        } else if (battleActive && showStorm) {
             header = "§6✦ 战场实时毒圈";
             String stage = switch (st.mode()) {
                 case BattleManager.MODE_GRACE -> "§a发育缓冲期";
@@ -350,7 +382,7 @@ public final class FtbMapOverlayRenderer {
             header = "§6✦ 奥瑞利亚战场";
             lines.add("§e━ §7城墙活动边界");
             lines.add("§e✦ §7白昼圣殿  §b◆ §7六大战区");
-            lines.add("§c☠ §7BOSS刷新点 (白夜/祖蓝)");
+            lines.add("§c☠ §7白夜、祖蓝、玛尔迦");
         }
 
         int pad = 5;
@@ -564,7 +596,7 @@ public final class FtbMapOverlayRenderer {
         }
     }
 
-    private static boolean isLandmarkOverlayEnabled() {
+    static boolean isLandmarkOverlayEnabled() {
         try {
             return PvpBattleConfig.SHOW_LANDMARKS_ON_LARGE_MAP.get();
         } catch (Throwable ignored) {

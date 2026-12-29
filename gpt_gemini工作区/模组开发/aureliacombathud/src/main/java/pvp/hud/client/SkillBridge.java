@@ -56,7 +56,7 @@ final class SkillBridge {
    w=t.weapon()==null?(java.util.Set.of("eclipseking","thanos","saiyan","taotie","captainamerica").contains(t.source())?new Track(t.source(),java.util.Arrays.stream(WEAPON).map(k->new Slot(k,"原生",null,-1,0,false,false)).toList(),false):emptyTrack("变身武技",WEAPON)):t.weapon();
    p=t.profession()==null?Profession.read(mc):t.profession();
   }else{
-   t=null;w=WeaponBridge.read(mc);p=Profession.read(mc);
+   t=null;w=MorpherItems.isDevice(mc.player.getMainHandItem()) ? emptyTrack("武器",WEAPON) : WeaponBridge.read(mc);p=Profession.read(mc);
   }
   if(w==null) { var id=net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(mc.player.getMainHandItem().getItem()); String ns=id==null?"":id.getNamespace(); if(java.util.Set.of("guandao","excalibur","eastaff","crescentbow","lumenstaff","starbolt","alexweapon","captainamerica","swordmagic","thegaze","arcanegrapple","banquet67","saiyan","taotie","thanos","eclipseking","skyportal","white_night","infinitygauntlet","magicbroom","geminiitems","joker","spiderman","ironman","hulk","witherstorm").contains(ns)) w=new Track(ns,java.util.Arrays.stream(WEAPON).map(k->new Slot(k,"原生",null,-1,0,false,false)).toList(),false);else w=emptyTrack("武器",WEAPON); }
   if(p==null)p=emptyTrack("职业",classKeys(mc));

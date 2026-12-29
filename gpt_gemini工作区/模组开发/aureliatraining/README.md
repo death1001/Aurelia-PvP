@@ -2,6 +2,8 @@
 
 适用 Minecraft 1.20.1 Forge 47.4.10，Java 17。依赖现有 classskills、Curios 5.14 和 Aurelia 存档的 AureliaTraining 数据包。模组使用原版箱子界面。正式服和玩家实例建议同步安装正式 JAR。
 
+皇家武库 1.5.0 的目录变更、借物隔离和复测方式见 [TRIAL_CATALOG.md](TRIAL_CATALOG.md)。
+
 ## 玩家操作
 
 1. 候场期间（计分板 `#state alba` 为 0），点击白昼圣殿第七项「进入训练场」，也可以在主世界输入 `/trigger training`。右键演武手册（下界之星），或输入 `/train`。背包已满也能用命令。左键选项，底栏星星返回首页，指南针选择九个传送点。

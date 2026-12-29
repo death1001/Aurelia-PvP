@@ -1,0 +1,44 @@
+{
+  "origin": [
+    14652,
+    -36,
+    -2180
+  ],
+  "max": [
+    14692,
+    -19,
+    -2140
+  ],
+  "floor_y": -35,
+  "spawns": [
+    [
+      14660.5,
+      -34,
+      -2159.5,
+      -90,
+      0
+    ],
+    [
+      14684.5,
+      -34,
+      -2159.5,
+      90,
+      0
+    ]
+  ],
+  "footprint_cells": 1029,
+  "blocks": 24642,
+  "air": 13935,
+  "states": {
+    "polished_blackstone": 2615,
+    "chiseled_polished_blackstone": 896,
+    "gold_block": 1170,
+    "red_nether_bricks": 464,
+    "shroomlight": 148,
+    "crimson_planks": 464,
+    "polished_blackstone_bricks": 4758,
+    "ochre_froglight": 51,
+    "netherite_block": 141,
+    "air": 13935
+  }
+}

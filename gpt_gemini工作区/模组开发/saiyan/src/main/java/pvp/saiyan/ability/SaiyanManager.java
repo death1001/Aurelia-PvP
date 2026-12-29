@@ -128,7 +128,7 @@ public final class SaiyanManager {
         boolean hurt;
         INTERNAL_DAMAGE.set(Boolean.TRUE);
         try {
-            hurt = target.hurt(caster.damageSources().playerAttack(caster), amount);
+            hurt = target.hurt(caster.damageSources().playerAttack(caster), SaiyanMath.outgoing(amount));
         } finally {
             INTERNAL_DAMAGE.set(Boolean.FALSE);
         }
@@ -403,7 +403,7 @@ public final class SaiyanManager {
         return SaiyanSkills.tryCast(sp, d, skill);
     }
 
-    // ── 普攻三连（5/13/22t 判定，5/5/7 基础伤害，支持排队不重置动画） ──
+    // ── 普攻三连（3/11/20t 判定，5/5/7 基础伤害，支持排队不重置动画） ──
 
     public static void tryTriggerCombo(ServerPlayer sp, SaiyanPlayerData d) {
         if (!d.isTransformed() || !sp.isAlive() || sp.isSpectator()) return;
@@ -435,7 +435,7 @@ public final class SaiyanManager {
         if (d.action != SaiyanAction.COMBO) return;
         long elapsed = now - d.comboStartTick;
 
-        if (!d.comboHit1Done && elapsed >= 5) {
+        if (!d.comboHit1Done && elapsed >= 3) {
             d.comboHit1Done = true;
             executeComboStrike(sp, 5.0D, 0.35D);
         }
@@ -443,7 +443,7 @@ public final class SaiyanManager {
             d.comboStage = 2;
             d.comboQueued = false;
         }
-        if (d.comboStage >= 2 && !d.comboHit2Done && elapsed >= 13) {
+        if (d.comboStage >= 2 && !d.comboHit2Done && elapsed >= 11) {
             d.comboHit2Done = true;
             executeComboStrike(sp, 5.0D, 0.45D);
         }
@@ -451,7 +451,7 @@ public final class SaiyanManager {
             d.comboStage = 3;
             d.comboQueued = false;
         }
-        if (d.comboStage >= 3 && !d.comboHit3Done && elapsed >= 22) {
+        if (d.comboStage >= 3 && !d.comboHit3Done && elapsed >= 20) {
             d.comboHit3Done = true;
             executeComboStrike(sp, 7.0D, 0.70D);
         }
@@ -807,10 +807,11 @@ public final class SaiyanManager {
             }
         }
 
+        SaiyanPlayerData.CastStep step = d.activeCast == null ? null : d.activeCast.currentStep;
         return new SaiyanStatePacket(
                 sp.getUUID(), d.form.level, renderForm, d.action.id, d.animClip,
                 d.seq, d.actionStartTick, d.actionEndTick, d.rageHalf, flags,
-                d.lockedSlot, d.fxLayer, d.flyTicksRemain, cdEnd, cdTot);
+                d.lockedSlot, d.fxLayer, d.flyTicksRemain, cdEnd, cdTot, step == null ? 0 : step.chargeTicks, step == null ? 0 : step.activeTicks);
     }
 
     public static void broadcastSnapshot(ServerPlayer sp, boolean hitFlash) {

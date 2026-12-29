@@ -35,13 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * 灭霸变身“宝石形态”装备托管与外置武器全路径封禁：
- *  - 变身瞬间：托管原主手（lockedSlot）、原副手与原 4 件护甲至内存 + PersistentData 备份，置空主副手并锁定槽位，装备隐形绑定战甲
- *  - 变身及 1 秒还原过渡期间：拦截一切外置武器/工具/远程/投掷物/消耗品/容器使用、挖掘、非空手攻击、拖拽入槽、快捷栏切换
- *  - 解除还原：1 秒过渡结束后移除绑定战甲，按原槽位精确还原主手、副手与护甲
- *  - 死亡处理：移除绑定战甲，托管物品严格遵循 keepInventory（保留回原槽位）或正常死亡掉落（绝不吞物品）
- */
+/** Server-owned armor escrow. Hands and selected slot always belong to the player. */
 @Mod.EventBusSubscriber(modid = ThanosMod.MODID)
 public final class ThanosMorphStorage {
 
@@ -106,13 +100,6 @@ public final class ThanosMorphStorage {
                 && s.getTag().hasUUID(TOKEN);
     }
 
-    private static ItemStack control(UUID token) {
-        ItemStack s = new ItemStack(ThanosMod.MORPHER.get());
-        s.getOrCreateTag().putBoolean(BOUND, true);
-        s.getOrCreateTag().putUUID(TOKEN, token);
-        return s;
-    }
-
     public static Item pieceFor(EquipmentSlot slot) {
         return switch (slot) {
             case HEAD  -> ThanosMod.HELMET.get();
@@ -145,25 +132,19 @@ public final class ThanosMorphStorage {
         Inventory inv = p.getInventory();
         int lockedSlot = Math.max(0, Math.min(8, inv.selected));
 
-        // 托管原主手、副手与 4 件护甲（变身器若在主手也会原样安全托管）
-        ItemStack oldMain = inv.items.get(lockedSlot).copy();
-        ItemStack oldOff = inv.offhand.get(0).copy();
+        // Recover stranded v1 escrow before beginning any new session.
+        if (p.getPersistentData().contains(NBT_STASH)) completeStopAndRestore(p);
         ItemStack[] oldArmor = new ItemStack[4];
         for (int i = 0; i < 4; i++) {
             ItemStack cur = p.getItemBySlot(ARMOR_SLOTS[i]);
             oldArmor[i] = (cur.getItem() instanceof ThanosArmorItem) ? ItemStack.EMPTY : cur.copy();
         }
 
-        StashedGear stash = new StashedGear(lockedSlot, oldMain, oldOff, oldArmor);
+        StashedGear stash = new StashedGear(lockedSlot, ItemStack.EMPTY, ItemStack.EMPTY, oldArmor);
         STASHES.put(p.getUUID(), stash);
         p.getPersistentData().put(NBT_STASH, stash.toTag());
 
-        // 清空主手锁定槽与副手，并装备隐形绑定战甲
-        inv.items.set(lockedSlot, ItemStack.EMPTY);
-        inv.offhand.set(0, ItemStack.EMPTY);
-
         UUID token = UUID.randomUUID();
-        inv.items.set(lockedSlot, control(token));
         for (EquipmentSlot slot : ARMOR_SLOTS) {
             ItemStack piece = new ItemStack(pieceFor(slot));
             piece.getOrCreateTag().putBoolean(BOUND, true);
@@ -174,7 +155,7 @@ public final class ThanosMorphStorage {
         ThanosAbilities.activateTransformed(p, token, lockedSlot);
         p.inventoryMenu.broadcastChanges();
         p.sendSystemMessage(Component.literal(
-                "§d已进入灭霸【宝石形态】！主手锁定为变身器，外置武器与消耗品禁用；使用 §eV/B/R/Z/X/C §d释放技能，再次使用手中变身器解除。"));
+                "§d已进入灭霸【宝石形态】！可自由切换武器；§eV/B/R §d使用宝石，专属武器保留自己的技能，再次手持变身器右键解除。"));
     }
 
     /** 校验会话与绑定战甲完整性。 */
@@ -188,24 +169,6 @@ public final class ThanosMorphStorage {
             }
         }
         return true;
-    }
-
-    /** 若被容器 Shift 点击等意外放入主手/副手，无损移至背包其他空位（绝不在 tick 中删除玩家物品）。 */
-    public static void keepHandsClearSafe(ServerPlayer p, int lockedSlot, UUID token) {
-        Inventory inv = p.getInventory();
-        if (inv.selected != lockedSlot) {
-            inv.selected = lockedSlot;
-        }
-        ItemStack strayMain = inv.items.get(lockedSlot);
-        if (token != null && (!isSessionMorpher(strayMain) || !token.equals(strayMain.getTag().getUUID(TOKEN)))) {
-            inv.items.set(lockedSlot, control(token));
-            if (!strayMain.isEmpty() && !isSessionMorpher(strayMain)) stashStrayIntoBackpack(p, strayMain, lockedSlot);
-        }
-        ItemStack strayOff = inv.offhand.get(0);
-        if (!strayOff.isEmpty()) {
-            inv.offhand.set(0, ItemStack.EMPTY);
-            stashStrayIntoBackpack(p, strayOff, lockedSlot);
-        }
     }
 
     private static void stashStrayIntoBackpack(ServerPlayer p, ItemStack stack, int lockedSlot) {
@@ -272,14 +235,14 @@ public final class ThanosMorphStorage {
             ItemStack cur = inv.items.get(stash.lockedSlot);
             inv.items.set(stash.lockedSlot, stash.mainHand.copy());
             if (!cur.isEmpty()) {
-                if (!inv.add(cur)) p.drop(cur, false);
+                stashStrayIntoBackpack(p, cur, -1);
             }
         }
         if (!stash.offHand.isEmpty()) {
             ItemStack cur = inv.offhand.get(0);
             inv.offhand.set(0, stash.offHand.copy());
             if (!cur.isEmpty()) {
-                if (!inv.add(cur)) p.drop(cur, false);
+                stashStrayIntoBackpack(p, cur, -1);
             }
         }
         for (int i = 0; i < 4; i++) {
@@ -288,7 +251,7 @@ public final class ThanosMorphStorage {
                 ItemStack cur = p.getItemBySlot(ARMOR_SLOTS[i]);
                 p.setItemSlot(ARMOR_SLOTS[i], arm.copy());
                 if (!cur.isEmpty() && !(cur.getItem() instanceof ThanosArmorItem)) {
-                    if (!inv.add(cur)) p.drop(cur, false);
+                    stashStrayIntoBackpack(p, cur, -1);
                 }
             }
         }
@@ -301,84 +264,21 @@ public final class ThanosMorphStorage {
         Long last = LAST_BLOCK_FEEDBACK.get(p.getUUID());
         if (last != null && now - last < 8L) return;
         LAST_BLOCK_FEEDBACK.put(p.getUUID(), now);
-        p.displayClientMessage(Component.literal("§d宝石形态下无法使用外置武器"), true);
+        p.displayClientMessage(Component.literal("§d宝石战甲已绑定"), true);
         if (!p.level().isClientSide && p instanceof ServerPlayer sp) {
             sp.level().playSound(null, sp.blockPosition(), ThanosMod.SOUND_BLOCKED.get(),
                     SoundSource.PLAYERS, 0.75F, 0.95F);
         }
     }
 
-    // ---------- 外置武器/工具/消耗品全事件拦截 ----------
-
+    // Armor right-use (including elytra) can swap equipment without clicking a container.
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onRightClickItem(PlayerInteractEvent.RightClickItem e) {
+    public static void protectBoundEquipment(PlayerInteractEvent.RightClickItem e) {
         if (!ThanosAbilities.isWeaponLocked(e.getEntity())) return;
-        if (!e.getItemStack().isEmpty()) {
+        EquipmentSlot slot = net.minecraft.world.entity.Mob.getEquipmentSlotForItem(e.getItemStack());
+        if (slot.getType() == EquipmentSlot.Type.ARMOR && locked(e.getEntity().getItemBySlot(slot))) {
             e.setCanceled(true);
             e.setCancellationResult(InteractionResult.FAIL);
-            notifyBlocked(e.getEntity());
-        }
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock e) {
-        if (!ThanosAbilities.isWeaponLocked(e.getEntity())) return;
-        if (!e.getItemStack().isEmpty()) {
-            e.setUseItem(Event.Result.DENY);
-            e.setUseBlock(Event.Result.DENY);
-            e.setCanceled(true);
-            e.setCancellationResult(InteractionResult.FAIL);
-            notifyBlocked(e.getEntity());
-        }
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock e) {
-        if (!ThanosAbilities.isWeaponLocked(e.getEntity())) return;
-        // 宝石形态禁止使用工具/外置物品挖掘，且禁止破坏方块
-        if (!e.getItemStack().isEmpty()) {
-            e.setCanceled(true);
-            notifyBlocked(e.getEntity());
-        }
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onEntityInteract(PlayerInteractEvent.EntityInteract e) {
-        if (!ThanosAbilities.isWeaponLocked(e.getEntity())) return;
-        if (!e.getItemStack().isEmpty()) {
-            e.setCanceled(true);
-            e.setCancellationResult(InteractionResult.FAIL);
-            notifyBlocked(e.getEntity());
-        }
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific e) {
-        if (!ThanosAbilities.isWeaponLocked(e.getEntity())) return;
-        if (!e.getItemStack().isEmpty()) {
-            e.setCanceled(true);
-            e.setCancellationResult(InteractionResult.FAIL);
-            notifyBlocked(e.getEntity());
-        }
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onUseItemStart(LivingEntityUseItemEvent.Start e) {
-        if (!(e.getEntity() instanceof Player p)) return;
-        if (!ThanosAbilities.isWeaponLocked(p)) return;
-        // 拦截一切长按类道具：食物、药水、金苹果、弓、弩、盾牌、三叉戟、望远镜等
-        e.setCanceled(true);
-        notifyBlocked(p);
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onAttackEntity(AttackEntityEvent e) {
-        Player p = e.getEntity();
-        if (!ThanosAbilities.isWeaponLocked(p)) return;
-        // 仅放行灭霸空手本体攻击；若主手有任何外置物品则拦截取消
-        if (!p.getMainHandItem().isEmpty() && !isSessionMorpher(p.getMainHandItem())) {
-            e.setCanceled(true);
-            notifyBlocked(p);
         }
     }
 
@@ -398,43 +298,13 @@ public final class ThanosMorphStorage {
 
     // ---------- 死亡、掉线、切维度与重启恢复 ----------
 
-    private static final Map<UUID, List<ItemStack>> PENDING_DEATH_DROPS = new HashMap<>();
-
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    // Restore before vanilla decides drops, Curse of Vanishing and keepInventory.
+    // No second death-drop queue: a cancelled death never queues gear for a later kill.
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
-        boolean keepInv = p.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY);
-        if (!ThanosAbilities.isWeaponLocked(p) && !p.getPersistentData().contains(NBT_STASH)) return;
-
-        ThanosAbilities.deactivateTransformed(p);
-        stripBoundArmor(p);
-        StashedGear stash = takeStash(p);
-        if (stash == null) return;
-
-        if (keepInv) {
-            restoreGearToInventory(p, stash);
-        } else {
-            // 按正常死亡掉落规则处理，将托管的原主手/副手/原护甲一并作为死亡掉落物，绝不额外扣除
-            List<ItemStack> toDrop = new ArrayList<>();
-            if (!stash.mainHand.isEmpty()) toDrop.add(stash.mainHand.copy());
-            if (!stash.offHand.isEmpty()) toDrop.add(stash.offHand.copy());
-            for (ItemStack a : stash.armor) {
-                if (!a.isEmpty()) toDrop.add(a.copy());
-            }
-            PENDING_DEATH_DROPS.put(p.getUUID(), toDrop);
-        }
-    }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onDrops(LivingDropsEvent e) {
-        if (!(e.getEntity() instanceof ServerPlayer p)) return;
-        e.getDrops().removeIf(it -> locked(it.getItem()));
-        List<ItemStack> extra = PENDING_DEATH_DROPS.remove(p.getUUID());
-        if (extra != null) {
-            for (ItemStack s : extra) {
-                e.getDrops().add(new ItemEntity(p.level(), p.getX(), p.getY(), p.getZ(), s));
-            }
-        }
+        if (ThanosAbilities.isWeaponLocked(p) || p.getPersistentData().contains(NBT_STASH))
+            completeStopAndRestore(p);
     }
 
     @SubscribeEvent public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) { cleanup(e); }

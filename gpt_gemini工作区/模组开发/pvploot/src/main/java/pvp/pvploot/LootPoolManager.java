@@ -27,7 +27,11 @@ public final class LootPoolManager {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
-    public record PoolItem(String itemId, int weight, int minCount, int maxCount, String nbt) {}
+    public record PoolItem(String itemId, int weight, int minCount, int maxCount, String nbt, PoolItem paired) {
+        public PoolItem(String itemId, int weight, int minCount, int maxCount, String nbt) {
+            this(itemId, weight, minCount, maxCount, nbt, null);
+        }
+    }
     public record BonusGroup(double chance, int minRolls, int maxRolls, boolean unique, List<PoolItem> entries, int totalWeight) {}
     public record PoolDef(int minRolls, int maxRolls, List<PoolItem> guaranteed, List<BonusGroup> bonusGroups, List<PoolItem> entries, int totalWeight) {}
 
@@ -113,7 +117,19 @@ public final class LootPoolManager {
             int maxC = o.has("maxCount") ? Math.max(minC, o.get("maxCount").getAsInt()) : minC;
             String nbt = (o.has("nbt") && !o.get("nbt").isJsonNull()) ? o.get("nbt").getAsString() : null;
             if (!requireWeight || weight > 0) {
-                out.add(new PoolItem(itemId, weight, minC, maxC, nbt));
+                PoolItem paired = null;
+                if (o.has("paired")) {
+                    JsonElement companion = o.get("paired");
+                    if (!companion.isJsonObject() || !companion.getAsJsonObject().has("item")) {
+                        LOGGER.warn("[pvploot] Ignored incomplete paired entry for {}", itemId);
+                        continue;
+                    }
+                    JsonObject part = companion.getAsJsonObject();
+                    String pairedId = part.get("item").getAsString();
+                    String pairedNbt = part.has("nbt") ? part.get("nbt").getAsString() : null;
+                    paired = new PoolItem(pairedId, 1, 1, 1, pairedNbt);
+                }
+                out.add(new PoolItem(itemId, weight, minC, maxC, nbt, paired));
             }
         }
         return out;
@@ -125,12 +141,11 @@ public final class LootPoolManager {
         PoolDef pool = POOLS.get(tier);
         if (pool == null) return;
 
-        List<ItemStack> generated = new ArrayList<>();
+        List<List<ItemStack>> generated = new ArrayList<>();
 
         // 1. 固定保底物品（如技能结晶）
         for (PoolItem pi : pool.guaranteed()) {
-            ItemStack st = buildStack(pi, rng);
-            if (!st.isEmpty()) generated.add(st);
+            addEntry(generated, pi, rng);
         }
 
         // 2. 分组保底/概率随机抽取（如：紫/金箱 100% 必刷带技能武器法杖，绿箱概率刷带技能武器与卷轴）
@@ -147,8 +162,7 @@ public final class LootPoolManager {
                 for (int r = 0; r < rolls && !remaining.isEmpty() && remWeight > 0; r++) {
                     PoolItem picked = pickWeighted(remaining, remWeight, rng);
                     if (picked == null) break;
-                    ItemStack st = buildStack(picked, rng);
-                    if (!st.isEmpty()) generated.add(st);
+                    addEntry(generated, picked, rng);
                     remaining.remove(picked);
                     remWeight -= picked.weight();
                 }
@@ -156,8 +170,7 @@ public final class LootPoolManager {
                 for (int r = 0; r < rolls; r++) {
                     PoolItem picked = pickWeighted(grp.entries(), grp.totalWeight(), rng);
                     if (picked != null) {
-                        ItemStack st = buildStack(picked, rng);
-                        if (!st.isEmpty()) generated.add(st);
+                        addEntry(generated, picked, rng);
                     }
                 }
             }
@@ -171,8 +184,7 @@ public final class LootPoolManager {
             for (int r = 0; r < rolls; r++) {
                 PoolItem picked = pickWeighted(pool.entries(), pool.totalWeight(), rng);
                 if (picked != null) {
-                    ItemStack st = buildStack(picked, rng);
-                    if (!st.isEmpty()) generated.add(st);
+                    addEntry(generated, picked, rng);
                 }
             }
         }
@@ -188,11 +200,24 @@ public final class LootPoolManager {
             slots.set(j, tmp);
         }
 
-        int placed = Math.min(generated.size(), size);
-        for (int i = 0; i < placed; i++) {
-            container.setItem(slots.get(i), generated.get(i));
+        int used = 0;
+        for (List<ItemStack> group : generated) {
+            if (group.size() > size - used) continue; // Full pair or nothing. A later single can still fit.
+            for (ItemStack stack : group) container.setItem(slots.get(used++), stack);
         }
         container.setChanged();
+    }
+
+    private static void addEntry(List<List<ItemStack>> rolls, PoolItem item, RandomSource rng) {
+        boolean bundled = item.paired() != null;
+        ItemStack first = buildStack(item, rng, bundled);
+        if (first.isEmpty()) return;
+        if (!bundled) {
+            rolls.add(List.of(first));
+        } else {
+            ItemStack second = buildStack(item.paired(), rng, true);
+            if (!second.isEmpty()) rolls.add(List.of(first, second));
+        }
     }
 
     private static PoolItem pickWeighted(List<PoolItem> entries, int totalWeight, RandomSource rng) {
@@ -205,7 +230,7 @@ public final class LootPoolManager {
         return entries.get(entries.size() - 1);
     }
 
-    private static ItemStack buildStack(PoolItem pi, RandomSource rng) {
+    private static ItemStack buildStack(PoolItem pi, RandomSource rng, boolean strict) {
         ResourceLocation rl = ResourceLocation.tryParse(pi.itemId());
         if (rl == null) {
             LOGGER.warn("[pvploot] Invalid item id '{}', skipped.", pi.itemId());
@@ -226,6 +251,7 @@ public final class LootPoolManager {
                 stack.setTag(TagParser.parseTag(pi.nbt()));
             } catch (Exception e) {
                 LOGGER.warn("[pvploot] Invalid NBT for '{}': {}", pi.itemId(), e.getMessage());
+                if (strict) return ItemStack.EMPTY;
             }
         }
         return stack;

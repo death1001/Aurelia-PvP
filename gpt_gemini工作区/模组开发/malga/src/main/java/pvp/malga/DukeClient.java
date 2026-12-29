@@ -23,16 +23,26 @@ import static pvp.malga.Malga.id;
 
 @Mod.EventBusSubscriber(modid="malga",bus=Mod.EventBusSubscriber.Bus.MOD,value=Dist.CLIENT)
 public final class DukeClient {
-    static ShaderInstance molten,inferno;
+    static ShaderInstance molten,inferno,caldera,tribunal;
     @SubscribeEvent public static void shaders(RegisterShadersEvent e)throws IOException{
         StarMesh.preload();
+        e.registerShader(new ShaderInstance(e.getResourceProvider(),id("tribunal"),DefaultVertexFormat.POSITION_TEX_COLOR),s->tribunal=s);
+        e.registerShader(new ShaderInstance(e.getResourceProvider(),id("caldera"),DefaultVertexFormat.POSITION_TEX_COLOR),s->caldera=s);
         e.registerShader(new ShaderInstance(e.getResourceProvider(),id("molten"),DefaultVertexFormat.POSITION_COLOR_TEX),s->molten=s);
         e.registerShader(new ShaderInstance(e.getResourceProvider(),id("inferno"),DefaultVertexFormat.POSITION_COLOR_TEX),s->inferno=s);
     }
     static final Map<Duke,Pose> poses=new WeakHashMap<>();
     static class Pose {
-        final Vec3[] hand=new Vec3[2];
-        int sparks=-1;
+        final Vec3[] hand=new Vec3[2], anchors=new Vec3[6];
+        long tracked=Long.MIN_VALUE;
+        Vec3 anchor(Duke b,int i,Vec3 fallback){
+            Vec3 p=anchors[i];
+            return tracked>=b.now()-1 && p!=null && p.distanceToSqr(b.position())<144 ? p : fallback;
+        }
+        int sparks=-1,trailSeq=-1;
+        final Vec3[] hammerPath=new Vec3[6];
+        final int[] pathTicks=new int[6];
+        Vec3 strike;
         float glow,walk;
         boolean hot;
     }
@@ -42,6 +52,7 @@ public final class DukeClient {
             return JsonParser.parseReader(new InputStreamReader(in,StandardCharsets.UTF_8)).getAsJsonObject();
         }catch(IOException ex){throw new UncheckedIOException(ex);}
     }
+    static final String[] TRACK={"hammer_head","furnace_core","upper_hand_R","upper_hand_L","lower_hand_R","lower_hand_L"};
     static class Model extends GeoModel<Duke> {
         final JsonObject data=read("animations/malga.animation.json").getAsJsonObject("animations"),marks=read("motion.json");
         final Set<String> joints=new TreeSet<>();
@@ -77,6 +88,7 @@ public final class DukeClient {
             if(art==Art.STAR&&time>=80)p.glow=Mth.clamp(Math.abs(time-94)/16,.13f,1);
             if(art==Art.PILLARS&&time>=112)p.glow=Mth.clamp(Math.abs(time-124)/18f,.08f,1f);
             var channels=data.getAsJsonObject("animation.malga."+name).getAsJsonObject("bones");
+            for(String nameKey:TRACK)getBone(nameKey).orElseThrow().setTrackingMatrices(true);
             for(String joint:joints){
                 var bone=getBone(joint).orElseThrow();var ch=channels.getAsJsonObject(joint);
                 bone.setRotX(-Mth.DEG_TO_RAD*value(ch,"rotation",0,a,z,f));
@@ -99,6 +111,12 @@ public final class DukeClient {
                     if(src instanceof OutlineBufferSource&&!b.isCurrentlyGlowing())
                         src=Minecraft.getInstance().renderBuffers().bufferSource();
                     super.render(b,yaw,sub,s,src,light);
+                    Pose tracked=pose(b);
+                    for(int i=0;i<TRACK.length;i++){
+                        var v=m.getBone(TRACK[i]).orElseThrow().getWorldPosition();
+                        tracked.anchors[i]=new Vec3(v.x,v.y,v.z);
+                    }
+                    tracked.tracked=b.now();
                     for(int i=0;i<2;i++){
                         var v=m.getBone(i==0?"chain_R":"chain_L").orElseThrow().getWorldPosition();
                         pose(b).hand[i]=new Vec3(v.x,v.y,v.z);

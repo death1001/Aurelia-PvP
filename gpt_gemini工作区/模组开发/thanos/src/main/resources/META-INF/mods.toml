@@ -7,7 +7,7 @@ modId="thanos"
 version="1.0.0"
 displayName="Thanos Boss & Morph"
 description='''
-灭霸角色模组：3 格高宇宙级单体 Boss（可由小浣熊的浮木驯服）、现实虚影、GeckoLib 全骨骼变身形态、纯宝石空手战斗锁死机制与六大无限宝石主动技能。
+灭霸角色模组：3 格高宇宙级单体 Boss（可由小浣熊的浮木驯服）、现实虚影、GeckoLib 全骨骼变身形态、自由持械的玩家形态与六大无限宝石主动技能。
 '''
 
 [[dependencies.thanos]]

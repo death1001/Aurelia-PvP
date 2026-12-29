@@ -28,6 +28,7 @@ public final class SaiyanStatePacket {
     public final int seq;
     public final long startTick;
     public final long endTick;
+    public final int windupTicks, activeTicks;
     public final int rageHalf;
     public final int flags;
     public final int lockedSlot;
@@ -39,7 +40,7 @@ public final class SaiyanStatePacket {
     public SaiyanStatePacket(UUID playerId, int formLevel, int renderFormLevel, int actionId,
                              String animClip, int seq, long startTick, long endTick,
                              int rageHalf, int flags, int lockedSlot, int fxLayer,
-                             int flyRemainTicks, long[] extraCdEnd, int[] extraCdTotal) {
+                             int flyRemainTicks, long[] extraCdEnd, int[] extraCdTotal, int windupTicks, int activeTicks) {
         this.playerId = playerId;
         this.formLevel = formLevel;
         this.renderFormLevel = renderFormLevel;
@@ -47,6 +48,8 @@ public final class SaiyanStatePacket {
         this.animClip = animClip == null ? "" : animClip;
         this.seq = seq;
         this.startTick = startTick;
+        this.windupTicks = windupTicks;
+        this.activeTicks = activeTicks;
         this.endTick = endTick;
         this.rageHalf = rageHalf;
         this.flags = flags;
@@ -71,6 +74,8 @@ public final class SaiyanStatePacket {
         buf.writeVarInt(pkt.lockedSlot);
         buf.writeVarInt(pkt.fxLayer);
         buf.writeVarInt(pkt.flyRemainTicks);
+        buf.writeVarInt(pkt.windupTicks);
+        buf.writeVarInt(pkt.activeTicks);
         for (int i = 0; i < 3; i++) {
             buf.writeLong(pkt.extraCdEnd[i]);
             buf.writeVarInt(pkt.extraCdTotal[i]);
@@ -91,6 +96,7 @@ public final class SaiyanStatePacket {
         int slot = buf.readVarInt();
         int fx = buf.readVarInt();
         int fly = buf.readVarInt();
+        int windup = buf.readVarInt(), active = buf.readVarInt();
         long[] cdEnd = new long[3];
         int[] cdTot = new int[3];
         for (int i = 0; i < 3; i++) {
@@ -98,7 +104,7 @@ public final class SaiyanStatePacket {
             cdTot[i] = buf.readVarInt();
         }
         return new SaiyanStatePacket(id, form, renderForm, action, clip, seq, st, et,
-                rage, flags, slot, fx, fly, cdEnd, cdTot);
+                rage, flags, slot, fx, fly, cdEnd, cdTot, windup, active);
     }
 
     public static void handle(SaiyanStatePacket pkt, Supplier<NetworkEvent.Context> ctx) {

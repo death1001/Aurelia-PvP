@@ -20,7 +20,6 @@ final class GuideText {
  case "camera" -> c("换一个视角","切换一次视角，看清角色朝向；完成后可以自行切回。","key.togglePerspective");
  case "combat_mode" -> c("拔剑入势","切入史诗战斗模式；若原本就在战斗模式，请先切出再切回。","key.epicfight.switch_mode");
  case "hit" -> c("命中自己的训练靶","靠近带有自己标记的活动靶，用练习剑实际命中。","key.attack");
- case "guard" -> c("挡住教官的试探","靠近本人的靶，手册点「发起练习」，面向来击举盾。","key.use");
  case "dodge1" -> c("掠影闪避","按住移动方向闪避一次。消耗史诗战斗耐力并产生位移才算成功。","key.epicfight.dodge");
  case "dodge2" -> c("再次闪避","动作结束后再闪避一次；耐力不足时等待原生耐力恢复。","key.epicfight.dodge");
  case "target_lock" -> c("锁住训练靶","对准自己的活动靶并锁定。若已锁住，可解除后再锁。","key.epicfight.lock_on");

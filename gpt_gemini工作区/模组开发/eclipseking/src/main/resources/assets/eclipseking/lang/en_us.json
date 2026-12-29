@@ -1,4 +1,8 @@
 {
+  "item.eclipseking.authority_replica": "Eclipse Crown · Replica",
+  "item.eclipseking.authority_replica.lore.1": "…We failed.",
+  "item.eclipseking.authority_replica.lore.2": "This is not the crown we were looking for.",
+  "item.eclipseking.authority_replica.lore.3": "This is not the one he once wore.",
   "death.attack.eclipseking.solar_edict": "%1$s was eclipsed by %2$s",
   "death.attack.eclipseking.solar_edict.item": "%1$s was eclipsed by %2$s using %3$s",
   "hud.eclipseking.reference": "Regalia guide · Range / CD",
@@ -9,8 +13,8 @@
   "hud.eclipseking.skill.2": "Spears · 40m lock range",
   "hud.eclipseking.skill.3": "Vortex · 16m pull / 6m burst",
   "hud.eclipseking.skill.3.apex": "Vortex · 19m pull / 6m burst",
-  "hud.eclipseking.skill.4": "Domain · 24m radius",
-  "hud.eclipseking.skill.5": "Totality · 30m / safe wedges",
+  "hud.eclipseking.skill.4": "Royal Retainers · summon",
+  "hud.eclipseking.skill.5": "Totality · 30m + domain",
   "hud.eclipseking.ready": "Ready",
   "hud.eclipseking.blocked": "Locked",
   "hud.eclipseking.low": "Low sun",
@@ -18,5 +22,10 @@
   "hud.eclipseking.recast": "Again",
   "hud.eclipseking.domain": "Domain",
   "key.eclipseking.reference": "Toggle regalia guide",
-  "key.categories.eclipseking": "Eclipse King"
+  "key.categories.eclipseking": "Eclipse King",
+  "key.eclipseking.v": "Royal Retainers",
+  "entity.eclipseking.royal_retainer": "Royal Retainer",
+  "entity.eclipseking.royal_bolt": "Cinder Bolt",
+  "death.attack.eclipseking.retainer_melee": "%1$s was defeated by the retainer of %2$s",
+  "death.attack.eclipseking.retainer_bolt": "%1$s was struck by a cinder bolt of %2$s"
 }

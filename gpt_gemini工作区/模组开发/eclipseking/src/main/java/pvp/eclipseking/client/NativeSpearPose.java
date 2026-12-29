@@ -14,8 +14,8 @@ import java.util.Map;
 /**
  * Take the actual interpolated EF humanoid pose (including its action layer) rather than
  * playing a second approximation. Strip each source bind transform before differencing
- * rotations at the target skeleton's parents. This retains the artist's three-block limb
- * lengths, and the same frame drives skin, emissive trim and the physical grip. No packets.
+ * rotations at the target skeleton's parents. This retains the artist's original authored limb
+ * proportions; KingScale applies the final normal-player size. One frame drives skin, emissive trim and grip. No packets.
  */
 final class NativeSpearPose {
     private static final String[][] JOINTS={
@@ -32,6 +32,19 @@ final class NativeSpearPose {
     float yaw;
     float pelvisLift;
     boolean locomotion;
+    // 0 = original two-hand contact, 1 = completely native sprint arm action.
+    float sprintBlend;
+    final Vector3f shoulderR=new Vector3f(),shoulderL=new Vector3f();
+    private static final Map<AbstractClientPlayer,Blend> blends=new java.util.WeakHashMap<>();
+    private static final class Blend { float tick,weight; }
+    private static float blend(AbstractClientPlayer p,float dt,boolean wantsRun){
+        float now=p.tickCount+dt;
+        var state=blends.computeIfAbsent(p,k->{var b=new Blend();b.tick=now;b.weight=wantsRun?1:0;return b;});
+        float step=Mth.clamp(now-state.tick,0,4)*.25f;
+        state.tick=now;
+        state.weight=Mth.clamp(state.weight+(wantsRun?step:-step),0,1);
+        return state.weight*state.weight*(3-2*state.weight);
+    }
     static NativeSpearPose read(AbstractClientPlayer p,float pt,KingPose pose){
         if(pose==null || pose.down() || KingMotion.kind(pose)!=0 || !net.minecraftforge.fml.ModList.get().isLoaded("epicfight"))return null;
         var key=net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(p.getMainHandItem().getItem());
@@ -53,9 +66,33 @@ final class NativeSpearPose {
             var player=patch.getAnimator().getPlayerFor(null);
             var real=player.getRealAnimation();
             result.locomotion=real!=null && real.get().getRegistryName().getPath().contains("/living/");
+            boolean running=result.locomotion && p.isSprinting() && p.onGround() &&
+                (real.get().getRegistryName().getPath().contains("/living/run") ||
+                 patch.getClientAnimator().currentMotion()==yesman.epicfight.api.animation.LivingMotions.RUN);
+            float mix=blend(p,dt,running);
+            // Don't soften the grip on attacks, guard, leaps, or any authored cast.
+            result.sprintBlend=result.locomotion && p.onGround()?mix:0;
+            if(result.sprintBlend>0){
+                var chest=deform[arm.searchJointByName("Chest").getId()];
+                for(boolean right:new boolean[]{true,false}){
+                    var j=arm.searchJointByName(right?"Arm_R":"Arm_L");
+                    var rest=arm.getBoundTransformFor(yesman.epicfight.api.animation.Pose.EMPTY_POSE,j);
+                    var live=arm.getBoundTransformFor(pose,j);
+                    // The GEO has no Shoulder_R/L bones: rotate the EF shoulder-centre delta
+                    // back into animated chest space. Do not apply the torso motion twice.
+                    float x=rest.m30,y=rest.m31,z=rest.m32;
+                    var delta=(right?result.shoulderR:result.shoulderL).set(
+                        live.m30-(chest.m00*x+chest.m10*y+chest.m20*z+chest.m30),
+                        live.m31-(chest.m01*x+chest.m11*y+chest.m21*z+chest.m31),
+                        live.m32-(chest.m02*x+chest.m12*y+chest.m22*z+chest.m32));
+                    chest.toQuaternion().normalize().conjugate().transform(delta);
+                    delta.mul(result.sprintBlend/pvp.eclipseking.KingScale.BODY);
+                    float len=delta.length();if(len>.18f)delta.mul(.18f/len);
+                }
+            }
             // Keep the pelvic displacement of the actual interpolated native animation.
             // EF already applies actual horizontal movement; never add it again.
-            if(result.locomotion && arm.hasJoint("Root")){
+            if(arm.hasJoint("Root")){
                 var root=arm.searchJointByName("Root");
                 var bound=arm.getBoundTransformFor(pose,root);
                 var rest=arm.getBoundTransformFor(yesman.epicfight.api.animation.Pose.EMPTY_POSE,root);
@@ -82,13 +119,13 @@ final class NativeSpearPose {
         }
     }
     boolean apply(PoseStack stack,GeoBone bone){
-        if(bone.getName().equals("root") && locomotion) {
+        if(bone.getName().equals("root")) {
             stack.translate(0,pelvisLift,0);
             return true;
         }
         var q=local.get(bone.getName());if(q==null)return false;
-        if(bone.getName().equals("arm_r"))stack.translate(18/16d,0,0);
-        if(bone.getName().equals("arm_l"))stack.translate(-18/16d,0,0);
+        if(bone.getName().equals("arm_r"))stack.translate(18/16d+shoulderR.x,shoulderR.y,shoulderR.z);
+        if(bone.getName().equals("arm_l"))stack.translate(-18/16d+shoulderL.x,shoulderL.y,shoulderL.z);
         RenderUtils.translateToPivotPoint(stack,bone);stack.mulPose(q);RenderUtils.translateAwayFromPivotPoint(stack,bone);
         return true;
     }

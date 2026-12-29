@@ -39,7 +39,7 @@ public final class RoyalQA {
                 p.teleportTo(level,.5,101,.5,0,0);netherStep=1;netherTicks=0;
             }else if(netherStep==1&&++netherTicks>=20){
                 String err=Transformation.begin(p,null,false);if(err!=null)throw new AssertionError(err);
-                var r=Regalia.of(p);r.d.putFloat("hp",r.max()*.5f);r.settle();netherStep=2;
+                var r=Regalia.of(p);p.setHealth(r.max()*.5f);r.settle();netherStep=2;
             }else if(netherStep==3){
                 p.teleportTo(e.getServer().overworld(),home.x,home.y,home.z,0,0);
                 if(RoyalSkills.domains.containsKey(p)||RoyalSkills.view(p)!=null)throw new AssertionError("dimension did not clear domain");
@@ -55,7 +55,7 @@ public final class RoyalQA {
                 p.setPos(base);RoyalSkills.syncPosition(p);p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);p.setHealth(p.getMaxHealth());p.invulnerableTime=0;
                 monarch=new net.minecraftforge.common.util.FakePlayer(p.serverLevel(),new com.mojang.authlib.GameProfile(UUID.randomUUID(),"DomainQA"));
                 monarch.setPos(base.add(0,0,6));String err=Transformation.begin(monarch,null,false);if(err!=null)throw new AssertionError(err);
-                var r=Regalia.of(monarch);r.d.putFloat("hp",r.max()*.5f);r.settle();before=p.getHealth();
+                var r=Regalia.of(monarch);monarch.setHealth(r.max()*.5f);r.settle();before=p.getHealth();
                 RoyalSkills.input(monarch,10);
             }
             if(obsTicks<=85){if(p.position().distanceToSqr(base)>1){p.setPos(base);RoyalSkills.syncPosition(p);}var r=Regalia.of(monarch);r.tick();RoyalSkills.update(monarch,r);}
@@ -70,7 +70,7 @@ public final class RoyalQA {
             second=EntityType.COW.create(p.level());second.setNoAi(true);second.setSilent(true);second.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(500);second.setHealth(500);second.setPos(base.add(3,0,8));p.level().addFreshEntity(second);
         }
         if(reset && RoyalSkills.view(p)==null && !RoyalSkills.domains.containsKey(p)){
-            var r=Regalia.of(p);r.d.putFloat("hp",r.max()*.55f);r.settle();r.d.putInt("sun",8);
+            var r=Regalia.of(p);p.setHealth(r.max()*.55f);r.settle();r.d.putInt("sun",8);
             for(var skill:Regalia.Skill.values())r.d.remove("cd"+skill);
             r.d.remove("open");r.d.remove("action");p.setPos(base);RoyalSkills.syncPosition(p);
             target.setPos(base.add(0,0,4));target.setDeltaMovement(Vec3.ZERO);second.setPos(base.add(3,0,8));second.setDeltaMovement(Vec3.ZERO);reset=false;

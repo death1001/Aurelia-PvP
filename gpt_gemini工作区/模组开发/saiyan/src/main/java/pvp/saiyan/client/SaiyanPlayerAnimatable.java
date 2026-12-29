@@ -72,7 +72,7 @@ public final class SaiyanPlayerAnimatable implements GeoAnimatable {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar registrar) {
-        AnimationController<SaiyanPlayerAnimatable> controller = new AnimationController<>(this, "main", 1, state -> {
+        AnimationController<SaiyanPlayerAnimatable> controller = new SkillPoseController<>(this, "main", 0, state -> {
             AbstractClientPlayer p = boundPlayer;
             ClientSaiyanState.Entry s = boundState;
             if (p == null || s == null) {
@@ -110,7 +110,7 @@ public final class SaiyanPlayerAnimatable implements GeoAnimatable {
                 return state.setAndContinue(getRawAnimation(SaiyanAction.CLIP_JUMP));
             }
             return state.setAndContinue(getRawAnimation(SaiyanAction.CLIP_IDLE));
-        });
+        }, () -> boundState == null || boundPlayer == null ? -1 : boundState.sampleClip(boundPlayer.level().getGameTime(), partialTick));
 
         registrar.add(controller);
     }

@@ -118,7 +118,7 @@ public final class DragonFistEntity extends Projectile implements GeoEntity {
                 if (caster != null) {
                     SaiyanManager.dealSkillDamage(caster, victim, dmg);
                 } else {
-                    victim.hurt(this.damageSources().thrown(this, getOwner()), dmg);
+                    victim.hurt(this.damageSources().thrown(this, getOwner()), SaiyanMath.outgoing(dmg));
                 }
                 Vec3 push = vel.normalize();
                 victim.setDeltaMovement(push.x * 1.35D, 0.65D, push.z * 1.35D);

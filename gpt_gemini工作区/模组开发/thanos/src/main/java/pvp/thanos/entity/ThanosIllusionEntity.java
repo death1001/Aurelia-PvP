@@ -38,7 +38,7 @@ import java.util.UUID;
  */
 public class ThanosIllusionEntity extends PathfinderMob implements GeoEntity, OwnableEntity {
 
-    public static final int MAX_LIFE_TICKS = 200; // 10 秒
+    public static final int MAX_LIFE_TICKS = 100; // 10 秒
 
     private static final DustParticleOptions REALITY_RED =
             new DustParticleOptions(new Vector3f(0.95F, 0.22F, 0.30F), 1.15F);
@@ -58,7 +58,7 @@ public class ThanosIllusionEntity extends PathfinderMob implements GeoEntity, Ow
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 10.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.0D)
+                .add(Attributes.MOVEMENT_SPEED, .33D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D);
     }
 
@@ -78,22 +78,28 @@ public class ThanosIllusionEntity extends PathfinderMob implements GeoEntity, Ow
         return ownerUUID;
     }
 
+    private int armDelay=8;
+    public void setArmDelay(int ticks){this.armDelay=ticks;}
+    @Override
+    public boolean shouldBeSaved(){return false;}
     @Override
     public void aiStep() {
         super.aiStep();
         if (level() instanceof ServerLevel sl) {
             // 每 20 tick 吸引周围 14 格敌对生物仇恨
-            if (this.tickCount % 20 == 1) {
-                ServerPlayer owner = ownerUUID != null
-                        ? sl.getServer().getPlayerList().getPlayer(ownerUUID) : null;
-                List<Mob> mobs = sl.getEntitiesOfClass(Mob.class,
-                        this.getBoundingBox().inflate(14.0D, 6.0D, 14.0D),
-                        m -> m != this && m.isAlive() && !(m instanceof ThanosIllusionEntity)
-                                && (owner == null || !AllyCheck.isFriendly(owner, m)));
-                for (Mob mob : mobs) {
-                    if (mob.getTarget() == null || (owner != null && mob.getTarget() == owner)) {
-                        mob.setTarget(this);
+            ServerPlayer owner=ownerUUID==null?null:sl.getServer().getPlayerList().getPlayer(ownerUUID);
+            if(owner==null || owner.level()!=sl || !owner.isAlive() || !pvp.thanos.ability.ThanosAbilities.isTransformed(owner)){discard();return;}
+            if(tickCount>=armDelay && tickCount%3==0){
+                var target=sl.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,getBoundingBox().inflate(12),
+                    e->pvp.thanos.ability.ThanosSkillActions.enemy(owner,e) && hasLineOfSight(e))
+                    .stream().min(java.util.Comparator.comparingDouble(e->distanceToSqr(e))).orElse(null);
+                if(target!=null){
+                    if(distanceToSqr(target)<=10.24){
+                        ThanosVfxPacket.player(owner,7,position(),target.getBoundingBox().getCenter(),8);
+                        target.hurt(owner.damageSources().indirectMagic(this,owner),8f);
+                        discard();return;
                     }
+                    getNavigation().moveTo(target,1.25);getLookControl().setLookAt(target);
                 }
             }
             if (this.tickCount % 5 == 0) {
@@ -106,18 +112,16 @@ public class ThanosIllusionEntity extends PathfinderMob implements GeoEntity, Ow
     }
 
     private void vanish() {
-        if (level() instanceof ServerLevel sl) {
-            ThanosVfxPacket.sendToTracking(sl, position(), ThanosVfxPacket.TYPE_REALITY_CLONE, 1.8F, getLookAngle());
-        }
+        if(level() instanceof ServerLevel sl && ownerUUID!=null && sl.getPlayerByUUID(ownerUUID) instanceof ServerPlayer owner)
+            ThanosVfxPacket.player(owner,7,position(),getEyePosition(),5);
         this.discard();
     }
 
     @Override
     public void die(DamageSource cause) {
         super.die(cause);
-        if (level() instanceof ServerLevel sl) {
-            ThanosVfxPacket.sendToTracking(sl, position(), ThanosVfxPacket.TYPE_REALITY_CLONE, 1.8F, getLookAngle());
-        }
+        if(level() instanceof ServerLevel sl && ownerUUID!=null && sl.getPlayerByUUID(ownerUUID) instanceof ServerPlayer owner)
+            ThanosVfxPacket.player(owner,7,position(),getEyePosition(),5);
     }
 
     @Override
@@ -137,7 +141,7 @@ public class ThanosIllusionEntity extends PathfinderMob implements GeoEntity, Ow
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.hasUUID("IllusionOwner")) ownerUUID = tag.getUUID("IllusionOwner");
-        if (tag.contains("IllusionLife")) lifeTicks = tag.getInt("IllusionLife");
+        if (tag.contains("IllusionLife")) lifeTicks = Math.min(MAX_LIFE_TICKS,tag.getInt("IllusionLife"));
     }
 
     @Override

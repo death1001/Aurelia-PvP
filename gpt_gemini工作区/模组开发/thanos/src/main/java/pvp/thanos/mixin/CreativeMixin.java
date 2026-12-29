@@ -35,40 +35,5 @@ abstract class CreativeMixin {
             ci.cancel();
             return;
         }
-        if (ThanosAbilities.isWeaponLocked(p)) {
-            int lockedSlot = ThanosAbilities.getLockedSlot(p);
-            int hotbarMenuSlot = 36 + lockedSlot;
-            if (slot == hotbarMenuSlot || slot == 45) {
-                ThanosMorphStorage.notifyBlocked(p);
-                p.inventoryMenu.sendAllDataToRemote();
-                ci.cancel();
-            }
-        }
-    }
-
-    @Inject(method = {"handleSetCarriedItem", "m_7798_"}, at = @At("HEAD"), cancellable = true, remap = false)
-    private void thanosBlockHotbarSwitch(ServerboundSetCarriedItemPacket packet, CallbackInfo ci) {
-        ServerPlayer p = ((ServerGamePacketListenerImpl) (Object) this).player;
-        if (!p.serverLevel().getServer().isSameThread()) return;
-        if (!ThanosAbilities.isWeaponLocked(p)) return;
-        int lockedSlot = ThanosAbilities.getLockedSlot(p);
-        if (lockedSlot >= 0 && packet.getSlot() != lockedSlot) {
-            p.getInventory().selected = lockedSlot;
-            p.connection.send(new ClientboundSetCarriedItemPacket(lockedSlot));
-            ThanosMorphStorage.notifyBlocked(p);
-            ci.cancel();
-        }
-    }
-
-    @Inject(method = {"handlePlayerAction", "m_7502_"}, at = @At("HEAD"), cancellable = true, remap = false)
-    private void thanosBlockOffhandSwap(ServerboundPlayerActionPacket packet, CallbackInfo ci) {
-        ServerPlayer p = ((ServerGamePacketListenerImpl) (Object) this).player;
-        if (!p.serverLevel().getServer().isSameThread()) return;
-        if (packet.getAction() == ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND
-                && ThanosAbilities.isWeaponLocked(p)) {
-            ThanosMorphStorage.notifyBlocked(p);
-            p.inventoryMenu.sendAllDataToRemote();
-            ci.cancel();
-        }
     }
 }

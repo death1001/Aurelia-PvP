@@ -26,7 +26,7 @@ import yesman.epicfight.client.ClientEngine;
 public final class CombatPilot {
     private CombatPilot(){}
     static final org.slf4j.Logger LOG=com.mojang.logging.LogUtils.getLogger();
-    private static final Set<String> TASKS=Set.of("combat_mode","hit","guard","dodge1","dodge2","target_lock",
+    private static final Set<String> TASKS=Set.of("combat_mode","hit","dodge1","dodge2","target_lock",
         "weapon_z","weapon_x","weapon_c","skill_tree","class_v","class_b","class_target_cancel","class_target_release");
     public static boolean handles(String s){return TASKS.contains(s);}
     private static final Set<String> held=new LinkedHashSet<>();
@@ -49,8 +49,7 @@ public final class CombatPilot {
         var p=m.player;
         var v=b.getBoundingBox().getCenter().subtract(p.getEyePosition());if(v.lengthSqr()<.01)return;
         float yaw=(float)Math.toDegrees(Math.atan2(-v.x,v.z)),pitch=(float)-Math.toDegrees(Math.atan2(v.y,v.horizontalDistance()));
-        // Face the incoming attack while looking beside the villager to use the shield, not trade.
-        if("guard".equals(step))yaw+=24;
+        // Face the target cleanly.
         if("target_lock".equals(step)){p.yRotO=yaw;p.xRotO=pitch;}
         p.setYRot(yaw);p.setXRot(pitch);p.setYHeadRot(yaw);
         EpicFightCameraAPI.getInstance().setCameraRotations(pitch,yaw,true);
@@ -146,14 +145,6 @@ public final class CombatPilot {
                 if(b!=null)tap("key.attack",f%28,13);
                 if(f==84 && ClientEngine.getInstance().getPlayerPatch().isEpicFightMode())press("key.epicfight.switch_mode",true);
                 if(f==86)press("key.epicfight.switch_mode",false);
-            }
-            case "guard" -> {
-                // Vanilla shield is supplied by the tutorial; toggle out through N if necessary.
-                if(f==5 && ClientEngine.getInstance().getPlayerPatch().isEpicFightMode())press("key.epicfight.switch_mode",true);
-                if(f==7)press("key.epicfight.switch_mode",false);
-                int t=f%60;
-                if(t==14)m.player.connection.sendCommand("academy practice");
-                if(t==17)press("key.use",true);if(t==53)press("key.use",false);
             }
             case "dodge1","dodge2" -> {
                 // Side input once only; different directions keep the real student within its hall.

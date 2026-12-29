@@ -25,12 +25,12 @@ import java.util.List;
 @Mod.EventBusSubscriber(modid=CombatHud.ID,bus=Mod.EventBusSubscriber.Bus.FORGE,value=Dist.CLIENT)
 public final class BattlePanel {
  private static final ResourceLocation STAMINA=new ResourceLocation("epicfight","stamina_bar"), CLASS=new ResourceLocation("classskills","class_skill_slots");
- static final int WIDTH=168,HEIGHT=89,STATUS_H=53;
+ static final int WIDTH=168,HEIGHT=89,STATUS_H=53,JUDGMENT_H=14;
  private static final int[] ICON={0xFFF98383,0xFFF6D785,0xFF9ED69B}, BASE={0xFFB3363E,0xFFB98E3E,0xFF458B5A}, HIGH={0xFFEE7076,0xFFFFCE68,0xFF80BE77}, SHADE={0xFF6F212C,0xFF756032,0xFF285739};
  private static final String[] NAMES={"生命","耐力","饱食"};
  private static final float[] ratio={1,1,1},trail={1,1,1};
  private static long lastNanos;private static LocalPlayer previous;private static String previousTransform="";
- static int rendered,cancelHealth,cancelFood,cancelStamina,cancelArmor,cancelClass,cancelWeapon,cancelInnate,relocatedInnate;
+ static int shootingFrames,cancelShooting,cancelDodge; public static boolean replaceDodgeReadout(){var m=Minecraft.getInstance();if(showing(m)&&skills(m).transform()==null&&ShootingCard.read(m)!=null){cancelDodge++;return true;}return false;} static int rendered,cancelHealth,cancelFood,cancelStamina,cancelArmor,cancelClass,cancelWeapon,cancelInnate,relocatedInnate;
  record Stats(float hp,float maxHp,float stamina,float maxStamina,int food,float absorption,boolean boss) {
    boolean valid(){return Float.isFinite(hp)&&Float.isFinite(maxHp)&&Float.isFinite(stamina)&&Float.isFinite(maxStamina)&&Float.isFinite(absorption)&&maxHp>0&&maxStamina>0;}
  }
@@ -39,7 +39,7 @@ public final class BattlePanel {
  static Layout layout(int framebufferW,int framebufferH,double guiScale){
   var r=PanelGeometry.panel(framebufferW,framebufferH,guiScale,WIDTH,HEIGHT);return r==null?null:new Layout((float)(r.x()/guiScale),(float)(r.y()/guiScale),(float)(r.scale()/guiScale),r.x(),r.y(),r.w(),r.h());
  }
- static Layout layout(Minecraft mc){var w=mc.getWindow();return layout(w.getWidth(),w.getHeight(),w.getGuiScale());}
+ static Layout layout(Minecraft mc){var w=mc.getWindow();if(TransformBridge.kingJudgmentTicks()<0)return layout(w.getWidth(),w.getHeight(),w.getGuiScale());double scale=w.getGuiScale();var r=PanelGeometry.panel(w.getWidth(),w.getHeight(),scale,WIDTH,HEIGHT+JUDGMENT_H);return r==null?null:new Layout((float)(r.x()/scale),(float)(r.y()/scale),(float)(r.scale()/scale),r.x(),r.y(),r.w(),r.h());}
  private static SkillBridge.State frameState;private static long frameTicks=-1;private static Object framePlayer;
  static SkillBridge.State skills(Minecraft mc){
    long tick=mc.level==null?-1:mc.level.getGameTime();
@@ -48,26 +48,30 @@ public final class BattlePanel {
  }
  static Stats stats(Minecraft mc){
    var p=mc.player;if(p==null||mc.gameMode==null||mc.getConnection()==null||mc.getCameraEntity()!=p||p.isCreative()||p.isSpectator()||!p.isAlive()||p.isPassenger()||!mc.gameMode.canHurtPlayer()||
-      mc.screen!=null||mc.options.hideGui||mc.options.renderDebug||mc.options.keyPlayerList.isDown()||SkillBridge.nativePicker())return null;
+      mc.options.hideGui||mc.options.renderDebug||mc.options.keyPlayerList.isDown()||SkillBridge.nativePicker())return null;
    var es=ClientEngine.getInstance();LocalPlayerPatch e=es==null?null:es.getPlayerPatch();
-   if(e==null||e.getOriginal()!=p||!e.isEpicFightMode())return null;
+   if(e==null||e.getOriginal()!=p)return null;
    SkillBridge.State ss=skills(mc);SkillBridge.Transform t=ss.transform(); if(t!=null&&"spiderman".equals(t.source()))return null; if(!ss.weapon().replaceable()||!ss.profession().replaceable())return null;
+   boolean king=t!=null&&t.active()&&"eclipseking".equals(t.source());
+   if(mc.screen!=null&&!king)return null; // Crown retains compact real vitals behind menus, never vanilla 700HP heart stacks.
+   if(!king&&!e.isEpicFightMode()&&!(t==null&&ShootingCard.read(mc)!=null))return null;
    if(java.util.Set.of("guandao","starbolt","eclipseking").contains(ss.weapon().source())&&ResourceBridge.read(mc,ss)==null)return null;
    boolean boss=t!=null&&t.active()&&t.authoritativeHealth();
-   // Eclipse King uses an independent HP pool. Missing/stale authoritative snapshot => preserve native CrownHUD; no displayed fake proxy.
-   if(t!=null&&t.active()&&"eclipseking".equals(t.source())&&(!boss||t.health()==null||t.maxHealth()==null))return null;
-   float hp=boss?t.health():p.getHealth(),max=boss?t.maxHealth():p.getMaxHealth();
-   var s=new Stats(hp,max,e.getStamina(),e.getMaxStamina(),p.getFoodData().getFoodLevel(),boss?0:p.getAbsorptionAmount(),boss);
+   // King reads the same synchronized player Health/MAX_HEALTH as the ordinary combat panel.
+   boolean otherPool=boss&&!king;
+   if(otherPool&&(t.health()==null||t.maxHealth()==null))return null;
+   float hp=otherPool?t.health():p.getHealth(),max=otherPool?t.maxHealth():p.getMaxHealth();
+   var s=new Stats(hp,max,e.getStamina(),e.getMaxStamina(),p.getFoodData().getFoodLevel(),otherPool?0:p.getAbsorptionAmount(),boss);
    return s.valid()?s:null;
  }
  static boolean showing(Minecraft mc){return layout(mc)!=null&&stats(mc)!=null;}
  public static boolean kingSlots(){Minecraft mc=Minecraft.getInstance();if(!showing(mc))return false;var st=skills(mc);return st.transform()!=null&&st.transform().active()&&"eclipseking".equals(st.transform().source())&&st.weapon().replaceable()&&st.profession().replaceable();}
- @SubscribeEvent public static void disconnect(ClientPlayerNetworkEvent.LoggingOut e){lastNanos=0;previous=null;frameState=null;framePlayer=null;frameTicks=-1;}
+ @SubscribeEvent public static void disconnect(ClientPlayerNetworkEvent.LoggingOut e){ShootingCard.reset();lastNanos=0;previous=null;frameState=null;framePlayer=null;frameTicks=-1;}
  @SubscribeEvent(priority=EventPriority.HIGHEST)
  public static void skip(RenderGuiOverlayEvent.Pre e){
     var mc=Minecraft.getInstance();if(!showing(mc))return;
     var id=e.getOverlay().id();var s=skills(mc);boolean cancel=false;
-    if(id.toString().equals("epicfight:weapon_innate") && ResourceBridge.read(mc,s)!=null){cancelInnate++;cancel=true;}
+    if(s.transform()==null&&ShootingCard.read(mc)!=null&&ShootingCard.nativeOverlay(e.getOverlay().overlay())){cancelShooting++;cancel=true;} else if(id.toString().equals("epicfight:weapon_innate") && ResourceBridge.read(mc,s)!=null){cancelInnate++;cancel=true;}
     else if(id.equals(STAMINA)){cancelStamina++;cancel=true;}
     else if(id.equals(VanillaGuiOverlay.PLAYER_HEALTH.id())){cancelHealth++;cancel=true;}
     else if(id.equals(VanillaGuiOverlay.FOOD_LEVEL.id())){cancelFood++;cancel=true;}
@@ -82,7 +86,7 @@ public final class BattlePanel {
   *  without changing ClientConfig. Use the exact registered callback with try/finally instead of mismatched pose push/pop. */
  @SubscribeEvent(priority=EventPriority.LOWEST)
  public static void relocate(RenderGuiOverlayEvent.Pre e){
-  if(e.isCanceled())return;Minecraft mc=Minecraft.getInstance();if(!showing(mc)||!(mc.gui instanceof ForgeGui gui))return;
+  if(e.isCanceled())return;Minecraft mc=Minecraft.getInstance();if(mc.screen!=null||!showing(mc)||!(mc.gui instanceof ForgeGui gui))return;
   String id=e.getOverlay().id().toString();Layout l=layout(mc);float shift,shiftX=0;ResourceBridge.Charge resource=ResourceBridge.read(mc,skills(mc));
   int sw=e.getWindow().getGuiScaledWidth(),sh=e.getWindow().getGuiScaledHeight();
   if(id.equals("epicfight:weapon_innate")){
@@ -100,7 +104,7 @@ public final class BattlePanel {
  }
  private static float smooth(float a,float b,float dt,float speed){return b+(a-b)*(float)Math.exp(-speed*dt);}
  static String number(float n){float f=Math.max(0,n);int r=Math.round(f);return Math.abs(f-r)<.05?Integer.toString(r):String.format(Locale.ROOT,"%.1f",f);}
- private static void frame(GuiGraphics g,int x,int y,int w,int h,int border,int cap){
+ static void frame(GuiGraphics g,int x,int y,int w,int h,int border,int cap){
   g.fill(x+1,y+1,x+w+1,y+h+1,0x75000000);g.fill(x,y+1,x+w,y+h-1,0xEF171B20);g.fill(x+1,y,x+w-1,y+h,0xEF171B20);
   g.fill(x+1,y,x+w-1,y+1,border);g.fill(x,y+1,x+1,y+h-1,border);g.fill(x+w-1,y+1,x+w,y+h-1,border);g.fill(x+1,y+h-1,x+w-1,y+h,border);
   g.fill(x+1,y,x+10,y+1,cap);g.fill(x+w-10,y,x+w-1,y+1,cap);
@@ -113,16 +117,18 @@ public final class BattlePanel {
   g.pose().pushPose();
   try{
    g.pose().translate(l.x,l.y,0);g.pose().scale(l.scale,l.scale,1);
-   group(g,mc,state.weapon(),0,0,0xFFAF8D52,0xFF392D1C,pt);
-   group(g,mc,state.profession(),85,0,0xFF9985C7,0xFF282239,pt);
-   var resource=ResourceBridge.read(mc,state);if(resource!=null)badge(g,mc.font,resource,WIDTH-32,-38);
-   int y=HEIGHT-STATUS_H;frame(g,0,y,WIDTH,STATUS_H,0xFF525456,0xFFD4BD82);
+   if(mc.screen==null){
+    var card=state.transform()==null?ShootingCard.read(mc):null; if(card!=null){ShootingCard.draw(g,mc,card,0,0);shootingFrames++;} else group(g,mc,state.weapon(),0,0,0xFFAF8D52,0xFF392D1C,pt);
+    group(g,mc,state.profession(),85,0,0xFF9985C7,0xFF282239,pt);
+    var resource=ResourceBridge.read(mc,state);if(resource!=null)badge(g,mc.font,resource,WIDTH-32,-38);
+   }
+   int y=HEIGHT-STATUS_H;int warning=TransformBridge.kingJudgmentTicks(),warningExtra=warning>=0?JUDGMENT_H:0;frame(g,0,y,WIDTH,STATUS_H+warningExtra,0xFF525456,0xFFD4BD82);
    float absorb=Math.max(0,val.absorption);float combined=val.maxHp+absorb;
    float[] current={val.hp,val.stamina,val.food},max={combined,val.maxStamina,20};
    Font f=mc.font;
    for(int i=0;i<3;i++){
     float target=Mth.clamp(current[i]/max[i],0f,1f);ratio[i]=fresh||i==0&&absorb>0?target:smooth(ratio[i],target,dt,14);trail[i]=fresh?target:Math.max(ratio[i],smooth(trail[i],target,dt,3.6f));
-    int top=y+4+i*16;icon(g,5,top+1,i);
+    int top=y+4+i*16+(i>0?warningExtra:0);icon(g,5,top+1,i);
     String value=(i==0&&val.boss?Integer.toString(PanelGeometry.kingHpDisplay(val.hp)):number(current[i]))+" / "+number(i==0?val.maxHp:max[i]);
     String bonus=i==0&&absorb>0?" +"+number(absorb):"";
     int vx=WIDTH-5-f.width(value)-f.width(bonus);
@@ -139,6 +145,7 @@ public final class BattlePanel {
      int extra=PanelGeometry.health(val.hp,val.maxHp,absorb,full).absorption(); extra=Math.min(full-live,extra);if(extra>0){g.fill(bx+1+live,by+1,bx+1+live+extra,by+4,0xFFCC9B40);g.fill(bx+1+live,by+1,bx+1+live+extra,by+2,0xFFFFE294);}
     }
    }
+   if(warning>=0){int top=y+20;g.drawString(f,"王权裁决",19,top,0xFFF5CF6F,false);String sec=((warning+19)/20)+"s";g.drawString(f,sec,WIDTH-5-f.width(sec),top,0xFFFF9C81,false);int bx=18,by=top+9,bw=WIDTH-23;g.fill(bx,by,bx+bw,by+4,0xFF0B1014);int fill=Mth.clamp(Math.round((bw-2)*warning/200f),0,bw-2);if(fill>0){g.fill(bx+1,by+1,bx+1+fill,by+3,0xFFB98E3E);g.fill(bx+1,by+1,bx+1+fill,by+2,0xFFFFCE68);}}
   }finally{g.pose().popPose();}
   rendered++;
  }

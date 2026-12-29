@@ -10,8 +10,8 @@ import subprocess
 mod = Path(__file__).resolve().parents[1]
 instance = mod.parents[2]
 game = instance / "tools/vfx/vfx_ingame_launch.py"
-jar = mod / "build/libs/eclipseking-1.0.0.jar"
-probe = mod / "run/build-witness/libs/crownwitness-1.0.0.jar"
+jar = mod / "build/libs/eclipseking-1.0.2.jar"
+probe = mod / "run/build-witness/libs/crownwitness-1.0.2.jar"
 profiles = ("pvpbattle-1.2.2.jar","alexweapon*.jar","curios-forge*.jar","crescentbow*.jar","ftb-chunks*.jar","aureliacurios*.jar","playerstats*.jar")
 extra = [probe]
 for pattern in profiles:

@@ -15,7 +15,7 @@ import static pvp.hud.client.SkillBridge.*;
 final class TransformBridge {
     private static final int[] KING_COSTS={1,2,2,3,4,8}, KING_CD={180,240,320,440,1200,1500};
     private static final String KING_SYNC="pvp.eclipseking.KingSync", KING_HUD="pvp.eclipseking.client.CrownHUD";
-    private static final String[] KING_NAME={"践踏","征伐","裁决","臣服","领域","终焉"};
+    private static final String[] KING_NAME={"践踏","征伐","裁决","臣服","王之近卫","终焉"};
     private static final String TAOTIE="pvp.taotie.TaotieClient", THANOS="pvp.thanos.client.ThanosClientKeys",
         SAIYAN="pvp.saiyan.client.SaiyanClientKeys", SHIELD="pvp.captainamerica.client.ShieldKeys";
     private static final Map<String,Optional<Class<?>>> TYPES=new ConcurrentHashMap<>();
@@ -83,6 +83,7 @@ final class TransformBridge {
             default -> null;
         };
     }
+    static int kingJudgmentTicks(){return installed("eclipseking")?iv(call(type(KING_HUD),"localJudgmentTicks"),-1):-1;}
     private static Transform king(Minecraft mc){
         if(!installed("eclipseking"))return null;
         boolean active=yes(invoke(type(KING_SYNC),"clientActive",new Class<?>[]{UUID.class},mc.player.getUUID()));
@@ -101,11 +102,12 @@ final class TransformBridge {
             int remain=ticks(invoke(clocks,"at",new Class<?>[]{int.class},i),mc.level.getGameTime());
             boolean isRecast=(recast&(1<<i))!=0;
             int total=(fast&(1<<i))!=0?KING_CD[i]*4/5:KING_CD[i];
-            boolean ok=isRecast||(remain==0&&phase>=(i>=4?2:1)&&sun>=KING_COSTS[i]&&(blocked&(1<<i))==0&&(i!=5||yes(call(v,"ultReady"))));
+            boolean ok=isRecast||(remain==0&&phase>=(i==5?2:1)&&sun>=KING_COSTS[i]&&(blocked&(1<<i))==0&&(i!=5||yes(call(v,"ultReady"))));
             boolean known=remain>=0&&k!=null;
             String title=isRecast?"再施"+KING_NAME[i]:KING_NAME[i];
-            Slot s=new Slot(label(k),title,(ResourceLocation)atlas,known?(isRecast?0:remain):-1,known?total:-1,known&&ok&&!k.isUnbound(),known,
-                    ItemStack.EMPTY,new Atlas(i*24,0,24,24,168,24));
+            ResourceLocation retainer=i==4?icon(mc,"eclipseking:textures/gui/royal_retainer_icon.png"):null; boolean individual=retainer!=null; ResourceLocation pic=individual?retainer:(ResourceLocation)atlas; if(i==4&&!individual)known=false;
+            Slot s=new Slot(label(k),title,pic,known?(isRecast?0:remain):-1,known?total:-1,known&&ok&&!k.isUnbound(),known,
+                    ItemStack.EMPTY,individual?new Atlas(0,0,24,24,24,24):new Atlas(i*24,0,24,24,168,24));
             (i<3?ws:ps).add(s);
         }
         boolean replace=complete(ws)&&complete(ps);
@@ -117,6 +119,7 @@ final class TransformBridge {
         Object e=call(type("pvp.thanos.client.ClientThanosState"),"local");
         if(!yes(field(e,"transformed"))&&!yes(field(e,"untransforming")))return null;
         if(!yes(field(e,"transformed")))return active("thanos",null);
+        if(yes(call(type(THANOS),"weaponOwnsExtraKeys")))return active("thanos",WeaponBridge.read(mc));
         long now=mc.level.getGameTime();String[] key={"KEY_REALITY","KEY_BEAM","KEY_SNAP"};
         String[] end={"realityCdEndTick","beamCdEndTick","snapCdEndTick"};
         String[] total={"REALITY_TICKS","BEAM_TICKS","SNAP_TICKS"};

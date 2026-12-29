@@ -30,27 +30,5 @@ abstract class MenuMixin {
             return;
         }
 
-        if (!ThanosAbilities.isWeaponLocked(player)) return;
-        int lockedSlot = ThanosAbilities.getLockedSlot(player);
-        if (lockedSlot < 0) return;
-
-        // 禁止通过数字键或 F 键与主手锁定槽/副手槽交换物品
-        if (type == ClickType.SWAP && (button == lockedSlot || button == 40)) {
-            ThanosMorphStorage.notifyBlocked(player);
-            ci.cancel();
-            return;
-        }
-
-        // 禁止直接点击主手锁定槽、护甲槽（36..39）或副手槽（40）
-        if (index >= 0 && index < menu.slots.size()) {
-            Slot slot = menu.getSlot(index);
-            if (slot.container == player.getInventory()) {
-                int invIdx = slot.getContainerSlot();
-                if (invIdx == lockedSlot || invIdx == 40 || (invIdx >= 36 && invIdx <= 39)) {
-                    ThanosMorphStorage.notifyBlocked(player);
-                    ci.cancel();
-                }
-            }
-        }
     }
 }

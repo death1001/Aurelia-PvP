@@ -24,9 +24,9 @@ public final class KeyBindings {
         if (!ClientAbilityState.localTransformed()) return;
         if (event.getAction() != InputConstants.PRESS) return;
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.screen != null) return;
+        if (mc.player == null || mc.screen != null) return;
         if (event.getKey() == mc.options.keyJump.getKey().getValue()) {
-            ModPackets.CHANNEL.sendToServer(new SuperJumpPacket());
+            ModPackets.CHANNEL.sendToServer(new SuperJumpPacket(mc.player.onGround()));
         }
     }
 }

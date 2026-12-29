@@ -1,6 +1,11 @@
-# 轻功模组
-本机已安装到上级 mods。多人游戏客户端和服务端均需安装相同版本，依赖 Epic Fight 20.14.17、Pufferfish’s Skills 0.19.2。
-在 src/main/java/pvp/Qinggong.java 顶部调整 BASE 和 PLUS。四项依次为水平初速、垂直初速、补偿持续 tick 数、每 tick 水平速度保留比例。GAP 是两次空中起跳间隔。AIR_DRAG 对应原版空气阻力，建议保留 0.91。
-关闭游戏后在此目录用 PowerShell 运行 .\build-install.ps1，使用本机已有 JDK 17 和 Gradle 8.8 缓存重新构建并覆盖上级 mods 中的同名 JAR。
-测试记录见 test-results.txt。QTEST 列为客户端 tick、X、Y、Z、速度向量、是否着地、生命值。QSERVER 为服务端 tick、标签、剩余点数。两端起算时间不同。
-probe/Probe.java 仅用于隔离测试，会自动建世界。正式构建不带 -Pprobe，禁止把测试包放进正常游戏目录。
+# 轻功模组 1.1.0（Forge 1.20.1 / Epic Fight 20.14.17）
+- 普通地面跳跃免费；额外轻功每次固定消耗 Epic Fight 原生耐力 4.0，不吃技能耗费倍率。未扣成功不会授权起速、粒子或落地保护。
+- 飞鹰胸甲：穿戴胸甲槽时 1 次空中续跳；原有当次轻功落地免伤保持。
+- 服务器历史授权标签 pvp_parabolic_jump / _plus / pvp_triple_jump 仍兼容，不代表当前技能树授予轻功。君王通过 eclipseking 的经过正式变身验证的公开 API 获得两次空中续跳。
+- 小丑、蜘蛛侠的正常变身地面增强跳免费，滞空续跳1次固定4耐力。它们与飞鹰/君王共用一份服务器空中预算、消耗间隔与 Epic Fight 数据；旧版本客户端/服务端网络协议不可混用。
+- 赛亚人飞行、扫帚、其他位移技能和普通闪避不作为轻功处理。
+- 客户端只发送输入；服务器主线程校验资格、实体状态、空中预算、耐力及环境。真实地面支撑重置预算，中途换装备或变身不重复授予次数；重登仍保留空中已用次数，死亡重生清理。旧飞行粒子状态于断线、换维度清除。
+- 源码参数 BASE / PLUS 不变。起跳仍沿既有朝向；三 tick 间隔防重复发包。其他模组应在满足自身资格后调用 trySpendExtraJump(p, maxExtra) 并在 true 时执行起速；变身地面增强调用 tryStartGroundJump。不要另行扣耐力或自行预测扣除。
+- 通过独立 Gradle -PairQa 源集和中央 tools/vfx/vfx_ingame_launch.py 检验；正式 JAR 不打包任何 QA 源。probe/Probe.java 为早期旧版历史，不是当前测试入口。
+
+正式安装应协调 Qinggong、Joker、Spiderman 和支持新接口的 EclipseKing；先关闭正式 Minecraft，验证候选和备份，再成组更新服务器与所有客户端。请勿直接覆盖正式存档、直接提交或清理其他 Agent 的文件。

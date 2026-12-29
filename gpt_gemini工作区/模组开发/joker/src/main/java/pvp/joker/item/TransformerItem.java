@@ -36,7 +36,7 @@ public class TransformerItem extends Item {
         tooltip.add(Component.literal("  §b[V] 转圈舞 §7(30s CD) §f— 跳起+10秒50%概率免伤，附近小丑同步跳舞"));
         tooltip.add(Component.literal("  §b[B] 发射卡牌 §7(3s CD) §f— 高速扑克牌，50米内不下坠"));
         tooltip.add(Component.literal("  §b[R] 巧克力领域 §7(5min CD) §f— 半径12格持续30s，敌方未吃巧克力每秒受1心伤害"));
-        tooltip.add(Component.literal("§a机动被动：§f空格替换为二段超级跳 · 免疫摔落伤害 · 贴墙自动爬墙"));
+        tooltip.add(Component.literal("§a机动被动：§f空格超级跳（地面免费，空中续跳消耗 4 点耐力） · 免疫摔落伤害 · 贴墙自动爬墙"));
     }
 
     @Override

@@ -43,7 +43,6 @@ public final class SpiderAbilities {
     private static final Set<UUID> TRANSFORMED = new HashSet<>();
     private static final Map<UUID, UUID> SESSIONS = new HashMap<>();
     /** 空中超级跳已用次数：最多 2 下（含起跳那一下），落地清零。 */
-    private static final Map<UUID, Integer> JUMPS = new HashMap<>();
     public static final int MAX_JUMPS = 2;
 
     private static final String CD_SLOW = "spiderman_cd_slow";
@@ -66,7 +65,6 @@ public final class SpiderAbilities {
     public static void deactivateTransformed(ServerPlayer p) {
         boolean had = TRANSFORMED.remove(p.getUUID());
         SESSIONS.remove(p.getUUID());
-        JUMPS.remove(p.getUUID());
         DomainManager.remove(p.getUUID());
         if (had) {
             FxPacket.send(p, FxPacket.RELEASE, 0);
@@ -137,20 +135,17 @@ public final class SpiderAbilities {
     }
 
     // ---------- 超级跳（空中最多 2 下）----------
-    public static void superJump(ServerPlayer p) {
-        if (!isTransformed(p)) return;
-        if (!p.onGround() && p.getAbilities().flying) return; // 飞行时忽略
-        int used = p.onGround() ? 0 : JUMPS.getOrDefault(p.getUUID(), 0);
-        if (used >= MAX_JUMPS) {
-            p.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                    "§c空中最多只能跳 " + MAX_JUMPS + " 下！"), true);
-            return;
+    public static void superJump(ServerPlayer p, boolean groundIntent) {
+        if (!isTransformed(p) || !SpiderArmor.valid(p, SESSIONS.get(p.getUUID()))) return;
+        // Intent is not authority: the ground path also requires real server support.
+        if (groundIntent) {
+            if (!pvp.Qinggong.tryStartGroundJump(p)) return;
+        } else {
+            if (!pvp.Qinggong.trySpendExtraJump(p, MAX_JUMPS-1)) return;
         }
-        JUMPS.put(p.getUUID(), used + 1);
+        int used = groundIntent ? 0 : 1;
         Vec3 v = p.getDeltaMovement();
-        p.setDeltaMovement(v.x * 1.3, 0.95, v.z * 1.3);
-        p.hurtMarked = true; // 同步跳跃速度到客户端
-        p.resetFallDistance();
+        pvp.Qinggong.applyEnhancedJump(p,new Vec3(v.x * 1.3, 0.95, v.z * 1.3));
         drawBurst(p);
         FxPacket.send(p, FxPacket.JUMP, used);
     }
@@ -178,7 +173,6 @@ public final class SpiderAbilities {
             SpiderArmor.stop(sp);
             return;
         }
-        if (p.onGround()) JUMPS.remove(p.getUUID()); // 落地重置跳跃次数
 
         if (isClimbing(sp)) {
             tickClimb(sp);
@@ -215,6 +209,5 @@ public final class SpiderAbilities {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent evt) {
         UUID id = evt.getEntity().getUUID();
         TRANSFORMED.remove(id);
-        JUMPS.remove(id);
     }
 }

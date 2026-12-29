@@ -1,4 +1,4 @@
-param([string]$Jar = "build/libs/eclipseking-1.0.0.jar")
+param([string]$Jar = "build/libs/eclipseking-1.0.1.jar")
 $ErrorActionPreference = "Stop"
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {

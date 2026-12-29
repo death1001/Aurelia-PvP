@@ -58,20 +58,20 @@ public final class RoyalChecks {
     }
     @GameTest(template="eclipsekit") public static void gravityInterrupt(GameTestHelper h){
         var p=MeleeChecks.king(h);var a=MeleeChecks.cow(h,p,0,3);var r=Regalia.of(p);key(p,6);tick(p,14);key(p,6);ok(RoyalSkills.view(p)==null&&r.active("cdF")&&!r.active("action"),"early no refund");
-        tick(p,70);ok(a.getHealth()==100,"no latent explosion");r.d.remove("cdF");key(p,6);tick(p,5);r.d.putInt("guard",1);r.hit(UUID.randomUUID(),true,false,false);tick(p,1);ok(RoyalSkills.view(p)==null&&r.down(),"posture interrupted");
+        tick(p,70);ok(a.getHealth()==100,"no latent explosion");r.d.remove("cdF");key(p,6);tick(p,5);r.d.putInt("guard",1);r.hit(UUID.randomUUID(),true,false,false);tick(p,1);ok(RoyalSkills.view(p)!=null&&!r.down(),"posture cannot interrupt");
         Transformation.end(p);h.succeed();
     }
     @GameTest(template="eclipsekit") public static void domain(GameTestHelper h){
-        var p=MeleeChecks.king(h);var r=Regalia.of(p);key(p,7);ok(RoyalSkills.view(p)==null,"phase gated");
-        r.d.putFloat("hp",r.max()*.5f);r.settle();key(p,7);tick(p,40);var d=RoyalSkills.domains.get(p);ok(d!=null&&RoyalSkills.bonus(p)&&r.active("domain")&&!r.begin(Regalia.Skill.G),"fixed domain excludes G");
-        var origin=d.origin;p.setPos(origin.add(25,0,0));ok(!RoyalSkills.bonus(p),"outside");
-        p.setPos(origin);ok(RoyalSkills.bonus(p),"reentry");
-        tick(p,60);ok(r.sun()>4,"regen");tick(p,200);ok(!RoyalSkills.domains.containsKey(p)&&!r.active("domain"),"expiry");
+        var p=MeleeChecks.king(h);var r=Regalia.of(p);
+        p.setHealth(r.max()*.5f);r.settle();key(p,8);tick(p,100);var d=RoyalSkills.domains.get(p);
+        ok(d!=null&&RoyalSkills.bonus(p)&&r.active("domain")&&r.sun()==0&&!r.begin(Regalia.Skill.G),"R opens independent domain once");
+        var origin=d.origin;tick(p,40);p.setPos(origin.add(25,0,0));ok(!RoyalSkills.bonus(p),"outside");p.setPos(origin);ok(RoyalSkills.bonus(p),"reentry");
+        tick(p,120);ok(r.sun()>1,"regen after R exposure");tick(p,100);ok(!RoyalSkills.domains.containsKey(p)&&!r.active("domain"),"expiry");
         Transformation.end(p);h.succeed();
     }
     @GameTest(template="eclipsekit") public static void domainCleanup(GameTestHelper h){
-        var p=MeleeChecks.king(h);var r=Regalia.of(p);r.d.putFloat("hp",r.max()*.5f);r.settle();key(p,7);tick(p,40);RoyalSkills.logout(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p));ok(!RoyalSkills.domains.containsKey(p)&&!r.active("domain"),"logout clear");
-        r.d.putInt("sun",8);r.d.remove("cdV");key(p,7);tick(p,20);RoyalSkills.dimension(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(p,net.minecraft.world.level.Level.OVERWORLD,net.minecraft.world.level.Level.NETHER));ok(RoyalSkills.view(p)==null&&!r.active("action"),"dimension windup interrupted");
+        var p=MeleeChecks.king(h);var r=Regalia.of(p);p.setHealth(r.max()*.5f);r.settle();key(p,8);tick(p,100);RoyalSkills.logout(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p));ok(!RoyalSkills.domains.containsKey(p)&&!r.active("domain"),"logout clear");
+        r.d.putInt("sun",8);r.d.remove("cdG");r.d.remove("open");r.d.remove("weak");key(p,8);tick(p,20);RoyalSkills.dimension(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(p,net.minecraft.world.level.Level.OVERWORLD,net.minecraft.world.level.Level.NETHER));ok(RoyalSkills.view(p)==null&&!r.active("action"),"dimension windup interrupted");
         ok(RoyalSkills.inside(Vec3.ZERO,new Vec3(24,12,0),24,12)&&!RoyalSkills.inside(Vec3.ZERO,new Vec3(24,12.01,0),24,12),"boundary");
         r.d.putInt("sun",8);ok(r.begin(Regalia.Skill.G),"fixture ultimate resource");r.d.remove("cdV");key(p,7);ok(RoyalSkills.view(p)==null,"ultimate excludes V");r.interrupt();
         Transformation.end(p);h.succeed();

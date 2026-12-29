@@ -5,6 +5,7 @@ beforeProject { p ->
     }
     p.afterEvaluate {
         p.sourceSets.main.java.setSrcDirs([p.file('src/witness/java')])
+        p.dependencies.add('compileOnly',p.files(p.file('build/classes/java/main')))
         p.sourceSets.main.resources.setSrcDirs([p.file('src/witness/resources')])
         p.tasks.jar.archiveBaseName.set('crownwitness')
         p.tasks.jar.manifest.attributes.remove('MixinConfigs')

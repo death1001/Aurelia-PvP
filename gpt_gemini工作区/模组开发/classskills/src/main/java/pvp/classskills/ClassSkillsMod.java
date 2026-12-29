@@ -14,6 +14,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.CommandEvent;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -243,24 +245,8 @@ public final class ClassSkillsMod {
 
     static String detectPlayerClass(ServerPlayer player) {
         if (player == null) return "";
-        for (String cls : VALID_CLASSES) {
-            if (player.getTags().contains("pvp_class_" + cls)) {
-                return cls;
-            }
-        }
-        for (String cls : VALID_CLASSES) {
-            Optional<Category> opt = SkillsAPI.getCategory(new ResourceLocation("pvp_skills", cls));
-            if (opt.isPresent()) {
-                Category cat = opt.get();
-                if (cat.isUnlocked(player)) {
-                    Optional<Skill> root = cat.getSkill("root_" + cls);
-                    if (root.isPresent() && root.get().getState(player) == Skill.State.UNLOCKED) {
-                        return cls;
-                    }
-                }
-            }
-        }
-        return "";
+        String active = TrainingSkillTrial.resolveActiveClass(player);
+        return active == null ? "" : active;
     }
 
     static String[] readSlots(ServerPlayer player) {
@@ -293,7 +279,7 @@ public final class ClassSkillsMod {
         return c;
     }
 
-    private static void reconcileSlots(ServerPlayer player, String classId) {
+    static void reconcileSlots(ServerPlayer player, String classId) {
         String[] slots = readSlots(player);
         if (classId == null || classId.isEmpty()) {
             writeSlots(player, new String[] { "", "", "" });
@@ -384,11 +370,12 @@ public final class ClassSkillsMod {
     }
 
     private static void onSkillUnlock(ServerPlayer player, ResourceLocation categoryId, String skillId) {
-        if (player == null || REVERTING.contains(player.getUUID())) return;
+        if (player == null || REVERTING.contains(player.getUUID()) || TrainingSkillTrial.isReentrant(player)) return;
         String classId = extractClassId(categoryId);
         if (classId == null) return;
 
         if (skillId.equals("root_" + classId)) {
+            TrainingSkillTrial.beforeRootUnlock(player, classId);
             writeSlots(player, new String[] { "", "", "" });
             COOLDOWNS.remove(player.getUUID());
             if (player.server != null) {
@@ -442,7 +429,7 @@ public final class ClassSkillsMod {
     }
 
     private static void onSkillLock(ServerPlayer player, ResourceLocation categoryId, String skillId) {
-        if (player == null || REVERTING.contains(player.getUUID())) return;
+        if (player == null || REVERTING.contains(player.getUUID()) || TrainingSkillTrial.isReentrant(player)) return;
         String classId = extractClassId(categoryId);
         if (classId == null) return;
 
@@ -467,6 +454,10 @@ public final class ClassSkillsMod {
             if (cdMap != null) cdMap.remove(skillId);
             syncPlayer(player);
         }
+    }
+
+    static void clearCooldowns(ServerPlayer player) {
+        if (player != null) COOLDOWNS.remove(player.getUUID());
     }
 
     public static void clearPlayerSlots(ServerPlayer player) {
@@ -682,18 +673,35 @@ public final class ClassSkillsMod {
         syncPlayer(player);
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onCommandHighest(CommandEvent e) {
+        TrainingSkillTrial.onCommandHighest(e);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onCommandLowest(CommandEvent e) {
+        TrainingSkillTrial.onCommandLowest(e);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onRegisterCommands(RegisterCommandsEvent e) {
+        TrainingSkillTrial.registerFallbackCommand(e);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) {
+            TrainingSkillTrial.onLogin(p);
             String cls = detectPlayerClass(p);
             reconcileSlots(p, cls);
             syncPlayer(p);
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onPlayerChangeDim(PlayerEvent.PlayerChangedDimensionEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) {
+            TrainingSkillTrial.onChangeDim(p);
             syncPlayer(p);
         }
     }
@@ -708,18 +716,22 @@ public final class ClassSkillsMod {
         ClassSkillRegistry.get().onLivingDamage(e);
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onPlayerDeath(LivingDeathEvent e) {
         ClassSkillRegistry.get().onLivingDeath(e);
         if (e.getEntity() instanceof ServerPlayer p) {
+            if (!e.isCanceled()) {
+                TrainingSkillTrial.onDeath(p);
+            }
             // 死亡不清零职业与技能栏，仅清理临时战斗 Buff/定身/护盾状态
             ClassSkillRegistry.get().clearPlayerStates(p);
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onPlayerClone(PlayerEvent.Clone e) {
         if (e.getOriginal() instanceof ServerPlayer oldPlayer && e.getEntity() instanceof ServerPlayer newPlayer) {
+            TrainingSkillTrial.onClone(oldPlayer, newPlayer);
             CompoundTag oldData = oldPlayer.getPersistentData();
             if (oldData.contains(NBT_SLOTS_KEY, Tag.TAG_LIST)) {
                 newPlayer.getPersistentData().put(NBT_SLOTS_KEY, oldData.getList(NBT_SLOTS_KEY, Tag.TAG_STRING).copy());
@@ -730,9 +742,10 @@ public final class ClassSkillsMod {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) {
+            TrainingSkillTrial.onRespawn(p);
             ClassSkillRegistry.get().clearPlayerStates(p);
             String cls = detectPlayerClass(p);
             reconcileSlots(p, cls);
@@ -740,10 +753,11 @@ public final class ClassSkillsMod {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent e) {
         OVERRIDES.remove(e.getEntity().getUUID());
         if (e.getEntity() instanceof ServerPlayer p) {
+            TrainingSkillTrial.onLogout(p);
             ClassSkillRegistry.get().clearPlayerStates(p);
         }
         COOLDOWNS.remove(e.getEntity().getUUID());
@@ -755,6 +769,7 @@ public final class ClassSkillsMod {
         if (e.phase != TickEvent.Phase.END) return;
         ClassSkillRegistry.get().tickAll(e.getServer());
         if (e.getServer().getTickCount() % 20 != 0) return;
+        TrainingSkillTrial.onServerTick(e.getServer());
         long now = e.getServer().overworld().getGameTime();
         COOLDOWNS.values().forEach(m -> m.entrySet().removeIf(en -> en.getValue()[0] <= now));
     }

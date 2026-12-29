@@ -8,7 +8,7 @@ $l=[IO.File]::ReadAllText((Join-Path $d 'client_launch.log'))
 if($l -notmatch 'ACADEMY_END_PASS verified=' -or $l -notmatch 'ACADEMY_ISOLATION_PASS checks=' -or $l -match 'ACADEMY_END_(FAIL|BLOCKED)'){throw 'Unmet end-to-end or player-isolation gate; no signoff'}
 $rows=[regex]::Matches($l,'ACADEMY_END_STEP (\d+) ([a-z_0-9]+) \(authoritative next:')
 $ids=@($rows|% {$_.Groups[2].Value})
-if($rows.Count -ne 29 -or @($ids|sort -Unique).Count -ne 29 -or $l -notmatch 'complete=63 skipped=0'){throw '29 unique accepted steps and six actual halls required'}
+if($rows.Count -ne 28 -or @($ids|sort -Unique).Count -ne 28 -or $l -notmatch 'complete=63 skipped=0'){throw '28 unique accepted steps and six actual halls required'}
 $disk=Get-Content -Raw (Join-Path $d 'disk_postflight.json')|ConvertFrom-Json
 if(!$disk.ownership_marker_removed -or $disk.cleanup_error -or $disk.client_rc -ne 0){throw 'Cleanup or exit failed'}
 $j=(Resolve-Path -LiteralPath $ReleaseJar).Path

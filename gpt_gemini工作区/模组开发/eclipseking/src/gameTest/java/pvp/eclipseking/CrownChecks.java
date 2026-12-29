@@ -55,7 +55,7 @@ public class CrownChecks {
             check(Transformation.equip(p,null,false,null,n)==null,"roster");
             var r=Regalia.of(p);p.yBodyRot=0;
             int expected=n<4 ? 25+75*n : 300+100*n;
-            check(r.max()==expected && r.hp()==expected && r.limit()==60+5*n,"scale "+n);
+            check(r.max()==expected && r.hp()==expected && r.limit()==0,"scale "+n);
             int cadence=new int[]{80,120,100}[profile],hits=0,breaks=0;
             float amount=new float[]{6,24,9}[profile];
             while(r.hp()>0 && r.time()<8000){
@@ -67,7 +67,7 @@ public class CrownChecks {
                     var source=p.damageSources().playerAttack(a);
                     if(profile==2){
                         var arrow=new net.minecraft.world.entity.projectile.Arrow(h.getLevel(),a);
-                        arrow.setPos(p.getX(),p.getY()+1.95,p.getZ()+.72);
+                        arrow.setPos(p.getX(),p.getY()+KingScale.body(1.95),p.getZ()+.72);
                         arrow.setDeltaMovement(0,0,-1);
                         source=p.damageSources().arrow(arrow,a);
                     }
@@ -79,7 +79,7 @@ public class CrownChecks {
                     hits++;
                 }
             }
-            check(r.hp()==0 && r.phase()>=2 && hits>0,"lethal");
+            check(r.hp()==0 && r.phase()>=2 && hits>0 && breaks==0,"lethal");
             System.out.println("BALANCE "+n+" "+profile+" "+r.max()+" "+r.time()+" "+hits+" "+breaks);
             Transformation.end(p);
         }

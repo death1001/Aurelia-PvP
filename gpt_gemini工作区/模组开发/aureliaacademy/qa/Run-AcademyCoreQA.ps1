@@ -1,6 +1,6 @@
 # Launch only when the local PC / formal user's game is idle and the parent authorizes.
 # The existing central launcher owns preflight, single-client lock and private world cleanup.
-[CmdletBinding()]param([Parameter(Mandatory)][string]$QaJar)
+[CmdletBinding()]param([Parameter(Mandatory)][string]$QaJar,[string]$ClassSkillsJar='')
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $module=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -15,7 +15,11 @@ try {
 $out=Join-Path $module ('qa/core-run-'+[guid]::NewGuid().ToString('N'))
 $cli=Join-Path $root 'tools/vfx/vfx_ingame_launch.py'
 $argsList=@($cli,'--mod-jar',$jar,'--out',$out,'--world','academy_core_qa','--graphics-mode','1','--render-distance','2','--width','960','--height','540','--max-screenshots','1','--evidence-mib','8','--floor-gib','20','--scratch-mib','1536','--timeout','280','--extra-jvm=-Daurelia.academy.coreqa=true','--replace-prefix','photon-','--reason','Fresh isolated synthetic entry, inventory restoration, proof dispatch and old train checks; not architecture or human-input validation.')
-foreach($pattern in @('aureliatraining-*.jar','puffish_skills-*.jar','curios-forge-*.jar','aureliacurios-*.jar','tacz-forge-*.jar','aurelia-virtual-refit-*.jar','aurelia-refit-ui-*.jar')){
+if(-not [string]::IsNullOrWhiteSpace($ClassSkillsJar)){
+  $csJar=(Resolve-Path -LiteralPath $ClassSkillsJar).Path
+  $argsList+=@('--replace-prefix','classskills-','--extra-mod',$csJar)
+}
+foreach($pattern in @('aureliadodge-*.jar','aureliatraining-*.jar','puffish_skills-*.jar','curios-forge-*.jar','aureliacurios-*.jar','tacz-forge-*.jar','aurelia-virtual-refit-*.jar','aurelia-refit-ui-*.jar')){
   $found=@(Get-ChildItem -LiteralPath (Join-Path $root 'mods') -File | Where-Object { $_.Name -like $pattern })
   if($found.Count -ne 1){throw "Expected exactly one runtime dependency: $pattern"}
   $argsList+=@('--extra-mod',$found[0].FullName)

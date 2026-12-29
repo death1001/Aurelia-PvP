@@ -421,8 +421,8 @@ public final class PvpBattleMod {
     @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public void onPlayerDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer victim)) return;
-        ServerPlayer killer = null;
-        if (event.getSource().getEntity() instanceof ServerPlayer sp) {
+        ServerPlayer killer = Judgment.executionKing(victim);
+        if(killer!=null) { /* explicit timeout verdict source */ } else if (event.getSource().getEntity() instanceof ServerPlayer sp) {
             killer = sp;
         } else if (victim.getKillCredit() instanceof ServerPlayer sp) {
             killer = sp;

@@ -15,7 +15,10 @@ print(out,flush=True)
 try:
     with (out/'server.log').open('wb') as log:
         code=subprocess.call(['gradlew.bat','--offline','--console=plain','-PcombatTests','-PstressSuite='+name+'/runtime/saves/server','runGameTestServer'],cwd=root/'gpt_gemini工作区/模组开发/malga',stdout=log,stderr=subprocess.STDOUT,shell=True)
-    sys.exit(code)
+    evidence=(out/"server.log").read_text(errors="replace")
+    # Forge can exit zero even when it crashes before registering tests.
+    ok=code==0 and "[MALGA PASS] natural seven skills + single phase" in evidence and "[MALGA PASS] all gone cleanup" in evidence and "BUILD SUCCESSFUL" in evidence and "Caused by:" not in evidence
+    sys.exit(0 if ok else (code or 1))
 finally:
     size=safety.scan(sandbox)
     safety.clean_owned(root,sandbox)

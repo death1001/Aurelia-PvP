@@ -51,7 +51,7 @@ public final class RoyalEffek {
     case 8->{if(!v.points().isEmpty())for(int i=0;i<8;i++)if(reach(age,40+i*4))burst(k+"r"+i,"royal_thunder",v.points().get(i%v.points().size()).add(0,.5,0),.74f,now);}
     case 9->{if(reach(age,64))burst(k+"f","royal_stomp",o.add(0,.6,0),1.1f,now);}
     case 11->{double yaw=Math.toRadians(v.yaw());for(int i=0;i<8;i++)if(reach(age,70+3*i)){double a=yaw+Math.toRadians(22.5+i*45);burst(k+"g"+i,"royal_thunder",o.add(-13*Math.sin(a),.55,13*Math.cos(a)),.65f,now);}
-     // Airborne burst leaves all four safe ground lanes clearly navigable.
+     // Airborne burst is uniform; there are no refuge lanes.
      if(reach(age,100))burst(k+"final","royal_final",o.add(0,12.8,0),1.3f,now);}
    }
   }

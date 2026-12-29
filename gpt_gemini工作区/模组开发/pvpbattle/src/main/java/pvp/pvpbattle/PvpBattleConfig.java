@@ -6,6 +6,7 @@ import java.util.List;
 
 public final class PvpBattleConfig {
     public static final ForgeConfigSpec COMMON_SPEC;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends Double>> JUDGMENT_BOUNDS, JUDGMENT_SPAWNS;
     public static final ForgeConfigSpec.DoubleValue DEMON_RADIUS;
     public static final ForgeConfigSpec.DoubleValue SWAP_RANGE;
     public static final ForgeConfigSpec.IntValue SWAP_COOLDOWN_SECONDS;
@@ -56,6 +57,12 @@ public final class PvpBattleConfig {
         AUTO_START_PVPLOOT = b.comment("开启大逃杀时是否自动执行 /pvploot start 刷新全图宝箱并发罗盘").define("autoStartPvpLoot", true);
         b.pop();
 
+        b.push("royalJudgment");
+        JUDGMENT_BOUNDS=b.comment("Outer protective shell then usable inside AABB: minX,minY,minZ,maxX,maxY,maxZ.")
+            .defineListAllowEmpty("bounds",()->List.of(14652d,-36d,-2180d,14693d,-18d,-2139d,14656d,-34d,-2176d,14689d,-21d,-2143d),o->o instanceof Number n&&Double.isFinite(n.doubleValue()));
+        JUDGMENT_SPAWNS=b.comment("King and hunter standing spawns (x,y,z each), same overworld.")
+            .defineListAllowEmpty("spawns",()->List.of(14660.5d,-34d,-2159.5d,14684.5d,-34d,-2159.5d),o->o instanceof Number n&&Double.isFinite(n.doubleValue()));
+        b.pop();
         b.push("spectate");
         AUTO_ATTACH_ON_ELIMINATION = b.comment("淘汰进入旁观模式后是否自动附着到存活玩家背后观战").define("autoAttachOnElimination", true);
         SPECTATE_ALLOW_ANY_ALIVE = b.comment("是否允许淘汰后立即切换观战全场任意存活玩家（false 时有存活队友仅限观战队友，全队团灭后解锁全场）").define("allowAnyAlive", true);

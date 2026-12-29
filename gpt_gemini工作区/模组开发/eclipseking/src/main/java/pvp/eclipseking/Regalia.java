@@ -7,9 +7,11 @@ import net.minecraft.server.level.ServerPlayer;
 /** One persisted state per transformation. Timers are measured in active server ticks. */
 final class Regalia {
     final CompoundTag d;
-    Regalia(CompoundTag d) { this.d=d; }
+    final ServerPlayer owner;
+    Regalia(CompoundTag d) { this(d,null); } // detached phase simulation only
+    private Regalia(CompoundTag d,ServerPlayer owner){this.d=d;this.owner=owner;}
     static Regalia of(ServerPlayer p) {
-        return new Regalia(p.getPersistentData().getCompound(Transformation.KEY).getCompound("combat"));
+        return new Regalia(p.getPersistentData().getCompound(Transformation.KEY).getCompound("combat"),p);
     }
     void init(int n) {
         d.putInt("max", switch (n) {
@@ -18,15 +20,14 @@ final class Regalia {
             case 3 -> 250;
             default -> 300+100*n;
         });
-        d.putFloat("hp",max());
-        d.putInt("limit",60+5*n);
-        d.putInt("guard",limit());
+        if(owner==null)d.putFloat("hp",max());
+        removeLegacyPosture();
         d.putInt("sun",8);d.putInt("form",1);
     }
     int max(){return d.getInt("max");}
-    float hp(){return d.getFloat("hp");}
-    int limit(){return d.getInt("limit");}
-    int guard(){return d.getInt("guard");}
+    float hp(){return owner==null?d.getFloat("hp"):max()>0?owner.getHealth():0;}
+    int limit(){return 0;} // retained wire compatibility only
+    int guard(){return 0;}
     int sun(){return d.getInt("sun");}
     int time(){return d.getInt("tick");}
     int phase(){return Math.max(1,d.getInt("form"));}
@@ -35,12 +36,13 @@ final class Regalia {
     int shiftAge(){return shifting()?time()-d.getInt("shiftStart"):-1;}
     boolean apex(){return phase()>=2;}
     void observe(){
-        if(hp()<=0 || max()<=0)return;
+        if(hp()<=0 || max()<=0 || owner!=null&&CrownVitality.duel(owner))return;
         int f=hp()<=Math.nextUp((float)(max()*.30))?3:hp()<=Math.nextUp((float)(max()*.65))?2:1;
         if(f>target())d.putInt("formGoal",f);
     }
     // Returns 2/3 only on the authoritative roar frame. Late tracking never replays announcements.
     int shift(boolean busy){
+        if(owner!=null&&CrownVitality.duel(owner))return 0;
         observe();if(hp()<=0){d.remove("shiftStart");return 0;}
         if(!shifting() && !busy && !down() && !active("action") && target()>phase())d.putInt("shiftStart",time());
         if(!shifting())return 0;
@@ -52,7 +54,8 @@ final class Regalia {
     int cd(int ticks){return phase()==3?ticks*4/5:ticks;}
     boolean active(String key){return time()<d.getInt(key);}
     boolean open(){return active("open");}
-    boolean down(){return active("down");}
+    boolean down(){return false;} // no independent posture/forced kneeling
+    void removeLegacyPosture(){for(String k:new String[]{"guard","limit","down","protected"})d.remove(k);}
     void until(String key,int duration){d.putInt(key,Math.max(d.getInt(key),time()+duration));}
     void expose(int ticks){until("open",ticks);}
     void gain(int amount) {
@@ -74,7 +77,7 @@ final class Regalia {
     }
     boolean begin(Skill skill) {
         if(shifting() || open() || down() || active("action") || active("commitEnd") || active("cd"+skill) || sun()<skill.cost) return false;
-        if((skill==Skill.V || skill==Skill.G) && (phase()==1 || active("domain"))) return false;
+        if(skill==Skill.G && (phase()==1 || active("domain"))) return false;
         d.putInt("sun",sun()-skill.cost);
         until("cd"+skill,cd(skill.cd));
         d.putInt("span"+skill,cd(skill.cd)); // capture duration at cast, not current form
@@ -91,7 +94,7 @@ final class Regalia {
         if(sun()==0) expose(80);
     }
     void tick() {
-        boolean wasDown=down(),wasOpen=open(),busy=active("commitEnd")||active("action");
+        boolean wasOpen=open(),busy=active("commitEnd")||active("action");
         d.putInt("tick",time()+1);
         String move=d.getString("move");
         if(busy) {
@@ -99,12 +102,10 @@ final class Regalia {
             if(move.equals("G") && left==40) {expose(100);until("weak",100);}
             if(move.equals("F") && left==62) expose(50);
             if(left==0) {
-                if(move.equals("V")) until("domain",260);
                 if(sun()==0 && !move.equals("G")) expose(80);
                 d.remove("move");d.remove("commitEnd");
             }
         }
-        if(wasDown && !down()) {d.putInt("guard",limit());until("protected",500);}
         if(wasOpen && !open()) d.putInt("sun",Math.max(1,sun()));
         if(!wasOpen && !open() && !down() && sun()>0 && sun()<8) {
             int elapsed=d.getInt("regen")+1;
@@ -113,25 +114,21 @@ final class Regalia {
         }
         if(sun()==8) d.remove("regen");
     }
-    // Record only accepted damage. Once per source per five ticks for posture, not health.
+    // Record accepted damage only for the existing distinct-enemy pressure mechanic.
     void hit(UUID source,boolean heavy,boolean core,boolean behind) {
         if(source==null) return;
         CompoundTag recent=d.getCompound("recent");
         String key=source.toString();
-        boolean repeated=recent.contains(key) && time()-recent.getInt(key)<5;
-        if(!repeated) recent.putInt(key,time());
+        recent.putInt(key,time());
         recent.getAllKeys().removeIf(k->time()-recent.getInt(k)>=40);
         d.put("recent",recent);
         if(phase()<3 && !active("pressureCD") && recent.size()>=3) {
             until("pressure",20); until("pressureCD",120);
         }
-        if(repeated || down() || active("protected")) return;
-        int left=Math.max(0,guard()-(core?8:heavy?5:2)-(behind?1:0));
-        d.putInt("guard",left);
-        if(left==0) {interrupt();until("down",60);expose(80);}
+        // Multi-enemy pressure retained; no posture damage, break or interruption.
     }
     float factor(boolean core) {
-        float reduction=phase()!=3 && active("pressure")?.8f:.85f;
+        float reduction=phase()!=3 && active("pressure")?.8f:(float)(1-EclipseKing.BASE_DAMAGE_REDUCTION);
         return reduction*(open()?(core?1.75f:1.3f):core && phase()==3?1.25f:1);
     }
     int control(String type,int ticks) {

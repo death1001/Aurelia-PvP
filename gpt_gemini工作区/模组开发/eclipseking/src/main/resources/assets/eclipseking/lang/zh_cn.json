@@ -1,4 +1,8 @@
 {
+  "item.eclipseking.authority_replica": "蚀日王冠 · 赝品",
+  "item.eclipseking.authority_replica.lore.1": "……失败了。",
+  "item.eclipseking.authority_replica.lore.2": "这不是我们寻找的王冠。",
+  "item.eclipseking.authority_replica.lore.3": "这不是他曾经戴过的那一顶。",
   "death.attack.eclipseking.solar_edict": "%1$s 被 %2$s 的蚀日王权击倒了",
   "death.attack.eclipseking.solar_edict.item": "%1$s 被 %2$s 用 %3$s 的蚀日王权击倒了",
   "item.eclipseking.authority": "蚀日王冠",
@@ -13,7 +17,7 @@
   "key.eclipseking.e": "逐日征伐",
   "key.eclipseking.r": "八曜裁决",
   "key.eclipseking.f": "万象臣服",
-  "key.eclipseking.v": "王的领域",
+  "key.eclipseking.v": "王之近卫",
   "death.attack.eclipseking.domain_burn": "%1$s 被 %2$s 的赤日灼烧",
   "death.attack.eclipseking.domain_burn.player": "%1$s 被 %2$s 的赤日灼烧",
   "subtitles.eclipseking.sweep_windup": "横断·提戟",
@@ -73,13 +77,17 @@
   "hud.eclipseking.skill.2": "裁决·缚定40格/逐矛",
   "hud.eclipseking.skill.3": "臣服·牵引16格/爆发6格",
   "hud.eclipseking.skill.3.apex": "臣服·牵引19格/爆发6格",
-  "hud.eclipseking.skill.4": "领域·灼烧领域24格",
-  "hud.eclipseking.skill.5": "终焉·半径30格/留安全扇区",
+  "hud.eclipseking.skill.4": "王之近卫 · 召唤护卫",
+  "hud.eclipseking.skill.5": "终焉 · 30格冲击后领域",
   "hud.eclipseking.ready": "就绪",
   "hud.eclipseking.blocked": "锁定",
   "hud.eclipseking.low": "缺能",
   "hud.eclipseking.phase": "Ⅱ阶段",
   "hud.eclipseking.recast": "再按",
   "hud.eclipseking.domain": "领域",
-  "key.eclipseking.reference": "王权速查开关"
+  "key.eclipseking.reference": "王权速查开关",
+  "entity.eclipseking.royal_retainer": "王之近卫",
+  "entity.eclipseking.royal_bolt": "赤焰光弹",
+  "death.attack.eclipseking.retainer_melee": "%1$s 被 %2$s 的王之近卫击败",
+  "death.attack.eclipseking.retainer_bolt": "%1$s 被 %2$s 的赤焰光弹击败"
 }

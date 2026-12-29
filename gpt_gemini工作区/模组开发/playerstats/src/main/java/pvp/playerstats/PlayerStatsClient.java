@@ -105,8 +105,34 @@ public final class PlayerStatsClient {
         return list;
     }
 
-    private static List<StatRow> buildRows(LocalPlayer p) {
+    // Optional, client-side view of the last server-owned KingSync snapshot. This mod
+    // must continue working unchanged in installs without Eclipse King or with an old JAR.
+    private static final class CrownReadout {
+        private static final double[] NONE = {};
+        private static java.lang.reflect.Method query = lookup();
+        private static java.lang.reflect.Method lookup() {
+            if (!net.minecraftforge.fml.ModList.get().isLoaded("eclipseking")) return null;
+            try {
+                return Class.forName("pvp.eclipseking.KingSync", false, PlayerStatsClient.class.getClassLoader())
+                    .getMethod("clientAttributeBonuses", java.util.UUID.class);
+            } catch (ReflectiveOperationException | LinkageError ex) { return null; }
+        }
+        static double[] read(LocalPlayer p) {
+            if (query == null) return NONE;
+            try {
+                Object x = query.invoke(null, p.getUUID());
+                if (x instanceof double[] v && v.length == 4) {
+                    for (double value : v) if (!Double.isFinite(value)) return NONE;
+                    return v;
+                }
+            } catch (ReflectiveOperationException | LinkageError ex) { query=null; }
+            return NONE;
+        }
+    }
+
+    private static List<StatRow> buildRows(LocalPlayer p, double[] crown) {
         List<StatRow> rows = new ArrayList<>();
+        boolean crowned = crown.length == 4;
 
         double hp = p.getHealth();
         double maxHp = p.getMaxHealth();
@@ -146,9 +172,23 @@ public final class PlayerStatsClient {
         rows.add(new StatRow(true, "▸ 基础与生存", "", 0xFFE2E8F0, List.of()));
         rows.add(new StatRow(false, "血量", String.format("%.1f / %.1f", hp, maxHp), 0xFFFF6B6B,
             tip("§c血量 (当前 / 最大生命值)", "§7属性: minecraft:generic.max_health", "§7已由 AttributeFix 解除原版上限")));
+        if (crowned) {
+            // These are not attributes. Never add them to the player or combine dissimilar
+            // damage stages into an alleged effective total. HP, armor and speed stay live.
+            rows.add(new StatRow(true, "▸ 君王固有 · 已生效", "", 0xFFFFD57E, List.of()));
+            rows.add(new StatRow(false, "王权物理增伤", fmtSignedPct(crown[0]), 0xFFFFD57E,
+                tip("§6变身固有：命中合法目标的指定物理伤害", "§7物理伤害结算时相乘。法术不享受；不改变武器面板。")));
+            rows.add(new StatRow(false, "王权基础减伤", fmtPct(crown[1]), 0xFFFFD57E,
+                tip("§6正常受击时的基础减伤，不含护甲", "§7核心暴露、命中位置和阶段可以改变实际承伤；", "§7不含虚空及强制死亡。")));
+            rows.add(new StatRow(false, "王权吸血", fmtPct(crown[2]), 0xFFFFD57E,
+                tip("§6按敌人实际损失的生命回复", "§7被免疫、护盾吸收或超出剩余生命的部分不计入。")));
+            rows.add(new StatRow(false, "王权基础移速", fmtSignedPct(crown[3]), 0xFFFFD57E,
+                tip("§6基础移速加成已计入下方移动速度", "§7阶段、格挡与技能可能继续改变当前速度。")));
+            rows.add(new StatRow(true, "▸ 通用属性", "", 0xFFE2E8F0, List.of()));
+        }
         rows.add(new StatRow(false, "护甲", toughness > 0.01D ? String.format("%.1f (韧%.0f)", armor, toughness) : String.format("%.1f", armor), 0xFF93C5FD,
             tip("§9护甲与盔甲韧性", String.format("§7护甲值: §f%.1f  §7盔甲韧性: §f%.1f", armor, toughness))));
-        rows.add(new StatRow(false, "全伤害减免", fmtPct(resistance), bonusColor(resistance, 0xFFE5E7EB),
+        rows.add(new StatRow(false, crowned ? "属性减伤" : "全伤害减免", fmtPct(resistance), bonusColor(resistance, 0xFFE5E7EB),
             tip("§b全伤害减免", "§7属性: puffish_attributes:resistance", "§7按比例减少受到的所有伤害")));
         rows.add(new StatRow(false, "移动速度", fmtPct(movePct), bonusColor(movePct - 1.0D, 0xFFE5E7EB),
             tip("§a移动速度（相对原版基准 100%）",
@@ -163,12 +203,12 @@ public final class PlayerStatsClient {
             tip("§6RPG 暴击率（默认 5.0%）", "§7属性: playerstats:crit_chance", "§7普攻、史诗格斗、武器技能、法杖与弓箭均可触发")));
         rows.add(new StatRow(false, "暴击伤害", fmtPct(critDmg), critDmg > 1.5001D ? 0xFFFF9F43 : 0xFFE5E7EB,
             tip("§6暴击伤害倍率（默认 150.0%）", "§7属性: playerstats:crit_damage", "§7触发暴击时最终伤害乘以此倍率")));
-        rows.add(new StatRow(false, "吸血率", fmtPct(lifeSteal), bonusColor(lifeSteal, 0xFFE5E7EB),
+        rows.add(new StatRow(false, crowned ? "属性吸血率" : "吸血率", fmtPct(lifeSteal), bonusColor(lifeSteal, 0xFFE5E7EB),
             tip("§c生命偷取", "§7属性: puffish_attributes:life_steal", "§7攻击造成伤害时按比例回复自身生命")));
 
         // === 伤害加成 ===
         rows.add(new StatRow(true, "▸ 伤害加成", "", 0xFFE2E8F0, List.of()));
-        rows.add(new StatRow(false, "物理伤害加成", fmtSignedPct(physBonus), bonusColor(physBonus, 0xFFE5E7EB),
+        rows.add(new StatRow(false, crowned ? "属性物理增伤" : "物理伤害加成", fmtSignedPct(physBonus), bonusColor(physBonus, 0xFFE5E7EB),
             tip("§f物理伤害加成", "§7属性: playerstats:physical_damage_bonus",
                 "§7对所有非魔法伤害生效（普攻/连招/物理技能/弓箭）",
                 String.format("§8附: Puffish 近战 %s / 远程 %s", fmtSignedPct(meleeBonus), fmtSignedPct(rangedBonus)))));
@@ -286,8 +326,9 @@ public final class PlayerStatsClient {
         lastPanelX = panelX;
         lastPanelY = panelY;
 
-        int accent = classAccentColor(syncedClassId);
-        List<StatRow> rows = buildRows(player);
+        double[] crown = CrownReadout.read(player);
+        int accent = crown.length == 4 ? 0xFFFFD57E : classAccentColor(syncedClassId);
+        List<StatRow> rows = buildRows(player, crown);
 
         // 计算内容总高度
         int contentHeight = 4;
@@ -313,7 +354,7 @@ public final class PlayerStatsClient {
         // 标题栏 + 当前职业徽标
         gg.fill(panelX + 1, panelY + 2, panelX + PANEL_WIDTH - 1, panelY + HEADER_HEIGHT, 0xCC1B2030);
         gg.drawString(font, "角色属性", panelX + 6, panelY + 7, 0xFFFFFFFF, true);
-        String clsText = "[" + classDisplayName(syncedClassId) + "]";
+        String clsText = crown.length == 4 ? "[蚀日君王]" : "[" + classDisplayName(syncedClassId) + "]";
         int clsW = font.width(clsText);
         gg.drawString(font, clsText, panelX + PANEL_WIDTH - clsW - 6, panelY + 7, accent, true);
 

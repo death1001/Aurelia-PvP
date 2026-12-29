@@ -23,6 +23,7 @@ public final class CombatChecks {
                 public void send(net.minecraft.network.protocol.Packet<?> packet){}
             };
             setGameMode(GameType.SURVIVAL);
+            getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);setHealth(100);
             try{
                 var f=ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
                 f.setAccessible(true);f.setInt(this,0);
@@ -63,17 +64,17 @@ public final class CombatChecks {
         check(!Inferno.sheltered(w,t,p.position()),"wrong material");
         w.setBlockAndUpdate(post.above(),Blocks.POLISHED_DEEPSLATE.defaultBlockState());
         for(int i=1;i<72;i++)b.advance(i);
-        check(p.getHealth()==20&&q.getHealth()==20,"no early star hit");
+        check(p.getHealth()==100&&q.getHealth()==100,"no early star hit");
         b.advance(72);
         float hp=p.getHealth(),hq=q.getHealth();
-        check(hp>hq&&hp<20&&hq<20&&r.getHealth()==20,"star protected="+hp+" exposed="+hq+" spectator intact");
+        check(Math.abs(hp-79)<.001&&Math.abs(hq-40)<.001&&r.getHealth()==100,"star protected="+hp+" exposed="+hq+" spectator intact");
         p.invulnerableTime=q.invulnerableTime=0;
         for(int i=72;i<110;i++)b.advance(i);
         check(p.getHealth()==hp&&q.getHealth()==hq,"one hit including replay");
         b.advance(110);b.begin(STAR,p);check(of(b.cast())==REST,"cooldown gate");
         for(int k=0;k<3;k++)w.setBlockAndUpdate(post.above(k),Blocks.AIR.defaultBlockState());
         b.next[6]=0;b.begin(STAR,p);b.advance(54);
-        p.setPos(o.add(0,0,52));q.setPos(o.add(0,0,55));b.tick();
+        p.setPos(o.add(0,0,82));q.setPos(o.add(0,0,85));for(int wait=0;wait<600;wait++)b.tick();
         check(of(b.cast())==REST&&b.party.isEmpty()&&b.rift().isEmpty(),"star disengage");
         p.setPos(o.add(0,0,7));join(b,p);b.begin(OVERLOAD,p);b.advance(40);b.begin(STAR,p);b.advance(71);
         b.invulnerableTime=0;b.hurt(b.damageSources().playerAttack(p),5000);
@@ -83,7 +84,41 @@ public final class CombatChecks {
             check(Inferno.clock(t,tick)==72&&Inferno.clock(t,tick+38)==110,"clock "+tick);
         }
     }
+
+    static void freeCastAndMigration(ServerLevel w,Vec3 o){
+        var key=net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH;
+        var antique=Malga.DUKE.get().create(w);antique.setPos(o);antique.tick();
+        var old=new net.minecraft.nbt.CompoundTag();antique.saveWithoutId(old);
+        old.remove("malgaVitalityVersion");old.putFloat("Health",300);
+        for(var a:old.getList("Attributes",10))if(a instanceof net.minecraft.nbt.CompoundTag at&&at.getString("Name").endsWith("max_health"))at.putDouble("Base",300);
+        var b=Malga.DUKE.get().create(w);b.load(old);b.tick();
+        check(b.getHealth()==1200&&b.getMaxHealth()==1200&&b.getAttributes().getValue(key)==1200&&b.getAttribute(key).getValue()==1200&&b.getAttributeBaseValue(key)==1200,"legacy throne actual HP/max/map/instance/base="+b.getHealth()+"/"+b.getMaxHealth()+"/"+b.getAttributes().getValue(key)+"/"+b.getAttribute(key).getValue()+"/"+b.getAttributeBaseValue(key));
+        b.setHealth(1101);var saved=new net.minecraft.nbt.CompoundTag();b.saveWithoutId(saved);
+        var copy=Malga.DUKE.get().create(w);copy.load(saved);copy.tick();
+        check(copy.getHealth()==1101&&copy.getMaxHealth()==1200,"new neutral save preserves actual health above 1024");
+        var p=new Tester(w);var q=new Tester(w);
+        p.setPos(o.add(0,0,5));q.setPos(o.add(1,0,5));
+        join(b,p);float before=b.getHealth();join(b,q);
+        check(b.getMaxHealth()==1200&&b.getHealth()<before&&p.getMaxHealth()==100,"additional challenger does not heal or scale participants");
+        b.begin(REST,null);b.setHealth(481);b.tick();check(of(b.cast())!=OVERLOAD,"481 is above phase threshold");
+        b.begin(REST,null);b.setHealth(480);b.tick();check(of(b.cast())==OVERLOAD,"480 triggers 40 percent phase");
+        b.advance(40);
+        int[][] loc={{0,17},{-3,16},{1,37}};
+        for(var pos:loc)for(Art art:new Art[]{PILLARS,STAR}){
+            var at=o.add(pos[0],0,pos[1]);for(int x=-3;x<=3;x++)for(int z=-7;z<=3;z++)for(int y=-1;y<=7;y++)
+                w.setBlockAndUpdate(BlockPos.containing(at).offset(x,y,z),y==-1?Blocks.STONE.defaultBlockState():Blocks.AIR.defaultBlockState());
+            b.setPos(at);p.setPos(at.add(0,0,-4));q.setPos(at.add(1,0,-4));
+            b.begin(REST,null);java.util.Arrays.fill(b.next,Long.MAX_VALUE);b.next[art.slot]=0;
+            for(int i=0;i<30&&of(b.cast())==REST;i++){if(i==0){try{var f=Duke.class.getDeclaredField("free");f.setAccessible(true);f.setLong(b,0);}catch(ReflectiveOperationException e){throw new AssertionError(e);}}b.tick();}
+            var tag=b.cast();
+            check(of(tag)==art&&b.position().distanceToSqr(at)<.05&&b.getNavigation().isDone(),"free "+art+" from "+java.util.Arrays.toString(pos)+" got="+of(tag)+" pos="+b.position()+" delta="+b.position().distanceToSqr(at)+" party="+b.party.size()+" nav="+b.getNavigation().isDone());
+            check(vec(tag,"o").distanceToSqr(at)<.05&&vec(tag,"center").distanceToSqr(o)<.05,"distinct caster and court anchor "+art);
+        }
+        p.setPos(o.add(82,0,0));q.setPos(o.add(88,0,0));for(int wait=0;wait<600;wait++)b.tick();
+        check(b.party.isEmpty()&&b.getHealth()==1200,"disengage resets actual HP");
+    }
     static void arenaChecks(ServerLevel w,Vec3 o){
+
         for(int seed=-4096;seed<4096;seed++){
             int[] masks=Arena.safe(seed);
             if(!java.util.Arrays.equals(masks,Arena.safe(seed)))throw new AssertionError("random");
@@ -119,19 +154,19 @@ public final class CombatChecks {
                 if(Arena.danger(t,i,location)!=((safe&(1<<k))==0))throw new AssertionError("sector mismatch");
             }
             p.setPos(o.add(Arena.ray(Integer.numberOfTrailingZeros(safe)*Arena.STEP).scale(8)));
-            p.invulnerableTime=0;p.setHealth(20);b.advance(Arena.IMPACT[i]-16);
-            b.advance(Arena.IMPACT[i]);check(p.getHealth()==20,"safe "+i);
+            p.invulnerableTime=0;p.setHealth(100);b.advance(Arena.IMPACT[i]-16);
+            b.advance(Arena.IMPACT[i]);check(p.getHealth()==100,"safe "+i);
         }
         b.begin(PILLARS,p);
         for(int i=0;i<4;i++){
             int safe=b.cast().getIntArray("safe")[i];
             p.setPos(o.add(Arena.ray(Integer.numberOfTrailingZeros(~safe)*Arena.STEP).scale(8)));
-            p.invulnerableTime=0;p.setHealth(20);
-            b.advance(Arena.IMPACT[i]-1);check(p.getHealth()==20,"warning "+i);
-            b.advance(Arena.IMPACT[i]);float hp=p.getHealth();check(hp<20,"eruption "+i);
+            p.invulnerableTime=0;p.setHealth(100);
+            b.advance(Arena.IMPACT[i]-1);check(p.getHealth()==100,"warning "+i);
+            b.advance(Arena.IMPACT[i]);float hp=p.getHealth();check(hp==85,"15 damage eruption "+i);
             p.invulnerableTime=0;b.advance(Arena.IMPACT[i]);check(p.getHealth()==hp,"dedup "+i);
         }
-        b.setHealth(121);join(b,p);
+        b.setHealth(481);join(b,p);
         check(of(b.cast())==PILLARS,"no interrupted wave");
         b.advance(144);b.tick();
         check(of(b.cast())==OVERLOAD,"threshold queued at recovery");
@@ -140,40 +175,41 @@ public final class CombatChecks {
         check(of(b.cast())!=OVERLOAD&&b.cast().getInt("phase")==2,"one transition");
         b.begin(QUAKE,p);b.advance(16);
         check(b.rift().getLong("until")-b.now()==100&&b.next[2]-b.now()==238,"phase two timings");
-        p.setPos(o.add(0,0,55));b.tick();
+        p.setPos(o.add(0,0,85));for(int wait=0;wait<600;wait++)b.tick();
         check(of(b.cast())==REST&&b.cast().getInt("phase")==1&&b.rift().isEmpty(),"reset phase");
-        p.setPos(o.add(0,0,5));join(b,p);b.begin(REST,null);b.setHealth(121);join(b,p);b.tick();
+        p.setPos(o.add(0,0,5));join(b,p);b.begin(REST,null);b.setHealth(481);join(b,p);b.tick();
         check(of(b.cast())==OVERLOAD,"new encounter");
         b.invulnerableTime=0;b.hurt(b.damageSources().playerAttack(p),5000);check(of(b.cast())==DEATH,"lethal during transition");
     }
-    @GameTest(template="forgefloor",timeoutTicks=60500)
+    @GameTest(template="forgefloor",timeoutTicks=62000)
     public static void combat(GameTestHelper h){
-        var w=h.getLevel();var floor=h.absolutePos(new BlockPos(0,110,0));
+        var w=h.getLevel();w.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL,true);var floor=h.absolutePos(new BlockPos(0,110,0));
         for(int x=-4;x<=6;x++)for(int z=-3;z<27;z++)for(int y=0;y<9;y++)w.setBlockAndUpdate(floor.offset(x,y,z),(y==0?Blocks.STONE:Blocks.AIR).defaultBlockState());
         Vec3 o=floor.getCenter().add(0,.5,0);
-        starChecks(w,o);arenaChecks(w,o);lifecycle(w,o);court(w,o);
+        freeCastAndMigration(w,o);starChecks(w,o);arenaChecks(w,o);lifecycle(w,o);court(w,o);
         var p=new Tester(w);var q=new Tester(w);var other=new Tester(w);
         var b=Malga.DUKE.get().create(w);
         b.setPos(o);p.setPos(o.add(0,0,4));q.setPos(o.add(2,0,5));other.setPos(o.add(-2,0,3));
         b.tick();check(b.party.isEmpty()&&of(b.cast())==REST,"neutral");
         join(b,p);check(of(b.cast())==ALERT,"alert");
         b.begin(CHAIN,p);check(b.cast().getInt("count")==1,"one chain "+o+" "+p.position()+" "+b.position()+" "+b.member(p)+" "+b.hasLineOfSight(p)+" "+b.cast());
-        join(b,q);check(b.choose()==q&&b.getMaxHealth()==480,"switch");
-        join(b,other);b.begin(CHAIN,p);check(b.cast().getInt("count")==2&&b.getMaxHealth()==660,"two of three");
+        join(b,q);check(b.choose()==q&&b.getMaxHealth()==1200,"switch");
+        join(b,other);b.begin(CHAIN,p);check(b.cast().getInt("count")==2&&b.getMaxHealth()==1200,"two of three");
         q.setGameMode(GameType.CREATIVE);other.setGameMode(GameType.SPECTATOR);
         b.tick();check(b.party.size()==1,"filter");
         for(Art a:new Art[]{A1,A2,A3,CHAIN,QUAKE,RUSH,BLAST}){
             for(int mode=0;mode<3;mode++){
                 b.setPos(o);p.setPos(o.add(0,0,a==RUSH?14:a==CHAIN?10:5));
-                p.setHealth(20);p.invulnerableTime=0;p.setDeltaMovement(Vec3.ZERO);
+                p.setHealth(100);p.invulnerableTime=0;p.setDeltaMovement(Vec3.ZERO);
                 b.begin(a,p);
                 if(mode==1)p.setPos(o.add(12,0,1));
                 if(mode==2)for(int y=1;y<=7;y++)w.setBlockAndUpdate(floor.offset(0,y,3),Blocks.STONE.defaultBlockState());
                 Vec3 start=p.position();
                 for(int i=1;i<a.hit;i++)b.advance(i);
-                check(p.getHealth()==20,a+" telegraph "+mode);
+                check(p.getHealth()==100,a+" telegraph "+mode);
                 b.advance(a.hit);
-                check((p.getHealth()<20)==(mode==0),a+" damage "+mode+" hp="+p.getHealth());
+                double expected=switch(a){case A1,A2 ->12;case A3,RUSH ->18;case CHAIN ->9;case QUAKE ->21;case BLAST ->15;default->0;};
+                check(Math.abs(p.getHealth()-(mode==0?100-expected:100))<.001,a+" damage "+mode+" hp="+p.getHealth());
                 if(a==RUSH)check(mode==0?p.getDeltaMovement().y>.8:mode!=2||b.getZ()<o.z+2,"charge "+mode);
                 if(a==CHAIN){
                     for(int i=17;i<=26;i++)b.advance(i);
@@ -182,7 +218,7 @@ public final class CombatChecks {
                 if(a==QUAKE&&mode==0){
                     float hp=p.getHealth();p.invulnerableTime=0;
                     b.rift().putLong("start",b.now()-36);b.pulse();
-                    check(p.getHealth()==hp-2,"one fissure tick");
+                    check(p.getHealth()==hp-6,"one fissure tick");
                 }
                 if(mode==2)for(int y=1;y<=7;y++)w.setBlockAndUpdate(floor.offset(0,y,3),Blocks.AIR.defaultBlockState());
             }
@@ -191,7 +227,7 @@ public final class CombatChecks {
         b.setPos(o);p.setPos(o.add(0,0,5));
         b.begin(A1,p);p.setPos(o.add(8,0,0));b.advance(6);b.advance(16);
         check(of(b.cast())==REST,"miss stops combo");
-        p.setPos(o.add(0,0,5));p.setHealth(20);p.invulnerableTime=0;
+        p.setPos(o.add(0,0,5));p.setHealth(100);p.invulnerableTime=0;
         b.begin(A1,p);b.advance(6);p.setPos(o.add(0,0,11));b.advance(16);
         check(of(b.cast())==REST,"distance stops combo");
         b.begin(CHAIN,p);p.invulnerableTime=0;b.advance(16);b.advance(17);
@@ -202,15 +238,15 @@ public final class CombatChecks {
         w.setBlockAndUpdate(floor.offset(0,2,6),Blocks.AIR.defaultBlockState());
         b.begin(QUAKE,p);b.advance(16);b.rift().putLong("until",b.now());b.pulse();
         check(b.rift().isEmpty(),"rift expires");
-        p.setPos(o.add(60,0,0));b.tick();
+        p.setPos(o.add(86,0,0));for(int wait=0;wait<600;wait++)b.tick();
         check(b.party.isEmpty()&&of(b.cast())==REST&&b.rift().isEmpty(),"disengage");
         p.setPos(o.add(0,0,4));join(b,p);b.begin(QUAKE,p);b.advance(16);
         b.invulnerableTime=0;b.hurt(b.damageSources().playerAttack(p),5000);
         check(of(b.cast())==DEATH&&b.party.isEmpty()&&b.rift().isEmpty(),"death");
         var live=Malga.DUKE.get().create(w);live.setPos(o);w.addFreshEntity(live);
-        p.setPos(o.add(0,0,5));p.setHealth(20);p.invulnerableTime=0;join(live,p);
+        p.setPos(o.add(0,0,5));p.setHealth(100);p.invulnerableTime=0;join(live,p);
         live.begin(BLAST,p);
-        h.runAfterDelay(13,()->check(p.getHealth()<20&&!live.vulnerable(),"real tick blast impact"));
+        h.runAfterDelay(13,()->check(p.getHealth()<100&&!live.vulnerable(),"real tick blast impact"));
         h.runAfterDelay(19,()->check(live.vulnerable(),"real tick vulnerability opens"));
         h.runAfterDelay(36,()->{
             check(!live.vulnerable()&&of(live.cast())==REST,"real tick vulnerability closes");
@@ -218,8 +254,8 @@ public final class CombatChecks {
             var saved=new net.minecraft.nbt.CompoundTag();live.saveWithoutId(saved);
             live.discard();
             check(live.party.isEmpty()&&live.rift().isEmpty(),"remove");
-            var copy=Malga.DUKE.get().create(w);copy.load(saved);copy.tick();
-            check(copy.party.isEmpty()&&copy.rift().isEmpty()&&of(copy.cast())==REST&&copy.getHealth()==300,"reload");
+            var copy=Malga.DUKE.get().create(w);copy.load(saved);copy.tick();check(copy.getHealth()==live.getHealth()&&!copy.party.isEmpty(),"reload preserves fight");for(int wait=1;wait<600;wait++)copy.tick();
+            check(copy.party.isEmpty()&&copy.rift().isEmpty()&&of(copy.cast())==REST&&copy.getHealth()==1200,"reload");
             join(copy,p);
             w.addFreshEntity(copy);
             h.runAfterDelay(22,()->check(of(copy.cast())==READY,"natural alert to engage"));
@@ -230,9 +266,9 @@ public final class CombatChecks {
             });
             h.runAfterDelay(54,()->{
                 check(of(copy.cast()).slot>=0,"natural weighted opener "+of(copy.cast()));
-                p.setPos(o.add(58,0,0));
+                p.setPos(o.add(88,0,0));
             });
-            h.runAfterDelay(57,()->{
+            h.runAfterDelay(657,()->{
                 check(copy.party.isEmpty()&&of(copy.cast())==REST,"interrupt opener on exit");
                 p.setPos(o.add(0,0,4));join(copy,p);
                 check(of(copy.cast())==ALERT,"re-engage");
@@ -262,7 +298,7 @@ public final class CombatChecks {
                 }
                 for(int i=0;i<3;i++){
                     var p=group[i];if(p.isRemoved())continue;
-                    p.setHealth(20);p.invulnerableTime=0;
+                    p.setHealth(100);p.invulnerableTime=0;
                     p.setPos(o.add(i-1,0,tick%500<420?2.5:14));
                 }
                 if(tick>=480&&tick%20==0&&boss.getHealth()>boss.getMaxHealth()*.37){boss.invulnerableTime=0;boss.hurt(boss.damageSources().playerAttack(group[0]),38);}
@@ -279,7 +315,7 @@ public final class CombatChecks {
                 if(tick<60000){h.runAfterDelay(1,this::run);return;}
                 check(changes==1&&stars>0&&mask==127,"natural seven skills + single phase");
                 for(var p:group)p.discard();
-                h.runAfterDelay(4,()->{
+                h.runAfterDelay(604,()->{
                     check(boss.party.isEmpty()&&boss.rift().isEmpty()&&of(boss.cast())==REST,"all gone cleanup");
                     boss.discard();h.succeed();
                 });
@@ -297,13 +333,13 @@ public final class CombatChecks {
         bus.post(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(p,w.dimension(),net.minecraft.world.level.Level.NETHER));
         check(!boss.member(p)&&boss.choose()==q&&!boss.canChangeDimensions(),"dimension departure before next tick");
         join(boss,p);boss.advance(16);
-        check(p.getHealth()==20&&q.getHealth()<20,"return cannot inherit chain");
+        check(p.getHealth()==100&&q.getHealth()<100,"return cannot inherit chain");
         bus.post(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(q));
         check(!boss.member(q)&&boss.choose()==p,"logout during chain");
         boss.tick();check(boss.party.size()==1,"one competitor remains");
         boss.begin(QUAKE,p);boss.advance(16);
         Encounter.death(new net.minecraftforge.event.entity.living.LivingDeathEvent(p,p.damageSources().generic()));
-        boss.tick();
+        for(int wait=0;wait<600;wait++)boss.tick();
         check(boss.party.isEmpty()&&boss.rift().isEmpty()&&of(boss.cast())==REST,"last challenger death clears fissure");
         join(boss,p);check(of(boss.cast())==ALERT,"fresh fight after player death event");
         boss.discard();

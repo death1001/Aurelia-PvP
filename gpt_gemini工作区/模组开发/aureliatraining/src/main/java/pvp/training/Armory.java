@@ -52,6 +52,8 @@ final class Armory {
                 Item[] alt={Items.BOW,Items.DIAMOND_CHESTPLATE,Items.AMETHYST_SHARD,Items.BEACON,Items.TOTEM_OF_UNDYING,Items.END_CRYSTAL,Items.ELYTRA,Items.CAKE};
                 for(int i=0;i<8;i++)ui.link(10+i%4*2+i/4*18,icon(icons[i],alt[i]),CATEGORIES[i],12+i);
                 ui.button(4,Items.BOOK,"§6选择分类 · 饰品直接穿戴 · 装置直接变身",null);
+                ui.link(39,Items.CROSSBOW,"靶场装备 · 战利品同款",20);
+                ui.link(41,Items.WRITTEN_BOOK,"战场限定 · 卷轴与王冠说明",21);
                 if(transformed())ui.button(51,Items.MILK_BUCKET,"§e解除变身",this::stop);
                 return;
             }
@@ -62,7 +64,10 @@ final class Armory {
                 for(int i=0;i<16;i++)offer(ui,9+i,Panel.KIT[i],i==15?64:1);
                 offer(ui,25,"captainamerica:shield",1);
             }
-            case 13->{for(int i=18;i<26;i++)offer(ui,10+i-18,Panel.KIT[i],1);offer(ui,22,Panel.KIT[14],1);}
+            case 13->{for(int i=18;i<26;i++)offer(ui,10+i-18,Panel.KIT[i],1);offer(ui,22,Panel.KIT[14],1);
+                for(int i=0;i<TrialShelf.ARMOR.length;i++)offer(ui,28+i,"minecraft:"+TrialShelf.ARMOR[i],1);}
+            case 20->TrialShelf.range(ui);
+            case 21->TrialShelf.info(ui);
             case 14->jewels(ui);
             case 15->{
                 for(int i=0;i<9;i++){
@@ -87,6 +92,7 @@ final class Armory {
             }
             case 18->{offer(ui,11,Panel.KIT[16],1);offer(ui,13,Panel.KIT[17],1);offer(ui,15,"qinggong:eagle_chestplate",1);ui.link(31,Items.ELYTRA,"御风航道与竞速",8);}
             case 19->{
+                TrialShelf.snacks(ui);
                 for(int i=0;i<FUN.length;i++)offer(ui,10+i+(i>=3?1:0),FUN[i],i==0?1:8);
                 for(int i=0;i<FOOD.length;i++)if(!FOOD[i].equals("-"))offer(ui,27+i,FOOD[i],8);
                 ui.link(40,icon(DEVICES[7],Items.CAKE),"宴会邀请函需小丑或蜘蛛侠形态",15);

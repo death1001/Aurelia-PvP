@@ -156,7 +156,7 @@ public final class RuleChecks {
         check(keys.contains("keyJump") && keys.contains("SuperJumpPacket"), "space triggers super jump only");
         String abilities = src("ability/JokerAbilities.java");
         check(abilities != null && abilities.contains("MAX_JUMPS = 2")
-                && abilities.contains("if (p.onGround()) JUMPS.remove"), "super jump capped at 2, resets on land");
+                && abilities.contains("tryStartGroundJump(p)") && abilities.contains("trySpendExtraJump(p, MAX_JUMPS-1)"), "ground and one additional jump use shared Qinggong budget");
         check(abilities.contains("ClassSkillsAPI.setOverride")
                 && abilities.contains("ClassSkillsAPI.clearOverride"),
                 "super jump capped at 2 and ClassSkillsAPI override wired");

@@ -54,7 +54,7 @@ public final class GuideScreen extends Screen {
   });
   button("跳过本厅",x+m+cw+gap,bottom-21,cw,in()&&current>=0,()->ask("skip","这次记为跳过，不充作实操通过；以后仍可回来补课。"));
   button("离院归还",x+m+2*(cw+gap),bottom-21,cw,in(),()->ask("leave","现在离院，取回原行囊并返回候场大厅？"));
-  boolean practice=in()&&java.util.Set.of("guard","team_rally","team_secure").contains(v.expected());
+  boolean practice=in()&&java.util.Set.of("team_rally","team_secure").contains(v.expected());
   button("发起练习",x+m,bottom,cw,practice,()->send("practice"));
   button(compact?"展开指引":"精简指引",x+m+cw+gap,bottom,cw,in(),()->{compact=!compact;rebuildWidgets();});
   button("合上手册",x+m+2*(cw+gap),bottom,cw,true,this::onClose);
@@ -83,7 +83,7 @@ public final class GuideScreen extends Screen {
   line(g,font,!confirm.isEmpty()?"确认操作":hl.title()+"  /  "+(active?"本厅当前目标":"课程预览"),x+11,yy,w-22,TEAL);
   String body=!confirm.isEmpty()?confirm:active?cue.heading()+"："+cue.detail():switch(selection){
    case 0->"从走、跳开始，接着潜行、冲刺，再换个视角看看自己。";
-   case 1->"切换战斗模式，实打训练靶，再练格挡、两次闪避和锁敌。";
+   case 1->"切换战斗模式，实打训练靶，再练两次闪避和锁敌。";
    case 2->"用青龙偃月刀依次使出三式，每一式都要让目标真正受击。";
    case 3->"试读技能树，体验三个职业槽；练习在目标列表取消与释放。";
    case 4->"用教学样品练副手交换与丢弃；再练持枪换弹、虚拟装配和切换模式。";

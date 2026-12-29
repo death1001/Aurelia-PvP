@@ -12,11 +12,11 @@ public final class CoursebookCheck{
    for(int j=0;j<6;j++)if(i!=j)check(!Coursebook.inHall(i,halls.get(j).x(),231,halls.get(j).z()));
    for(var t:h.tasks()){check(all.add(t.id()));check(!t.hint().isBlank());if(t.ui())u++;}
   }
-  check(all.size()==29);check(u==8);
+  check(all.size()==28);check(!all.contains("guard"));check(u==8);
   for(int done=0;done<64;done++)for(int skipped=0;skipped<64;skipped++)for(int prev=-1;prev<6;prev++){
     int expected=-1;for(int j=prev+1;j<6;j++)if(((done|skipped)&(1<<j))==0){expected=j;break;}
     check(Coursebook.after(prev,done,skipped)==expected);
   }
-  System.out.println("PASS "+count+" catalogue/route conditions: 6 halls, 29 objectives, 8 observation-only, 21 server.");
+  System.out.println("PASS "+count+" catalogue/route conditions: 6 halls, 28 objectives, 8 observation-only, 20 server.");
  }
 }

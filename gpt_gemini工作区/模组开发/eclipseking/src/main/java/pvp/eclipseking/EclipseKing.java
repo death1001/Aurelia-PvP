@@ -23,6 +23,11 @@ import java.util.List;
 @Mod(EclipseKing.ID)
 public final class EclipseKing {
     public static final String ID = "eclipseking";
+    public static final double PHYSICAL_BONUS=.50, BASE_DAMAGE_REDUCTION=.15, LIFESTEAL=.15, MOVE_BONUS=.40;
+    /** Server-authoritative external Qinggong eligibility. Trials and formal live royalty use the same transition token. */
+    public static boolean hasRoyalQinggong(ServerPlayer p){
+        return p!=null&&p.server.isSameThread()&&Halberd.valid(p)&&!CrownVitality.duel(p)&&!Regalia.of(p).active("action")&&!Regalia.of(p).shifting();
+    }
     static final ForgeConfigSpec.BooleanValue ENABLED, OP_ONLY, CONSUME;
     static final ForgeConfigSpec.IntValue MIN_HUNTERS;
     private static final ForgeConfigSpec CONFIG;
@@ -34,8 +39,12 @@ public final class EclipseKing {
         MIN_HUNTERS=b.comment("Required online opponents for an in-match coronation.").defineInRange("minHunters",1,1,128);
         CONFIG = b.build();
     }
+    static final DeferredRegister<net.minecraft.world.entity.EntityType<?>> ENTITIES=DeferredRegister.create(ForgeRegistries.ENTITY_TYPES,ID);
+    public static final RegistryObject<net.minecraft.world.entity.EntityType<RoyalRetainer>> RETAINER=ENTITIES.register("royal_retainer",()->net.minecraft.world.entity.EntityType.Builder.<RoyalRetainer>of(RoyalRetainer::new,net.minecraft.world.entity.MobCategory.MISC).sized(.70f,2.02f).clientTrackingRange(8).updateInterval(2).noSave().noSummon().build("royal_retainer"));
+    public static final RegistryObject<net.minecraft.world.entity.EntityType<RoyalBolt>> RETAINER_BOLT=ENTITIES.register("royal_bolt",()->net.minecraft.world.entity.EntityType.Builder.<RoyalBolt>of(RoyalBolt::new,net.minecraft.world.entity.MobCategory.MISC).sized(.28f,.28f).clientTrackingRange(5).updateInterval(2).noSave().noSummon().build("royal_bolt"));
     static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
     static final RegistryObject<Item> AUTHORITY = ITEMS.register("authority", Authority::new);
+    static final RegistryObject<Item> AUTHORITY_REPLICA = ITEMS.register("authority_replica", AuthorityReplica::new);
     public static final RegistryObject<Item> WEAPON = ITEMS.register("halberd", Blade::new);
     static final List<RegistryObject<Item>> ARMOR = List.of(
         armor("boots", ArmorItem.Type.BOOTS), armor("leggings", ArmorItem.Type.LEGGINGS),
@@ -48,6 +57,8 @@ public final class EclipseKing {
     public EclipseKing() {
         FMLJavaModLoadingContext.get().getModEventBus().addListener(EclipseKing::tab);
         ITEMS.register(FMLJavaModLoadingContext.get().getModEventBus());
+        ENTITIES.register(FMLJavaModLoadingContext.get().getModEventBus());
+        FMLJavaModLoadingContext.get().getModEventBus().addListener((net.minecraftforge.event.entity.EntityAttributeCreationEvent e)->e.put(RETAINER.get(),RoyalRetainer.attributes().build()));
         KingSounds.register(FMLJavaModLoadingContext.get().getModEventBus());
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, CONFIG);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, HudLayout.SPEC);
@@ -99,8 +110,16 @@ public final class EclipseKing {
                 .append(Component.literal(cipher(net.minecraft.Util.getMillis()/105)).withStyle(net.minecraft.ChatFormatting.RED)));
         }
     }
+    /** Deliberately not Equipable; identity is never accepted by a coronation check. */
+    static final class AuthorityReplica extends Item {
+        AuthorityReplica() { super(new Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()); }
+        @Override public void appendHoverText(ItemStack stack, Level world, List<Component> lines, TooltipFlag flag) {
+            for (int i=1;i<=3;i++) lines.add(Component.translatable("item.eclipseking.authority_replica.lore."+i)
+                .withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+    }
     static void tab(net.minecraftforge.event.BuildCreativeModeTabContentsEvent e) {
-        if(e.getTabKey()==CreativeModeTabs.COMBAT) e.accept(AUTHORITY.get());
+        if(e.getTabKey()==CreativeModeTabs.COMBAT) { e.accept(AUTHORITY.get()); e.accept(AUTHORITY_REPLICA.get()); }
     }
 
     @SubscribeEvent public void commands(RegisterCommandsEvent e) {
@@ -126,8 +145,8 @@ public final class EclipseKing {
         if (error != null) { s.sendFailure(Component.literal(error)); return 0; }
         if(action.equals("status") && Transformation.active(p)) {
             Regalia r=Regalia.of(p);
-            s.sendSuccess(()->Component.literal("生命 "+Math.ceil(r.hp())+"/"+r.max()+" · 日权 "+r.sun()+"/8 · 韧性 "+r.guard()+"/"+r.limit()
-                +(r.down()?" · 失衡":r.open()?" · 开甲":r.active("protected")?" · 破甲保护":"")),false);
+            s.sendSuccess(()->Component.literal("生命 "+Math.ceil(r.hp())+"/"+Math.round(p.getMaxHealth())+" · 日权 "+r.sun()+"/8"
+                +(r.open()?" · 开甲":"")),false);
             return 1;
         }
         s.sendSuccess(() -> Component.literal(p.getScoreboardName()+" · "+action+" · "+

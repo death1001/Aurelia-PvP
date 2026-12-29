@@ -1,6 +1,6 @@
 plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
 
-version = '1.1.0'
+version = '1.1.1'
 group = 'pvp'
 archivesBaseName = 'joker'
 
@@ -40,7 +40,9 @@ repositories {
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
     implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.20.1:4.8.6')
-    compileOnly files('../classskills/build/classes/java/main')
+    compileOnly fileTree(dir:'../../../mods', include:['classskills-*.jar'])
+    def qinggongClasses = file('../qinggong/build/classes/java/main')
+    compileOnly files(qinggongClasses.exists() ? qinggongClasses : fileTree(dir:'../../../mods', include:['qinggong-*.jar']))
 }
 
 tasks.withType(JavaCompile).configureEach {

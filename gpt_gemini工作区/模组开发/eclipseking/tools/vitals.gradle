@@ -1,0 +1,9 @@
+// Build the isolated acceptance probe, never part of either production jar.
+beforeProject { p ->
+ p.plugins.withId('java'){p.layout.buildDirectory.set(p.file('run/build-vitals-witness'))}
+ p.afterEvaluate {
+   p.sourceSets.main.java.setSrcDirs([p.file('src/vitalsTest/java')])
+   p.sourceSets.main.resources.setSrcDirs([p.file('src/vitalsTest/resources')])
+   p.tasks.jar.archiveBaseName.set('crownvitalswitness');p.tasks.jar.manifest.attributes.remove('MixinConfigs')
+ }
+}

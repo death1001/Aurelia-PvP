@@ -27,7 +27,7 @@ record KingPose(float clock,float head,float pitch,float wave,float weight,float
             Mth.cos(phase)*speed*(1-airborne),speed,run,airborne,
             age>=0 && age<=7 ? Mth.sin(age*Mth.PI/7):0,
             Mth.sin(recoil*Mth.PI),state.open()?1:state.form()==3?.50f:0,
-            Mth.sin(p.getAttackAnim(dt)*Mth.PI),p.isCrouching(),state.sun(),state.down(),state.melee(),state.meleeFrame((float)(p.level().getGameTime()-state.meleeStart())+dt),cast==null?0:cast.kind(),cast==null?0:RoyalVisuals.poseFrame(cast,dt),state.form(),state.shiftStart()<0?-1:p.level().getGameTime()-state.shiftStart()+dt,state.formGoal(),Mth.clamp(1f-((p.level().getGameTime()-state.flash())+dt)/5f,0,1),cast!=null && cast.kind()==11?(float)(Mth.lerp(dt,p.yo,p.getY())-cast.origin().y):0);
+            Mth.sin(p.getAttackAnim(dt)*Mth.PI),p.isCrouching(),state.sun(),state.down(),state.melee(),state.meleeFrame((float)(p.level().getGameTime()-state.meleeStart())+dt),cast==null?0:cast.kind(),cast==null?0:RoyalVisuals.poseFrame(cast,dt),state.form(),state.shiftStart()<0?-1:p.level().getGameTime()-state.shiftStart()+dt,state.formGoal(),Mth.clamp(1f-((p.level().getGameTime()-state.flash())+dt)/5f,0,1),cast!=null && cast.kind()==11?(float)(Mth.lerp(dt,p.yo,p.getY())-cast.origin().y)/pvp.eclipseking.KingScale.BODY:0);
     }
     void apply(PoseStack s,GeoBone b) {
         String n=b.getName();

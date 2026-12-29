@@ -35,15 +35,17 @@ public final class Duke extends PathfinderMob implements GeoEntity {
     long now(){return level().getGameTime();}
     int age(){return (int)(now()-cast().getLong("start"));}
     public Duke(EntityType<? extends PathfinderMob> type,Level level){
-        super(type,level);setPersistenceRequired();xpReward=0;
+        super(type,level);DukeVitality.attach(getAttributes());setHealth(DukeVitality.HP);setPersistenceRequired();xpReward=0;
     }
     public AABB getBoundingBoxForCulling(){return of(cast())==STAR?getBoundingBox().inflate(96,176,96):getBoundingBox().inflate(6);}
     static final class Threat {
-        final ServerPlayer player;
+        final UUID id;
+        ServerPlayer player;
         boolean left;
         double damage;
         long last;
-        Threat(ServerPlayer p){player=p;}
+        Threat(ServerPlayer p){this(p.getUUID());player=p;}
+        Threat(UUID id){this.id=id;}
         double recent(long t){return damage*Math.exp((last-t)/80.0);}
     }
     // Server-thread only. Mark departures immediately, defer removal during damage iteration.
@@ -67,8 +69,6 @@ public final class Duke extends PathfinderMob implements GeoEntity {
     private Vec3 home;
     private Arena arena;
     private boolean enraged,pending;
-    private long approach;
-    private Art ritual=PILLARS;
     private int impacted=-1;
     private int lastWave=-1;
     private int pace(int ticks){return enraged?Math.max(1,(int)Math.round(ticks*TEMPO.get())):ticks;}
@@ -83,43 +83,77 @@ public final class Duke extends PathfinderMob implements GeoEntity {
         }
         return arena;
     }
-    private boolean returning,landed,restart;
-    private int seq,peak=1;
+    // Encounter admission and retention are independent from the existing skill/ritual radii.
+    static final double AGGRO=72, RETAIN=80, AGGRO_Y=12, RETAIN_Y=16, CHASE=60, HARD_LEASH=64, CHASE_Y=6;
+    static final int EMPTY_GRACE=600;
+    private boolean returning,landed,restart,fightActive;
+    private int seq;
     private long review,free,weakUntil,alone;
+    private UUID blockedFocus;
+    private long blockedUntil;
     boolean vulnerable(){return now()>=weakUntil-WINDOW.get()&&now()<weakUntil;}
     private ServerPlayer focus;
     public void addAdditionalSaveData(CompoundTag n){
         super.addAdditionalSaveData(n);
         if(home!=null) put(n,"throne",home);
-        n.putBoolean("returning",returning||!party.isEmpty());
+        n.putBoolean("returning",returning);
+        n.putInt("malgaVitalityVersion",1);
+        n.putInt("malgaAggroVersion",1);
+        n.putBoolean("fighting",fightActive);
+        n.putBoolean("enraged",enraged);
+        n.putBoolean("pendingOverload",pending);
+        n.putLongArray("skillNext",next);
+        n.putLong("free",free);n.putLong("weakUntil",weakUntil);n.putLong("alone",alone);
+        var roster=new net.minecraft.nbt.ListTag();
+        for(Threat t:party.values())if(!t.left){
+            CompoundTag e=new CompoundTag();e.putUUID("id",t.id);e.putDouble("damage",t.damage);e.putLong("last",t.last);roster.add(e);
+        }
+        n.put("combatants",roster);
     }
     public void readAdditionalSaveData(CompoundTag n){
         super.readAdditionalSaveData(n);
+        setPersistenceRequired(); // Mob.load also applies missing/false vanilla NBT after construction.
         if(n.contains("thronex"))home=vec(n,"throne");
-        restart=returning=n.getBoolean("returning");
+        returning=n.getBoolean("returning");
+        // Old saved format did not distinguish an active encounter from completed disengagement.
+        boolean legacyActive=n.getInt("malgaAggroVersion")<1&&returning&&n.getInt("malgaVitalityVersion")>=1
+            &&n.getFloat("Health")>0&&n.getFloat("Health")<getMaxHealth();
+        // Legacy format has no attacker UUIDs. Keep wounded HP and allow fresh legitimate hits
+        // for the full grace instead of treating the upgrade as an immediate encounter reset.
+        restart=n.getInt("malgaAggroVersion")<1&&returning&&!legacyActive;
+        if(legacyActive){fightActive=true;returning=false;engaged.add(this);}
+        if(n.getInt("malgaAggroVersion")>=1){
+            fightActive=n.getBoolean("fighting");enraged=n.getBoolean("enraged");pending=n.getBoolean("pendingOverload");
+            returning=returning&&!fightActive;
+            long[] cd=n.getLongArray("skillNext");if(cd.length==next.length)System.arraycopy(cd,0,next,0,next.length);
+            free=n.getLong("free");weakUntil=n.getLong("weakUntil");alone=Math.max(0,Math.min(EMPTY_GRACE-1,n.getLong("alone")));
+            if(fightActive){
+                for(var raw:n.getList("combatants",10)){CompoundTag t=(CompoundTag)raw;if(!t.hasUUID("id"))continue;Threat v=new Threat(t.getUUID("id"));v.damage=Math.max(0,t.getDouble("damage"));v.last=t.getLong("last");party.put(v.id,v);}
+                bar.setColor(enraged?BossEvent.BossBarColor.YELLOW:BossEvent.BossBarColor.RED);engaged.add(this);
+            }
+        }
+        // A living legacy court boss already has its throne set, so migrate before init can early-return.
+        if(n.getInt("malgaVitalityVersion")<1 && getHealth()>0)setHealth(getMaxHealth());
     }
     private void init(){
-        if(restart){scaleHealth(1);restart=false;}
+        if(restart){if(isAlive())setHealth(getMaxHealth());restart=false;}
+        var follow=getAttribute(Attributes.FOLLOW_RANGE);
+        if(follow!=null&&follow.getBaseValue()!=RETAIN)follow.setBaseValue(RETAIN);
         if(home!=null)return;
         home=position();home=arena().center();
         getAttribute(Attributes.ARMOR).setBaseValue(ARMOR.get());
         getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(TOUGH.get());
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(SPEED.get());
         getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(RESIST.get());
-        scaleHealth(1);
     }
-    private void scaleHealth(int size){
-        peak=size;
-        float missing=getMaxHealth()-getHealth();
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.min(CAP.get(),HP.get()+BONUS.get()*(size-1)));
-        setHealth(size==1?getMaxHealth():Math.max(1,getMaxHealth()-missing));
+    private boolean aliveOpponent(ServerPlayer p){
+        return p!=null&&p.level()==level()&&p.isAlive()&&!p.isRemoved()&&!p.hasDisconnected()&&!p.isCreative()&&!p.isSpectator()&&!isAlliedTo(p);
     }
-    boolean valid(ServerPlayer p){
-        return p!=null&&p.level()==level()&&p.isAlive()&&!p.isRemoved()&&!p.isCreative()&&!p.isSpectator()
-            &&!isAlliedTo(p)&&arena().inside(p.position())&&flat(p.position().subtract(home)).length()<=ARENA.get()&&Math.abs(p.getY()-home.y)<=ARENA.get();
-    }
+    private boolean within(Vec3 p,double radius,double height){return flat(p.subtract(home)).lengthSqr()<=radius*radius&&Math.abs(p.y-home.y)<=height;}
+    private boolean mayEngage(ServerPlayer p){return aliveOpponent(p)&&within(p.position(),AGGRO,AGGRO_Y);}
+    boolean valid(ServerPlayer p){return aliveOpponent(p)&&within(p.position(),RETAIN,RETAIN_Y);}
     boolean member(ServerPlayer p){return valid(p)&&party.containsKey(p.getUUID())&&!party.get(p.getUUID()).left&&party.get(p.getUUID()).player==p;}
-    private boolean visible(ServerPlayer p){return Math.abs(p.getY()-getY())<=HEIGHT.get()&&hasLineOfSight(p)
+    private boolean visible(ServerPlayer p){return p!=null&&Math.abs(p.getY()-getY())<=HEIGHT.get()&&hasLineOfSight(p)
         &&clear(position().add(0,1,0),p.position().add(0,1,0));}
     private boolean clear(Vec3 a,Vec3 b){
         return level().clip(new ClipContext(a,b,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this)).getType()==HitResult.Type.MISS;
@@ -127,15 +161,17 @@ public final class Duke extends PathfinderMob implements GeoEntity {
     public boolean hurt(DamageSource source,float amount){
         if(level().isClientSide||!isAlive())return false;
         init();
-        if(!(source.getEntity() instanceof ServerPlayer p)||!valid(p))return source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)&&super.hurt(source,amount);
+        ServerPlayer p=source.getEntity() instanceof ServerPlayer player?player:null;
+        if(p==null&&source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile projectile&&projectile.getOwner() instanceof ServerPlayer owner)p=owner;
+        if(p==null||!(mayEngage(p)||member(p)))return source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)&&super.hurt(source,amount);
         float before=getHealth();
         boolean hit=super.hurt(source,amount*(vulnerable()?WEAK.get().floatValue():1));
         if(!hit||!isAlive()||getHealth()>=before)return hit;
         if(!enraged&&getHealth()<=getMaxHealth()*THRESHOLD.get())pending=true;
-        boolean first=party.isEmpty();
-        Threat t=party.compute(p.getUUID(),(id,old)->old==null||old.left||old.player!=p?new Threat(p):old);
+        boolean first=!fightActive;
+        fightActive=true;alone=0;
+        Threat t=party.get(p.getUUID());if(t==null||t.left||t.player!=p){t=new Threat(p);party.put(p.getUUID(),t);}
         t.damage=t.recent(now())+before-getHealth();t.last=now();
-        if(party.size()>peak)scaleHealth(party.size());
         if(level().getServer().getPlayerList().getPlayer(p.getUUID())==p)bar.addPlayer(p);
         engaged.add(this);
         if(first){returning=false;focus=p;review=now()+CHANGE.get();begin(ALERT,p);}
@@ -143,8 +179,8 @@ public final class Duke extends PathfinderMob implements GeoEntity {
     }
     private void clearFight(){
         engaged.remove(this);navigation.stop();Arrays.fill(locks,null);Arrays.fill(remaining,0);
-        bar.removeAllPlayers();party.clear();focus=null;
-        enraged=pending=false;approach=0;bar.setColor(BossEvent.BossBarColor.RED);
+        bar.removeAllPlayers();party.clear();focus=null;fightActive=false;blockedFocus=null;blockedUntil=0;
+        enraged=pending=false;bar.setColor(BossEvent.BossBarColor.RED);
         Arrays.fill(next,0);weakUntil=free=alone=0;
         entityData.set(RIFT,new CompoundTag());begin(REST,null);
     }
@@ -160,7 +196,7 @@ public final class Duke extends PathfinderMob implements GeoEntity {
         if(++deathTime>=60&&!level().isClientSide&&!isRemoved())remove(RemovalReason.KILLED);
     }
     private void reset(){
-        clearFight();scaleHealth(1);returning=true;
+        clearFight();setHealth(getMaxHealth());returning=true;
     }
     ServerPlayer choose(){
         ServerPlayer best=null;
@@ -168,7 +204,9 @@ public final class Duke extends PathfinderMob implements GeoEntity {
         for(Threat t:party.values()){
             ServerPlayer p=t.player;
             if(t.left||!valid(p))continue;
-            double score=(visible(p)?0:-10000)+t.recent(now())*DPS.get()-distanceTo(p)*DIST.get()-(p==focus?SWAP.get():0);
+            // Visibility can affect target choice but cannot remove a combatant.
+            double score=(visible(p)?32:0)+t.recent(now())*DPS.get()-distanceTo(p)*DIST.get()-(p==focus?SWAP.get():0);
+            if(t.id.equals(blockedFocus)&&now()<blockedUntil)score-=48;
             if(score>max){best=p;max=score;}
         }
         return best;
@@ -177,7 +215,7 @@ public final class Duke extends PathfinderMob implements GeoEntity {
         float yaw=(float)Math.toDegrees(Math.atan2(-dir.x,dir.z));
         setYRot(yaw);setYHeadRot(yaw);yBodyRot=yaw;
     }
-    // Wide mobs can finish a vanilla path two blocks short of the ritual origin.
+    // Disengagement only. Never navigate here as a prerequisite for an attack.
     private void returnToThrone(double speed){
         if(distanceToSqr(home)<16 && Math.abs(home.y-getY())<.6 &&
             clear(position().add(0,1,0),home.add(0,1,0)) &&
@@ -193,11 +231,20 @@ public final class Duke extends PathfinderMob implements GeoEntity {
         if(level().isClientSide||isNoAi())return;
         init();
         party.values().removeIf(t->{
-            if(!t.left&&valid(t.player))return false;
-            bar.removePlayer(t.player);return true;
+            if(t.player==null&&!t.left){
+                var online=level().getServer().getPlayerList().getPlayer(t.id);
+                if(online!=null)t.player=online;
+            }
+            if(t.left||(t.player!=null&&!aliveOpponent(t.player))){
+                if(t.player!=null)bar.removePlayer(t.player);return true;
+            }
+            if(t.player!=null){
+                if(valid(t.player)&&level().getServer().getPlayerList().getPlayer(t.id)==t.player)bar.addPlayer(t.player);
+                else bar.removePlayer(t.player);
+            }
+            return false;
         });
-        if(focus!=null&&(party.isEmpty()||position().distanceTo(home)>ARENA.get()))reset();
-        if(party.isEmpty()){
+        if(!fightActive){
             if(returning){
                 if(distanceToSqr(home)<2){returning=false;navigation.stop();}
                 else returnToThrone(1);
@@ -212,30 +259,50 @@ public final class Duke extends PathfinderMob implements GeoEntity {
             return;
         }
         bar.setProgress(getHealth()/getMaxHealth());
-        if(!member(focus)||now()>=review){focus=choose();review=now()+CHANGE.get();}
-        if(focus==null){reset();return;}
-        if(party.values().stream().anyMatch(t->visible(t.player)))alone=0;
-        else if(++alone>=LEAVE.get()){reset();return;}
+        if(!member(focus)||now()>=review){focus=choose();review=now()+Math.min(10,CHANGE.get());}
+        if(focus==null){
+            navigation.stop();if(of(cast())!=REST)begin(REST,null);pulse();
+            if(++alone>=EMPTY_GRACE)reset();
+            return;
+        }
+        alone=0;
+        // Hard leash is a navigation safeguard, not an engagement reset or casting prerequisite.
+        if(!within(position(),HARD_LEASH,CHASE_Y)){
+            if(of(cast())!=REST)begin(REST,null);
+            pursuit(home.add(flat(position().subtract(home)).normalize().scale(CHASE)),false);
+            return;
+        }
         if(!enraged&&getHealth()<=getMaxHealth()*THRESHOLD.get())pending=true;
         pulse();
         if(of(cast())!=REST){advance(age());return;}
-        if(pending&&!enraged){approach=0;begin(OVERLOAD,focus);return;}
-        if(approach!=0){
-            if(distanceToSqr(home)<2){approach=0;begin(ritual,focus);return;}
-            if(now()>=approach){approach=0;next[ritual.slot]=now()+100;}
-            else{
-                returnToThrone(1.18);
-                return;
-            }
-        }
+        if(pending&&!enraged){begin(OVERLOAD,focus);return;}
         getLookControl().setLookAt(focus,30,15);
         if(now()>=free&&visible(focus)){
             Art choice=pick(focus);
-            if((choice==PILLARS||choice==STAR)&&distanceToSqr(home)>=2){ritual=choice;approach=now()+160;return;}
             if(choice!=null){begin(choice,focus);return;}
         }
-        if(tickCount%6==0&&distanceTo(focus)>3)navigation.moveTo(focus,1.15);
-        else if(distanceTo(focus)<=3)navigation.stop();
+        if(distanceTo(focus)<=3&&visible(focus)){navigation.stop();return;}
+        if(tickCount%5==0){
+            Vec3 d=flat(focus.position().subtract(home));
+            boolean direct=d.length()<=CHASE&&Math.abs(focus.getY()-home.y)<=CHASE_Y;
+            Vec3 goal=direct?focus.position():home.add(d.normalize().scale(Math.min(d.length(),CHASE)));
+            if(!pursuit(goal,direct)){blockedFocus=focus.getUUID();blockedUntil=now()+40;review=now();}
+            else if(focus.getUUID().equals(blockedFocus)){blockedFocus=null;blockedUntil=0;}
+        }
+    }
+    private boolean pursuit(Vec3 goal,boolean direct){
+        if(!navigation.isDone()&&navigation.getTargetPos()!=null&&navigation.getTargetPos().distToCenterSqr(goal.x,goal.y,goal.z)<9&&tickCount%20!=0)return true;
+        if(direct&&focus!=null&&navigation.moveTo(focus,1.15))return true;
+        if(navigation.moveTo(goal.x,goal.y,goal.z,1.15))return true;
+        // Partial obstruction: try a reachable nearby approach rather than dropping combat.
+        Vec3 toward=flat(goal.subtract(position())).normalize();
+        for(double a:new double[]{0,45,-45,90,-90}){
+            Vec3 step=path(this,toward.yRot((float)Math.toRadians(a)).scale(3));
+            if(step.length()<1||!within(position().add(step),HARD_LEASH,CHASE_Y))continue;
+            Vec3 p=position().add(step);
+            if(navigation.moveTo(p.x,p.y,p.z,1.15))return true;
+        }
+        return false;
     }
     Art pick(ServerPlayer p){
         Art pick=null;
@@ -244,7 +311,10 @@ public final class Duke extends PathfinderMob implements GeoEntity {
             var s=ARTS[a.slot];
             if(a==STAR&&(!enraged||!rift().isEmpty()||flat(p.position().subtract(home)).length()>s.range().get()))continue;
             if(a==PILLARS&&(!rift().isEmpty()||flat(p.position().subtract(home)).length()>reach()))continue;
-            if(next[a.slot]>now()||dist>(a==QUAKE?CRACK.get():s.range().get())||a==RUSH&&dist<NEAR.get())continue;
+            boolean courtArt=a==PILLARS||a==STAR;
+            // Rituals strike the arena, NOT a disc around the caster. The boss stays put.
+            if(courtArt&&(!arena().inside(position())||!level().getWorldBorder().isWithinBounds(getBoundingBox())||!level().noCollision(this,getBoundingBox().deflate(.03))||level().noCollision(getBoundingBox().move(0,-.45,0))))continue;
+            if(next[a.slot]>now()||(!courtArt&&dist>(a==QUAKE?CRACK.get():s.range().get()))||a==RUSH&&dist<NEAR.get())continue;
             if(a==RUSH&&path(this,flat(p.position().subtract(position())).normalize().scale(2)).length()<1.9)continue;
             double w=s.weight().get();
             if(a==Art.BLAST&&party.values().stream().filter(t->valid(t.player)&&distanceTo(t.player)<=s.range().get()).count()>1)w*=CROWDED.get();
@@ -266,6 +336,7 @@ public final class Duke extends PathfinderMob implements GeoEntity {
         for(int i=1;i<=steps;i++){
             Vec3 step=delta.scale((double)i/steps);
             AABB box=e.getBoundingBox().move(step);
+            if(e==this&&fightActive&&within(position(),HARD_LEASH,CHASE_Y)&&!within(position().add(step),HARD_LEASH,CHASE_Y))break;
             if(!level().getWorldBorder().isWithinBounds(box)||!level().noCollision(e,box)||level().noCollision(box.move(0,-.42,0)))break;
             last=step;
         }
@@ -339,7 +410,7 @@ public final class Duke extends PathfinderMob implements GeoEntity {
     }
     private ServerPlayer locked(int i){
         Threat t=locks[i];
-        return t!=null&&party.get(t.player.getUUID())==t&&member(t.player)?t.player:null;
+        return t!=null&&party.get(t.id)==t&&member(t.player)?t.player:null;
     }
     private void chain(int tick){
         var t=cast();

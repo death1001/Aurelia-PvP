@@ -201,8 +201,9 @@ public final class SaiyanPlayerData {
         public CastStep(Kind kind, int chargeTicks, int activeTicks, int recoveryTicks,
                         double perHitRaw, double targetRawCap, double beamRange, double beamRadius, float damageScale) {
             this.kind = kind;
-            this.chargeTicks = chargeTicks;
-            this.activeTicks = activeTicks;
+            this.chargeTicks = pvp.saiyan.SaiyanMath.windup(chargeTicks);
+            // Dragon's strike clip also has 34 ticks of preparation before the dragon leaves the hand.
+            this.activeTicks = kind == Kind.DRAGON_FIST ? activeTicks - (34 - pvp.saiyan.SaiyanMath.windup(34)) : activeTicks;
             this.recoveryTicks = recoveryTicks;
             this.perHitRaw = perHitRaw;
             this.targetRawCap = targetRawCap;

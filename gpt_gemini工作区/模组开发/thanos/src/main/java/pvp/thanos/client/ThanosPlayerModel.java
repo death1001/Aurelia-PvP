@@ -30,6 +30,9 @@ public final class ThanosPlayerModel extends GeoModel<ThanosPlayerAnimatable> {
         }
 
         AbstractClientPlayer player = animatable.getBoundPlayer();
+        if (player != null && !player.getMainHandItem().isEmpty() && !player.getMainHandItem().is(pvp.thanos.ThanosMod.MORPHER.get())
+            && !animatable.usesGemPose() && net.minecraftforge.fml.ModList.get().isLoaded("epicfight")
+            && NativeWeaponPose.apply(this,player,animatable.getPartialTick())) return;
         if (player != null && !animatable.isPlayingLockHeadSkill()) {
             CoreGeoBone head = getAnimationProcessor().getBone("AllHead");
             if (head != null) {

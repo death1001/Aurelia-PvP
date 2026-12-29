@@ -5,7 +5,7 @@ try {
     $stamp=Get-Date -Format yyyyMMdd-HHmmss
     $out="run/polearm-skills-$stamp"
     $w=Resolve-Path tools/sfx_smoke.py
-    $src=(Get-Content -Raw -LiteralPath $w).Replace("run/build-witness/libs/crownwitness-1.0.0.jar","run/build-polearm-guard/libs/crownwitness-1.0.0.jar").Replace("run/sfx-final-evidence",$out).Replace("-Dking.sfx.verify=true","-Dking.guard.verify=true")
+    $src=(Get-Content -Raw -LiteralPath $w).Replace("run/build-witness/libs/crownwitness-1.0.2.jar","run/build-polearm-guard/libs/crownwitness-1.0.2.jar").Replace("run/sfx-final-evidence",$out).Replace("-Dking.sfx.verify=true","-Dking.guard.verify=true")
     $src | python -c "import sys; p=sys.argv[1]; exec(compile(sys.stdin.read(),p,'exec'), {'__name__':'__main__','__file__':p})" $w
     if($LASTEXITCODE -ne 0){throw "Forge launch failed"}
     $log=Get-Content -Raw "$out/client_launch.log"

@@ -27,7 +27,7 @@ abstract class RaidOpponents {
     @Inject(method={"opponents"},at=@At("HEAD"),cancellable=true,require=0)
     private static void eclipseking$relation(UUID a,UUID b,CallbackInfoReturnable<Boolean> cir) {
         if(a==null || b==null) return;
-        int r=RaidLink.relation(a,b);
+        int r=RaidLink.combatRelation(a,b);
         if(r!=0) cir.setReturnValue(r<0);
     }
 }

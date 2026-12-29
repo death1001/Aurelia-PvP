@@ -1,0 +1,8 @@
+beforeProject { p ->
+    p.plugins.withId('java') { p.layout.buildDirectory.set(p.file('build/aggro-witness')) }
+    p.afterEvaluate {
+        p.sourceSets.main.java.setSrcDirs([p.file('aggro-patch/witness/java')])
+        p.sourceSets.main.resources.setSrcDirs([p.file('aggro-patch/witness/resources')])
+        p.tasks.jar.archiveBaseName.set('aggrowitness')
+    }
+}

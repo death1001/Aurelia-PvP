@@ -29,14 +29,20 @@ public final class RecoveryChecks {
     }
     @GameTest(template="eclipsekit") public static void fixedDomainAllowsMovement(GameTestHelper h){
         var p=MeleeChecks.king(h);var r=Regalia.of(p);FormChecks.settled(r,2);
-        RoyalChecks.key(p,7);var c=RoyalSkills.view(p);RoyalChecks.tick(p,12);
-        ok(!RoyalSkills.rooted(p)&&!r.active("action"),"domain recovery released");
-        p.setPos(c.origin.add(10,0,0));var moved=p.position();RoyalChecks.tick(p,28);
-        ok(c==RoyalSkills.domains.get(p)&&p.position().equals(moved)&&RoyalSkills.bonus(p),"domain center unchanged");
+        RoyalChecks.key(p,8);var c=RoyalSkills.view(p);RoyalChecks.tick(p,100);var d=RoyalSkills.domains.get(p);
+        ok(d!=null&&d.origin.equals(c.origin),"domain opens on R impact at fixed origin");
+        RoyalChecks.tick(p,40);ok(!RoyalSkills.rooted(p)&&!r.active("action"),"ultimate movement released");
+        p.setPos(c.origin.add(10,0,0));var moved=p.position();RoyalChecks.tick(p,20);
+        ok(d==RoyalSkills.domains.get(p)&&p.position().equals(moved)&&RoyalSkills.bonus(p),"domain center unchanged");
         Transformation.end(p);h.succeed();
     }
     @GameTest(template="eclipsekit") public static void missesDoNotFlagImpact(GameTestHelper h){
-        var p=MeleeChecks.king(h);p.setPos(p.getX(),310,p.getZ());RoyalChecks.key(p,3);RoyalChecks.tick(p,24);
+        var p=MeleeChecks.king(h);// Each run spawns a live positive-control cow. Keep the no-target phase away from
+        // entities persisted by older runs in the shared GameTest world.
+        int x=h.absolutePos(new net.minecraft.core.BlockPos(0,0,0)).getX(),z=p.getBlockZ();int y=310;
+        for(int i=0;i<128;i++,x+=24){var box=new net.minecraft.world.phys.AABB(x-11,y-4,z-11,x+11,y+4,z+11);
+            h.getLevel().getChunk(x>>4,z>>4);if(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,box).isEmpty())break;}
+        p.setPos(x+.5,y,z+.5);RoyalChecks.key(p,3);RoyalChecks.tick(p,24);
         ok(!RoyalSkills.lastImpact.containsKey(p),"empty stomp no hit feedback");
         var cow=MeleeChecks.cow(h,p,0,2);RoyalSkills.hurt(p,cow,16);
         ok(cow.getHealth()==76&&RoyalSkills.lastImpact.containsKey(p),"actual loss triggers hit");

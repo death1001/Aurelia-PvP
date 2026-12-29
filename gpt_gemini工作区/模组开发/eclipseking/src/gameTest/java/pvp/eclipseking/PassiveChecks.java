@@ -27,7 +27,7 @@ public final class PassiveChecks {
     @GameTest(template="eclipsekit") public static void lifestealActualHpAndOverkill(GameTestHelper h){
         var p=MeleeChecks.king(h);var r=Regalia.of(p);
         try{
-            wound(p,40);float original=r.hp();near(original,r.max()-34,"direct loss once");
+            wound(p,40);float original=r.hp();near(original,r.max()-40,"direct loss once");
             var cow=MeleeChecks.cow(h,p,0,3);cow.setAbsorptionAmount(10);
             cow.hurt(p.damageSources().playerAttack(p),10);near(cow.getHealth(),95,"15 physical minus 10 absorption");
             near(hp(p),original+.75f,"only five real HP heal");
@@ -61,7 +61,7 @@ public final class PassiveChecks {
         var p=MeleeChecks.king(h);var v=new DummyPlayer(h.getLevel());v.setPos(p.position().add(0,0,4));
         try{
             near(speed(p),1.4f,"speed phase one");KingCombat.resume(p);near(speed(p),1.4f,"idempotent resume");
-            float before=hp(p);wound(p,25);float wounded=hp(p);near(before-wounded,21.25f,"15 percent direct loss");
+            float before=hp(p);wound(p,25);float wounded=hp(p);near(before-wounded,25f,"exact lifecycle setHealth");
             v.receive(p.damageSources().playerAttack(p),8);near(v.getHealth(),8,"real Player damage setter");
             near(hp(p),wounded+1.8f,"player branch siphon");
             var r=Regalia.of(p);FormChecks.settled(r,3);KingCombat.resume(p);near(speed(p),1.68f,"phase three bonus stacks with tempo");

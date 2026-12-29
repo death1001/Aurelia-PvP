@@ -24,7 +24,7 @@ public record ThanosCastExtraPacket(int slot) {
     public static void handle(ThanosCastExtraPacket msg, Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer sp = ctx.get().getSender();
-            if (sp != null) {
+            if (sp != null && msg.slot >= SLOT_REALITY && msg.slot <= SLOT_SNAP && !pvp.thanos.ability.WeaponSkillRoute.owns(sp)) {
                 ThanosAbilities.castExtraSlot(sp, msg.slot);
             }
         });

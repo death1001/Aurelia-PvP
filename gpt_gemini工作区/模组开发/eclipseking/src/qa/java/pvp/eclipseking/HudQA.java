@@ -31,7 +31,7 @@ public final class HudQA{
   String err=Transformation.equip(boss,null,false,token,2);if(err!=null)throw new AssertionError(err);
   var ctor=Class.forName("pvp.pvpbattle.RaidRound").getDeclaredConstructors()[0];ctor.setAccessible(true);
   round=ctor.newInstance(token,boss.getUUID(),Map.of(p.getUUID(),"t2",ally.getUUID(),"t2",boss.getUUID(),"t1"));
-  var r=Regalia.of(boss);r.d.putFloat("hp",287.5f);r.d.putInt("form",2);r.d.putInt("guard",44);
+  var r=Regalia.of(boss);boss.setHealth(137.5f);r.d.putInt("form",2);r.d.putInt("guard",44);
  }
  @SuppressWarnings({"unchecked","rawtypes"})
  static void withSquad(ServerPlayer p)throws Exception{
@@ -62,7 +62,7 @@ public final class HudQA{
   var p=e.getServer().getPlayerList().getPlayers().get(0);int s=step;boolean init=serverStep!=s;
   try{
    if(s<5){
-    var r=Regalia.of(p);if(init&&s==1){r.d.putInt("form",2);r.d.putFloat("hp",r.max()*.6f);}
+    var r=Regalia.of(p);if(init&&s==1){r.d.putInt("form",2);p.setHealth(r.max()*.6f);}
     if(init&&s==3){r.d.putInt("guard",1);r.hit(UUID.randomUUID(),true,true,true);}
     if(init&&s==4){RoyalSkills.clear(p);r.d.remove("open");r.d.remove("down");r.d.remove("action");r.d.putInt("sun",8);RoyalSkills.input(p,RoyalSkills.V);}
    }else if(s<=8){if(init&&s==5)initHunter(p);hunter(p,s);}

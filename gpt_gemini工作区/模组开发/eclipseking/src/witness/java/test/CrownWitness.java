@@ -44,7 +44,7 @@ public class CrownWitness {
     }
     static volatile boolean shot,done;
     static float hpAtZ,hpAtB;
-    static float bossHP(net.minecraft.server.level.ServerPlayer p){return p.getPersistentData().getCompound("eclipseking:trial_v1").getCompound("combat").getFloat("hp");}
+    static float bossHP(net.minecraft.server.level.ServerPlayer p){return p.getHealth();}
     static void near(float a,float want,String id){if(Math.abs(a-want)>.01f)throw new AssertionError(id+" actual="+a+" expected="+want);}
     static boolean took;
     static volatile int slot;
@@ -67,7 +67,7 @@ public class CrownWitness {
                 p.setItemSlot(EquipmentSlot.HEAD,new ItemStack(item));
             }
             if(tick==130) {
-                if(p.getBbHeight()!=3 || !p.getMainHandItem().is(ForgeRegistries.ITEMS.getValue(new ResourceLocation("eclipseking","halberd"))))
+                if(p.getBbHeight()!=1.8f || !p.getMainHandItem().is(ForgeRegistries.ITEMS.getValue(new ResourceLocation("eclipseking","halberd"))))
                     throw new AssertionError("transformation");
                 shot=true;
             }

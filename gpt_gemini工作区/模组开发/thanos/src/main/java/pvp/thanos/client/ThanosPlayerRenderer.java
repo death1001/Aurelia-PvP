@@ -21,13 +21,13 @@ import software.bernie.geckolib.renderer.GeoObjectRenderer;
 
 /**
  * 玩家变身灭霸的全骨骼替换渲染器：
- *  - scale = 0.70F 将头顶 68.5px (4.28b) 精确映射为 3.0 格实体高度
+ *  - scale = 0.42F 将头顶 68.5px (4.28b) 映射为约 1.8 格人物高度
  *  - 时间宝石预知（R 键）期间额外叠加一层轻微偏移的翠绿半透明残影
  */
 @Mod.EventBusSubscriber(modid = ThanosMod.MODID, value = Dist.CLIENT)
 public final class ThanosPlayerRenderer extends GeoObjectRenderer<ThanosPlayerAnimatable> {
 
-    public static final float THANOS_SCALE = 0.70F;
+    public static final float THANOS_SCALE = 0.42F;
     private static final ThanosPlayerRenderer INSTANCE = new ThanosPlayerRenderer();
 
     private float tintR = 1.0F;
@@ -37,7 +37,33 @@ public final class ThanosPlayerRenderer extends GeoObjectRenderer<ThanosPlayerAn
 
     private ThanosPlayerRenderer() {
         super(new ThanosPlayerModel());
+        this.addRenderLayer(new PlayerHeldLayer(this));
         this.withScale(THANOS_SCALE, THANOS_SCALE);
+    }
+
+    private static final class PlayerHeldLayer extends software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer<ThanosPlayerAnimatable> {
+        private final ThanosPlayerRenderer owner;
+        PlayerHeldLayer(ThanosPlayerRenderer renderer){super(renderer);this.owner=renderer;}
+        @Override protected net.minecraft.world.item.ItemStack getStackForBone(software.bernie.geckolib.cache.object.GeoBone bone,ThanosPlayerAnimatable a) {
+            var p=a.getBoundPlayer();
+            String name=bone.getName();
+            if (owner.tintA<1f || p==null || (!name.equals("RightHandLocator")&&!name.equals("LeftHandLocator"))) return null;
+            boolean right=name.equals("RightHandLocator");
+            var stack=right==(p.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT)?p.getMainHandItem():p.getOffhandItem();
+            return stack.isEmpty()?null:stack;
+        }
+        @Override protected void renderStackForBone(PoseStack ps,software.bernie.geckolib.cache.object.GeoBone b,net.minecraft.world.item.ItemStack stack,ThanosPlayerAnimatable a,MultiBufferSource out,float dt,int light,int overlay) {
+            boolean left=b.getName().equals("LeftHandLocator");var p=a.getBoundPlayer();
+            ps.pushPose();
+            try {
+                // Item rendering uses ordinary world units, independent of the authored giant mesh scale.
+                ps.scale(1/THANOS_SCALE,1/THANOS_SCALE,1/THANOS_SCALE);
+                ps.mulPose(Axis.XP.rotationDegrees(-90)); ps.mulPose(Axis.YP.rotationDegrees(180));
+                net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(p,stack,
+                    left?net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_LEFT_HAND:net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
+                    left,ps,out,p.level(),light,overlay,p.getId());
+            } finally {ps.popPose();}
+        }
     }
 
     @Override
@@ -69,7 +95,7 @@ public final class ThanosPlayerRenderer extends GeoObjectRenderer<ThanosPlayerAn
         return OverlayTexture.NO_OVERLAY;
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGH)
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRenderPlayerPre(RenderPlayerEvent.Pre event) {
         if (!(event.getEntity() instanceof AbstractClientPlayer player)) return;
         if (player.isSpectator() || player.isInvisible()) return;

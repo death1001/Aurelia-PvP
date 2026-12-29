@@ -33,10 +33,10 @@ public final class VirtualRefit {
     private static final Map<UUID,Session> selected=new HashMap<>();
     private static final Map<UUID,Long> cooldown=new HashMap<>();
     private static final Map<UUID,Long> lastAttempt=new HashMap<>();
-    private static final net.minecraftforge.common.ForgeConfigSpec.Builder CONFIG_BUILDER=new net.minecraftforge.common.ForgeConfigSpec.Builder(); private static final net.minecraftforge.common.ForgeConfigSpec.IntValue COOLDOWN=CONFIG_BUILDER.comment("Successful virtual refit cooldown in game ticks (20 ticks = one second)").defineInRange("cooldownTicks",40,1,200); private static final net.minecraftforge.common.ForgeConfigSpec CONFIG=CONFIG_BUILDER.build();
+    private static final net.minecraftforge.common.ForgeConfigSpec.Builder CONFIG_BUILDER=new net.minecraftforge.common.ForgeConfigSpec.Builder(); private static final net.minecraftforge.common.ForgeConfigSpec.IntValue COOLDOWN=CONFIG_BUILDER.comment("Successful virtual refit cooldown in game ticks (20 ticks = one second)").defineInRange("cooldownTicks",40,1,200); static {SniperBalance.define(CONFIG_BUILDER);} private static final net.minecraftforge.common.ForgeConfigSpec CONFIG=CONFIG_BUILDER.build();
     public VirtualRefit() { net.minecraftforge.fml.ModLoadingContext.get().registerConfig(net.minecraftforge.fml.config.ModConfig.Type.SERVER,CONFIG);
         NET.registerMessage(0,Request.class,Request::encode,Request::decode,VirtualRefit::receive,Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        MinecraftForge.EVENT_BUS.addListener(VirtualRefit::tick);
+        MinecraftForge.EVENT_BUS.register(SniperBalance.class); MinecraftForge.EVENT_BUS.addListener(VirtualRefit::tick);
         MinecraftForge.EVENT_BUS.addListener(VirtualRefit::logout);
     }
     private static void logout(PlayerEvent.PlayerLoggedOutEvent e){UUID id=e.getEntity().m_20148_(); selected.remove(id);cooldown.remove(id);lastAttempt.remove(id);}

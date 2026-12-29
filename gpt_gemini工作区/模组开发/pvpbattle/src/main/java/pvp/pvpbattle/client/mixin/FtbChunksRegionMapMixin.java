@@ -28,6 +28,11 @@ abstract class FtbChunksRegionMapMixin {
     @Shadow(remap = false)
     int regionMinZ;
 
+    @Inject(method="draw(Lnet/minecraft/client/gui/GuiGraphics;Ldev/ftb/mods/ftblibrary/ui/Theme;IIII)V", at=@At(value="INVOKE",target="Ldev/ftb/mods/ftblibrary/ui/Panel;draw(Lnet/minecraft/client/gui/GuiGraphics;Ldev/ftb/mods/ftblibrary/ui/Theme;IIII)V",shift=At.Shift.AFTER),remap=false,require=1)
+    private void pvpbattle$surveyUnderIcons(GuiGraphics g, Theme theme, int x,int y,int w,int h,CallbackInfo ci){
+        pvp.pvpbattle.PublicMapSurvey.draw(g,largeMap,(RegionMapPanel)(Object)this,regionMinX,regionMinZ,x,y,w,h);
+    }
+
     @Inject(
         method = "draw(Lnet/minecraft/client/gui/GuiGraphics;Ldev/ftb/mods/ftblibrary/ui/Theme;IIII)V",
         at = @At("TAIL"),

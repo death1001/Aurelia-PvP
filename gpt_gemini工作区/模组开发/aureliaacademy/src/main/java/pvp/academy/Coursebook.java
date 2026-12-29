@@ -18,7 +18,6 @@ public final class Coursebook {
         new Hall("combat","格斗堂",333.5,1.5,List.of(
             u("combat_mode","切入史诗战斗模式（默认 N）。"),
             s("hit","用配发的练习剑命中自己的活动靶。"),
-            s("guard","使用练习盾格挡教官的试探；/academy practice 发起。"),
             s("dodge1","使用默认左 Alt 沿移动方向闪避，消耗史诗战斗原生耐力并移动。"),
             s("dodge2","再次闪避，观察共享耐力及动作后自然恢复。"),
             u("target_lock","用锁定键（默认 G）锁住自己的活动靶，不是仅点按。"))),

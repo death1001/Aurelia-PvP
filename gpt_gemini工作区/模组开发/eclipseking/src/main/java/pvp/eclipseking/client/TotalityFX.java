@@ -41,22 +41,14 @@ public final class TotalityFX {
   boolean fancy=Minecraft.getInstance().options.graphicsMode().get()!=GraphicsStatus.FAST;
   int lod=dist>64?0:dist>32||!fancy?1:2;double yaw=Math.toRadians(v.yaw()),end=sat((140-t)/18);
   if(t<101){
-   // Danger and refuge are separate meshes; never thin or rotate refuge according to decorative LOD.
-   int bright=t>=70?230:155;for(int i=0;i<4;i++){
-    double a=yaw+i*PI/2,w=Math.toRadians(Totality.HALF_WEDGE);
-    // Fill only the exact server-safe wedge. Never rotate with the sun.
-    for(int j=0;j<8;j++){
-     double l=a-w+2*w*j/8,h=l+2*w/8;
-     face(s,b,at(.65,l,.067),at(30,l,.067),at(30,h,.067),at(.65,h,.067),0x77bbfa,76);
-    }
-    for(int j=0;j<5;j++){double r0=2.0+5.45*j;band(s,b,r0,.10,.095,a-w,a+w,8,MINT,bright);}
-    for(int sign:new int[]{-1,1}){double q=a+sign*w*.92;face(s,b,at(.65,q-.004,.095),at(30,q-.004,.095),at(30,q+.004,.095),at(.65,q+.004,.095),MINT,bright);}
-    for(int j=0;j<6;j++){double lo=a-w+2*w*j/6,hi=lo+2*w/6;face(s,b,at(28.8,lo,.055),at(30,lo,.055),at(30,hi,.055),at(28.8,hi,.055),MINT,t>=70?102:72);}
-    for(int sign:new int[]{-1,1}){double q=a+sign*w;face(s,b,at(.5,q-.005,.1),at(30,q-.005,.1),at(30,q+.005,.1),at(.5,q+.005,.1),WHITE,bright);}
-    for(int k=0;k<3;k++){double r=5+k*9;face(s,b,at(r-1,a-.065,.14),at(r+1,a,.14),at(r-1,a+.065,.14),at(r-.35,a,.14),MINT,bright);}
-    band(s,b,30,.14,.12,a-w,a+w,8,MINT,bright);
-    band(s,b,30,.10,.11,a+w,a+PI/2-w,12,RED,bright);
+   // Uniform dangerous arena: no green/blue refuge, no radial safe lane.
+   int bright=t>=70?230:155;
+   for(int i=0;i<64;i++){
+    double lo=i*2*PI/64,hi=(i+1)*2*PI/64;
+    face(s,b,at(.6,lo,.067),at(30,lo,.067),at(30,hi,.067),at(.6,hi,.067),0x9a3628,t>=70?45:28);
    }
+   band(s,b,30,.14,.12,0,2*PI,76,RED,bright);
+   for(int i=0;i<12;i++){double a=yaw+i*PI/6;face(s,b,at(29.7,a-.025,.15),at(28.1,a,.15),at(29.7,a+.025,.15),at(29.1,a,.15),GOLD,bright);}
    for(double r:new double[]{8,20,29.6})band(s,b,r,.075,.16,0,PI*2,48,GOLD,96);
    for(int spun=0;spun<(lod==0?1:3);spun++){double h=.3+spun*.38,r=4.4+spun*1.15;
     for(int j=0;j<8;j++){double a=j*PI/4+t*.014*(spun%2==0?1:-1);band(s,b,r,.09,h,a,a+.48,4,GOLD,140);}}

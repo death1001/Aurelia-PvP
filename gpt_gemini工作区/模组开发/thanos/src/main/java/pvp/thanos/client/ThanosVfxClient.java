@@ -87,6 +87,11 @@ public final class ThanosVfxClient {
     }
 
     public static void receive(ThanosVfxPacket msg) {
+        int playerKind = msg.type() - ThanosVfxPacket.PLAYER_FX_BASE;
+        if (playerKind >= 0 && playerKind <= 11) {
+            PlayerGemArts.emit(playerKind, new Vec3(msg.x(), msg.y(), msg.z()), new Vec3(msg.x2(), msg.y2(), msg.z2()), msg.durationTicks(), msg.casterId());
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         Level level = mc.level;
         if (level == null) return;

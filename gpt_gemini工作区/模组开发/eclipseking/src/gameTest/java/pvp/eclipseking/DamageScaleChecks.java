@@ -16,7 +16,7 @@ public final class DamageScaleChecks {
     @GameTest(template="eclipsekit") public static void boostedBladeAndAfterburn(GameTestHelper h){
         var p=MeleeChecks.king(h);
         try{
-            var r=Regalia.of(p);FormChecks.settled(r,2);RoyalChecks.key(p,7);RoyalChecks.tick(p,40);
+            var r=Regalia.of(p);FormChecks.settled(r,2);RoyalSkills.openDomain(p,new RoyalSkills.Cast(p,RoyalSkills.G,r));
             MeleeChecks.ok(RoyalSkills.bonus(p),"domain really active");
             var v=MeleeChecks.cow(h,p,0,3);durable(v);MeleeChecks.input(p,0);MeleeChecks.ticks(p,5);
             check("domain-sweep",150,v.getHealth(),11.5f*1.50f);

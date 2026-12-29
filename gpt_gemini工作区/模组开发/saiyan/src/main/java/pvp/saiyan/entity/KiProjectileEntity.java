@@ -192,7 +192,7 @@ public final class KiProjectileEntity extends Projectile {
         if (caster != null) {
             SaiyanManager.dealSkillDamage(caster, target, dmg);
         } else {
-            target.hurt(this.damageSources().thrown(this, getOwner()), dmg);
+            target.hurt(this.damageSources().thrown(this, getOwner()), SaiyanMath.outgoing(dmg));
         }
     }
 
@@ -217,7 +217,7 @@ public final class KiProjectileEntity extends Projectile {
                 if (caster != null) {
                     SaiyanManager.dealSkillDamage(caster, victim, dmg);
                 } else {
-                    victim.hurt(this.damageSources().thrown(this, getOwner()), dmg);
+                    victim.hurt(this.damageSources().thrown(this, getOwner()), SaiyanMath.outgoing(dmg));
                 }
                 Vec3 away = victim.position().subtract(pos);
                 if (away.lengthSqr() > 1.0e-4D) {

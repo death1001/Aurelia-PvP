@@ -22,6 +22,7 @@ public final class ClientSaiyanState {
         public int seq = -1;
         public long startTick = 0L;
         public long endTick = 0L;
+        public int windupTicks, activeTicks;
         public int rageHalf = 0;
         public int flags = 0;
         public int lockedSlot = -1;
@@ -40,6 +41,11 @@ public final class ClientSaiyanState {
 
         public final SaiyanPlayerAnimatable animatable = new SaiyanPlayerAnimatable();
         public final SaiyanFxAnimatable fxAnimatable = new SaiyanFxAnimatable();
+
+        public double sampleClip(long now,float partial) {
+            if (action != SaiyanAction.COMBO && action != SaiyanAction.CHARGE && action != SaiyanAction.COMPOSITE && action != SaiyanAction.RELEASE) return -1;
+            return pvp.saiyan.SaiyanPoseClock.at(animClip, now-startTick+partial, windupTicks,activeTicks,endTick-startTick);
+        }
 
         public boolean isTransformed() { return form.isTransformed(); }
         public boolean isLocked() { return isTransformed() || action == SaiyanAction.TRANSFORM || action == SaiyanAction.UNTRANSFORM; }
@@ -100,6 +106,8 @@ public final class ClientSaiyanState {
         e.seq = pkt.seq;
         e.startTick = pkt.startTick;
         e.endTick = pkt.endTick;
+        e.windupTicks = pkt.windupTicks;
+        e.activeTicks = pkt.activeTicks;
         e.rageHalf = pkt.rageHalf;
         e.flags = pkt.flags;
         e.lockedSlot = pkt.lockedSlot;

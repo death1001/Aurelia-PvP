@@ -238,22 +238,11 @@
       "maxRolls": 1,
       "unique": true,
       "entries": [
-        { "item": "tacz:modern_kinetic_gun", "weight": 22, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:ak47\",GunCurrentAmmoCount:30,HasBulletInBarrel:1b,GunFireMode:\"AUTO\"}" },
-        { "item": "tacz:modern_kinetic_gun", "weight": 22, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:m4a1\",GunCurrentAmmoCount:30,HasBulletInBarrel:1b,GunFireMode:\"AUTO\"}" },
-        { "item": "tacz:modern_kinetic_gun", "weight": 20, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:hk416d\",GunCurrentAmmoCount:30,HasBulletInBarrel:1b,GunFireMode:\"AUTO\"}" },
-        { "item": "tacz:modern_kinetic_gun", "weight": 20, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:scar_l\",GunCurrentAmmoCount:30,HasBulletInBarrel:1b,GunFireMode:\"AUTO\"}" },
-        { "item": "tacz:modern_kinetic_gun", "weight": 16, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:sks_tactical\",GunCurrentAmmoCount:10,HasBulletInBarrel:1b,GunFireMode:\"SEMI\"}" }
-      ]
-    },
-    {
-      "_comment": "[12. 枪械弹药] 紫箱 65% 概率刷出 1~2 份步枪弹药",
-      "chance": 0.65,
-      "minRolls": 1,
-      "maxRolls": 2,
-      "unique": true,
-      "entries": [
-        { "item": "tacz:ammo", "weight": 30, "minCount": 30, "maxCount": 60, "nbt": "{AmmoId:\"tacz:556x45\"}" },
-        { "item": "tacz:ammo", "weight": 25, "minCount": 30, "maxCount": 60, "nbt": "{AmmoId:\"tacz:762x39\"}" }
+        { "item": "tacz:modern_kinetic_gun", "weight": 22, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:ak47\",GunCurrentAmmoCount:30,HasBulletInBarrel:1b,GunFireMode:\"AUTO\"}", "paired": {"item":"tacz:ammo_box","nbt":"{AmmoId:\"tacz:762x39\",AmmoCount:45,Level:0}"} },
+        { "item": "tacz:modern_kinetic_gun", "weight": 22, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:m4a1\",GunCurrentAmmoCount:30,HasBulletInBarrel:1b,GunFireMode:\"AUTO\"}", "paired": {"item":"tacz:ammo_box","nbt":"{AmmoId:\"tacz:556x45\",AmmoCount:45,Level:0}"} },
+        { "item": "tacz:modern_kinetic_gun", "weight": 20, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:hk416d\",GunCurrentAmmoCount:30,HasBulletInBarrel:1b,GunFireMode:\"AUTO\"}", "paired": {"item":"tacz:ammo_box","nbt":"{AmmoId:\"tacz:556x45\",AmmoCount:45,Level:0}"} },
+        { "item": "tacz:modern_kinetic_gun", "weight": 20, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:scar_l\",GunCurrentAmmoCount:30,HasBulletInBarrel:1b,GunFireMode:\"AUTO\"}", "paired": {"item":"tacz:ammo_box","nbt":"{AmmoId:\"tacz:556x45\",AmmoCount:45,Level:0}"} },
+        { "item": "tacz:modern_kinetic_gun", "weight": 16, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:sks_tactical\",GunCurrentAmmoCount:10,HasBulletInBarrel:1b,GunFireMode:\"SEMI\"}", "paired": {"item":"tacz:ammo_box","nbt":"{AmmoId:\"tacz:762x39\",AmmoCount:24,Level:0}"} }
       ]
     }
   ],

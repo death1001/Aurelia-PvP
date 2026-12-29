@@ -1,5 +1,5 @@
 plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
-version = '1.0.0'
+version = '1.0.1'
 group = 'pvp.classskills'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 minecraft { mappings channel: 'official', version: '1.20.1' }
@@ -12,4 +12,9 @@ dependencies {
     ])
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+if (project.hasProperty('classskillsQA')) {
+    sourceSets.main.java.srcDir 'src/qa/java'
+    sourceSets.main.resources.srcDir 'src/qa/resources'
+    tasks.named('jar') { archiveClassifier = 'qa' }
+}
 jar.finalizedBy('reobfJar')

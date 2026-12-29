@@ -22,13 +22,15 @@ public final class TrialChecks {
         double speed=p.getSpeed(),range=p.getEntityReach();
         check(Transformation.equip(p,null,false,null,20)==null,"equip");
         var r=Regalia.of(p);
-        check(r.hp()==2300 && r.limit()==160,"high health");
+        check(r.hp()==2300 && r.limit()==0,"high health");
         p.setHealth(p.getHealth()-8);
         p.heal(8);
+        check(r.hp()==2292 && p.getMaxHealth()==2300,"absolute damage and blocked natural heal "+r.hp());
         p.setHealth(p.getMaxHealth());
-        check(Math.abs(r.hp()-2293.2f)<.001f,"direct damage and blocked healing "+r.hp());
+        check(r.hp()==2300 && r.hp()==p.getHealth(),"arena reset changes the real health");
+        p.setHealth(2012);
         KingCombat.resume(p);
-        check(Math.abs(r.hp()-2293.2f)<.001f && p.getEntityReach()==range+2.5,"resume");
+        check(r.hp()==2012 && p.getEntityReach()==range+2.5,"resume");
         check(Transformation.end(p)==null && p.getEntityReach()==range && p.getSpeed()==speed,"remove");
         h.succeed();
     }
@@ -55,19 +57,15 @@ public final class TrialChecks {
         var r=new Regalia(new CompoundTag());r.init(4);
         UUID a=UUID.randomUUID();
         r.hit(a,false,false,true);r.hit(a,true,true,true);
-        check(r.guard()==77,"back and throttle");
+        check(r.guard()==0&&!r.down(),"no posture");
         r.hit(UUID.randomUUID(),true,false,false);r.hit(UUID.randomUUID(),false,true,false);
-        check(r.guard()==64 && r.factor(false)==.8f,"pressure");
+        check(r.factor(false)==.8f,"pressure reduction retained");
         advance(r,20);check(r.factor(false)==.85f,"pressure end");
-        r.d.putInt("guard",1);
-        r.begin(Regalia.Skill.F);
-        r.hit(a,true,false,false);
-        check(r.down() && !r.active("action") && r.open() && r.sun()==5,"break interrupts");
-        check(Math.abs(r.factor(true)-.85f*1.75f)<.001 && Math.abs(r.factor(false)-.85f*1.3f)<.001,"exclusive");
-        advance(r,60);r.hit(a,true,false,false);
-        check(!r.down() && r.open() && r.guard()==80,"stand and protect");
-        advance(r,499);check(r.active("protected"),"protected");
-        r.tick();r.hit(a,true,false,false);check(r.guard()==75,"vulnerable again");
+        r.d.putInt("guard",1);r.d.putInt("down",999);r.removeLegacyPosture();
+        check(r.begin(Regalia.Skill.F),"no legacy posture lock");
+        for(int i=0;i<200;i++)r.hit(a,true,true,true);
+        check(!r.down()&&r.active("action")&&!r.open()&&r.sun()==5,"accepted hits cannot posture-break or interrupt");
+        r.expose(50);check(Math.abs(r.factor(true)-.85f*1.75f)<.001&&Math.abs(r.factor(false)-.85f*1.3f)<.001,"intentional open/core still applies");
         h.succeed();
     }
     @GameTest(template="eclipsekit")
@@ -91,7 +89,7 @@ public final class TrialChecks {
         for(int angle:new int[]{0,90,180,270}) {
             p.yBodyRot=angle;
             var f=KingCombat.facing(p);
-            var chest=p.position().add(0,1.95,0);
+            var chest=p.position().add(0,KingScale.body(1.95),0);
             var front=chest.add(f.scale(2));
             check(KingCombat.heart(p,front,chest),"front "+angle);
             check(!KingCombat.heart(p,chest.subtract(f.scale(2)),front),"back");
@@ -119,18 +117,18 @@ public final class TrialChecks {
         p.addEffect(new net.minecraft.world.effect.MobEffectInstance(slow,100));
         check(p.hasEffect(slow) && p.getEffect(slow).getDuration()==30,"real control");
         p.yBodyRot=0;
-        enemy.setPos(p.getX(),p.getY()+1.95-enemy.getEyeHeight(),p.getZ()+2);
+        enemy.setPos(p.getX(),p.getY()+KingScale.body(1.95)-enemy.getEyeHeight(),p.getZ()+2);
         enemy.setYRot(180);enemy.setXRot(0);
         r.expose(80);
         var arrow=new net.minecraft.world.entity.projectile.Arrow(h.getLevel(),enemy);
-        arrow.setPos(p.getX(),p.getY()+1.95,p.getZ()+.7);
+        arrow.setPos(p.getX(),p.getY()+KingScale.body(1.95),p.getZ()+.7);
         arrow.setDeltaMovement(0,0,-1);
         for(var src:java.util.List.of(types.playerAttack(enemy),types.arrow(arrow,enemy))) {
             var incoming=new net.minecraftforge.event.entity.living.LivingDamageEvent(p,src,10);
             bus.post(incoming);
             check(Math.abs(incoming.getAmount()-14.875f)<.01,"core ray "+src+" "+incoming.getAmount());
         }
-        check(r.guard()==72 && !r.canDefend(),"single source and shield lock");
+        check(r.guard()==0 && !r.canDefend(),"single source and shield lock");
         advance(r,80);
         r.d.putInt("sun",3);r.perfectGuard();
         check(r.sun()==4,"parry");
@@ -165,10 +163,13 @@ public final class TrialChecks {
     public static void clearance(GameTestHelper h) {
         var p=actor(h);
         var before=p.getInventory().save(new ListTag());
+        p.setPos(p.getX(),Math.floor(p.getY()),p.getZ()); // Feet on integer floor, not BlockPos center
         var roof=p.blockPosition().above(2);
         h.getLevel().setBlockAndUpdate(roof,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
         try {
-            check(Transformation.begin(p,null,false)!=null,"low ceiling");
+            check(Transformation.begin(p,null,false)==null,"ordinary two-block clearance");
+            check(p.getBbHeight()==1.8f && p.getBbWidth()==.6f && p.getEyeHeight()==1.62f,"standing unchanged");
+            check(Transformation.end(p)==null,"revert under two-block ceiling");
             check(!Transformation.pending(p) && p.getBbHeight()==1.8f &&
                 before.equals(p.getInventory().save(new ListTag())),"unchanged when blocked");
         } finally {
@@ -190,7 +191,7 @@ public final class TrialChecks {
             String error=Transformation.begin(p,null,false);
             check(error==null,"begin "+error);
             check(!attack.hasModifier(reward),"skill modifier");
-            check(p.getBbHeight()==3 && p.getEyeHeight()==2.65f,"dimensions");
+            check(p.getBbHeight()==1.8f && p.getBbWidth()==.6f && p.getEyeHeight()==1.62f,"dimensions");
             check(Transformation.active(p)&&Transformation.intact(p),"kit");
             check(p.getTags().contains("al_t1")&&!p.getTags().contains("pvp_class_archer"),"tag");
             check(Transformation.begin(p,null,false)!=null,"double");

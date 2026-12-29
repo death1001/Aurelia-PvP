@@ -21,7 +21,7 @@ public record ThanosUntransformPacket(InteractionHand hand, boolean exit) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer sp = ctx.get().getSender();
             if (sp != null && sp.isAlive() && !sp.isSpectator() && sp.containerMenu == sp.inventoryMenu) {
-                if (msg.exit() && msg.hand() == InteractionHand.MAIN_HAND) ThanosAbilities.requestUntransform(sp);
+                if (msg.exit()) ThanosAbilities.requestUntransform(sp, msg.hand());
                 else if (!msg.exit() && !ThanosAbilities.isWeaponLocked(sp))
                     ThanosMorphStorage.activateFromMorpher(sp, sp.getItemInHand(msg.hand()));
             }

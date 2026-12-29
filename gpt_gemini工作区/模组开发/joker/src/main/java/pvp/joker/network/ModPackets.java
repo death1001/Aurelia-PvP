@@ -7,7 +7,7 @@ import pvp.joker.JokerMod;
 
 /** 客户端 <-> 服务端网络包注册。 */
 public final class ModPackets {
-    private static final String PROTOCOL = "2";
+    private static final String PROTOCOL = "3";
     public static SimpleChannel CHANNEL;
 
     private ModPackets() {}
@@ -25,7 +25,7 @@ public final class ModPackets {
                 .encoder(SwingPacket::encode)
                 .decoder(SwingPacket::decode)
                 .consumerMainThread(SwingPacket::handle).add();
-        CHANNEL.messageBuilder(SuperJumpPacket.class, id++)
+        CHANNEL.messageBuilder(SuperJumpPacket.class, id++,net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER)
                 .encoder(SuperJumpPacket::encode)
                 .decoder(SuperJumpPacket::decode)
                 .consumerMainThread(SuperJumpPacket::handle).add();

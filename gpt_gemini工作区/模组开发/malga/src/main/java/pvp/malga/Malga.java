@@ -27,7 +27,7 @@ public final class Malga {
         MOBS.register(bus);SOUNDS.register(bus);
         ctx.registerConfig(ModConfig.Type.SERVER,Tuning.SPEC);
         bus.addListener((EntityAttributeCreationEvent e)->e.put(DUKE.get(),Mob.createMobAttributes()
-            .add(Attributes.MAX_HEALTH,300).add(Attributes.ARMOR,12).add(Attributes.ARMOR_TOUGHNESS,4)
+            .add(Attributes.MAX_HEALTH,DukeVitality.HP).add(Attributes.ARMOR,12).add(Attributes.ARMOR_TOUGHNESS,4)
             .add(Attributes.MOVEMENT_SPEED,.28).add(Attributes.FOLLOW_RANGE,48)
             .add(Attributes.KNOCKBACK_RESISTANCE,.95).build()));
     }

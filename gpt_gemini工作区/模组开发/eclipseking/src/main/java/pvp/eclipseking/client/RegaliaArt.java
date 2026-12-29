@@ -435,7 +435,13 @@ public final class RegaliaArt {
    case 7 -> charge(v,center);
    case 8 -> lances(v,center);
    case 9 -> vortex(v);
-   case 10 -> domain(v,center);
+   case 10 -> {
+    double f=sat((t+1)/12),fade=sat((40-t)/20);
+    Radiance.seal(p,0,.12,0,2.1+f*.9,t,GOLD,fade);
+    Radiance.ring(p,2.6+f*1.2,.10,.16,t,GOLD,fade,lod==2?48:24);
+    if(t>=12&&t<27)Radiance.ash(p,3.1,2.2,t,Radiance.FIRE,fade,lod);
+   }
+   case 12 -> domain(v,center);
    case 11 -> {
     TotalityFX.draw(p,b,v,t,Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(center),first);
     eclipse(v);

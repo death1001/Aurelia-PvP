@@ -110,6 +110,12 @@ public final class SaiyanVfxRenderer {
             float fade = progress < 0.12F ? (progress / 0.12F) : (progress > 0.78F ? (1.0F - progress) / 0.22F : 1.0F);
             fade = Mth.clamp(fade, 0.0F, 1.0F);
 
+            // Damaging pulses are visible on their first frame (a multi-second beam must not fade in for many ticks).
+            if (cue.type == SaiyanVfxPacket.VFX_BEAM || cue.type == SaiyanVfxPacket.VFX_AZURE_BOLT
+                    || cue.type == SaiyanVfxPacket.VFX_RADIAL_BURST || cue.type == SaiyanVfxPacket.VFX_IMPACT_BURST) {
+                fade = progress < 0.78F ? 1.0F : Mth.clamp((1-progress)/0.22F,0,1);
+            }
+
             float r1 = ((cue.c1 >> 16) & 0xFF) / 255.0F;
             float g1 = ((cue.c1 >> 8) & 0xFF) / 255.0F;
             float b1 = (cue.c1 & 0xFF) / 255.0F;
@@ -152,6 +158,9 @@ public final class SaiyanVfxRenderer {
                 case SaiyanVfxPacket.VFX_RADIAL_BURST -> {
                     float ease = 1.0F - (1.0F - progress) * (1.0F - progress);
                     float curR = cue.radius * (0.20F + 0.82F * ease);
+                    // A thin flash marks the actual AoE boundary at hit time; the travelling inner ring is aftermath.
+                    if (cue.age < 4) renderHorizontalRing(poseStack, vc, cam, cue.origin.add(0,-0.84D,0), cue.radius, 0.30F,
+                            (1-(cue.age+pt)/4.0F)*0.70F,r2,g2,b2);
                     // 贴地冲击波环 + 轻盈半透明能量穹顶（绝不泛黄雾遮挡人物）
                     renderHorizontalRing(poseStack, vc, cam, cue.origin.add(0, -0.85D, 0), curR, 0.65F, fade * 0.72F, r1, g1, b1);
                     renderHorizontalRing(poseStack, vc, cam, cue.origin.add(0, -0.82D, 0), curR * 0.82F, 0.35F, fade * 0.65F, r2, g2, b2);

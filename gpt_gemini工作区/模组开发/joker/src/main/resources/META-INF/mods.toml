@@ -5,7 +5,7 @@ issueTrackerURL=""
 
 [[mods]]
 modId="joker"
-version="1.1.0"
+version="1.1.1"
 displayName="方块胖小丑 | Blocky Joker"
 description='''
 A blocky, chunky Joker entity for the Aurelia PvP pack. NPC, companion and playable via shadow-entity. Powered by GeckoLib.
@@ -36,5 +36,12 @@ side="BOTH"
 modId="classskills"
 mandatory=true
 versionRange="[1.0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.joker]]
+modId="qinggong"
+mandatory=true
+versionRange="[1.1.0,)"
 ordering="AFTER"
 side="BOTH"

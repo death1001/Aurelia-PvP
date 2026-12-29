@@ -461,7 +461,7 @@ public final class SpectateManager {
     }
 
     private static boolean isValidAliveTarget(ServerPlayer candidate, ServerPlayer spectator) {
-        if (candidate == null || candidate == spectator) return false;
+        if (candidate == null || candidate == spectator || Judgment.participant(candidate.getUUID())) return false;
         if (candidate.isSpectator() || candidate.isRemoved() || candidate.hasDisconnected() || !candidate.isAlive()) {
             return false;
         }

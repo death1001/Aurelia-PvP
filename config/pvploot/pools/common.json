@@ -224,20 +224,9 @@
       "maxRolls": 1,
       "unique": true,
       "entries": [
-        { "item": "tacz:modern_kinetic_gun", "weight": 35, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:glock_17\",GunCurrentAmmoCount:17,HasBulletInBarrel:1b,GunFireMode:\"SEMI\"}" },
-        { "item": "tacz:modern_kinetic_gun", "weight": 35, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:hk_mp5a5\",GunCurrentAmmoCount:30,HasBulletInBarrel:1b,GunFireMode:\"AUTO\"}" },
-        { "item": "tacz:modern_kinetic_gun", "weight": 30, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:m870\",GunCurrentAmmoCount:5,HasBulletInBarrel:1b,GunFireMode:\"SEMI\"}" }
-      ]
-    },
-    {
-      "_comment": "[12. 枪械弹药] 绿箱 45% 概率刷出 1~2 份基础弹药",
-      "chance": 0.45,
-      "minRolls": 1,
-      "maxRolls": 2,
-      "unique": true,
-      "entries": [
-        { "item": "tacz:ammo", "weight": 35, "minCount": 24, "maxCount": 48, "nbt": "{AmmoId:\"tacz:9mm\"}" },
-        { "item": "tacz:ammo", "weight": 25, "minCount": 8, "maxCount": 16, "nbt": "{AmmoId:\"tacz:12g\"}" }
+        { "item": "tacz:modern_kinetic_gun", "weight": 35, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:glock_17\",GunCurrentAmmoCount:17,HasBulletInBarrel:1b,GunFireMode:\"SEMI\"}", "paired": {"item":"tacz:ammo_box","nbt":"{AmmoId:\"tacz:9mm\",AmmoCount:24,Level:0}"} },
+        { "item": "tacz:modern_kinetic_gun", "weight": 35, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:hk_mp5a5\",GunCurrentAmmoCount:30,HasBulletInBarrel:1b,GunFireMode:\"AUTO\"}", "paired": {"item":"tacz:ammo_box","nbt":"{AmmoId:\"tacz:9mm\",AmmoCount:30,Level:0}"} },
+        { "item": "tacz:modern_kinetic_gun", "weight": 30, "minCount": 1, "maxCount": 1, "nbt": "{GunId:\"tacz:m870\",GunCurrentAmmoCount:5,HasBulletInBarrel:1b,GunFireMode:\"SEMI\"}", "paired": {"item":"tacz:ammo_box","nbt":"{AmmoId:\"tacz:12g\",AmmoCount:10,Level:0}"} }
       ]
     }
   ],

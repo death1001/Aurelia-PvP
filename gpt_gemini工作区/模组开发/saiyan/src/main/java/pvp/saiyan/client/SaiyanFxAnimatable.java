@@ -40,7 +40,7 @@ public final class SaiyanFxAnimatable implements GeoAnimatable {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar registrar) {
-        registrar.add(new AnimationController<>(this, "fx", 0, state -> {
+        registrar.add(new SkillPoseController<>(this, "fx", 0, state -> {
             if (resetPending) {
                 resetPending = false;
                 state.getController().forceAnimationReset();
@@ -51,6 +51,10 @@ public final class SaiyanFxAnimatable implements GeoAnimatable {
                 case SaiyanAction.FX_AZURE_VOLLEY      -> state.setAndContinue(ANIM_VOLLEY);
                 default -> state.setAndContinue(ANIM_PALM);
             };
+        }, () -> {
+            if (boundPlayer==null) return -1;
+            var entry=ClientSaiyanState.get(boundPlayer.getUUID());
+            return entry==null ? -1 : entry.sampleClip(boundPlayer.level().getGameTime(),partialTick);
         }));
     }
 

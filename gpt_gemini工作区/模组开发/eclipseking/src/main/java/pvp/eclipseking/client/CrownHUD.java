@@ -27,7 +27,8 @@ public final class CrownHUD {
   return f.view();
  }
  @SubscribeEvent public static void hearts(RenderGuiOverlayEvent.Pre e){if(e.getOverlay().id().equals(VanillaGuiOverlay.PLAYER_HEALTH.id())){View v=current();if(v!=null&&v.role()==KING&&visible(Minecraft.getInstance(),e.getGuiGraphics()))e.setCanceled(true);}}
- static void icon(GuiGraphics g,int i,int x,int y,int size){g.blit(ATLAS,x,y,size,size,(float)(i*24),0,24,24,168,24);}
+ static final ResourceLocation RETAINER_ICON=new ResourceLocation("eclipseking","textures/gui/royal_retainer_icon.png");
+    static void icon(GuiGraphics g,int i,int x,int y,int size){if(i==4)g.blit(RETAINER_ICON,x,y,size,size,0f,0f,24,24,24,24);else g.blit(ATLAS,x,y,size,size,(float)(i*24),0,24,24,168,24);}
  static void txt(GuiGraphics g,String s,int x,int y,int c){g.drawString(Minecraft.getInstance().font,s,x,y,c,false);}
  static void right(GuiGraphics g,String s,int x,int y,int c){txt(g,s,x-Minecraft.getInstance().font.width(s),y,c);}
  static void center(GuiGraphics g,String s,int x,int y,int c){txt(g,s,x-Minecraft.getInstance().font.width(s)/2,y,c);}
@@ -39,6 +40,8 @@ public final class CrownHUD {
  static void bar(GuiGraphics g,int x,int y,int w,int h,double f,int a,int b){int n=(int)Math.round(w*Mth.clamp(f,0,1));
   g.fill(x,y,x+w,y+h,0xff48363b);if(n>0){g.fillGradient(x,y,x+n,y+h,a,b);g.fill(x+n-1,y,x+n,y+h,IVORY);}
  }
+ public static int judgmentTicks(){var v=current();var mc=Minecraft.getInstance();if(v==null||v.judgmentEnd()==0||mc.level==null)return -1;long t=v.judgmentEnd()-mc.level.getGameTime();return t>=0&&t<=200?(int)t:-1;}
+ public static int localJudgmentTicks(){var v=current();return v!=null&&v.role()==KING?judgmentTicks():-1;}
  public static String seconds(long ticks){return ((Math.max(0,ticks)+19)/20)+"s";}
  static boolean visible(Minecraft mc,GuiGraphics g){return !mc.options.hideGui&&!mc.options.renderDebug&&!mc.options.keyPlayerList.isDown()&&mc.screen==null&&g.guiWidth()>=150&&g.guiHeight()>=110;}
  @SubscribeEvent public static void draw(RenderGuiEvent.Post e){
@@ -46,25 +49,24 @@ public final class CrownHUD {
   var g=e.getGuiGraphics();int w=g.guiWidth(),h=g.guiHeight();if(w<150||h<110)return;long now=mc.level.getGameTime();
   float scale=HudLayout.automatic(w,h);
   scale*=HudLayout.SCALE.get().floatValue(); scale=Math.min(scale,(w-8f)/211);int pw=204, x=(int)(HudLayout.center(w,scale)/scale)-pw/2, y=(int)(Math.min(h*.12f,26)/scale);
-  x=Mth.clamp(x+HudLayout.X.get(),1,(int)(w/scale)-pw-1);y=Mth.clamp(y+HudLayout.Y.get(),2,Math.max(2,(int)(h/scale)-94));
+  int warning=judgmentTicks(),extra=warning>=0?14:0;x=Mth.clamp(x+HudLayout.X.get(),1,(int)(w/scale)-pw-1);y=Mth.clamp(y+HudLayout.Y.get(),2,Math.max(2,(int)(h/scale)-94-extra));
   // Keep corners free for the minimap and scoreboards, and leave top 22 GUI pixels for zone heading.
-  var p=g.pose();p.pushPose();p.scale(scale,scale,1);panel(g,x,y,pw,55);
+  var p=g.pose();p.pushPose();p.scale(scale,scale,1);panel(g,x,y,pw,55+extra);
   String name=PHASE[Mth.clamp(v.phase(),1,3)];txt(g,name,x+7,y+5,GOLD);
   String side=v.role()==KING?"王座":"讨伐";right(g,side+(v.remaining()>=0?" · 余 "+v.remaining():v.remaining()==-1?" · 试炼":" · 余 —"),x+pw-7,y+5,MUTED);
   int hp=(int)Math.ceil(v.hp());bar(g,x+7,y+18,pw-14,7,v.hp()/Math.max(1,v.max()),0xffe7b76c,0xffb87546);
   for(int n=1;n<5;n++)g.fill(x+7+(pw-14)*n/5,y+22,x+8+(pw-14)*n/5,y+25,0xff5d493a);
   txt(g,"生命 "+hp+"/"+v.max(),x+7,y+28,IVORY);
-  right(g,v.down()?"失衡 · 进攻":v.exposed()?"核心暴露":v.phase()==3?"核心半开":"核心闭合",x+pw-7,y+28,v.exposed()?RED:MUTED);
-  for(int i=0;i<8;i++){int ix=x+6+i*8;if(i<v.sun())icon(g,6,ix,y+40,9);else{g.fill(ix+2,y+44,ix+7,y+45,LINE);}}
-  txt(g,"韧",x+80,y+40,MUTED);bar(g,x+92,y+43,58,3,(double)v.guard()/Math.max(1,v.limit()),TEAL,0xff488e92);
-  right(g,v.guard()+"/"+v.limit(),x+pw-7,y+40,TEAL);
+  right(g,v.exposed()?"核心暴露":v.phase()==3?"核心半开":"核心闭合",x+pw-7,y+28,v.exposed()?RED:MUTED);
+  if(warning>=0){txt(g,"王权裁决",x+7,y+40,GOLD);right(g,seconds(warning),x+pw-7,y+40,RED);bar(g,x+7,y+49,pw-14,3,warning/200.0,0xffe4bd69,0xffa85c31); }
+  for(int i=0;i<8;i++){int ix=x+pw/2-32+i*8;if(i<v.sun())icon(g,6,ix,y+40+extra,9);else{g.fill(ix+2,y+44+extra,ix+7,y+45+extra,LINE);}}
   String notice=null;int tint=GOLD;
-  if(v.impact()>now){notice=(v.role()==KING?"终焉落点":v.danger()?"危险 · 移入安全扇区":"终焉 · 当前安全")+"   "+seconds(v.impact()-now);tint=v.danger()?RED:TEAL;}
+  if(v.impact()>now){notice=(v.role()==KING?"终焉落点":v.danger()?"危险 · 撤出终焉范围":"终焉 · 范围外")+"   "+seconds(v.impact()-now);tint=v.danger()?RED:TEAL;}
   else if(v.domainEnd()>now){notice="王的领域 · "+seconds(v.domainEnd()-now)+(mc.level.dimensionType().hasSkyLight()?"":" · 无天空");}
   else if(v.role()==KING&&v.ultReady()){notice="终焉就绪   ["+HalberdKeys.label(5)+"]";}
-  if(notice!=null){panel(g,x+22,y+55,pw-44,14);center(g,notice,x+pw/2,y+58,tint);}
+  if(notice!=null){panel(g,x+22,y+55+extra,pw-44,14);center(g,notice,x+pw/2,y+58+extra,tint);}
   if(v.role()==HUNTER){
-    int dy=y+(notice==null?56:70);panel(g,x+6,dy,pw-12,14);
+    int dy=y+extra+(notice==null?56:70);panel(g,x+6,dy,pw-12,14);
     txt(g,"王 "+(v.bossBearing()<0?"同位":DIR[v.bossBearing()]),x+11,dy+3,GOLD);
     StringBuilder allies=new StringBuilder();for(int i=0;i<8;i++)if((v.allies()&(1<<i))!=0){if(allies.length()>0)allies.append('·');allies.append(DIR[i]);}
     right(g,"友 "+(allies.length()==0?"—":allies),x+pw-11,dy+3,TEAL);
@@ -92,7 +94,7 @@ public final class CrownHUD {
   long now=mc.level.getGameTime();
   for(int i:weapon?HalberdKeys.WEAPON:HalberdKeys.PROFESSION){
    long left=Math.max(0,v.clocks().at(i)-now);
-   boolean lock=i>=4&&v.phase()<2,low=v.sun()<COST[i];
+   boolean lock=i==5&&v.phase()<2,low=v.sun()<COST[i];
    boolean blocked=(v.blockedMask()&(1<<i))!=0,recast=(v.recastMask()&(1<<i))!=0;
    // Color AND short label distinguish readiness, including during the server-authoritative action lock.
    var binding=HalberdKeys.slot(i);

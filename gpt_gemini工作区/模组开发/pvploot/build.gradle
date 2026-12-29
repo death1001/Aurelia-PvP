@@ -8,3 +8,8 @@ dependencies {
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 jar.finalizedBy('reobfJar')
+
+// Opt-in probe only, never ship the integrated-client QA driver in the release jar.
+if (project.hasProperty('pairedLootProbe')) {
+    sourceSets.main.java.srcDir('qa-src/java')
+}

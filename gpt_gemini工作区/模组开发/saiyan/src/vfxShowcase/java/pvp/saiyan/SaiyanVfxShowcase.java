@@ -87,6 +87,106 @@ public final class SaiyanVfxShowcase {
             }
         }
 
+        private static int index=-1, waitUntil=65, stepIndex, good, observedShots;
+        private static long castAt;
+        private static pvp.saiyan.ability.SaiyanPlayerData.CastStep prevStep;
+        private static boolean seenRelease, complete=true;
+        // Old actually shipped lead-ins for each of the 30 slots and every composite sub-step, checked against live state.
+        private static final int[][] BASELINES={{8},{6},{12},{},{48},{160},{6},{12},{12},{48},{100},{100},
+            {12},{12},{100},{80},{10},{4,6,36,6,10,36},{100},{100},{4,36,6},{80},{40},{48,36},
+            {100},{40},{4,32,10,32,24},{60},{48},{64}};
+        private static void require(boolean ok,String what) {
+            if (!ok) { complete=false; LOG.error("[TEMPO_FAIL] {} slot={}",what,index); }
+        }
+        static void tempoQA(ServerPlayer p,ServerLevel w) {
+            if (tick==20) {
+                try {
+                    Class<?> api=Class.forName("yesman.epicfight.world.capabilities.EpicFightCapabilities");
+                    Class<?> patchType=Class.forName("yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch");
+                    Object patch=api.getMethod("getEntityPatch",net.minecraft.world.entity.Entity.class,Class.class).invoke(null,p,patchType);
+                    boolean battle=Boolean.getBoolean("saiyan.tempoBattle");
+                    patchType.getMethod(battle ? "toEpicFightMode":"toVanillaMode",boolean.class).invoke(patch,true);
+                    LOG.info("[TEMPO_MODE] battle={} actual={}",battle,patchType.getMethod("getPlayerMode").invoke(patch));
+                } catch (ReflectiveOperationException ex) {require(false,"Epic Fight mode "+ex);}
+                p.setGameMode(GameType.SURVIVAL); buildStage(w); resetPlayer(p,0,0); ensureDummy(w);
+                dummy.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(0);
+                float before=dummy.getHealth();
+                dummy.hurt(p.damageSources().playerAttack(p),4);
+                require(Math.abs(before-dummy.getHealth()-4)<.01,"normal control before transformation");
+                dummy.invulnerableTime=0; before=dummy.getHealth();
+                SaiyanManager.dealSkillDamage(p,dummy,4);
+                require(Math.abs(before-dummy.getHealth()-8)<.01,"internal raw 4 became 8");
+                require(!SaiyanManager.dealSkillDamage(p,p,4),"friendly/self excluded");
+                side=true;
+            }
+            if(tick==27) {
+                SaiyanManager.adminSetForm(p,SaiyanForm.BASE);
+                dummy.invulnerableTime=0;dummy.setHealth(dummy.getMaxHealth());dummy.setPos(PX,PY,PZ+2);
+                SaiyanManager.tryTriggerCombo(p,SaiyanManager.getData(p));
+            }
+            if(tick==30) {
+                require(SaiyanManager.getData(p).comboHit1Done,"basic first strike on tick 3");
+                require(Math.abs(dummy.getMaxHealth()-dummy.getHealth()-10)<.02,"basic hit 5 -> 10");
+                SaiyanManager.tryTriggerCombo(p,SaiyanManager.getData(p));
+            }
+            if(tick==38) {require(SaiyanManager.getData(p).comboHit2Done,"basic second strike on tick 11");
+                SaiyanManager.tryTriggerCombo(p,SaiyanManager.getData(p));}
+            if(tick==47) require(SaiyanManager.getData(p).comboHit3Done,"basic third strike on tick 20");
+            if(tick<waitUntil) return;
+            var d=SaiyanManager.getData(p);
+            if(index<0 || d.activeCast==null) {
+                if(index>=0) {
+                    require(stepIndex==BASELINES[index].length,"all steps entered "+stepIndex);
+                    require(index==3 || seenRelease,"last step released");
+                    if(index==23) require(d.form==SaiyanForm.SSJ2,"SSJ3 C downgrade");
+                    if(index==29) require(d.form==SaiyanForm.NORMAL,"SSJ4 C exit");
+                    LOG.info("[TEMPO_SLOT] {} PASS_SEQUENCE steps={} duration={} formAfter={}",SaiyanSkillId.values()[index],
+                             stepIndex,w.getGameTime()-castAt,d.form);
+                    if(index==0 || index==2 || index==15 || index==22) LOG.info("[TEMPO_HIT] slot={} target lost={}",
+                            index,800-dummy.getHealth());
+                    if(index==0) require(Math.abs(800-dummy.getHealth()-16)<.02,"actual BASE V projectile: 8 ->16");
+                    if(index==15) require(Math.abs(800-dummy.getHealth()-40)<.02,"actual SSJ2 radial: 16 *1.25 *2");
+                    good++;
+                }
+                if(++index>=30) {
+                    LOG.info("[TEMPO_COMPLETE] slots={} ok={} keyframeShots={}",good,complete,observedShots);
+                    finished=true; return;
+                }
+                SaiyanSkillId id=SaiyanSkillId.values()[index];
+                ensureDummy(w);
+                dummy.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(0);
+                dummy.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(800);
+                dummy.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+                dummy.setHealth(dummy.getMaxHealth());dummy.setPos(PX,PY,PZ+5);
+                resetPlayer(p,0,0); p.setHealth(p.getMaxHealth());p.getFoodData().setFoodLevel(20);
+                SaiyanManager.adminSetForm(p,id.form);d.clearAllBuffs();
+                SaiyanManager.adminSetRage(p,100);SaiyanManager.adminResetCooldowns(p);d.barrageHeld=true;
+                castAt=w.getGameTime();stepIndex=0;prevStep=null;seenRelease=false;
+                require(SaiyanManager.tryCastSlot(p,id.slotIndex),"accepted slot "+id);
+            }
+            if(d.activeCast==null)return;
+            var step=d.activeCast.currentStep;
+            if(step!=prevStep) {
+                if(prevStep!=null) require(seenRelease,"previous step released");
+                seenRelease=false;prevStep=step;
+                require(stepIndex<BASELINES[index].length && step.chargeTicks==(BASELINES[index][stepIndex]+1)/2,"half windup "+step.kind);
+                stepIndex++;
+            }
+            long elapsed=w.getGameTime()-step.stepStartTick;
+            if(step.firedOnce && !seenRelease) {
+                seenRelease=true;require(elapsed==step.chargeTicks,"release tick "+elapsed+" expected "+step.chargeTicks);
+            }
+            if(index==22 && step.firedCount==1 && elapsed==step.chargeTicks+17) {
+                LOG.info("[TEMPO_DRAGON] release tick={} from-input={}",elapsed-step.chargeTicks,elapsed);
+            }
+            if((index==2 && (elapsed==3||elapsed==9||elapsed==22)) ||
+               (index==15 && (elapsed==28||elapsed==42)) ||
+               (index==22 && (elapsed==34||elapsed==40)) ||
+               (index==29 && (elapsed==22||elapsed==38))) {
+                pendingShot=String.format("timing_%02d_%03d.png",index,elapsed);observedShots++;
+            }
+        }
+
         @SubscribeEvent
         public static void onServerTick(TickEvent.ServerTickEvent e) {
             if (!enabled() || finished || e.phase != TickEvent.Phase.END) return;
@@ -96,6 +196,7 @@ public final class SaiyanVfxShowcase {
             ServerPlayer p = players.get(0);
             ServerLevel w = p.serverLevel();
             tick++;
+            if (Boolean.getBoolean("saiyan.tempoQA")) { tempoQA(p,w); return; }
             // Wait for initial stage chunks and the first form to finish loading.
             if (tick > 20 && tick <= 140) return;
             int frame = tick > 140 ? tick - 120 : tick;

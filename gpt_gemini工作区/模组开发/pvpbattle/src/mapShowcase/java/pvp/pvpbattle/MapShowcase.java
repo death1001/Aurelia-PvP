@@ -112,7 +112,7 @@ public final class MapShowcase {
                     if (regCount < 20) {
                         throw new AssertionError("Expected auto-seeded Aurelia map (>=20 regions), got " + regCount);
                     }
-                    LargeMapScreen.openMap();
+                    pressMOpen();
                 };
             }
             case 95 -> {
@@ -159,10 +159,35 @@ public final class MapShowcase {
             case 275 -> {
                 pendingShot = "05_final_closed_storm.png";
             }
-            case 286 -> finished = true;
+            case 286 -> {sendBattlePacket(sp,BattleManager.MODE_IDLE,0,0,0,false,0,0,0,0,0,0,0);pendingClientAction=()->setMapView(13824.5,-2847.5,256);}
+            case 300 -> pendingShot="06_ember_ground_markers.png";
+            case 305 -> pendingClientAction=MapShowcase::pressMClose;
+            case 315 -> {var k=net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,new net.minecraft.resources.ResourceLocation("aurelia","training_ground"));var target=sp.server.getLevel(k);if(target==null)throw new AssertionError("missing fixture dimension");sp.teleportTo(target,408.5,231,73.5,0,0);}
+            case 340 -> pendingClientAction=()->{gui(2);pressMOpen();setMapView(115,-30,128);assertDim("aurelia:training_ground");};
+            case 355 -> pendingShot="07_training_gui2_overview.png";
+            case 365 -> pendingClientAction=()->{gui(3);setMapView(408,0,256);assertDim("aurelia:training_ground");};
+            case 380 -> pendingShot="08_academy_gui3.png";
+            case 385 -> pendingClientAction=()->{gui(4);setMapView(0,2,128);assertDim("aurelia:training_ground");};
+            case 400 -> pendingShot="09_training_gui4.png";
+            case 405 -> pendingClientAction=MapShowcase::pressMClose;
+            case 415 -> sp.teleportTo(sp.server.getLevel(Level.NETHER),0,70,0,0,0);
+            case 440 -> pendingClientAction=()->{gui(2);pressMOpen();assertDim("minecraft:the_nether");};
+            case 455 -> pendingShot="10_nether_native_map.png";
+            case 465 -> pendingClientAction=MapShowcase::pressMClose;
+            case 470 -> finished = true;
         }
     }
 
+    private static void pressMOpen(){
+        var mc=Minecraft.getInstance();dev.ftb.mods.ftbchunks.client.FTBChunksClient.INSTANCE.keyPressed(mc,77,0,1,0);
+        if(!(mc.screen instanceof ScreenWrapper sw && sw.getGui() instanceof LargeMapScreen))throw new AssertionError("native M failed: "+mc.screen);
+    }
+    private static void pressMClose(){
+        var mc=Minecraft.getInstance();mc.screen.keyPressed(77,0,0);
+        if(mc.screen instanceof ScreenWrapper sw && sw.getGui() instanceof LargeMapScreen)throw new AssertionError("M did not close");
+    }
+    private static void assertDim(String want){var mc=Minecraft.getInstance();var m=(LargeMapScreen)((ScreenWrapper)mc.screen).getGui();if(!m.currentDimension().location().toString().equals(want))throw new AssertionError("wrong dim "+m.currentDimension());System.out.println("[MAP_VERIFY] "+want+" gui="+mc.options.guiScale().get()+" actualScale="+mc.getWindow().getGuiScale()+" player="+mc.player.blockPosition());}
+    private static void gui(int scale){var mc=Minecraft.getInstance();mc.options.guiScale().set(scale);mc.resizeDisplay();}
     private static void setMapView(double centerBlockX, double centerBlockZ, int targetZoom) {
         Minecraft mc = Minecraft.getInstance();
         LargeMapScreen map = null;

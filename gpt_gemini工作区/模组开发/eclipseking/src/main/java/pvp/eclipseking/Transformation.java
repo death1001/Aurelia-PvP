@@ -60,8 +60,8 @@ public final class Transformation {
         if (pending(p)) return "已变身或有待恢复记录";
         if (!p.isAlive() || p.isSpectator() || p.isRemoved() || p.isPassenger() || p.isSleeping())
             return "当前状态无法变身";
-        if (!p.level().noCollision(p,Guards.STANDING.makeBoundingBox(p.position())))
-            return "需要三格高的空地才能变身";
+        if (!p.level().noCollision(p,p.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(p.position())))
+            return "需要普通站立净空才能变身";
         if (p.containerMenu != p.inventoryMenu || !p.inventoryMenu.getCarried().isEmpty()
             || !p.inventoryMenu.getCraftSlots().isEmpty()) return "请先清空合成栏、光标并关闭容器";
         Inventory inv=p.getInventory();

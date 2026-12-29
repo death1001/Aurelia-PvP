@@ -20,9 +20,9 @@ public final class HudChannel {
  }
  static final Timers BLANK=new Timers(0,0,0,0,0,0);
  public record View(int role,UUID actor,UUID session,String dim,int phase,float hp,int max,int guard,int limit,int sun,
-   boolean exposed,boolean down,boolean ultReady,int remaining,long domainEnd,long impact,boolean danger,int bossBearing,int allies,int fastCdMask,int blockedMask,int recastMask,Timers clocks) {}
+   boolean exposed,boolean down,boolean ultReady,int remaining,long domainEnd,long impact,boolean danger,int bossBearing,int allies,int fastCdMask,int blockedMask,int recastMask,Timers clocks,long judgmentEnd) {}
  public record Frame(View view,long tick){}
- public static final View HIDDEN=new View(0,new UUID(0,0),new UUID(0,0),"",0,0,0,0,0,0,false,false,false,0,0,0,false,-1,0,0,0,0,BLANK);
+ public static final View HIDDEN=new View(0,new UUID(0,0),new UUID(0,0),"",0,0,0,0,0,0,false,false,false,0,0,0,false,-1,0,0,0,0,BLANK,0);
  private static volatile Frame client;
  public static Frame client(){return client;}
  public static void clear(){client=null;}
@@ -37,10 +37,10 @@ public final class HudChannel {
  static void write(Frame f,FriendlyByteBuf b){var v=f.view;b.writeByte(v.role);b.writeLong(f.tick);if(v.role==NONE)return;
   b.writeUUID(v.actor);b.writeUUID(v.session);b.writeUtf(v.dim);b.writeByte(v.phase);b.writeFloat(v.hp);
   b.writeVarInt(v.max);b.writeVarInt(v.guard);b.writeVarInt(v.limit);b.writeByte(v.sun);b.writeBoolean(v.exposed);b.writeBoolean(v.down);
-  b.writeBoolean(v.ultReady);b.writeVarInt(v.remaining);b.writeLong(v.domainEnd);b.writeLong(v.impact);b.writeBoolean(v.danger);b.writeByte(v.bossBearing);b.writeVarInt(v.allies);b.writeByte(v.fastCdMask);b.writeByte(v.blockedMask);b.writeByte(v.recastMask);if(v.role==KING)for(int i=0;i<6;i++)b.writeVarLong(v.clocks.at(i));}
+  b.writeBoolean(v.ultReady);b.writeVarInt(v.remaining);b.writeLong(v.domainEnd);b.writeLong(v.impact);b.writeBoolean(v.danger);b.writeByte(v.bossBearing);b.writeVarInt(v.allies);b.writeByte(v.fastCdMask);b.writeByte(v.blockedMask);b.writeByte(v.recastMask);if(v.role==KING)for(int i=0;i<6;i++)b.writeVarLong(v.clocks.at(i));b.writeVarLong(v.judgmentEnd); }
  static Frame read(FriendlyByteBuf b){int kind=b.readUnsignedByte();long t=b.readLong();if(kind==0)return new Frame(HIDDEN,t);
   if(kind!=1&&kind!=2)throw new IllegalArgumentException("HUD audience");return new Frame(new View(kind,b.readUUID(),b.readUUID(),b.readUtf(256),b.readUnsignedByte(),b.readFloat(),
-    b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readUnsignedByte(),b.readBoolean(),b.readBoolean(),b.readBoolean(),b.readVarInt(),b.readLong(),b.readLong(),b.readBoolean(),b.readByte(),b.readVarInt(),b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte(),kind==KING?new Timers(b.readVarLong(),b.readVarLong(),b.readVarLong(),b.readVarLong(),b.readVarLong(),b.readVarLong()):BLANK),t);}
+    b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readUnsignedByte(),b.readBoolean(),b.readBoolean(),b.readBoolean(),b.readVarInt(),b.readLong(),b.readLong(),b.readBoolean(),b.readByte(),b.readVarInt(),b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte(),kind==KING?new Timers(b.readVarLong(),b.readVarLong(),b.readVarLong(),b.readVarLong(),b.readVarLong(),b.readVarLong()):BLANK,b.readVarLong()),t);}
  static int bearing(double dx,double dz){return dx*dx+dz*dz<.01?-1:Math.floorMod((int)Math.round(Totality.bearing(dx,dz)/45),8);}
  static boolean eligible(ServerPlayer p){return p.isAlive()&&!p.isRemoved()&&!p.isSpectator()&&!p.isCreative();}
  static int role(boolean self,boolean current,boolean raid,boolean sameLevel,boolean eligible,int rel){
@@ -52,14 +52,16 @@ public final class HudChannel {
   var delta=c==null?null:viewer.position().subtract(c.origin);
   boolean danger=impact!=0&&delta!=null&&Totality.damage(delta.x,delta.y,delta.z,c.yaw)>0;
   int fast=0,blocked=0,recast=0;
-  if(role==KING)for(int i=0;i<6;i++){Regalia.Skill sk=Regalia.Skill.valueOf("QERFVG".substring(i,i+1));if(r.d.getInt("span"+sk)==sk.cd*4/5)fast|=1<<i;if(RoyalSkills.blocked(k,i+6)||i>=4&&(r.active("domain")||d!=null))blocked|=1<<i;if(RoyalSkills.canRecast(k,i+6))recast|=1<<i;}
+  if(role==KING)for(int i=0;i<6;i++){Regalia.Skill sk=Regalia.Skill.valueOf("QERFVG".substring(i,i+1));if(r.d.getInt("span"+sk)==sk.cd*4/5)fast|=1<<i;if(RoyalSkills.blocked(k,i+6)||i==5&&(r.active("domain")||d!=null))blocked|=1<<i;if(RoyalSkills.canRecast(k,i+6))recast|=1<<i;}
   Timers clocks=role!=KING?BLANK:new Timers(KingSync.ready(k,r,"Q"),KingSync.ready(k,r,"E"),KingSync.ready(k,r,"R"),KingSync.ready(k,r,"F"),KingSync.ready(k,r,"V"),KingSync.ready(k,r,"G"));
-  return new View(role,k.getUUID(),Halberd.session(k),k.level().dimension().location().toString(),r.phase(),r.hp(),r.max(),r.guard(),r.limit(),r.sun(),r.open(),r.down(),role==KING&&ultimate(k,r),remaining,
+    float[] outside=role==HUNTER?RaidLink.outsideVitals(k,viewer.getUUID()):null;
+  if(outside!=null)return new View(role,k.getUUID(),Halberd.session(k),k.level().dimension().location().toString(),r.phase(),outside[0],Math.round(outside[1]),r.guard(),r.limit(),r.sun(),r.open(),r.down(),false,remaining,0,0,false,-1,0,0,0,0,BLANK,0);
+  return new View(role,k.getUUID(),Halberd.session(k),k.level().dimension().location().toString(),r.phase(),k.getHealth(),Math.round(k.getMaxHealth()),r.guard(),r.limit(),r.sun(),r.open(),r.down(),role==KING&&ultimate(k,r),remaining,
    d==null?0:now+Math.max(0,300-RoyalSkills.age(k,d)),impact,danger,
-   role==HUNTER?bearing(k.getX()-viewer.getX(),k.getZ()-viewer.getZ()):-1,role==HUNTER?allies:0,fast,blocked,recast,clocks);}
+   role==HUNTER?bearing(k.getX()-viewer.getX(),k.getZ()-viewer.getZ()):-1,role==HUNTER?allies:0,fast,blocked,recast,clocks,RaidLink.judgmentWarning(k));}
  // pvpbattle 1.2.1 has no public offline roster iterator. Read only the two stable, mod-owned ledger fields.
  // If that integration changes, fail closed for membership and mark unverified counts unavailable.
- private static final class Ledger{
+ static final class Ledger{
   static final java.lang.reflect.Field off=field("DISCONNECTED_AT"),out=field("ELIMINATED");
   static java.lang.reflect.Field field(String n){try{var f=pvp.pvpbattle.BattleManager.class.getDeclaredField(n);return f.trySetAccessible()?f:null;}catch(ReflectiveOperationException|RuntimeException ex){return null;}}
   static Set<?> eliminated(){try{return out==null?null:(Set<?>)out.get(null);}catch(ReflectiveOperationException e){return null;}}

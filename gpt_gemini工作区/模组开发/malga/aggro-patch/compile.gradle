@@ -1,0 +1,9 @@
+beforeProject { p ->
+  p.plugins.withId('java') {
+    p.layout.buildDirectory.set(p.file('build/aggro-compile'))
+  }
+  p.afterEvaluate {
+    p.sourceSets.main.java.setSrcDirs([p.file('build/aggro-source/java')])
+    p.tasks.jar.archiveClassifier.set('aggro-isolated')
+  }
+}

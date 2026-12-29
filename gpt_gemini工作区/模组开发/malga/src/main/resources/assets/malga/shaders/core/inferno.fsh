@@ -38,9 +38,14 @@ void main(){
         float a=atan(p.z,p.x);
         vec2 q=vec2(cos(a+r*4.-t),sin(a+r*4.-t))*r;
         float turbulence=texture(Sampler0,fract(q*1.8+t*.12)).r;
+        float fissure=abs(fract((a+1.25*r+t*.26)*3.8197186)-.5);
+        float vein=1.-smoothstep(.006,.062,abs(fissure-.22+.14*sin(r*39.+t*6.)));
+        float swirl=sin(a*7.+r*21.-t*9.+turbulence*6.);
         float stream=sin(47.*r+4.*a-t*8.+turbulence*9.);
         float flare=pow(max(0.,stream),3.)*smoothstep(.23,.95,r);
         vec3 c=mix(vec3(.02,.003,.033),vec3(.48,.033,.007),r*r)+vec3(.67,.19,.023)*flare;
+        c+=vec3(.46,.064,.018)*vein*smoothstep(.35,.94,r);
+        c+=vec3(.27,.035,.32)*max(0.,swirl)*(1.-r);
         c+=vec3(1.,.43,.08)*smoothstep(.89,1.,r);
         fragColor=vec4(c,opacity);
     }else if(kind.x>.5){
@@ -59,6 +64,7 @@ void main(){
         rock+=vec3(.48,.034,.005)*warm*glow;
         rock+=vec3(1.,.36+.31*burn,.018)*hot*glow;
         rock+=vec3(.46,.064,.009)*burn*max(0.,-p.y)*g;
+        rock+=vec3(.86,.23,.018)*(1.-smoothstep(.005,.095,Rim-p.y));
         fragColor=vec4(rock,opacity*eyeFade);
     }
 }

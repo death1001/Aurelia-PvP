@@ -6,8 +6,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -55,8 +53,6 @@ public final class ThanosAbilities {
     private static final UUID HEALTH_MOD_UUID = UUID.fromString("9c4f1e2a-52c9-4e8b-a123-202612250020");
     private static final UUID DAMAGE_MOD_UUID = UUID.fromString("9c4f1e2a-52c9-4e8b-a123-202612250021");
 
-    private static final EntityDimensions THANOS_STANDING = EntityDimensions.scalable(1.2F, 3.0F);
-    private static final EntityDimensions THANOS_CROUCHING = EntityDimensions.scalable(1.2F, 2.3F);
 
     private static final DustParticleOptions TIME_GREEN =
             new DustParticleOptions(new Vector3f(0.28F, 0.96F, 0.48F), 1.2F);
@@ -67,6 +63,7 @@ public final class ThanosAbilities {
     private static final Map<UUID, Long> UNTRANSFORM_END = new HashMap<>();
     private static final Map<UUID, Integer> ACTION_SEQ = new HashMap<>();
     private static final Map<UUID, Long> LAST_ATTACK_TICK = new HashMap<>();
+    private static final Map<UUID,Long> PUNCH_TICK=new HashMap<>();
     private static final Map<UUID, Long> SNAP_BURST_TICK = new HashMap<>();
     private static final Map<UUID, BeamSession> ACTIVE_BEAMS = new HashMap<>();
 
@@ -90,6 +87,7 @@ public final class ThanosAbilities {
         UNTRANSFORM_END.clear();
         ACTION_SEQ.clear();
         LAST_ATTACK_TICK.clear();
+        PUNCH_TICK.clear();
         SNAP_BURST_TICK.clear();
         ACTIVE_BEAMS.clear();
     }
@@ -104,7 +102,7 @@ public final class ThanosAbilities {
         return Boolean.TRUE.equals(val);
     }
 
-    /** 变身期间及 1 秒解除过渡期间都处于绝对武器锁定状态。 */
+    /** 旧 API 名称；仅标识变身/解除过渡会话，不表示持武器被禁。 */
     public static boolean isWeaponLocked(Player p) {
         if (p == null) return false;
         if (!p.level().isClientSide) {
@@ -153,8 +151,10 @@ public final class ThanosAbilities {
         LOCKED_SLOTS.remove(id);
         UNTRANSFORM_END.remove(id);
         LAST_ATTACK_TICK.remove(id);
+        PUNCH_TICK.remove(id);
         SNAP_BURST_TICK.remove(id);
         ACTIVE_BEAMS.remove(id);
+        endWard(p);
         p.removeTag(SkillCooldowns.TAG_TRANSFORMED);
 
         removeMorphAttributes(p);
@@ -166,15 +166,16 @@ public final class ThanosAbilities {
         }
     }
 
-    /** 玩家使用当前会话的变身器发起主动解除：进入 1 秒不可切武器的还原过渡。 */
-    public static void requestUntransform(ServerPlayer p) {
+    /** 玩家使用当前会话的变身器发起主动解除：进入 1 秒的战甲还原过渡。 */
+    public static void requestUntransform(ServerPlayer p) { requestUntransform(p, net.minecraft.world.InteractionHand.MAIN_HAND); }
+
+    public static void requestUntransform(ServerPlayer p, net.minecraft.world.InteractionHand hand) {
         UUID id = p.getUUID();
         if (!TRANSFORMED.contains(id) || !p.isAlive() || p.isSpectator()) return;
-        var device = p.getMainHandItem();
+        var device = p.getItemInHand(hand);
         UUID token = SESSIONS.get(id);
-        if (!ThanosMorphStorage.isSessionMorpher(device) || token == null
-                || !token.equals(device.getTag().getUUID(ThanosMorphStorage.TOKEN))
-                || getLockedSlot(p) != p.getInventory().selected || !ThanosMorphStorage.valid(p, token)) return;
+        if (!device.is(ThanosMod.MORPHER.get()) || device.getCount() != 1
+                || ThanosMorphStorage.isSessionMorpher(device) || !ThanosMorphStorage.valid(p, token)) return;
         if (SNAP_BURST_TICK.containsKey(id)) {
             p.displayClientMessage(Component.literal("§6打响指蓄力期间无法打断解除！"), true);
             return;
@@ -184,7 +185,7 @@ public final class ThanosAbilities {
         ACTIVE_BEAMS.remove(id);
         long end = p.serverLevel().getGameTime() + SkillCooldowns.UNTRANSFORM_TRANSITION;
         UNTRANSFORM_END.put(id, end);
-        p.displayClientMessage(Component.literal("§e正在解除宝石形态（1 秒还原过渡，期间保持锁定）..."), true);
+        p.displayClientMessage(Component.literal("§e正在解除宝石形态（1 秒后还原战甲）..."), true);
         broadcastState(p, ThanosStatePacket.ACTION_NONE, 0, false);
     }
 
@@ -213,7 +214,7 @@ public final class ThanosAbilities {
 
     public static void startBeamSession(ServerPlayer p) {
         long now = p.serverLevel().getGameTime();
-        ACTIVE_BEAMS.put(p.getUUID(), new BeamSession(now + SkillCooldowns.BEAM_DURATION, now));
+        ACTIVE_BEAMS.put(p.getUUID(), new BeamSession(now + SkillCooldowns.BEAM_DURATION, now+4));
         broadcastState(p, ThanosStatePacket.ACTION_BEAM, SkillCooldowns.BEAM_DURATION, true);
     }
 
@@ -261,10 +262,8 @@ public final class ThanosAbilities {
         switch (slot) {
             case 0 -> { // V: 力量宝石（5s CD，命中后写入冷却）
                 if (data.getLong(SkillCooldowns.NBT_POWER_CD) > now) return;
-                boolean hit = ThanosSkillActions.castPowerStone(p);
-                if (hit) {
-                    data.putLong(SkillCooldowns.NBT_POWER_CD, now + SkillCooldowns.POWER_TICKS);
-                }
+                if(PUNCH_TICK.putIfAbsent(p.getUUID(),now+3)!=null)return;
+                ThanosSkillActions.preparePower(p);
             }
             case 1 -> { // B: 空间宝石（5s CD）
                 if (data.getLong(SkillCooldowns.NBT_SPACE_CD) > now) return;
@@ -272,7 +271,7 @@ public final class ThanosAbilities {
                     data.putLong(SkillCooldowns.NBT_SPACE_CD, now + SkillCooldowns.SPACE_TICKS);
                 }
             }
-            case 2 -> { // R: 时间宝石（10s 预知，消耗后开始 10s CD）
+            case 2 -> { // R: 时间宝石（4s 预知，触发或过期后开始 9s CD）
                 if (data.getLong(SkillCooldowns.NBT_TIME_BUFF) > now) {
                     p.displayClientMessage(Component.literal("§a时间宝石【预知】状态已激活！"), true);
                     return;
@@ -292,7 +291,7 @@ public final class ThanosAbilities {
         var data = p.getPersistentData();
 
         switch (slot) {
-            case ThanosCastExtraPacket.SLOT_REALITY -> { // Z: 现实宝石（20s CD）
+            case ThanosCastExtraPacket.SLOT_REALITY -> { // Z: 现实宝石（16s CD）
                 long cd = data.getLong(SkillCooldowns.NBT_REALITY_CD);
                 if (cd > now) {
                     notifyCooldown(p, "现实宝石", cd - now);
@@ -301,7 +300,7 @@ public final class ThanosAbilities {
                 data.putLong(SkillCooldowns.NBT_REALITY_CD, now + SkillCooldowns.REALITY_TICKS);
                 ThanosSkillActions.castRealityStone(p);
             }
-            case ThanosCastExtraPacket.SLOT_BEAM -> { // X: 六宝石射线（30s CD，持续 5s）
+            case ThanosCastExtraPacket.SLOT_BEAM -> { // X: 六宝石射线（18s CD，预警4t后持续50t）
                 if (ACTIVE_BEAMS.containsKey(p.getUUID())) return;
                 long cd = data.getLong(SkillCooldowns.NBT_BEAM_CD);
                 if (cd > now) {
@@ -311,7 +310,7 @@ public final class ThanosAbilities {
                 data.putLong(SkillCooldowns.NBT_BEAM_CD, now + SkillCooldowns.BEAM_TICKS);
                 ThanosSkillActions.castSixStoneBeam(p);
             }
-            case ThanosCastExtraPacket.SLOT_SNAP -> { // C: 打响指（5 分钟 CD，1 秒不可打断前摇）
+            case ThanosCastExtraPacket.SLOT_SNAP -> { // C: 打响指（50s CD，0.5s 前摇）
                 long cd = data.getLong(SkillCooldowns.NBT_SNAP_CD);
                 if (cd > now) {
                     long sec = (cd - now + 19L) / 20L;
@@ -328,7 +327,7 @@ public final class ThanosAbilities {
 
     private static boolean canCastSkill(ServerPlayer p) {
         UUID id = p.getUUID();
-        if (!TRANSFORMED.contains(id) || UNTRANSFORM_END.containsKey(id)) return false;
+        if (!p.isAlive() || p.isSpectator() || !TRANSFORMED.contains(id) || UNTRANSFORM_END.containsKey(id)) return false;
         if (SNAP_BURST_TICK.containsKey(id)) return false; // 响指前摇不可打断
         UUID token = SESSIONS.get(id);
         if (!ThanosMorphStorage.valid(p, token)) {
@@ -352,11 +351,26 @@ public final class ThanosAbilities {
                     HEALTH_MOD_UUID, "Thanos max health", 20.0D, AttributeModifier.Operation.ADDITION));
             p.setHealth(Math.min(p.getMaxHealth(), p.getHealth() + 20.0F));
         }
-        // 原版空手基础攻击力为 1.0，加 7.0 后稳定达到文档规定的空手基础 8 点伤害
+        syncHandDamage(p);
+    }
+
+    private static void syncHandDamage(ServerPlayer p) {
         AttributeInstance atk = p.getAttribute(Attributes.ATTACK_DAMAGE);
-        if (atk != null && atk.getModifier(DAMAGE_MOD_UUID) == null) {
+        if (atk == null) return;
+        boolean unarmed = p.getMainHandItem().isEmpty() || p.getMainHandItem().is(ThanosMod.MORPHER.get());
+        if (!unarmed) {
+            if (atk.getModifier(DAMAGE_MOD_UUID) != null) atk.removeModifier(DAMAGE_MOD_UUID);
+        } else if (atk.getModifier(DAMAGE_MOD_UUID) == null) {
             atk.addTransientModifier(new AttributeModifier(
                     DAMAGE_MOD_UUID, "Thanos bare hand damage", 7.0D, AttributeModifier.Operation.ADDITION));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onMainHandChanged(net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent event) {
+        if (event.getSlot() == net.minecraft.world.entity.EquipmentSlot.MAINHAND
+                && event.getEntity() instanceof ServerPlayer sp && TRANSFORMED.contains(sp.getUUID())) {
+            syncHandDamage(sp);
         }
     }
 
@@ -405,19 +419,7 @@ public final class ThanosAbilities {
 
     // ---------- Forge 事件监听 ----------
 
-    @SubscribeEvent
-    public static void onEntitySize(EntityEvent.Size event) {
-        if (!(event.getEntity() instanceof Player p)) return;
-        if (!isTransformed(p)) return;
-        Pose pose = event.getPose();
-        if (pose == Pose.STANDING) {
-            event.setNewSize(THANOS_STANDING);
-            event.setNewEyeHeight(2.65F);
-        } else if (pose == Pose.CROUCHING) {
-            event.setNewSize(THANOS_CROUCHING);
-            event.setNewEyeHeight(2.05F);
-        }
-    }
+    // Player geometry is rendered at ordinary player scale; use vanilla pose dimensions and eye height.
 
     @SubscribeEvent
     public static void onStartTracking(PlayerEvent.StartTracking event) {
@@ -430,17 +432,31 @@ public final class ThanosAbilities {
         }
     }
 
-    @SubscribeEvent(priority = EventPriority.NORMAL)
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onPlayerAttack(AttackEntityEvent event) {
         if (event.isCanceled()) return;
         if (event.getEntity() instanceof ServerPlayer sp && TRANSFORMED.contains(sp.getUUID())) {
-            triggerAttackAnim(sp);
+            syncHandDamage(sp);
+            if (sp.getMainHandItem().isEmpty() || sp.getMainHandItem().is(ThanosMod.MORPHER.get())) triggerAttackAnim(sp);
         }
     }
 
-    /** 技能 3｜时间宝石（R 键）：监听受击事件，完全躲避下一次伤害并立即消耗状态进入 10 秒冷却。 */
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onLivingAttack(LivingAttackEvent event) {
+    /** 技能 3｜时间宝石（R 键）：监听受击事件，完全躲避下一次伤害并立即消耗状态进入 9 秒冷却。 */
+    private static void endWard(ServerPlayer p){
+        var data=p.getPersistentData(); if(data.getLong(SkillCooldowns.NBT_TIME_BUFF)>0){
+            data.remove(SkillCooldowns.NBT_TIME_BUFF);
+            data.putLong(SkillCooldowns.NBT_TIME_CD,p.serverLevel().getGameTime()+SkillCooldowns.TIME_CD_TICKS);
+        }
+    }
+    @SubscribeEvent
+    public static void skillDimension(PlayerEvent.PlayerChangedDimensionEvent event){
+        if(event.getEntity() instanceof ServerPlayer p){
+            var id=p.getUUID(); ACTIVE_BEAMS.remove(id); SNAP_BURST_TICK.remove(id); PUNCH_TICK.remove(id);endWard(p);
+            if(isTransformed(p)){syncClassSkills(p);broadcastState(p,ThanosStatePacket.ACTION_NONE,0,false);}
+        }
+    }
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onLivingAttack(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer sp)) return;
         if (!TRANSFORMED.contains(sp.getUUID())) return;
         if (event.getAmount() <= 0.0F || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
@@ -452,10 +468,7 @@ public final class ThanosAbilities {
             data.putLong(SkillCooldowns.NBT_TIME_BUFF, 0L);
             data.putLong(SkillCooldowns.NBT_TIME_CD, now + SkillCooldowns.TIME_CD_TICKS);
 
-            sp.serverLevel().playSound(null, sp.blockPosition(), ThanosMod.SOUND_TIME_DODGE.get(),
-                    SoundSource.PLAYERS, 1.3F, 1.05F);
-            ThanosVfxPacket.sendToTracking(sp.serverLevel(), sp.position(),
-                    ThanosVfxPacket.TYPE_TIME_DODGE, 2.5F, sp.getLookAngle());
+            ThanosSkillActions.counter(sp);
             sp.displayClientMessage(Component.literal("§a【时间宝石】预知未来，完全闪避了本次伤害！"), true);
             syncClassSkills(sp);
             broadcastState(sp, ThanosStatePacket.ACTION_NONE, 0, false);
@@ -475,8 +488,7 @@ public final class ThanosAbilities {
         // 1 秒解除还原过渡到期检查
         Long untransEnd = UNTRANSFORM_END.get(id);
         if (untransEnd != null) {
-            int lockedSlot = LOCKED_SLOTS.getOrDefault(id, 0);
-            ThanosMorphStorage.keepHandsClearSafe(sp, lockedSlot, SESSIONS.get(id));
+            syncHandDamage(sp);
             if (now >= untransEnd) {
                 ThanosMorphStorage.completeStopAndRestore(sp);
                 sp.sendSystemMessage(Component.literal("§e已解除灭霸宝石形态，原物品与职业技能已还原。"));
@@ -490,8 +502,7 @@ public final class ThanosAbilities {
             return;
         }
 
-        int lockedSlot = LOCKED_SLOTS.getOrDefault(id, 0);
-        ThanosMorphStorage.keepHandsClearSafe(sp, lockedSlot, SESSIONS.get(id));
+        syncHandDamage(sp);
 
         // 时间宝石预知状态到期自动结算与绿光残影粒子
         var data = sp.getPersistentData();
@@ -509,6 +520,15 @@ public final class ThanosAbilities {
         }
 
         // 六宝石射线（X 键）：持续 5 秒、每 tick 随玩家视角转向、每 0.5 秒结算 6 点伤害（单目标最多 5 次）
+        Long due=PUNCH_TICK.get(id);
+        if(due!=null && now>=due){
+            PUNCH_TICK.remove(id);
+            if(sp.isAlive() && !sp.isSpectator()){
+                boolean hit=ThanosSkillActions.castPowerStone(sp);
+                data.putLong(SkillCooldowns.NBT_POWER_CD,now+(hit?SkillCooldowns.POWER_TICKS:12));
+                syncClassSkills(sp);
+            }
+        }
         BeamSession beam = ACTIVE_BEAMS.get(id);
         if (beam != null) {
             if (now >= beam.endTick) {

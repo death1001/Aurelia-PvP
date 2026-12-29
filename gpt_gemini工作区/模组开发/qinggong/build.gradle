@@ -1,5 +1,5 @@
 plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
-version = '1.0.0'
+version = '1.1.0'
 group = 'pvp'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 minecraft { mappings channel: 'official', version: '1.20.1' }
@@ -10,3 +10,5 @@ dependencies {
 tasks.withType(JavaCompile).configureEach { options.encoding='UTF-8' }
 jar.finalizedBy('reobfJar')
 if (project.hasProperty('probe')) sourceSets.main.java.srcDir('probe')
+
+if (project.hasProperty('airQa')) { sourceSets.main.java.srcDir 'src/airqa/java'; jar.archiveClassifier = 'airqa' }

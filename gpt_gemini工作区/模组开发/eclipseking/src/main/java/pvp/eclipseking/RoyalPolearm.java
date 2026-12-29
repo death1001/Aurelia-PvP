@@ -33,6 +33,15 @@ public final class RoyalPolearm {
             e.getTypeEntry().put(new net.minecraft.resources.ResourceLocation(EclipseKing.ID,"royal_spear"),item->{
                 var b=(yesman.epicfight.world.capabilities.item.WeaponCapability.Builder)
                     yesman.epicfight.world.capabilities.item.WeaponCapabilityPresets.SPEAR.apply(item);
+                // The stock spear has only two ground normals. Use the complete native double-handed
+                // longsword cutting chain for this bladed halberd, retaining SPEAR collider/style,
+                // dash, aerial and mounting clips. The last two entries are dash and air, not combo hits.
+                b.newStyleCombo(yesman.epicfight.world.capabilities.item.CapabilityItem.Styles.TWO_HAND,
+                    yesman.epicfight.gameasset.Animations.LONGSWORD_AUTO1,
+                    yesman.epicfight.gameasset.Animations.LONGSWORD_AUTO2,
+                    yesman.epicfight.gameasset.Animations.LONGSWORD_AUTO3,
+                    yesman.epicfight.gameasset.Animations.SPEAR_DASH,
+                    yesman.epicfight.gameasset.Animations.SPEAR_TWOHAND_AIR_SLASH);
                 b.innateSkill(yesman.epicfight.world.capabilities.item.CapabilityItem.Styles.ONE_HAND,s->null);
                 b.innateSkill(yesman.epicfight.world.capabilities.item.CapabilityItem.Styles.TWO_HAND,s->null);
                 b.innateSkill(yesman.epicfight.world.capabilities.item.CapabilityItem.Styles.COMMON,s->null);

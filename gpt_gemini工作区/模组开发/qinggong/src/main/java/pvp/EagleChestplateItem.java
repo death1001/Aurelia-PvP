@@ -78,7 +78,7 @@ public final class EagleChestplateItem extends ArmorItem {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("穿戴效果：滞空按空格触发 1 段轻功抛物线跃进").withStyle(ChatFormatting.AQUA));
+        tooltip.add(Component.literal("穿戴效果：滞空按空格触发 1 段轻功抛物线跃进（每次 4 点耐力）").withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.literal("轻功落地：由轻功起跳的当次落地免疫摔落伤害").withStyle(ChatFormatting.GREEN));
         tooltip.add(Component.literal("防御等同钻石胸甲，可附魔（脱下即失效）").withStyle(ChatFormatting.GRAY));
         super.appendHoverText(stack, level, tooltip, flag);

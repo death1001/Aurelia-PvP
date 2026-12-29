@@ -14,6 +14,12 @@ public final class RaidLink {
         return server!=null && server.isSameThread() && Bridges.match()?BattleManager.raidRelation(a,b):0;
     }
 
+    public static int combatRelation(UUID a,UUID b){int relation=relation(a,b);return relation!=0&&BattleManager.judgmentSplit(a,b)?1:relation;}
+    static boolean split(ServerPlayer a,ServerPlayer b){return Bridges.match()&&BattleManager.judgmentSplit(a.getUUID(),b.getUUID());}
+    static float[] outsideVitals(ServerPlayer p,UUID viewer){return Bridges.match()?BattleManager.judgmentOutsideVitals(p,viewer):null;}
+    static float judgmentHealth(ServerPlayer p,float hp){return BattleManager.judgmentHealth(p,hp);}
+    static boolean judgmentDamage(ServerPlayer p,net.minecraft.world.damagesource.DamageSource src,float lost){return BattleManager.judgmentDamage(p,src,lost);}
+    static long judgmentWarning(ServerPlayer p){return Bridges.match()?BattleManager.judgmentWarning(p):0;}
     static boolean marked(ServerPlayer p) {
         return p.getPersistentData().getCompound(Transformation.KEY).hasUUID("raid");
     }

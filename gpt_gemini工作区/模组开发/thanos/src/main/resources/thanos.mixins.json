@@ -6,11 +6,7 @@
   "mixins": [
     "MenuMixin",
     "InventoryHandlerMixin",
-    "InventoryPickupMixin",
     "CreativeMixin"
-  ],
-  "client": [
-    "HotbarLockMixin"
   ],
   "injectors": {
     "defaultRequire": 1

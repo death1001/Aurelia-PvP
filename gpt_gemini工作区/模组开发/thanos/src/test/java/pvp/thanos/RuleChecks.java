@@ -73,6 +73,27 @@ public final class RuleChecks {
             checkExists("assets/thanos/effeks/Texture/" + tex + ".png");
         }
 
+        // Decode adjacent frames from a single buffer: old NPC messages and player-only owner IDs.
+        for (int id = 1; id <= 27; id++) {
+            if (id > 8 && id < 16) continue;
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            try {
+                int owner = id >= 16 ? 19_876_543 : -1;
+                var fx = new pvp.thanos.network.ThanosVfxPacket(id, 0.5, -7, 3, 6.25, 7.5, 8.125, .25f, 13, owner, true);
+                for (int i = 0; i < 2; i++) pvp.thanos.network.ThanosVfxPacket.encode(fx, buf);
+                for (int i = 0; i < 2; i++) check(fx.equals(pvp.thanos.network.ThanosVfxPacket.decode(buf)), "FX route/owner round trip " + id);
+                check(buf.readableBytes() == 0, "FX packet frame consumed " + id);
+            } finally { buf.release(); }
+        }
+        var routes=readJson("data/thanos/tags/items/owns_weapon_keys.json").getAsJsonArray("values");
+        java.util.Set<String> seen=new java.util.HashSet<>();
+        for (var route:routes) {
+            var entry=route.getAsJsonObject();
+            check(!entry.get("required").getAsBoolean() && seen.add(entry.get("id").getAsString()), "optional unique weapon");
+        }
+        check(seen.containsAll(List.of("guandao:guandao","starbolt:starbolt_crossbow","excalibur:excalibur")), "weapon skill ownership");
+        checkExists("assets/thanos/textures/effect/player_gem_facet.png");
+        System.out.println("Player effects: 20 network variants, full-width caster IDs, consecutive-frame checks; weapon ownership data valid.");
         System.out.println("Thanos RuleChecks PASSED (8 animations, 15 textures, 8 sounds, 5 Effekseer 1.70e effects).");
     }
 

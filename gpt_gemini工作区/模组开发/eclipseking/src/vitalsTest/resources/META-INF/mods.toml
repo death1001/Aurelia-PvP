@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="QA only"
+[[mods]]
+modId="crownvitalswitness"
+version="1.0"
+displayName="Isolated crown vitality acceptance"
