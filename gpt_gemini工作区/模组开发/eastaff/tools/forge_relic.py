@@ -48,8 +48,8 @@ def pose(values):
        'Head':frame(rot(1,-yaw*.66)@rot(0,-pitch*.45),(0,.4,0))}
     for sign,key in [(1,'R'),(-1,'L')]:
         bend=math.degrees(math.acos(1-depth/.76))
-        d['Thigh_'+key]=frame(rot(0,180-bend)@rot(2,sign*8),(.125*sign,0,0))
-        d['Leg_'+key]=frame(rot(0,2*bend),(0,.375,0))
+        d['Thigh_'+key]=frame(rot(0,180+bend)@rot(2,sign*8),(.125*sign,0,0))
+        d['Leg_'+key]=frame(rot(0,-2*bend),(0,.375,0))
         sh=np.array([sign*.37,-.12,0])
         shoulder=aim(sh,sign)
         d['Shoulder_'+key]=frame(shoulder,(0,.4,0))

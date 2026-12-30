@@ -26,7 +26,7 @@ final class WeaponBridge {
     private static final Map<String, Optional<Field>> FIELDS = new HashMap<>();
     private static final Map<String, Optional<Method>> METHODS = new HashMap<>();
     private static final Map<String,String> OVERLAYS = Map.of(
-        "guandao","guandao_skills", "excalibur","saber_skills", "eastaff","ea_skills",
+        "thegaze","gaze_skills","guandao","guandao_skills", "excalibur","saber_skills", "eastaff","ea_skills",
         "crescentbow","crescentbow_hud","lumenstaff","piercer_skills","starbolt","starbolt_hud",
         "alexweapon","alexweapon_skills","swordmagic","skills","captainamerica","captainamerica_shield_hud");
 
@@ -38,10 +38,11 @@ final class WeaponBridge {
 
     static SkillBridge.Track read(Minecraft mc) {
         if(mc==null||mc.player==null||!mc.player.isAlive()||mc.player.isSpectator()) return null;
-        for(String id:List.of("guandao","excalibur","eastaff","crescentbow","lumenstaff","starbolt","alexweapon","captainamerica","swordmagic")){
+        for(String id:List.of("thegaze","guandao","excalibur","eastaff","crescentbow","lumenstaff","starbolt","alexweapon","captainamerica","swordmagic")){
             if(!ModList.get().isLoaded(id))continue;
             try {
                 SkillBridge.Track track=switch(id){
+                    case "thegaze" -> direct(mc,id,"abyss.GazeSkills","holding","abyss.Sigils","abyss.Sigils","cds","total",new String[]{"凝视之眼","无处遁形","天穹凝视"});
                     case "guandao" -> direct(mc,id,"pvp.guandao.Saber","holding","pvp.guandao.client.Client","pvp.guandao.client.Client","cds","total",new String[]{"青龙摆尾","单刀赴会","青龙断岳"});
                     case "excalibur" -> direct(mc,id,"pvp.excalibur.Saber","holding","pvp.excalibur.client.Client","pvp.excalibur.client.Client","cds","total",new String[]{"风王铁槌","阿瓦隆","誓约光波"});
                     case "eastaff" -> direct(mc,id,"pvp.eastaff.Ea","holding","pvp.eastaff.client.Client","pvp.eastaff.client.Client","cds","total",new String[]{"裂界","天之锁","王之财宝"});

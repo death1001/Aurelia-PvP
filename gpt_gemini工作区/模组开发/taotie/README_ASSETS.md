@@ -9,7 +9,7 @@
 | 资源类型 | 注册 ID | 目标路径 | 说明 |
 |---|---|---|---|
 | 变身器物品 | `taotie:taotie_morpher` | `models/item/taotie_morpher.json` + `textures/item/taotie_morpher.png` | 魔武饕餮核心/徽记造型 |
-| 自带武器 | `taotie:inferno_claw` | `models/item/inferno_claw.json` + `textures/item/inferno_claw.png` | 炼狱爪（建议 3D 自定义手持拳套/利爪模型） |
+| 自带武器 | `taotie:inferno_claw` | `models/item/inferno_claw.json` + `textures/item/inferno_claw.png` | 炼狱爪：148 件原有几何，沿前臂伸出；主手持爪、副手空闲时显示双爪 |
 | 战甲物品图标 | `taotie:taotie_{helmet,chestplate,leggings,boots}` | `models/item/taotie_*.json` + `textures/item/taotie_*.png` | 4 件绑定战甲物品栏图标 |
 | 战甲穿戴模型/贴图 | `TaotieMod.TaotieArmorItem` | `textures/models/armor/taotie_layer_{1,2}.png`（或替换为 GeckoLib 3D 战甲渲染器） | 暗黑魔焰 + 饕餮兽首风格 |
 | 剑气波实体渲染 | `taotie:claw_wave` | `TaotieClient.ModBusEvents.registerRenderers` | 当前为 `NoopRenderer`，可替换为 3D 暗红爪气模型渲染器 |
@@ -57,3 +57,9 @@
 ```
 
 生成的混淆后 JAR 位于 `build/libs/taotie-1.1.0.jar`，客户端和服务端均用此文件替换原 1.0.0（`mods/` 不可并存两份饕餮），并按需将 `taotie:taotie_morpher` 加入 `config/pvploot/pools/{rare,legendary}.json` 的 `[5. 变身器]` 分组即可。
+
+### 炼狱爪的双手显示与验收
+- 只有一件真实的绑定物品。副手空闲时客户端借用主手模型；副手有真实物品时优先显示该物品。不写副手槽、不发包、不注册第二件武器，无额外伤害或技能。
+- 普通第三人称使用玩家持物层；史诗战斗用各自的左/右 tool joint，攻击时双爪不会共用一个骨骼。仅此物品使用 Epic Fight 的第一人称原版显示开关，避免长爪在原生垂臂动作中掉出屏幕。物品栏、地面及展示框的变换独立于手持。
+- 实测：以 -PtaotieVfxShowcase 构建**测试 JAR**，使用仓库 tools/vfx/vfx_ingame_launch.py，携带 --dual-graphics --replace-prefix photon- --extra-jvm=-Dtaotie.qa.claws=true。不要在正式存档执行。每张截图日志须显示 main=1 inferno_claw；涉及真实副手的截图应为 torch，其余为 air。正式 JAR 不应含测试探针。
+- 2026-12-29：旧正式包实机复现为单爪、尖端沿右臂反指肩膀。修复包在无光影 Fancy/Fabulous 两档均通过普通/战斗第一和第三人称、拳击关键帧、跑步，以及副手火把优先显示；服务端清点爪子始终仅 1 件。735 条回归和 57 个素材校验通过。未做双真人异地高延迟测试。

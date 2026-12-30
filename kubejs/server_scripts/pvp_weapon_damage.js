@@ -16,6 +16,9 @@ var SoundEventsClass = Java.loadClass('net.minecraft.sounds.SoundEvents');
 var SoundSourceClass = Java.loadClass('net.minecraft.sounds.SoundSource');
 var UUIDClass = Java.loadClass('java.util.UUID');
 
+var GazeDamageContextClass = null;
+try { GazeDamageContextClass = Java.loadClass('abyss.GazeDamageContext'); } catch (ignored) {}
+
 var PlayerStatsAPIClass = null;
 try {
     PlayerStatsAPIClass = Java.loadClass('pvp.playerstats.PlayerStatsAPI');
@@ -394,6 +397,12 @@ global.aureliaOnMarkedEffect = function (event) {
 };
 
 function resolveGazeStrikeAttacker(target) {
+    // Gaze 1.2 C scopes the real caster to this single synchronous 14-HP damage event.
+    // Retain the old right-use heuristic for older Gaze versions; neither Z/X nor the 3.5 judgment enters this path.
+    if (GazeDamageContextClass != null) {
+        var scopedCaster = GazeDamageContextClass.skyOwner(target);
+        if (scopedCaster) return scopedCaster;
+    }
     var dim = String(target.level.dimension);
     var nowTick = Number(target.level.getTime());
     var targetUuid = String(target.uuid);
@@ -459,6 +468,11 @@ global.aureliaOnWeaponHurt = function (event) {
             weaponCategory = 'staves';
             isGazeDelayedStrike = true;
         }
+    }
+    // 凝视瞬发 Z/X：显式标记只在当次同步伤害回调有效，避免克隆包装实体身份导致归属丢失。
+    else if (String(source.getType()) === 'indirectMagic' && GazeDamageContextClass != null && GazeDamageContextClass.skillOwner(target) != null) {
+        attackerPlayer = GazeDamageContextClass.skillOwner(target);
+        weaponCategory = 'staves';
     }
     // 路径 2：投射物与召唤物（弓箭、弩箭、三叉戟、具有 getOwner 的召唤物）
     else if (

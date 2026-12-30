@@ -15,6 +15,8 @@ import net.minecraftforge.registries.*;
 @Mod(Ea.ID)
 public final class Ea {
     public static final String ID="eastaff";
+    static final DeferredRegister<net.minecraft.world.entity.EntityType<?>> ENTITIES=DeferredRegister.create(ForgeRegistries.ENTITY_TYPES,ID);
+    public static final RegistryObject<net.minecraft.world.entity.EntityType<GateSword>> SWORD=ENTITIES.register("gate_sword",()->net.minecraft.world.entity.EntityType.Builder.<GateSword>of(GateSword::new,net.minecraft.world.entity.MobCategory.MISC).sized(.16f,.16f).clientTrackingRange(6).updateInterval(1).noSave().noSummon().build("eastaff:gate_sword"));
     private static final DeferredRegister<Item> ITEMS=DeferredRegister.create(ForgeRegistries.ITEMS,ID);
     private static final DeferredRegister<SoundEvent> SOUNDS=DeferredRegister.create(ForgeRegistries.SOUND_EVENTS,ID);
     public static final RegistryObject<Item> STAFF=ITEMS.register("ea",()->new SwordItem(Tiers.DIAMOND,4,-2.6f,new Item.Properties().setNoRepair().rarity(Rarity.EPIC)){
@@ -27,7 +29,7 @@ public final class Ea {
     public static final RegistryObject<SoundEvent> REQUIEM=voice("requiem");
     private static RegistryObject<SoundEvent> voice(String path){return SOUNDS.register(path,()->SoundEvent.createVariableRangeEvent(new ResourceLocation(ID,path)));}
     public static boolean holding(Player p){return p!=null&&p.isAlive()&&!p.isSpectator()&&p.getMainHandItem().is(STAFF.get());}
-    public Ea(){var bus=FMLJavaModLoadingContext.get().getModEventBus(); ITEMS.register(bus); SOUNDS.register(bus); bus.addListener(this::tab);
+    public Ea(){var bus=FMLJavaModLoadingContext.get().getModEventBus(); ENTITIES.register(bus); ITEMS.register(bus); SOUNDS.register(bus); bus.addListener(this::tab);
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, Config.SPEC);
         if(net.minecraftforge.fml.ModList.get().isLoaded("epicfight"))EpicArts.init(bus);
         Net.init(); MinecraftForge.EVENT_BUS.register(Magic.class);}

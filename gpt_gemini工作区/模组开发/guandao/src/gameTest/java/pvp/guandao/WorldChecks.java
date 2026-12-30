@@ -41,7 +41,7 @@ public final class WorldChecks {
         }
         @Override public void send(Packet<?> p, PacketSendListener s){send(p);}
     }
-    static int serial;
+    static boolean damageIs(List<Float> got,Float... old){if(got.size()!=old.length)return false;for(int i=0;i<old.length;i++)if(Math.abs(got.get(i)-old[i]*1.4f)>.0001f)return false;return true;} static int serial;
     static ServerPlayer actor(ServerLevel w,Vec3 a){
         var p=new ServerPlayer(w.getServer(),w,new GameProfile(UUID.randomUUID(),"SabQA"+(++serial)));var c=new Sink();new EmbeddedChannel(c);clients.put(p.getUUID(),c);
         w.getServer().getPlayerList().placeNewPlayer(c,p);p.setGameMode(GameType.SURVIVAL);for(int t=0;t<65;t++)p.tick();p.teleportTo(w,a.x,a.y,a.z,0,0);
@@ -100,16 +100,16 @@ public final class WorldChecks {
         motion(h,p,Motions.Clip.SWEEP);advance(p,4);h.assertTrue(near.damage.isEmpty(),"windup");
         advance(p,1);
         var s=Magic.states.get(p);
-        h.assertTrue(near.damage.equals(List.of(7f))&&far.damage.equals(List.of(9.1f)),"sweep "+near.damage+far.damage);
+        h.assertTrue(damageIs(near.damage,7f)&&damageIs(far.damage,9.1f),"sweep "+near.damage+far.damage);
         h.assertTrue(s.stacks==1&&!Magic.cast(p,1),"one stack and cooldown");
         h.assertTrue(s.shared==1&&s.lastImpact==Long.MIN_VALUE,"Z shares power without a basic attack cue");
         near.discard();far.discard();
         var foe=new Target(w,o.add(0,0,6));
         h.assertTrue(Magic.cast(p,2),"charge");
         motion(h,p,Motions.Clip.DRAG);advance(p,3);
-        motion(h,p,Motions.Clip.LIFT);h.assertTrue(s.follow==40&&s.stacks==2&&foe.damage.equals(List.of(5f)),"launch "+foe.damage+" at "+p.position());
+        motion(h,p,Motions.Clip.LIFT);h.assertTrue(s.follow==40&&s.stacks==2&&damageIs(foe.damage,5f),"launch "+foe.damage+" at "+p.position());
         h.assertTrue(Magic.cast(p,2),"follow");motion(h,p,Motions.Clip.BACKCUT);advance(p,3);
-        h.assertTrue(foe.damage.equals(List.of(5f,7f))&&s.stacks==2&&!Magic.cast(p,2),"backcut");
+        h.assertTrue(damageIs(foe.damage,5f,7f)&&s.stacks==2&&!Magic.cast(p,2),"backcut");
         foe.discard();
         p.teleportTo(w,o.x,o.y,o.z,0,0);
         var boss=new Target(w,o.add(0,0,4));
@@ -123,13 +123,13 @@ public final class WorldChecks {
         h.assertTrue(s.shared==0,"empower consumption clears remote aura");
         motion(h,p,Motions.Clip.CLEAVE);advance(p,23);h.assertTrue(boss.damage.isEmpty(),"telegraph");
         advance(p,24);
-        h.assertTrue(boss.damage.equals(List.of(8f,12f,6f))&&distant.damage.equals(List.of(12f,6f)),"wave "+boss.damage+distant.damage);
+        h.assertTrue(damageIs(boss.damage,8f,12f,6f)&&damageIs(distant.damage,12f,6f),"wave "+boss.damage+distant.damage);
         boss.discard();distant.discard();
         var ring=new Target(w,o.add(3,0,0));
         s.stacks=3;
         p.getPersistentData().remove("guandao_cd1");
         h.assertTrue(Magic.cast(p,1),"empowered Z");motion(h,p,Motions.Clip.REVERSAL);advance(p,13);
-        h.assertTrue(ring.damage.equals(List.of(7f,5f))&&s.stacks==1,"second sweep "+ring.damage);
+        h.assertTrue(damageIs(ring.damage,7f,5f)&&s.stacks==1,"second sweep "+ring.damage);
         ring.discard();
         s.decay=Magic.now(p);advance(p,1);
         h.assertTrue(s.stacks==0&&s.shared==0,"decay and aura");
@@ -137,9 +137,9 @@ public final class WorldChecks {
         p.getPersistentData().remove("guandao_cd2");
         var chargeTarget=new Target(w,o.add(0,0,15));
         h.assertTrue(Magic.cast(p,2),"start charged X");advance(p,10);
-        h.assertTrue(s.follow>0&&chargeTarget.damage.equals(List.of(3f,5f)),"empowered rush "+chargeTarget.damage+" "+p.position()+" "+s.dir+" "+s.range+" "+s.follow+" "+s.empowered+" "+Magic.targets(p,p.position().add(0,1,0),4));
+        h.assertTrue(s.follow>0&&damageIs(chargeTarget.damage,3f,5f),"empowered rush "+chargeTarget.damage+" "+p.position()+" "+s.dir+" "+s.range+" "+s.follow+" "+s.empowered+" "+Magic.targets(p,p.position().add(0,1,0),4));
         Magic.cast(p,2);advance(p,3);
-        h.assertTrue(chargeTarget.damage.equals(List.of(3f,5f,11f)),"empowered return");
+        h.assertTrue(damageIs(chargeTarget.damage,3f,5f,11f),"empowered return");
         chargeTarget.discard();
         p.teleportTo(w,o.x,o.y,o.z,0,0);
         for(int y=0;y<3;y++)w.setBlockAndUpdate(base.offset(0,y,4),Blocks.STONE.defaultBlockState());
@@ -165,6 +165,44 @@ public final class WorldChecks {
         var last=self.get(self.size()-1);
         h.assertTrue(last.kind()==6&&last.empowered()&&Math.abs(last.range()-3.5)<.001,"clipped release packet");
         LogUtils.getLogger().info("Guandao QA: {} matching caster/observer messages, 20 sound registrations",self.size());
+        // Real Forge damage resolution on identical 0/0 and 20/8 armor-toughness targets.
+        for(int armor:new int[]{0,20}){
+            var d=new Target(w,o.add(2,0,0));
+            d.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(armor);
+            d.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS).setBaseValue(armor==0?0:8);
+            h.assertTrue(d.getArmorValue()==armor,"exact armor fixture");
+            for(float raw:new float[]{3f,4f,5f,6f,7f,8f,9f,9.1f,11f,12f}){
+                d.setHealth(100);d.invulnerableTime=0;
+                h.assertTrue(d.hurt(p.damageSources().playerAttack(p),raw),"baseline damage applied");
+                float before=100-d.getHealth();d.setHealth(100);d.invulnerableTime=0;
+                s.action=1;s.earned=true;
+                h.assertTrue(Magic.hit(p,s,d,raw,Vec3.ZERO),"skill damage applied");
+                float after=100-d.getHealth();
+                float expected=net.minecraft.world.damagesource.CombatRules.getDamageAfterAbsorb(raw*1.4f,armor,armor==0?0:8);
+                h.assertTrue(Math.abs(after-expected)<.001f,"exact single x1.4 before armor "+armor+" raw "+raw+" after "+after+" expected "+expected);
+                h.assertTrue(Math.abs(before-net.minecraft.world.damagesource.CombatRules.getDamageAfterAbsorb(raw,armor,armor==0?0:8))<.001f,"ordinary melee unchanged");
+                LogUtils.getLogger().info("DragonBalance armor={} raw={} old={} new={}",armor,raw,before,after);
+            }
+            d.discard();
+        }
+        // Full stacks still buy exactly one chosen skill, with independent absolute timers.
+        p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Saber.SWORD.get()));
+        for(int key=1;key<=3;key++){
+            s.cancel(); s.stacks=0;
+            for(int j=1;j<=3;j++)p.getPersistentData().putLong("guandao_cd"+j,Magic.now(p)+Magic.CD[j-1]-15);
+            for(int k=0;k<3;k++){s.stacks=k;h.assertTrue(!Magic.cast(p,key),"partial stacks still block "+key+"/"+k);}
+            s.stacks=3;s.decay=Magic.now(p)+160;
+            h.assertTrue(Magic.cast(p,key)&&s.stacks==0&&s.empowered,"full CD waiver "+key);
+            h.assertTrue(Magic.left(p,key)==Magic.CD[key-1],"selected normal cooldown");
+            for(int j=1;j<=3;j++)if(j!=key)h.assertTrue(Magic.left(p,j)==Magic.CD[j-1]-15,"other cooldown unchanged");
+            h.assertTrue(!Magic.cast(p,key),"duplicate blocked");
+        }
+        s.cancel();
+        s.stacks=3;s.follow=40;s.weapon=p.getMainHandItem();
+        long xUntil=p.getPersistentData().getLong("guandao_cd2");
+        h.assertTrue(Magic.cast(p,2)&&s.action==4&&s.stacks==3&&p.getPersistentData().getLong("guandao_cd2")==xUntil,"X follow not a second cast");
+        s.cancel();
+        LogUtils.getLogger().info("DragonBalance PASS 20 armor samples plus cooldown and actual skill motion regression");
         clients.clear();
         w.getServer().getPlayerList().remove(p);w.getServer().getPlayerList().remove(ally);
         h.succeed();

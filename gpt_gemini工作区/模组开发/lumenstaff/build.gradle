@@ -56,4 +56,9 @@ tasks.register('inputCases', JavaExec) {
 }
 check.dependsOn 'inputCases', 'gameTestClasses'
 
+// Explicit QA build only. The ordinary release never contains the recorder or fixtures.
+if (project.hasProperty('lumenQA')) {
+    sourceSets.main.java.srcDir 'tools/lumenqa'
+    jar.archiveClassifier = 'qa'
+}
 jar { manifest.attributes('MixinConfigs': 'lumenstaff.mixins.json') }

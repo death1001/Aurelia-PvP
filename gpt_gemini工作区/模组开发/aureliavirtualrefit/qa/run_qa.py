@@ -14,7 +14,7 @@ def prepare(sandbox,mod,world,mode,extras):
     shutil.copy2(root/"defaultconfigs/tacz-server.toml",cfg)
 v.prepare_sandbox=prepare
 out=Path(sys.argv[1]).resolve()
-args=["--mod-jar",str(here.parent/"aurelia-virtual-refit-1.1.0.jar"),"--extra-mod",str(here/"input-qa.jar"),"--out",str(out),"--projected-extra-mib","2","--reason","Formal key bindings and game balance config in one isolated flat world; actual refit UI and integrated server impact.","--replace-prefix","photon-","--replace-prefix","aurelia-virtual-refit","--max-screenshots","5","--evidence-mib","8","--timeout","230","--width","1280","--height","720"]
+args=["--mod-jar",str(here.parent/"aurelia-virtual-refit-1.2.0.jar"),"--extra-mod",str(here/"input-qa.jar"),"--out",str(out),"--projected-extra-mib","2","--reason","Formal key bindings and game balance config in one isolated flat world; actual refit UI and integrated server impact.","--replace-prefix","photon-","--replace-prefix","aurelia-virtual-refit","--max-screenshots","5","--evidence-mib","8","--timeout","230","--width","1280","--height","720"]
 for pref in ["tacz-forge","aurelia-refit-ui","epictaczcompat","player-animation-lib","playerstats"]:
     args.extend(["--extra-mod",str(next((root/"mods").glob(pref+"*.jar")))])
 sys.argv=[str(v.__file__)]+args

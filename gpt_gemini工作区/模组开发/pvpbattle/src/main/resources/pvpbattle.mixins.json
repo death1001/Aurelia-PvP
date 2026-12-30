@@ -4,11 +4,16 @@
   "package": "pvp.pvpbattle.client.mixin",
   "plugin": "pvp.pvpbattle.client.mixin.PvpBattleMixinPlugin",
   "compatibilityLevel": "JAVA_17",
+  "mixins": ["FtbChunksTeleportPacketMixin"],
   "client": [
     "SpectateCameraMixin",
     "SpectateMouseMixin",
     "FtbChunksMapManagerMixin",
-    "FtbChunksRegionMapMixin"
+    "FtbChunksRegionMapMixin",
+    "FtbChunksMapTeleportKeyMixin",
+    "FtbChunksStaticIconTeleportMixin",
+    "FtbChunksWaypointIconTeleportMixin",
+    "FtbChunksWaypointEditorTeleportMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -97,8 +97,8 @@ public final class Tuning {
         OVERDRIVE_COOLDOWN_TICKS = b.defineInRange("cooldownTicks", 320, 40, 2400);
         OVERDRIVE_DURATION_TICKS = b.defineInRange("durationTicks", 90, 20, 300);
         OVERDRIVE_AMMO_RESTORE = b.defineInRange("ammoRestore", 2, 0, 20);
-        OVERDRIVE_SPLASH_RADIUS = b.defineInRange("splashRadius", 2.6, 0.5, 8.0);
-        OVERDRIVE_SPLASH_DAMAGE = b.defineInRange("splashDamage", 5.4, 0.5, 30.0);
+        OVERDRIVE_SPLASH_RADIUS = b.defineInRange("splashRadius", 3.5, 0.5, 8.0);
+        OVERDRIVE_SPLASH_DAMAGE = b.defineInRange("splashDamage", 9.0, 0.5, 30.0);
         OVERDRIVE_HOMING_DEG = b.defineInRange("homingMaxTurnDegPerTick", 4.2, 0.0, 15.0);
         b.pop();
 

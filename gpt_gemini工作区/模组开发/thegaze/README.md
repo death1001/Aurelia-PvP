@@ -1,37 +1,13 @@
-# 凝视 | The Gaze
+# 凝视 | The Gaze 1.2.0
+Minecraft 1.20.1 · Forge 47.4.10 · Java 17。主手持杖，Z/X/C 对应凝视之眼、无处遁形、天穹凝视。右键不再引导。战斗模式走整合包右下角统一面板；非战斗模式保留精简三槽。
+- Z：准星 24 格内首个可见合法敌人，10 魔伤，烙印 4 秒；空击无冷却，成功施放冷却 8 秒。
+- X：12 格球形范围，12 魔伤；本人烙印额外 6，合并一次命中，禁疾跑 1 秒；冷却 12 秒。
+- C：点按自动蓄力 30 tick，展开原天穹，40 tick 后原判定造成 14 魔伤并施加 2 秒恐惧；直视判定另算 3.5。冷却 120 秒；换走法杖中断未完成的蓄力。
+- 服务器权威、队友保护、印记按施法者隔离。伤害归属桥接脚本随本地整合包一起更新；视线追加不套入新增职业增幅。详见 [设计与时序](GAZE_TRIPTYCH.md)。
 
-Minecraft 1.20.1 · Forge 47.4.10 · JDK 17 · Official Mojang Mappings · Gradle 8.8
+## 构建、安装、验收
+Java 17 环境下执行 `.\gradlew.bat --offline clean build`，发布 `build/libs/thegaze-1.2.0.jar` 到服务端与每个客户端。客户端统一 HUD 版本为 `aureliacombathud-0.5.1.jar`；整合包服务端和单人实例要同步 `kubejs/server_scripts/pvp_weapon_damage.js`。不要同时安装同 mod 的两份 JAR。物品 ID 不变：`/give @s thegaze:gaze_staff`。
+图标、魔纹纹理已入源码，无需重新生成。可通过 `art/Build-SigilIcons.ps1` 与 `art/Build-EdictRing.ps1` 重建；旧模型贴图仍由 `generate_assets.py` 管理。
 
-## 构建
-
-在工程根目录执行。Windows 本机可先运行 `$env:JAVA_HOME='D:\我的世界\Java\java17'`。其他机器请指向自己的 JDK 17。
-
-```powershell
-python -m pip install Pillow
-python generate_assets.py
-.\gradlew.bat clean build
-python verify.py
-```
-
-Linux / macOS 使用 `chmod +x gradlew` 后执行 `./gradlew build`。本机依赖已缓存，可加 `--offline`。生成的 PNG、JSON 已入工程，直接构建时无需 Python。修改 JSON 后再次执行生成器会覆盖它们。verify.py 检查产物结构和公共类引用，不会启动游戏。
-
-## 安装与取物
-
-将 build/libs/thegaze-1.1.0.jar 同时放入 Forge 服务端与各客户端 mods，重启。无需 Epic Fight。战斗创造栏或指令 `/give @s thegaze:gaze_staff` 获取。未添加合成配方。
-
-## 联机验收
-
-在独立测试世界中进行。演出有强烈抖动和尖啸，请先降低玩家音量。伤害可能直接杀死生存玩家。使用高生命测试角色观察完整状态持续时间。
-
-1. 主手对空气按住右键，在 1.5 秒前释放。确认进度条消失且可以立即再次蓄力。测试移动、旋转、切换物品、副手与双持。
-2. 一人蓄满，另一人在同维度 100 格外观察，第三人在下界观察。前两人应看见黑天，向南偏东仰角约34度可见巨眼。下界玩家不受影响。
-3. 爆发后 40 个游戏刻，同维度敌方普通玩家受到 14 点基础魔法伤害和 2 秒恐惧压迫（移速×0.8、无法疾跑）。直视巨眼累积16 tick另触发一次审判魔伤（3.5 HP）。施法者只看演出。以爆发点为圆心，在 63 和 65 格处放置僵尸，比较受击情况。生物范围采用三维距离，筛选 Enemy、NeutralMob 和 MONSTER，其他模组自定义阵营可能不匹配。原版免疫和模组伤害事件仍生效。magic() 不记录玩家击杀归属。
-4. 85 至 115 刻闭眼恢复。尝试换另一根法杖、死亡重生和重登，检查剩余冷却。服务端按世界游戏时间计时，停服期间不递减。低 TPS 会延长现实时间。中途进入维度不会补播已经发出的开场。
-5. 分别关闭和开启 Oculus 光影，检查天空、地形遮挡、雾色、FPS 和恢复。检查 Embeddium、Particle Core 下的尘粒数量，以及 Epic Fight 20.14.17 战斗模式下单手与双手动作、拖尾和右键冲突。光影包后处理可能改变颜色和深度。拖尾使用渐变纹理，发光强度受渲染器影响。
-6. 两人错峰爆发，分别核对两次服务端结算。重叠演出共用一个天空，以当前遮光较强的一次为主。观察 logs/latest.log 是否出现模型、贴图、网络或类加载错误。
-
-## 参数与实现
-
-Gaze.java 管理物品、服务端、网络注册和冷却。AFFECT_CASTER、DAMAGE 控制施法者豁免与基础伤害。S2CGazeEclipsePacket.java 的正持续时间为爆发，0 为取消，-1 为开始蓄力，-2 为命中，-100 以下用于重登或重生时校准剩余冷却。Client.java 管理接收、音效、HUD、粒子和相机。Sky.java 绘制世界空间天空球与流云，FearJudgment.java 管理恐惧和审判。详见 SKY_RENDER_CN.md、DREAD_JUDGMENT_CN.md。
-
-已通过构建、静态包装检查；实机 QA 使用独立世界及 Forge FakePlayer，真人联机验收待进行。
+`verify.py [产物路径]` 只检查发行包；需要 Pillow。视觉/交互验收另用 `.\gradlew.bat --offline -PskyQa build`，启动 `src/skyQa/run_triptych.py --graphics-mode 1 --out tools/vfx/.work/<唯一名称>`，再以 `--graphics-mode 2` 和新的输出名复测。从整合包根目录运行，默认一次性平地，通过中央启动器并保留证据。QA 验 Z/X/C 主手按键、旧右键取消、队友、标记/禁跑、冷却、双画质、满属性倍率和 HUD。不要将 QA JAR 放入正式实例。
+`SKY_RENDER_CN.md` / `DREAD_JUDGMENT_CN.md` 为历史版天空、恐惧和视线机制说明；其中旧右键触发/旧版本号不再适用。

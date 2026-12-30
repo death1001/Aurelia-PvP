@@ -84,7 +84,7 @@ public final class LightRenderer {
     public static void receive(FxPacket packet) {
         syncLevel();
         if (level == null) return;
-        Motion.receive(packet);
+        if(packet.kind()!=12)Motion.receive(packet);
         int kind = packet.kind(), id = packet.id();
         if(kind==7 && effects.containsKey(id) && effects.get(id).kind==6){
             Effect oldDragon=effects.get(id);
@@ -95,7 +95,7 @@ public final class LightRenderer {
             effects.remove(id);
             return;
         }
-        if (kind < 1 || kind > 6 || packet.life() <= 0) return;
+        if (kind < 1 || (kind > 6 && kind != 12) || packet.life() <= 0) return;
         List<Vec3> raw = packet.points();
         int n = raw.size();
         if (n < 1 || n > 16 || ((kind == 1 || kind >= 4) && n < 2)) return;
@@ -155,6 +155,21 @@ public final class LightRenderer {
                     }
                     continue;
                 }
+                if(e.kind==12){
+                    Vec3 dir=e.points.get(1).normalize(), a=axis(dir), b=a.cross(dir).normalize();
+                    double u=clamp(age/7,0,1), r=.16+.82*(1-(1-u)*(1-u));
+                    if(type==SOLAR) d.billboard(p,.34+.55*u,CREAM,(float)((1-u)*.74)*fade,t*.1);
+                    if(type==BEAM){
+                        for(int j=0;j<12;j++){
+                            double angle=j*Math.PI/6+.22*u;
+                            Vec3 spoke=a.scale(Math.cos(angle)).add(b.scale(Math.sin(angle)));
+                            Vec3 next=a.scale(Math.cos(angle+.32)).add(b.scale(Math.sin(angle+.32)));
+                            d.cross(p.add(spoke.scale(r)),p.add(next.scale(r)),.055*(1-u)+.014,.024,j%3==0?CREAM:CYAN,fade);
+                            if(j%2==0)d.cross(p.add(spoke.scale(r+.05)),p.add(spoke.scale(r+(.31*(1-u))+.05)),.065*(1-u),.012,PEARL,fade);
+                        }
+                    }
+                    continue;
+                }
                 if(type==SOLAR && e.kind==2 && level.getEntity(e.owner) instanceof net.minecraft.world.entity.player.Player caster){
                     var look=pvp.lumenstaff.StaffRules.flatForward(caster.getLookAngle(),caster.getYRot());
                     Vec3 hub=caster.getEyePosition(event.getPartialTick()).subtract(look.scale(1.65)).add(0,.4,0);
@@ -173,7 +188,7 @@ public final class LightRenderer {
                     Vec3 end=e.points.get(1);
                     if(detail(end) && end.distanceToSqr(p)<4000){
                         d.billboard(end,.42,PEARL,fade,t*.3);
-                        sparks(d,end,t,.68,12,fade);
+                        // Only confirmed server damage emits the impact crown.
                     }
                 }else if(type==SOLAR && e.kind==1){
                     Vec3 tip=Rig.muzzle(e.owner);
@@ -202,12 +217,12 @@ public final class LightRenderer {
                                 Vec3 seam=eye.lerp(end,Math.min(1,3.5/Math.max(.001,end.distanceTo(eye))));
                                 join=event.getProjectionMatrix().mul(pose.pose(),new org.joml.Matrix4f())
                                     .transform(new org.joml.Vector4f((float)(seam.x-eye.x),(float)(seam.y-eye.y),(float)(seam.z-eye.z),1));
-                                if(seam.distanceToSqr(end)>.001) laser(d,seam,end,t,fade);
+                                if(seam.distanceToSqr(end)>.001) laser(d,seam,end,t,fade,true);
                             }else{
                                 Vec3 tip=Rig.muzzle(e.owner);
-                                if(tip!=null)laser(d,tip,end,t,fade);
+                                if(tip!=null)laser(d,tip,end,t,fade,false);
                                 else if(level.getEntity(e.owner) instanceof net.minecraft.world.entity.player.Player actor)
-                                    laser(d,actor.getEyePosition(event.getPartialTick()).add(actor.getLookAngle().scale(1.2)),end,t,fade);
+                                    laser(d,actor.getEyePosition(event.getPartialTick()).add(actor.getLookAngle().scale(1.2)),end,t,fade,false);
                             }
                         }
                         case 4,5 -> {
@@ -303,8 +318,9 @@ public final class LightRenderer {
         Vec3 start=new Vec3(tip.x,tip.y,tip.z),end=new Vec3(v.x/v.w,v.y/v.w,v.z/v.w);
         var pose=new PoseStack().last();
         var d=new Draw(pose,BATCH.getBuffer(BEAM),Vec3.ZERO);
-        d.cross(start,end,.068,.24,CYAN,.84f);
-        d.cross(start,end,.028,.09,PEARL,1);
+        d.cross(start,end,.083,.33,BLUE,.40f);
+        d.cross(start,end,.069,.205,CYAN,.88f);
+        d.cross(start,end,.033,.09,PEARL,1);
         BATCH.endBatch(BEAM);
         d=new Draw(pose,BATCH.getBuffer(RUNE),Vec3.ZERO);
         d.billboard(start,.135,CREAM,.92f,t*.17);
@@ -315,29 +331,45 @@ public final class LightRenderer {
         BATCH.endBatch(ORB);
     }
 
-    private static void laser(Draw d, Vec3 start, Vec3 end, double t, float f) {
-        d.cross(start, end, .31 + .035 * Math.sin(t), .26, BLUE, f * .48f);
-        d.cross(start, end, .17, .14, CYAN, f * .74f);
-        d.cross(start, end, .085, .065, PEARL, f);
-        Vec3 forward = end.subtract(start);
-        Vec3 side = axis(forward.normalize());
-        if(detail(start)){
-            Vec3 up=side.cross(forward.normalize());
-            int n=Math.min(56,4+(int)(forward.length()*2));
-            for(int sign:new int[]{1,-1}){
-                Vec3 prev=start;
-                for(int i=1;i<=n;i++){
-                    double u=(double)i/n, a=sign*Math.PI+t*.39+u*n*.48;
-                    double r=.13*Math.min(1,Math.min(i,n-i)*.5);
-                    Vec3 q=start.add(forward.scale(u)).add(side.scale(Math.cos(a)*r)).add(up.scale(Math.sin(a)*r));
-                    d.cross(prev,q,.024,.017,sign>0?GOLD:PEARL,f*.91f);prev=q;
-                }
+    private static void laser(Draw d,Vec3 start,Vec3 end,double t,float f,boolean own){
+        Vec3 delta=end.subtract(start);double len=delta.length();if(len<.01)return;
+        Vec3 dir=delta.scale(1/len),side=axis(dir),up=side.cross(dir);
+        double a=Math.min(len,own?4.0:1.8);
+        Vec3 neck=start.add(dir.scale(a));double g=Math.min(1,len/(own?4.0:1.8));
+        float plume=own?.30f:.68f;
+        // Open lengthwise ribbons taper at the near plane; never draw a cap across the reticle.
+        for(int i=0;i<3;i++){
+            double r=(i==0?.98:i==1?.59:.24)*(1+.025*Math.sin(t*.35+i));
+            float alpha=(i==0?.60f:i==1?.81f:.98f)*f;
+            int col=i==0?BLUE:i==1?CYAN:PEARL;
+            d.cross(start,neck,r*.10,r*g,col,alpha*plume);
+            d.cross(neck,end,r*g,r,col,alpha*(own?.62f:1f));
+        }
+        // A solid faceted core reads from the side; crossed sheets alone vanish at grazing angles.
+        // For the wielder the open centerline ribbons above stay translucent instead.
+        if(!own){
+            d.tube(start,neck,.065,.33*g,PEARL,.94f*f);
+            d.tube(neck,end,.33*g,.30,PEARL,.96f*f);
+            d.tube(start,neck,.062,.53*g,CYAN,.24f*f);
+            d.tube(neck,end,.53*g,.51,CYAN,.25f*f);
+        }
+        if(!detail(start))return;
+        int n=Math.max(1,Math.min(48,(int)Math.ceil(len*.82)));
+        for(int strand=0;strand<2;strand++){
+            Vec3 prev=start;
+            for(int i=1;i<=n;i++){
+                double z=len*i/n, ang=z*.74-t*.28+strand*Math.PI, rad=.79*Math.min(1,z/(own?6:3));
+                Vec3 q=start.add(dir.scale(z)).add(side.scale(rad*Math.cos(ang))).add(up.scale(rad*Math.sin(ang)));
+                d.cross(prev,q,.043,.024,strand==0?CREAM:CYAN,f*(own?.40f:.91f));prev=q;
             }
         }
-        for (int i = 0; i < 3; i++) {
-            double k = .1 + .79 * ((t * .14 + i * .33) % 1);
-            Vec3 a = start.add(forward.scale(k)).add(side.scale((i % 2 == 0 ? 1 : -1) * .28));
-            d.cross(a, a.add(forward.scale(.075)), .053, .015, PEARL, f * .84f);
+        for(double z=4+(t*.25%7);z<len;z+=7){
+            Vec3 h=start.add(dir.scale(z));double rr=.93;
+            for(int i=0;i<6;i++){
+                double ang=i*Math.PI/3+t*.045;
+                Vec3 v=side.scale(Math.cos(ang)).add(up.scale(Math.sin(ang))),w=side.scale(Math.cos(ang+.27)).add(up.scale(Math.sin(ang+.27)));
+                d.cross(h.add(v.scale(rr)),h.add(w.scale(rr)).add(dir.scale(.24)),.05,.017,GOLD,f*(own?.42f:.85f));
+            }
         }
     }
 

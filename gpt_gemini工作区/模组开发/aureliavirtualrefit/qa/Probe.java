@@ -65,7 +65,7 @@ import com.tacz.guns.util.VirtualOemAttachment;
     if(k==60){test(IGun.getIGunOrNull(held()).getCurrentAmmoCount(held())==5,name+" live shot loaded"); mouse(1);}
     if(k==63)mouse(0);
     if(k==90){
-      double base=switch(name){case "m700"->13.5;case "svd"->10.26;default->22.5;};
+      double base=switch(name){case "m700"->27;case "svd"->20.52;default->45;};
       int ammo=IGun.getIGunOrNull(held()).getCurrentAmmoCount(held());
       test(name.equals(liveId)&&Math.abs(liveBase-base)<.15&&ammo<5,name+" real left mouse -> server projectile/world collision; base HP="+liveBase+" head="+liveHead+" ammo="+ammo);
     }

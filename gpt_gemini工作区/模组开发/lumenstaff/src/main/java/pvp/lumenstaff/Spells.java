@@ -37,6 +37,7 @@ public final class Spells {
     private static final class Orb {
         final int id=id(),slot;
         Vec3 pos,vel=Vec3.ZERO;
+        LivingEntity lock; long nextScan;
         Orb(int slot,Vec3 pos){this.slot=slot;this.pos=pos;}
     }
     private static final class Dragon {
@@ -50,6 +51,7 @@ public final class Spells {
         final Clock clock;
         final long[] lastKey={-1,-1,-1,-1};
         long lastSeen,lastBeamTick=-1000,orbBirth,sealBirth;
+        long fxTick=Long.MIN_VALUE; int fxCount;
         int beamId,sealId; Vec3 seal; double sealRadius;
         final List<Orb> orbs=new ArrayList<>(8); Dragon wyrm;
         State(ServerPlayer p,long now){this.dim=p.level().dimension();lastSeen=now;clock=clocks.computeIfAbsent(p.getUUID(),key->new Clock());}
@@ -124,8 +126,23 @@ public final class Spells {
             if(!BattleAccess.target(p,foe))continue;
             // Prevent a radius-1 ray rolling around an adjacent full wall.
             if(!visible(l,p,from,foe.getBoundingBox().getCenter())&&!visible(l,p,from,foe.getEyePosition()))continue;
-            BattleAccess.damage(p,foe,Tuning.BEAM_DMG.get().floatValue());
+            float before=foe.getHealth()+foe.getAbsorptionAmount();
+            if(BattleAccess.damage(p,foe,Tuning.BEAM_DMG.get().floatValue()) && foe.getHealth()+foe.getAbsorptionAmount()<before)
+                hitFx(p,s,t,foe,from,hit.point());
         }
+    }
+    private static void hitFx(ServerPlayer p,State s,long t,LivingEntity foe,Vec3 from,Vec3 to){
+        Vec3 direction=to.subtract(from);var box=foe.getBoundingBox();Vec3 mid=box.getCenter();
+        double u=Math.min(1,Math.max(0,mid.subtract(from).dot(direction)/Math.max(1e-9,direction.lengthSqr())));
+        Vec3 onRay=from.add(direction.scale(u));
+        // Exact entry for direct hits; for radius-only grazes clamp the ray to the target's surface.
+        Vec3 center=box.clip(from,to).orElseGet(()->new Vec3(
+            Math.max(box.minX,Math.min(box.maxX,onRay.x)),Math.max(box.minY,Math.min(box.maxY,onRay.y)),
+            Math.max(box.minZ,Math.min(box.maxZ,onRay.z)))).subtract(direction.normalize().scale(.055));
+        if(s.fxTick!=t){s.fxTick=t;s.fxCount=0;}
+        if(s.fxCount>=3)return;
+        send(p.serverLevel(),p,12,id(),7,List.of(center,direction.normalize()));
+        if(s.fxCount++==0)sound(p.serverLevel(),center,SoundEvents.AMETHYST_BLOCK_HIT,.53f,1.45f);
     }
     private static boolean visible(ServerLevel l,ServerPlayer p,Vec3 from,Vec3 to){
         double dist=from.distanceTo(to);
@@ -146,7 +163,7 @@ public final class Spells {
             for(var o:s.orbs)remove(l,p,o.id);
             s.orbs.clear();s.orbBirth=t;
             for(int i=0;i<StaffRules.ORBS;i++){
-                var o=new Orb(i,StaffRules.socket(p.getEyePosition(),look,i));s.orbs.add(o);
+                var o=new Orb(i,safeSocket(p,look,i));s.orbs.add(o);
                 send(l,p,2,o.id,8,List.of(o.pos));
             }
             sound(l,p.position(),SoundEvents.AMETHYST_BLOCK_CHIME,.65f,1.18f);
@@ -192,6 +209,18 @@ public final class Spells {
     private static boolean loaded(ServerLevel l,Vec3 v){
         return l.getChunkSource().getChunkNow(((int)Math.floor(v.x))>>4,((int)Math.floor(v.z))>>4)!=null;
     }
+    private static Vec3 aim(ServerLevel l,ServerPlayer p,Vec3 origin,LivingEntity e){
+        Vec3 mid=e.getBoundingBox().getCenter();
+        if(visible(l,p,origin,mid))return mid;
+        Vec3 eye=e.getEyePosition();
+        return visible(l,p,origin,eye)?eye:null;
+    }
+    private static Vec3 safeSocket(ServerPlayer p,Vec3 flat,int slot){
+        Vec3 eye=p.getEyePosition(), slotPos=StaffRules.socket(eye,flat,slot),v=slotPos.subtract(eye);
+        var obstruction=SpellGeometry.trace(p.serverLevel(),p,eye,v,v.length());
+        if(!obstruction.hit())return obstruction.point();
+        return obstruction.point().subtract(v.normalize().scale(.08));
+    }
     private static void orbs(ServerPlayer p,State s,long t){
         var l=p.serverLevel();int age=(int)(t-s.orbBirth);
         var flat=StaffRules.flatForward(p.getLookAngle(),p.getYRot());
@@ -199,19 +228,38 @@ public final class Spells {
             var o=it.next();
             if(age>108||!loaded(l,o.pos)){remove(l,p,o.id);it.remove();continue;}
             if(age<StaffRules.launchAt(o.slot)){
-                o.pos=StaffRules.socket(p.getEyePosition(),flat,o.slot);
+                o.pos=safeSocket(p,flat,o.slot);
             }else{
-                var foes=enemies(p,new AABB(o.pos,o.pos).inflate(34.1));
-                var foe=nearest(foes,o.pos,34);
-                Vec3 dest=foe==null?StaffRules.socket(p.getEyePosition(),flat,o.slot):foe.getBoundingBox().getCenter();
+                LivingEntity foe=o.lock; Vec3 dest=null;
+                if(foe!=null && BattleAccess.target(p,foe) && foe.level()==l && foe.getBoundingBox().getCenter().distanceToSqr(o.pos)<=34*34)
+                    dest=aim(l,p,o.pos,foe);
+                if(dest==null && (foe!=null || t>=o.nextScan)){
+                    foe=null;
+                    var candidates=enemies(p,new AABB(o.pos,o.pos).inflate(34.1));
+                    candidates.sort(Comparator.<LivingEntity>comparingDouble(e->e.getBoundingBox().getCenter().distanceToSqr(o.pos)).thenComparing(LivingEntity::getUUID));
+                    for(var candidate:candidates){
+                        if(candidate.getBoundingBox().getCenter().distanceToSqr(o.pos)>34*34)break;
+                        Vec3 point=aim(l,p,o.pos,candidate);
+                        if(point!=null){foe=candidate;dest=point;break;}
+                    }
+                    o.nextScan=t+3;
+                }
+                o.lock=foe;
+                if(dest==null)dest=safeSocket(p,flat,o.slot);
+                else {
+                    Vec3 lead=foe.getDeltaMovement().scale(Math.min(3.5,o.pos.distanceTo(dest)/.83));
+                    if(lead.lengthSqr()>1.44)lead=lead.normalize().scale(1.2);
+                    if(lead.lengthSqr()>.001 && visible(l,p,o.pos,dest.add(lead)))dest=dest.add(lead);
+                }
                 Vec3 diff=dest.subtract(o.pos);
                 boolean hover=foe==null&&diff.lengthSqr()<.18;
-                o.vel=hover?Vec3.ZERO:StaffRules.steer(o.vel,diff,foe==null?.48:.52,Math.min(diff.length(),foe==null?.28:.83));
+                o.vel=hover?Vec3.ZERO:StaffRules.steer(o.vel,diff,foe==null?.48:.76,Math.min(diff.length(),foe==null?.28:.83));
                 var end=o.pos.add(o.vel);
                 if(!loaded(l,end)||!BattleAccess.area(l,end)){remove(l,p,o.id);it.remove();continue;}
                 var wall=SpellGeometry.trace(l,p,o.pos,o.vel,o.vel.length());
                 boolean burst=wall.hit();
                 Vec3 validEnd=burst?wall.point():end;
+                var foes=enemies(p,new AABB(o.pos,validEnd).inflate(Math.max(.60,Tuning.ORB_RADIUS.get())+.01));
                 for(var e:foes){
                     if(SpellGeometry.beamHits(o.pos,validEnd,e.getBoundingBox(),.58,burst)){burst=true;break;}
                 }
@@ -221,7 +269,11 @@ public final class Spells {
                     // No vanilla explosion, fire, knockback, terrain damage or friendly fire.
                     for(var e:foes)if(SpellGeometry.capsule(o.pos,o.pos,e.getBoundingBox(),Tuning.ORB_RADIUS.get())
                         &&visible(l,p,o.pos.add(o.vel.normalize().scale(-.035)),e.getBoundingBox().getCenter()))
-                        BattleAccess.damage(p,e,Tuning.ORB_DMG.get().floatValue());
+                        {
+                        float before=e.getHealth()+e.getAbsorptionAmount();
+                        if(BattleAccess.damage(p,e,Tuning.ORB_DMG.get().floatValue()) && e.getHealth()+e.getAbsorptionAmount()<before)
+                            hitFx(p,s,t,e,o.pos,e.getBoundingBox().getCenter());
+                    }
                     sound(l,o.pos,SoundEvents.AMETHYST_BLOCK_BREAK,.35f,1.4f);it.remove();continue;
                 }
             }

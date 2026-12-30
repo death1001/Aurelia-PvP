@@ -38,7 +38,7 @@ import java.util.UUID;
 public final class PvpBattleMod {
     public static final String MOD_ID = "pvpbattle";
 
-    private static final String PROTOCOL = "8"; // Protocol 8: S2C/C2S battle spectate attach packets.
+    private static final String PROTOCOL = "11"; // Map teleport policy sync.
     public static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(MOD_ID, "main"),
         () -> PROTOCOL,
@@ -374,6 +374,15 @@ public final class PvpBattleMod {
             })
             .add();
 
+        NET.messageBuilder(AirDrops.Marker.class,4,NetworkDirection.PLAY_TO_CLIENT)
+            .encoder(AirDrops.Marker::write).decoder(AirDrops.Marker::read)
+            .consumerMainThread((m,c)->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->AirDropClient.receive(m))).add();
+        NET.messageBuilder(Cupid.Status.class,5,NetworkDirection.PLAY_TO_CLIENT)
+            .encoder((m,b)->b.writeBoolean(m.active())).decoder(b->new Cupid.Status(b.readBoolean()))
+            .consumerMainThread((m,c)->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->CupidClient.receive(m.active()))).add();
+        NET.messageBuilder(MapTeleportPolicy.Status.class,6,NetworkDirection.PLAY_TO_CLIENT)
+            .encoder((m,b)->b.writeBoolean(m.allowed())).decoder(b->new MapTeleportPolicy.Status(b.readBoolean()))
+            .consumerMainThread((m,c)->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->MapTeleportClient.receive(m.allowed()))).add();
         MinecraftForge.EVENT_BUS.register(this);
     }
 
@@ -384,6 +393,7 @@ public final class PvpBattleMod {
             event.accept(BattleScrolls.BINDING);
             event.accept(BattleScrolls.DEMON);
             event.accept(BattleScrolls.SWAP);
+            event.accept(BattleScrolls.CUPID);
         }
     }
 
@@ -398,6 +408,8 @@ public final class PvpBattleMod {
         if (BattleManager.isRunning()) {
             BattleManager.stopMatch(event.getServer(), false, false);
         }
+        AirDrops.stop(event.getServer());
+        MapTeleportPolicy.reset();
         FollowerCleanup.onServerStopping();
     }
 
@@ -415,9 +427,16 @@ public final class PvpBattleMod {
     public void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         BattleManager.onServerTick(event.getServer());
+        AirDrops.tick(event.getServer());
+        MapTeleportPolicy.tick(event.getServer());
         BattleScrolls.tick(event.getServer());
     }
 
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+    public void onCupidBoundary(TickEvent.ServerTickEvent event){
+        // At START all work of the previous tick, including late END listeners, is finished.
+        if(event.phase==TickEvent.Phase.START){Cupid.tick(event.getServer());BossAnnounce.tick(event.getServer());}
+    }
     @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public void onPlayerDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer victim)) return;
@@ -442,8 +461,10 @@ public final class PvpBattleMod {
     public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp && sp.server != null) {
             BattleManager.noteScrollLogin(sp);
+            Cupid.login(sp);Cupid.sync(sp);MapTeleportPolicy.sync(sp);
             if (BattleManager.isRunning()) {
                 BattleManager.syncAll(sp.server);
+                AirDrops.sync(sp);
             } else {
                 BattleManager.syncPlayer(sp.server, sp);
             }

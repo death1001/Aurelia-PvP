@@ -115,9 +115,7 @@ public final class SkyQA {
     if(ct==64)shot("01-before");
     if(ct==72){
       if(!m.player.getMainHandItem().is(Gaze.STAFF.get()))throw new AssertionError("wrong held item");
-      m.options.keyUse.setDown(true);
-      var result=m.gameMode.useItem(m.player,InteractionHand.MAIN_HAND);
-      System.out.println("SKYQA real held use "+result);
+      net.minecraft.client.KeyMapping.click(Sigils.KEYS[2].getKey());
       casting=true;
     }
     if(casting){

@@ -1,11 +1,15 @@
 {
   "item.thegaze.gaze_staff": "凝视",
   "thegaze.cooldown": "凝视冷却: %ss",
-  "thegaze.tip.0": "§d主手长按右键 1.5 秒，松手取消",
-  "thegaze.tip.1": "§5同维度天穹坠黑，爆发 2 秒后巨眼降罚",
-  "thegaze.tip.2": "§c其他玩家及附近 64 格敌对与中立生物受到 14 点魔法伤害",
-  "thegaze.tip.3": "§7恐惧压迫 2 秒 · 直视巨眼 0.8 秒追加审判 · 冷却 120 秒",
+  "thegaze.tip.0": "§dZ 凝视之眼：瞄准并烙印敌人 4 秒",
+  "thegaze.tip.1": "§5X 无处遁形：震荡 12 格，自己的烙印额外受创",
+  "thegaze.tip.2": "§cC 天穹凝视：点按后自动蓄力 1.5 秒，天穹降罚",
+  "thegaze.tip.3": "§7凝视冷却 8 / 12 / 120 秒；直视巨眼将招致审判",
   "thegaze.verdict": "视线审判 · 降罚",
   "thegaze.judgment": "避开巨眼",
-  "thegaze.dread": "恐惧压迫 · 无法疾跑 / 移速降低"
+  "thegaze.dread": "恐惧压迫 · 无法疾跑 / 移速降低",
+  "key.thegaze.z": "凝视之眼",
+  "key.thegaze.x": "无处遁形",
+  "key.thegaze.c": "天穹凝视",
+  "key.categories.thegaze": "凝视法杖"
 }

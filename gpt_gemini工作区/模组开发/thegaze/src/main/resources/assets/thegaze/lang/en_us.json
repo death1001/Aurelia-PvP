@@ -1,11 +1,15 @@
 {
   "item.thegaze.gaze_staff": "The Gaze",
   "thegaze.cooldown": "Gaze cooldown: %ss",
-  "thegaze.tip.0": "§dHold right-click in the main hand for 1.5s. Release early to cancel.",
-  "thegaze.tip.1": "§5The sky darkens across the dimension. The eye strikes after 2s.",
-  "thegaze.tip.2": "§c14 magic damage to other players and hostile or neutral mobs within 64 blocks of the cast.",
-  "thegaze.tip.3": "§7Dread 2s · Look at the eye for 0.8s to be judged · Cooldown 120s",
+  "thegaze.tip.0": "Z: mark the enemy in your sights for 4 seconds",
+  "thegaze.tip.1": "X: pulse within 12 blocks; your marks suffer bonus damage",
+  "thegaze.tip.2": "C: tap to call the eclipse after a 1.5 second windup",
+  "thegaze.tip.3": "Cooldowns: 8 / 12 / 120 seconds",
   "thegaze.verdict": "Gaze Judgment · Condemned",
   "thegaze.judgment": "Look away from the eye",
-  "thegaze.dread": "Dread · Sprint blocked / movement slowed"
+  "thegaze.dread": "Dread · Sprint blocked / movement slowed",
+  "key.thegaze.z": "Watching Eye",
+  "key.thegaze.x": "Nowhere to Hide",
+  "key.thegaze.c": "Gaze of the Firmament",
+  "key.categories.thegaze": "The Gaze"
 }

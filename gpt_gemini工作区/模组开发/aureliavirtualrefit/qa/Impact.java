@@ -15,10 +15,10 @@ import net.minecraftforge.common.util.FakePlayerFactory;
 import java.util.UUID;
 
 public final class Impact {
- static float hit(ServerPlayer target,String id,boolean head,double hp,boolean armor) throws Exception{
+ static float hit(ServerPlayer target,String id,boolean head,double hp,boolean armor, double distance) throws Exception{
     var lvl=target.m_284548_();
     var shooter=FakePlayerFactory.get(lvl,new GameProfile(UUID.fromString("77f7d691-1af2-4fb8-b767-18ac90d7bba1"),"SniperQA"));
-    shooter.m_6034_(target.m_20185_()+8,target.m_20186_(),target.m_20189_());
+    shooter.m_6034_(target.m_20185_()+distance,target.m_20186_(),target.m_20189_());
     var gid=new ResourceLocation("tacz",id);var idx=TimelessAPI.getCommonGunIndex(gid).orElseThrow();
     var gun=GunItemBuilder.create().setId(gid).setAmmoCount(5).setAmmoInBarrel(true).build();
     shooter.m_21008_(InteractionHand.MAIN_HAND,gun);
@@ -32,18 +32,23 @@ public final class Impact {
     var meth=EntityKineticBullet.class.getDeclaredMethod("onHitEntity",TacHitResult.class,Vec3.class,Vec3.class);
     meth.setAccessible(true);meth.invoke(b,new TacHitResult(new EntityKineticBullet.EntityResult(target,pt,head)),b.m_20182_(),pt);
     float lost=(float)hp-target.m_21223_();
-    Probe.log("HP "+id+" "+(head?"head":"body")+" armor="+target.m_21230_()+" max="+hp+" delta="+lost);
+    Probe.log("HP "+id+" "+(head?"head":"body")+" armor="+target.m_21230_()+" max="+hp+" distance="+distance+" delta="+lost);
     return lost;
  }
  static void run(ServerPlayer p)throws Exception{
-    for(String id:new String[]{"m700","svd","ai_awp","sks_tactical"}){
-       double expected=switch(id){case "m700"->13.5;case "svd"->10.26;case "ai_awp"->22.5;default->5.4;};
-       double hp=id.equals("ai_awp")?100:20;
-       float body=hit(p,id,false,hp,false);Probe.test(Math.abs(body-expected)<.10,id+" unarmored server HP");
-       float heavy=hit(p,id,false,hp,true);Probe.test(heavy>0&&heavy<body,id+" armor still mitigates on server");
-       double head=switch(id){case "m700"->27;case "svd"->17.955;case "ai_awp"->45;default->10.8;};
-       float high=hit(p,id,true,100,false);Probe.test(Math.abs(high-head)<.15,id+" high HP character head impact");
+    String[] ids={"m700","svd","ai_awp","ak47","m4a1","hk416d","scar_l","sks_tactical","scar_h","glock_17","m249","hk_mp5a5","m870"};
+    double[] values={27,20.52,45,6.075,4.725,4.725,5.0625,8.1,9.45,3.15,3.15,3.15,16.2}; // M870 native unsplit controlled collision (not a per-pellet readout).
+    double[] heads={2,1.75,2,1.5,1.5,1.5,1.75,2,1.5,1.5,1.5,1.25,1.33};
+    for(int i=0;i<ids.length;i++){
+       String id=ids[i];float body=hit(p,id,false,100,false,8);
+       Probe.test(Math.abs(body-values[i])<.02,id+" unarmored server HP");
+       float heavy=hit(p,id,false,100,true,8);Probe.test(heavy>0&&heavy<body,id+" armor still mitigates on server");
+       float high=hit(p,id,true,100,false,8);Probe.test(Math.abs(high-values[i]*heads[i])<.025,id+" high HP character head impact");
     }
-    float ordinary=hit(p,"svd",true,20,false);Probe.test(ordinary<18.01&&ordinary>17.8,"uninjured normal SVD target survives head impact");
+    // At 190+ blocks the game's own falloff must still be applied before our multiplier.
+    float distant=hit(p,"m700",false,100,false,210);
+    Probe.test(distant<27 && distant>0,"M700 distance still reduces game damage");
+    float ordinary=hit(p,"svd",true,20,false,8);
+    Probe.test(ordinary==20 && p.m_21223_()==0,"SVD can now defeat a 20 HP unarmored player");
  }
 }

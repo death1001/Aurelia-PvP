@@ -30,7 +30,7 @@ public final class Gaze {
     static final DeferredRegister<Item> ITEMS=DeferredRegister.create(ForgeRegistries.ITEMS,"thegaze");
     static final RegistryObject<Item> STAFF=ITEMS.register("gaze_staff",Staff::new);
     static final SimpleChannel NET=NetworkRegistry.newSimpleChannel(
-        ResourceLocation.fromNamespaceAndPath("thegaze","eclipse"),()->"3","3"::equals,"3"::equals);
+        ResourceLocation.fromNamespaceAndPath("thegaze","eclipse"),()->"4","4"::equals,"4"::equals);
     // Installed exclusively by the physical client.
     static Consumer<S2CGazeEclipsePacket> receive=p->{throw new IllegalStateException("No client listener");};
     static Consumer<PressurePacket> pressureReceive=p->{};
@@ -41,7 +41,7 @@ public final class Gaze {
     public Gaze(FMLJavaModLoadingContext context) {
         context.registerConfig(ModConfig.Type.SERVER,AllyCheck.CONFIG);
         var bus=context.getModEventBus();
-        ITEMS.register(bus);
+        ITEMS.register(bus); GazeSkills.register();
         bus.addListener(this::creative);
         var events=MinecraftForge.EVENT_BUS;
         events.addListener(this::tick);
@@ -59,10 +59,10 @@ public final class Gaze {
     private void creative(BuildCreativeModeTabContentsEvent e) {
         if(e.getTabKey()==CreativeModeTabs.COMBAT) e.accept(STAFF.get());
     }
-    private void stop(ServerStoppedEvent e){pending.clear();JUDGMENT.clear();}
+    private void stop(ServerStoppedEvent e){pending.clear();JUDGMENT.clear();GazeSkills.clear();}
     private void tick(TickEvent.ServerTickEvent e) {
         if(e.phase!=TickEvent.Phase.END)return;
-        JUDGMENT.tick(e.getServer());
+        GazeSkills.tick(e.getServer());JUDGMENT.tick(e.getServer());
         for(Strike s:List.copyOf(pending)) {
             if(s.level.getGameTime()<s.due)continue;
             pending.remove(s);
@@ -84,19 +84,20 @@ public final class Gaze {
         if(!target.isAlive()||target.isSpectator())return;
         JUDGMENT.apply(target,caster.getUUID(),now(caster));
         target.invulnerableTime=0;
-        target.hurt(target.damageSources().magic(),DAMAGE);
+        // Keep 1.1.0's anonymous MAGIC source and its existing KubeJS 14-HP scaling path.
+        GazeDamageContext.run(target,caster,true,()->target.hurt(target.damageSources().magic(),DAMAGE));
     }
     static void abort(Strike s){
         for(ServerPlayer p:List.copyOf(s.level.players()))deliver(p,s.id,s.center,S2CGazeEclipsePacket.ABORT,false);
     }
     private void logout(PlayerEvent.PlayerLoggedOutEvent e){leave(e.getEntity());}
-    private void dimension(PlayerEvent.PlayerChangedDimensionEvent e){leave(e.getEntity());}
+    private void dimension(PlayerEvent.PlayerChangedDimensionEvent e){leave(e.getEntity());restore(e.getEntity());}
     private void death(net.minecraftforge.event.entity.living.LivingDeathEvent e){leave(e.getEntity());}
-    private void leave(LivingEntity p){JUDGMENT.leave(p);pending.removeIf(s->s.caster.equals(p.getUUID()));}
+    private void leave(LivingEntity p){GazeSkills.leave(p);JUDGMENT.leave(p);pending.removeIf(s->s.caster.equals(p.getUUID()));}
     private static void deliver(ServerPlayer receiver,int id,Vec3 pos,int duration,boolean hostile) {
         NET.send(PacketDistributor.PLAYER.with(()->receiver),new S2CGazeEclipsePacket(id,pos,duration,hostile));
     }
-    private static void send(ServerPlayer caster,int duration) {
+    static void send(ServerPlayer caster,int duration) {
         for(ServerPlayer receiver:caster.serverLevel().players())
             deliver(receiver,caster.getId(),caster.position(),duration,!AllyCheck.isFriendly(caster,receiver));
     }
@@ -109,42 +110,15 @@ public final class Gaze {
     private void login(PlayerEvent.PlayerLoggedInEvent e){restore(e.getEntity());}
     private void respawn(PlayerEvent.PlayerRespawnEvent e){restore(e.getEntity());}
     private void restore(Player player){
-        if(player instanceof ServerPlayer p && remaining(p)>0){
-            p.getCooldowns().addCooldown(STAFF.get(),remaining(p));
-            deliver(p,p.getId(),p.position(),-100-remaining(p),false);
-        }
+        if(player instanceof ServerPlayer p)GazeSkills.sync(p);
     }
 
+    static void release(ServerPlayer p){
+        var level=p.serverLevel();var strike=new Strike(level,p.getUUID(),p.getId(),p.position(),level.getGameTime()+HIT);
+        pending.add(strike);JUDGMENT.start(strike);send(p,DURATION);
+    }
     static final class Staff extends Item {
         Staff(){super(new Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());}
-        @Override public int getUseDuration(ItemStack stack){return CHARGE;}
-        @Override public InteractionResultHolder<ItemStack> use(Level level,Player p,InteractionHand hand){
-            var stack=p.getItemInHand(hand);
-            if(hand!=InteractionHand.MAIN_HAND||p.getCooldowns().isOnCooldown(this)
-                ||(p instanceof ServerPlayer sp&&remaining(sp)>0))return InteractionResultHolder.fail(stack);
-            p.startUsingItem(hand);
-            if(p instanceof ServerPlayer sp && p.isUsingItem())
-                send(sp,S2CGazeEclipsePacket.START);
-            return InteractionResultHolder.consume(stack);
-        }
-        @Override public void releaseUsing(ItemStack stack,Level level,LivingEntity entity,int left){
-            if(entity instanceof ServerPlayer p)send(p,S2CGazeEclipsePacket.CANCEL);
-        }
-        @Override public ItemStack finishUsingItem(ItemStack stack,Level world,LivingEntity user){
-            if(user instanceof ServerPlayer p && p.isAlive() && p.getUsedItemHand()==InteractionHand.MAIN_HAND
-                &&p.getMainHandItem()==stack && remaining(p)==0 && !p.getCooldowns().isOnCooldown(this)){
-                var data=p.getPersistentData();
-                var saved=data.getCompound(Player.PERSISTED_NBT_TAG);
-                saved.putLong(KEY,now(p)+COOLDOWN);
-                data.put(Player.PERSISTED_NBT_TAG,saved);
-                p.getCooldowns().addCooldown(this,2400);
-                var level=p.serverLevel();
-                var strike=new Strike(level,p.getUUID(),p.getId(),p.position(),level.getGameTime()+HIT);
-                pending.add(strike);JUDGMENT.start(strike);
-                send(p,DURATION);
-            }
-            return stack;
-        }
         @Override public void appendHoverText(ItemStack stack,Level level,List<Component> lines,TooltipFlag flag){
             for(int i=0;i<4;i++)lines.add(Component.translatable("thegaze.tip."+i));
         }

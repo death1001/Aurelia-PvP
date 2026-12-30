@@ -4,13 +4,14 @@ $root=(Resolve-Path -LiteralPath $Instance).Path
 $mod=Split-Path -Parent $PSScriptRoot
 $checks=Get-Content -LiteralPath (Join-Path $Evidence 'checks.txt')
 $post=Get-Content -LiteralPath (Join-Path $Evidence 'disk_postflight.json') -Raw | ConvertFrom-Json
+if(($checks -match '^PASS .+ unarmored server HP$').Count -ne 13 -or ($checks -match '^PASS .+ armor still mitigates on server$').Count -ne 13){throw 'Missing impact matrix'}
 if($checks[-1] -ne 'COMPLETE' -or ($checks -match 'real left mouse -> server projectile/world collision').Count -ne 3 -or $post.client_rc -ne 0 -or $post.cleanup_error){throw 'No verified full test'}
-$hash='429BA7F0CCA185C925E14B110C70FA143AFD67BA6E7F10C0877D891F1DA057B4'
-$oldHash='1670CE455CFDA5243F6F3E5FCC68D1B6A5502C9F2EE35AB38F80791EBE32B82C'
-$src=Join-Path $mod 'aurelia-virtual-refit-1.1.0.jar'
+$hash='355C53DF3103B32E27E5E1AD3468BD84739E307C4A6BC37708B57911A364DE8E'
+$oldHash='429BA7F0CCA185C925E14B110C70FA143AFD67BA6E7F10C0877D891F1DA057B4'
+$src=Join-Path $mod 'aurelia-virtual-refit-1.2.0.jar'
 $mods=(Resolve-Path -LiteralPath (Join-Path $root 'mods')).Path
-$old=Join-Path $mods 'aurelia-virtual-refit-1.0.0.jar'
-$new=Join-Path $mods 'aurelia-virtual-refit-1.1.0.jar'
+$old=Join-Path $mods 'aurelia-virtual-refit-1.1.0.jar'
+$new=Join-Path $mods 'aurelia-virtual-refit-1.2.0.jar'
 $stage=$new+'.installing'
 function hashOf($path){(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash}
 if((hashOf $src) -ne $hash){throw 'Unverified candidate'}

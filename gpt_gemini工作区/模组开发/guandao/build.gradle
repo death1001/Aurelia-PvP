@@ -1,6 +1,6 @@
 plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
 group = 'pvp.guandao'
-version = '1.3.0'
+version = '1.3.2'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 sourceSets { gameTest { compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output; runtimeClasspath += sourceSets.main.runtimeClasspath } }
 minecraft {
@@ -38,3 +38,6 @@ dependencies {
 jar { manifest.attributes('MixinConfigs': 'guandao.mixins.json') }
 
 jar { from('SOUND-CREDITS.md') }
+
+// Opt-in integrated acceptance driver, excluded by default from production jars.
+if (project.hasProperty('dragonQa')) sourceSets.main.java.srcDir 'src/dragonQa/java'

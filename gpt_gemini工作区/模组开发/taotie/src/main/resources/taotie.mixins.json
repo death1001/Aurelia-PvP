@@ -9,7 +9,7 @@
     "InventoryHandlerMixin"
   ],
   "client": [
-    "FabulousDepthFixMixin",
+    "ClawFirstHandMixin", "ClawWorldHandMixin", "FabulousDepthFixMixin",
     "FabulousCompositeMixin"
   ],
   "injectors": {

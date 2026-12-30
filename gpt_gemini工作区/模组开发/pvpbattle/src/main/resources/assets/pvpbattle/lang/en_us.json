@@ -32,5 +32,13 @@
   "scroll.pvpbattle.swap_team_full": "Target team is already full (%s players max). Try mode 2 (Swap Teams) instead; scroll not spent.",
   "scroll.pvpbattle.swap_no_empty_team": "All 4 teams are currently occupied; cannot form a new team. Scroll not spent.",
   "key.categories.pvpbattle": "Aurelia Battle Royale",
-  "key.pvpbattle.spectate_mode": "Spectate Camera Mode / Re-Attach"
+  "key.pvpbattle.spectate_mode": "Spectate Camera Mode / Re-Attach",
+  "item.pvpbattle.cupid_arrow": "Cupid's Arrow",
+  "item.pvpbattle.cupid_arrow.tip1": "Right-click to fire. It must hit a living player of an opposing team.",
+  "item.pvpbattle.cupid_arrow.tip2": "One per round, consumed on launch, airdrop exclusive.",
+  "item.pvpbattle.cupid_arrow.tip3": "On hit, both lovers share their fate until the end of the match.",
+  "item.pvpbattle.cupid_arrow.tip4": "Normal respawn rules apply; after elimination neither lover may use a revival scroll alone.",
+  "item.pvpbattle.cupid_arrow.tip5": "Victory requires exactly two teams, both lovers alive, and one team with no other survivor.",
+  "item.pvpbattle.cupid_arrow.tip6": "Crowning the King disables this relic for the round.",
+  "item.pvpbattle.cupid_arrow.invalid": "This arrow is invalid or cannot be fired now."
 }

@@ -83,6 +83,7 @@ public final class TaotieMod {
 
     public TaotieMod() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () -> { if (net.minecraftforge.fml.ModList.get().isLoaded("epicfight")) EpicClawVisual.register(modBus); });
         ITEMS.register(modBus);
         ENTITIES.register(modBus);
         TaotieSounds.SOUNDS.register(modBus);

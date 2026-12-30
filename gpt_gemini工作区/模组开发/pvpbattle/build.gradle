@@ -1,5 +1,5 @@
 plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
-version = '1.2.3'
+version = '1.2.7'
 group = 'pvp.pvpbattle'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 minecraft { mappings channel: 'official', version: '1.20.1' }
@@ -7,6 +7,7 @@ dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
     compileOnly files(
         '../../../mods/ftb-chunks-forge-2001.3.9.jar',
+        '../../../mods/architectury-9.2.14-forge.jar',
         fileTree(dir:'../../../mods',include:['ftb-library-forge-2001.2.*.jar'])
     )
 }
@@ -17,6 +18,19 @@ jar {
 }
 jar.finalizedBy('reobfJar')
 
+if(project.hasProperty('bossAnnounceQA')){
+    sourceSets.main.java.srcDir 'src/bossAnnounceQA/java'
+}
+if(project.hasProperty('mapTeleportQA')){
+    sourceSets.main.java.srcDir 'src/mapTeleportQA/java'
+}
+if(project.hasProperty('cupidQA')){
+    sourceSets.main.java.srcDir 'src/cupidQA/java'
+}
+if(project.hasProperty('airDropQA')){
+    sourceSets.main.java.srcDir 'src/airDropQA/java'
+    dependencies { compileOnly files('../../../mods/architectury-9.2.14-forge.jar') }
+}
 if (project.hasProperty('spectateShowcase')) {
     sourceSets.main.java.srcDir 'src/spectateShowcase/java'
 }

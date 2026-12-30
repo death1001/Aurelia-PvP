@@ -32,5 +32,13 @@
   "scroll.pvpbattle.swap_team_full": "目标小队人数已达上限（%s 人），无法再加入成员（可改选模式 2 互换队伍），卷轴未消耗。",
   "scroll.pvpbattle.swap_no_empty_team": "当前 4 支小队均已有成员，无法组建新小队，卷轴未消耗。",
   "key.categories.pvpbattle": "奥瑞利亚大逃杀",
-  "key.pvpbattle.spectate_mode": "观战切换视角 / 重新附着"
+  "key.pvpbattle.spectate_mode": "观战切换视角 / 重新附着",
+  "item.pvpbattle.cupid_arrow": "丘比特之箭",
+  "item.pvpbattle.cupid_arrow.tip1": "右键直接射出，无需弓；只有真实命中敌队存活玩家才有用。",
+  "item.pvpbattle.cupid_arrow.tip2": "本局仅一支，射出即消耗；空投专属。",
+  "item.pvpbattle.cupid_arrow.tip3": "一旦命中，双方同生共死，关系不可转移。",
+  "item.pvpbattle.cupid_arrow.tip4": "可复活期遵循正常复活规则，淘汰期恋人不可单方卷轴复活。",
+  "item.pvpbattle.cupid_arrow.tip5": "仅最后两队、两位恋人仍存活且一队只剩恋人本人时共同获胜。",
+  "item.pvpbattle.cupid_arrow.tip6": "君王即位后整局契约及旧箭作废。",
+  "item.pvpbattle.cupid_arrow.invalid": "命运之箭已失效，或当前不允许使用。"
 }

@@ -10,6 +10,6 @@ $cp+=(Get-Item "$mc/libraries/net/minecraftforge/eventbus/6.0.5/eventbus-6.0.5.j
 New-Item -ItemType Directory -Path "$here/classes" -Force|Out-Null
 & "$jdk/javac.exe" -encoding UTF-8 --release 17 -proc:none -cp ($cp -join ';') -d "$here/classes" $j
 if($LASTEXITCODE -ne 0){throw 'Compiling failed'}
-& "$jdk/jar.exe" --create --file "$here/aurelia-virtual-refit-1.1.0.jar" --manifest "$here/manifest.txt" -C "$here/classes" . -C "$here/res" .
+& "$jdk/jar.exe" --create --file "$here/aurelia-virtual-refit-1.2.1.jar" --manifest "$here/manifest.txt" -C "$here/classes" . -C "$here/res" .
 if($LASTEXITCODE -ne 0){throw 'Packaging failed'}
-Get-FileHash "$here/aurelia-virtual-refit-1.1.0.jar" | Format-List
+Get-FileHash "$here/aurelia-virtual-refit-1.2.1.jar" | Format-List

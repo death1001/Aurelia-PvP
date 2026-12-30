@@ -1,4 +1,5 @@
 {
-  "renderer": "minecraft:base",
+  "renderer": "taotie:paired_claw",
+  "force_vanilla_first_person": true,
   "alwaysInHand": true
 }

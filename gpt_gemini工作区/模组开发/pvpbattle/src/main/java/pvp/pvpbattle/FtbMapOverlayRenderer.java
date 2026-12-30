@@ -99,7 +99,7 @@ public final class FtbMapOverlayRenderer {
 
         boolean showStorm = !training && isStormOverlayEnabled();
         boolean showLandmarks = isLandmarkOverlayEnabled();
-        if (!showStorm && !showLandmarks) return;
+        if (!showStorm && !showLandmarks && (training || !AirDropClient.visible())) return;
 
         Minecraft mc = Minecraft.getInstance();
         Font font = mc.font;
@@ -326,6 +326,12 @@ public final class FtbMapOverlayRenderer {
                 }
             }
 
+            if(!training && AirDropClient.visible()){
+                var p=AirDropClient.marker.pos();
+                int sx=(int)Math.round(worldToScreenX(p.getX()+.5,regionMinX,tileSize,scrollOffX));
+                int sy=(int)Math.round(worldToScreenY(p.getZ()+.5,regionMinZ,tileSize,scrollOffY));
+                if(sx>=x && sy>=y && sx<x+w && sy<y+h) AirDropClient.drawMap(gg,font,sx,sy);
+            }
             // 7. 右上角紧凑战术图例与毒圈状态卡
             drawLegendCard(gg, font, st, battleActive, showStorm, showLandmarks, training, legendX, legendY, legendW);
         } finally {

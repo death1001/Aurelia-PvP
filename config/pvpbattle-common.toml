@@ -58,3 +58,7 @@
 	#Range: 0 ~ 100
 	deathLingerTicks = 20
 
+
+[mapTeleport]
+# Server-authoritative FTB Chunks map / waypoint teleport, default off.
+allowFtbChunksTeleport = false

@@ -35,6 +35,7 @@ final class BattleScrolls {
     static final RegistryObject<Item> BINDING=ITEMS.register("binding_scroll", () -> new Scroll(Kind.BINDING));
     static final RegistryObject<Item> DEMON=ITEMS.register("demon_scroll", () -> new Scroll(Kind.DEMON));
     static final RegistryObject<Item> SWAP=ITEMS.register("swap_scroll", SwapScroll::new);
+    static final RegistryObject<Item> CUPID=ITEMS.register("cupid_arrow", Cupid.Relic::new);
     private static final ScrollTimers TIMERS=new ScrollTimers();
     private static final ScrollRules.Book<Menu> MENUS = new ScrollRules.Book<>();
     // A failed terrain search must not debit the item. Bound the cost of repeated input separately
@@ -83,7 +84,7 @@ final class BattleScrolls {
             a.isAlliedTo(b) || b.isAlliedTo(a));
     }
     private static boolean ally(ServerPlayer a,ServerPlayer b) {
-        return ScrollRules.revivable(BattleManager.scrollView(a),BattleManager.scrollView(b),a.level()==b.level(),BattleManager.isRespawnAllowed());
+        return !Cupid.lockedRevival(b.getUUID()) && ScrollRules.revivable(BattleManager.scrollView(a),BattleManager.scrollView(b),a.level()==b.level(),BattleManager.isRespawnAllowed());
     }
     private static void charge(ServerPlayer p,ItemStack stack,ScrollTimers.Kind kind) {
         Item item=stack.getItem();

@@ -29,7 +29,7 @@ def prepare(*args,**kwargs):
     else: lines.append("enableShaders=false")
     prop.write_text("\n".join(lines)+"\n","utf8")
 runner.prepare_sandbox=prepare
-settings=argparse.Namespace(sandbox=out/"client",mod_jar=MOD/"build-sky-qa/libs/thegaze-1.1.0-qa.jar",
+settings=argparse.Namespace(sandbox=out/"client",mod_jar=MOD/"build-sky-qa/libs/thegaze-1.2.0-qa.jar",
     world="GazeTrial",extra_mod=[],width=1280,height=720,timeout=180,
     extra_jvm=["-Dthegaze.sky.qa=true"],keep_sandbox_saves=False)
 print("Output directory:",out,flush=True)

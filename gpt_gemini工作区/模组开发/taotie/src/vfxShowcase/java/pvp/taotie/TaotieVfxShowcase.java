@@ -43,6 +43,32 @@ public final class TaotieVfxShowcase {
 
     private TaotieVfxShowcase() {}
 
+    // Optional real-client grip regression; never present in the release jar.
+    private static final boolean CLAWS = Boolean.getBoolean("taotie.qa.claws");
+    private static volatile boolean sprintProbe = false;
+    private static void clawStage(ServerPlayer p, ServerLevel world) {
+        var patch = yesman.epicfight.world.capabilities.EpicFightCapabilities.getServerPlayerPatch(p);
+        switch (ServerDriver.tick) {
+            case 12 -> { ServerDriver.buildStage(world); p.setGameMode(GameType.SURVIVAL); ServerDriver.placePlayer(p, 0, 3); }
+            case 30 -> { p.getInventory().clearContent(); p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(TaotieMod.MORPHER.get())); p.getMainHandItem().use(world,p,InteractionHand.MAIN_HAND); ServerDriver.holdClaw(p); }
+            case 50 -> { if (patch != null) patch.toVanillaMode(true); }
+            case 85 -> pendingShot = "01_vanilla_front.png";
+            case 98 -> wantFirstPerson = true;
+            case 109 -> pendingShot = "02_vanilla_first.png";
+            case 118 -> { wantFirstPerson = false; if (patch != null) patch.toEpicFightMode(true); }
+            case 143 -> pendingShot = "03_epic_front.png";
+            case 157 -> { if(patch != null) patch.playAnimationSynchronized(yesman.epicfight.gameasset.Animations.FIST_AUTO2,0); }
+            case 161 -> pendingShot = "04_epic_strike.png";
+            case 181 -> sprintProbe = true;
+            case 193 -> pendingShot = "05_epic_run.png";
+            case 202 -> { sprintProbe=false; wantFirstPerson=true; }
+            case 222 -> pendingShot = "06_epic_first.png";
+            case 232 -> { p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(net.minecraft.world.item.Items.TORCH)); if (patch != null) patch.toVanillaMode(true); }
+            case 246 -> pendingShot = "07_real_offhand.png";
+            case 270 -> { int n=p.getInventory().countItem(TaotieMod.INFERNO_CLAW.get()); LOG.info("[CLAW_QA] transformed={} total_claws={} torch={} epic={} groundX={} groundZ={}",TaotieManager.isTransformed(p),n,p.getOffhandItem().is(net.minecraft.world.item.Items.TORCH),patch!=null,p.getX(),p.getZ()); finished=true; }
+        }
+    }
+
     private static boolean enabled() {
         return !OUT_PROP.isBlank();
     }
@@ -111,7 +137,7 @@ public final class TaotieVfxShowcase {
             var inv = p.getInventory();
             for (int i = 0; i < 9; i++) {
                 if (inv.getItem(i).getItem() instanceof InfernoClawItem) {
-                    inv.selected = i;
+                    inv.selected = i; p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(i));
                     p.inventoryMenu.broadcastChanges();
                     return;
                 }
@@ -122,7 +148,7 @@ public final class TaotieVfxShowcase {
                     ItemStack prev = inv.getItem(0);
                     inv.setItem(0, claw);
                     inv.setItem(i, prev);
-                    inv.selected = 0;
+                    inv.selected = 0; p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(0));
                     p.inventoryMenu.broadcastChanges();
                     return;
                 }
@@ -149,6 +175,7 @@ public final class TaotieVfxShowcase {
             ServerLevel w = p.serverLevel();
             tick++;
 
+            if (CLAWS) { clawStage(p,w); return; }
             switch (tick) {
                 case 20 -> {
                     LOG.info("[VFX_SHOWCASE] Building stage...");
@@ -258,7 +285,8 @@ public final class TaotieVfxShowcase {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.level == null) return;
 
-            CameraType targetCam = wantFirstPerson ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK;
+            if(CLAWS){ mc.options.fov().set(50); mc.options.hideGui = !wantFirstPerson; mc.options.keyUp.setDown(sprintProbe); mc.options.keySprint.setDown(sprintProbe); }
+            CameraType targetCam = wantFirstPerson ? CameraType.FIRST_PERSON : (CLAWS ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
             if (mc.options.getCameraType() != targetCam) {
                 mc.options.setCameraType(targetCam);
             }
@@ -266,6 +294,7 @@ public final class TaotieVfxShowcase {
             String shot = pendingShot;
             if (shot != null) {
                 pendingShot = null;
+                if(CLAWS) LOG.info("[CLAW_QA_VIEW] {} main={} off={} mode={}", shot, mc.player.getMainHandItem(),mc.player.getOffhandItem(), yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch().getPlayerMode());
                 File outDir = new File(OUT_PROP);
                 outDir.mkdirs();
                 Screenshot.grab(outDir, shot, mc.getMainRenderTarget(), msg ->

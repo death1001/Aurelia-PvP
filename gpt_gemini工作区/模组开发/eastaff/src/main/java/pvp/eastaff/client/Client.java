@@ -34,6 +34,7 @@ public final class Client {
     }}
     @Mod.EventBusSubscriber(modid=Ea.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
     public static final class Reg{
+        @SubscribeEvent public static void renders(EntityRenderersEvent.RegisterRenderers e){e.registerEntityRenderer(Ea.SWORD.get(),GateSwordRenderer::new);}
         @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e){for(var k:KEYS)e.register(k);}
         @SubscribeEvent public static void hud(RegisterGuiOverlaysEvent e){e.registerAboveAll("ea_skills",(gui,g,pt,w,h)->draw(g,w,h));}
     }

@@ -42,6 +42,28 @@ public final class BattleManager {
     private static java.util.function.Consumer<ServerPlayer> releaseKing;
     private static java.util.function.Predicate<ServerPlayer> equippedKing;
 
+    static boolean bossKillActive(){return livePhase()||mode==MODE_FINAL_CLOSED;}
+    static boolean bossAnnouncementActive(){return bossKillActive()||mode==MODE_VICTORY;}
+    static boolean bossAudience(ServerPlayer p){
+        UUID id=p.getUUID();return p.serverLevel()==p.server.overworld() &&
+            (SCROLL_ROSTER.containsKey(id)||p.isSpectator()&&(inCombatArea(p)||START_PRESENT.contains(id)||ELIMINATED.contains(id)));
+    }
+    static BossAnnounce.Credit bossCredit(MinecraftServer s,UUID id){
+        if(id==null)return null;String team=SCROLL_ROSTER.get(id);if(team==null)return null;
+        if(raid!=null){int side=raid.side(id);return side==1?new BossAnnounce.Credit("蚀日君王",0xFF5555):side==2?new BossAnnounce.Credit("讨伐军",0x55BFFF):null;}
+        return switch(team){
+            case "t1"->new BossAnnounce.Credit("赤焰小队",0xFF5555);
+            case "t2"->new BossAnnounce.Credit("苍蓝小队",0x55BFFF);
+            case "t3"->new BossAnnounce.Credit("翠影小队",0x55FF88);
+            case "t4"->new BossAnnounce.Credit("星辉小队",0xDCA4FF);
+            default->{var p=s.getPlayerList().getPlayer(id);String name=p!=null?p.getName().getString():KNOWN_NAMES.get(id);
+                yield team.equals("solo:"+id)&&name!=null?new BossAnnounce.Credit("自由人 · "+name,0xFFE08C):null;}
+        };
+    }
+    static boolean cupidWindow(){return raid==null&&(livePhase()||mode==MODE_FINAL_CLOSED);}
+    static boolean cupidCanAct(ServerPlayer p){return cupidWindow()&&inCombatArea(p)&&scrollView(p).actor()&&!p.isSleeping()&&!p.isPassenger();}
+    static boolean airWindow(){return !raidActive() && (mode==MODE_GRACE || mode==MODE_WAITING || mode==MODE_SHRINKING) && phase<maxPhases;}
+    static boolean airSafe(BlockPos p){double x=p.getX()+.5,z=p.getZ()+.5; return airWindow() && ArenaBounds.inset(p.getX(),p.getZ(),8) && !ArenaBounds.insideCathedral(x,z) && scrollCircleSafe(x,z,12) && (mode==MODE_GRACE || nextR<=0 || ScrollRules.inCircle(x,z,nextX,nextZ,nextR,12));}
     public static long raidRoundId() { return scrollRound; }
     static boolean raidSettled() { return raid!=null && mode==MODE_VICTORY; }
     public static boolean raidActive() { return raid!=null; }
@@ -101,6 +123,8 @@ public final class BattleManager {
             releaseKing=release;
             equippedKing=equipped;
             raid=next;
+            Cupid.disable(server);
+            AirDrops.stop(server);
             Judgment.startClock(next,server);
             CHECK_LATE.clear();
             SCROLL_DEATHS.clear();
@@ -218,6 +242,7 @@ public final class BattleManager {
     private static boolean respawnCutoffAnnounced = false;
     private static Boolean savedKeepInventory = null;
     private static String winnerDisplay = "";
+    private static Set<UUID> cupidWinners=Set.of();
     private static ArenaBounds.MatchAnchor matchAnchor = null;
 
     private static final Set<UUID> ELIMINATED = new HashSet<>();
@@ -329,10 +354,11 @@ public final class BattleManager {
             rememberPlayer(p);
             return;
         }
+        if(Cupid.member(id)&&expired(id,p.server)&&!isRespawnAllowed()){ELIMINATED.add(id);Cupid.died(id,true);}
         boolean wasDisconnected = DISCONNECTED_AT.remove(id) != null;
         String savedTeamKey = DISCONNECTED_TEAM.remove(id);
         if (mode != MODE_IDLE) {
-            if (wasDisconnected && savedTeamKey != null) {
+            if (wasDisconnected && savedTeamKey != null && !ELIMINATED.contains(id)) {
                 // 防止 AlbaHall tick 误将断线重连玩家识别为迟到者并清空其小队
                 syncAlbaRoundAndTeamOnReconnect(p, savedTeamKey);
                 if (p.server != null) {
@@ -362,7 +388,8 @@ public final class BattleManager {
         UUID id = sp.getUUID();
         int graceSec = PvpBattleConfig.DISCONNECT_GRACE_SECONDS.get();
         if(raid!=null && raid.side(id)!=0 && graceSec<=0) ELIMINATED.add(id);
-        if ((livePhase() || (raid!=null && mode==MODE_FINAL_CLOSED)) && graceSec > 0 && !sp.isSpectator() && !ELIMINATED.contains(id)
+        if(Cupid.member(id)&&graceSec<=0&&!isRespawnAllowed()){ELIMINATED.add(id);Cupid.died(id,true);}
+        if ((livePhase() || ((raid!=null||Cupid.member(id)) && mode==MODE_FINAL_CLOSED)) && graceSec > 0 && !sp.isSpectator() && !ELIMINATED.contains(id)
                 && (SCROLL_ROSTER.containsKey(id) || START_PRESENT.contains(id))) {
             rememberPlayer(sp);
             DISCONNECTED_AT.put(id, sp.server.overworld().getGameTime());
@@ -428,6 +455,7 @@ public final class BattleManager {
                 String name = KNOWN_NAMES.getOrDefault(uid, uid.toString().substring(0, 6));
                 if (!isRespawnAllowed()) {
                     ELIMINATED.add(uid);
+                    Cupid.died(uid,true);
                     PENDING_SAFE_RESPAWN.remove(uid);
                     FollowerCleanup.onPlayerEliminated(server, uid);
                     for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
@@ -670,7 +698,7 @@ public final class BattleManager {
     static boolean reviveByScroll(ServerPlayer p,ScrollRules.Cell to) {
         UUID id=p.getUUID();
         ScrollDeath death=SCROLL_DEATHS.get(id);
-        if (raid!=null || death==null || !livePhase() || isRespawnAllowed() || !ELIMINATED.contains(id)
+        if (raid!=null || Cupid.lockedRevival(id)|| death==null || !livePhase() || isRespawnAllowed() || !ELIMINATED.contains(id)
             || PENDING_SAFE_RESPAWN.contains(id) || !p.isSpectator() || !p.isAlive()) return false;
         // setGameMode can be vetoed by another Forge mod. Keep elimination and the scroll on veto.
         if (!p.setGameMode(death.mode)) return false;
@@ -749,6 +777,7 @@ public final class BattleManager {
     }
 
     static void sendTitle(ServerPlayer p, String title, String subtitle) {
+        BossAnnounce.systemTitle(p.server);
         p.connection.send(new ClientboundSetTitlesAnimationPacket(8, 50, 12));
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(title)));
         p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(subtitle)));
@@ -806,6 +835,8 @@ public final class BattleManager {
     public static void startMatch(MinecraftServer server) {
         if (raid!=null) return;
         ArenaBounds.reloadSafeSpotsFromPvpLoot();
+        AirDrops.stop(server);
+        Cupid.reset(server);cupidWinners=Set.of();BossAnnounce.reset();
         scrollRound++;
         SNAP_WORLD_RESPAWN.clear(); SNAP_FORCED.clear(); snapBatch=false;
         START_PRESENT.clear(); CHECK_LATE.clear();
@@ -909,6 +940,8 @@ public final class BattleManager {
     }
 
     public static void stopMatch(MinecraftServer server, boolean returnToHall, boolean resetSkills) {
+        AirDrops.stop(server);
+        Cupid.reset(server);cupidWinners=Set.of();BossAnnounce.reset();
         if (stopping) return;
         stopping = true;
         try {
@@ -1179,7 +1212,8 @@ public final class BattleManager {
     public static void onPlayerDeath(ServerPlayer victim, ServerPlayer killer) {
         if(SNAP_WORLD_RESPAWN.contains(victim.getUUID()))return;
         boolean snapped=SNAP_FORCED.contains(victim.getUUID());
-        if(snapped)killer=null; // random elimination is not an old combatant\u0027s kill credit
+        boolean loveForced=Cupid.forcedFinal(victim.getUUID());
+        if(snapped||victim.getUUID().equals(Cupid.resolving))killer=null; // random elimination is not an old combatant\u0027s kill credit
         if (mode == MODE_IDLE || mode == MODE_VICTORY) return;
         if(raid!=null && (ELIMINATED.contains(victim.getUUID()) || (raid.side(victim.getUUID())==0 && victim.serverLevel()!=victim.server.overworld() && !START_PRESENT.contains(victim.getUUID()))))return;
         rememberPlayer(victim);
@@ -1191,7 +1225,8 @@ public final class BattleManager {
         SCROLL_DEATHS.remove(victim.getUUID());
         DEATH_POS.put(victim.getUUID(), victim.position());
 
-        if (!snapped && isRespawnAllowed()) {
+        if (Cupid.member(victim.getUUID()) && SCROLL_ROSTER.containsKey(victim.getUUID()) && (inCombatArea(victim)||victim.getUUID().equals(Cupid.resolving))) Cupid.deathEvent(victim,snapped||loveForced||!isRespawnAllowed());
+        if (!snapped && !loveForced && isRespawnAllowed()) {
             PENDING_SAFE_RESPAWN.add(victim.getUUID());
             String keepTip = isKeepInventoryActive() ? "物品栏、职业与已加技能点已保留" : "职业与已加技能点已保留";
             victim.sendSystemMessage(Component.literal("§e你已阵亡（" + keepTip + "），当前处于前 " + (PvpBattleConfig.RESPAWN_CUTOFF_PHASE.get() - 1) + " 圈复活期内，点击重生即可安全返场！"));
@@ -1362,7 +1397,30 @@ public final class BattleManager {
         return seen.size();
     }
 
-    private static void checkVictory(MinecraftServer server) {
+    private static void checkVictory(MinecraftServer server) {if(!Cupid.wantsPause()) checkVictoryNow(server);}
+    static boolean cupidNaturallyPending(UUID id){return PENDING_SAFE_RESPAWN.contains(id);}
+    static boolean cupidReserved(UUID id){return DISCONNECTED_AT.containsKey(id)&&!ELIMINATED.contains(id);}
+    static void cupidOfflineLoss(MinecraftServer s,UUID id){
+        if(!ELIMINATED.add(id))return;
+        PENDING_SAFE_RESPAWN.remove(id);SCROLL_DEATHS.remove(id);DISCONNECTED_AT.remove(id);DISCONNECTED_TEAM.remove(id);BattleScrolls.invalidate(id);
+        FollowerCleanup.onPlayerEliminated(s,id);SpectateManager.noteDeath(id,null);
+        ServerPlayer p=s.getPlayerList().getPlayer(id);
+        if(p!=null){p.setGameMode(GameType.SPECTATOR);SpectateManager.onEliminatedEnterSpectator(p);}
+        scheduleSyncNextTick();
+    }
+    static void cupidEndTick(MinecraftServer server) {
+        if(mode==MODE_IDLE||mode==MODE_VICTORY||raid!=null||isRespawnAllowed())return;
+        if(!Cupid.debt.isEmpty())return;
+        Map<UUID,String> living=new HashMap<>();
+        for(ServerPlayer sp:server.getPlayerList().getPlayers())if(scrollView(sp).actor())living.put(sp.getUUID(),teamKeyOf(sp));
+        for(UUID id:DISCONNECTED_AT.keySet())if(!ELIMINATED.contains(id)&&DISCONNECTED_TEAM.get(id)!=null)living.putIfAbsent(id,DISCONNECTED_TEAM.get(id));
+        ServerPlayer a=server.getPlayerList().getPlayer(Cupid.first),b=server.getPlayerList().getPlayer(Cupid.second);
+        if(!Cupid.finalLoss&&a!=null&&b!=null&&scrollView(a).actor()&&scrollView(b).actor()&&inCombatArea(a)&&inCombatArea(b)&&!a.hasDisconnected()&&!b.hasDisconnected()&&Cupid.win(living,Cupid.first,Cupid.second)){
+            cupidWinners=Set.of(a.getUUID(),b.getUUID());
+            declareWinner(server,"§d♥ 恋人胜利 · "+a.getName().getString()+" & "+b.getName().getString());
+        }else checkVictoryNow(server);
+    }
+    private static void checkVictoryNow(MinecraftServer server) {
         if (raid!=null || crowning || !multiTeamMatch || isRespawnAllowed()) return;
         Set<String> aliveTeams = new LinkedHashSet<>();
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
@@ -1383,6 +1441,7 @@ public final class BattleManager {
     private static void declareWinner(MinecraftServer server,String winner) {
             if(mode==MODE_VICTORY || mode==MODE_IDLE) return;
             mode = MODE_VICTORY;
+            Cupid.finished(server);
             syncKeepInventoryRule(server);
             BattleScrolls.reset();
             phaseTotalTicks = PvpBattleConfig.VICTORY_RESET_SECONDS.get() * 20;
@@ -1391,7 +1450,8 @@ public final class BattleManager {
 
             int sec = PvpBattleConfig.VICTORY_RESET_SECONDS.get();
             for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
-                sendTitle(sp, "§6✦ 大吉大利 · 胜利决出 ✦", "§f本局胜者：" + winnerDisplay);
+                String title=cupidWinners.isEmpty()?"§6✦ 大吉大利 · 胜利决出 ✦":cupidWinners.contains(sp.getUUID())?"§d♥ 你与你的恋人共同获胜 ♥":"§6✦ 本局已结束 ✦";
+                sendTitle(sp,title,"§f本局胜者："+winnerDisplay);
                 sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
                 sp.sendSystemMessage(Component.literal("§6[大逃杀结算] §f本局胜者：" + winnerDisplay + "§7，" + sec + " 秒后全员自动返回白昼圣殿！"));
             }
@@ -1401,7 +1461,7 @@ public final class BattleManager {
     private static void spawnVictoryFireworks(MinecraftServer server) {
         ServerLevel overworld = server.overworld();
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
-            if (sp.serverLevel() == overworld && sp.isAlive() && !sp.isSpectator()) {
+            if (sp.serverLevel() == overworld && sp.isAlive() && !sp.isSpectator() && (cupidWinners.isEmpty()||cupidWinners.contains(sp.getUUID()))) {
                 FireworkRocketEntity fw = new FireworkRocketEntity(overworld, sp.getX(), sp.getY() + 1.5D, sp.getZ(), new ItemStack(Items.FIREWORK_ROCKET));
                 overworld.addFreshEntity(fw);
             }
@@ -1625,6 +1685,7 @@ public final class BattleManager {
     public static void syncPlayer(MinecraftServer server, ServerPlayer target) {
         if (target == null || target.connection == null) return;
         sendSnapshotTo(target, buildSnapshot(server));
+        AirDrops.sync(target);
     }
 
     public static String getStatusLine(MinecraftServer server) {

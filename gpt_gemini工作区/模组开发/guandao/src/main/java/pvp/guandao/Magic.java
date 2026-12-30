@@ -64,7 +64,7 @@ public final class Magic {
         State s=states.computeIfAbsent(p,k->new State());
         if(s.action!=0||s.lock>0)return false;
         boolean again=key==2&&s.follow>0&&s.weapon==p.getMainHandItem();
-        if(!again&&left(p,key)>0)return false;
+        if(!again && s.stacks!=3 && left(p,key)>0)return false; // Full Dragon Might buys one chosen cast, never three timer resets.
         if(!again){
             p.getPersistentData().putLong("guandao_cd"+key,now(p)+CD[key-1]);
             s.empowered=s.stacks==3;
@@ -178,7 +178,7 @@ public final class Magic {
         boolean ok;
         try{
             e.invulnerableTime=0;
-            ok=e.hurt(p.damageSources().playerAttack(p),amount);
+            ok=e.hurt(p.damageSources().playerAttack(p),amount*1.4f); // All skill-hit segments share one multiplier; vanilla melee never uses this path.
         }finally{
             e.invulnerableTime=Math.max(old,e.invulnerableTime);
             s.hurting=false;

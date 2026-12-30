@@ -38,20 +38,21 @@ public final class Client {
     @SubscribeEvent public static void setup(FMLClientSetupEvent event){
         event.enqueueWork(()->{
             Gaze.receive=Client::packet;
+            GazeSkills.syncClient=v->{reset();Sigils.sync(v);};GazeSkills.fxClient=v->{reset();Sigils.receive(v);};
             Gaze.pressureReceive=Client::pressure;
             var bus=MinecraftForge.EVENT_BUS;
             bus.addListener(Client::tick);
             bus.addListener(Client::camera);
             bus.addListener(Client::fog);
             bus.addListener(Client::hud);
-            bus.addListener(Client::render);
+            bus.addListener(Client::render);bus.addListener(SigilRenderer::draw);
         });
     }
     @SubscribeEvent public static void registerSky(RegisterShadersEvent event) throws java.io.IOException {Sky.register(event);}
     private static void reset(){
         if(world!=mc.level||player!=mc.player){
             player=mc.player;
-            world=mc.level;
+            world=mc.level;Sigils.reset();
             charging.clear();
             eclipses.clear();
             hostileCasts.clear();
@@ -102,7 +103,7 @@ public final class Client {
         if(e.phase!=TickEvent.Phase.END)return;
         reset();
         if(world==null||mc.player==null||mc.isPaused())return;
-        clock++;
+        clock++;Sigils.tick();
         if(!mc.player.isAlive()){gazeProgress=0;verdictAt=-100;fear=false;}
         if(fear && mc.player.isSprinting())mc.player.setSprinting(false);
         charging.values().removeIf(start->clock-start>32);
@@ -199,15 +200,6 @@ public final class Client {
             }
             if(fear)g0.drawCenteredString(mc.font,Component.translatable("thegaze.dread"),center,y0,0xffe1abc1);
         }
-        if(!p.getMainHandItem().is(Gaze.STAFF.get()))return;
-        var g=e.getGuiGraphics();
-        int x=g.guiWidth()/2,y=g.guiHeight()/2+15;
-        if(p.isUsingItem()&&p.getUseItem().is(Gaze.STAFF.get())){
-            g.fill(x-42,y-1,x+42,y+4,0xee100717);
-            g.fill(x-40,y,x-40+80*p.getTicksUsingItem()/30,y+3,0xfffc2448);
-        }
-        float left=p.getCooldowns().getCooldownPercent(Gaze.STAFF.get(),0);
-        if(left>0)g.drawCenteredString(mc.font,Component.translatable("thegaze.cooldown",
-            Mth.ceil(left*cooldown/20f-.00001f)),x,y,0xffff998d);
+        // Skill cooldowns are displayed through the unified HUD only.
     }
 }

@@ -28,6 +28,8 @@ public final class ArenaBounds {
     public static final double HALL_SPAWN_Z = -2335.5D;
 
     private static final Gson GSON = new Gson();
+    private static List<BlockPos> AIR_ROADS=List.of();
+    static List<BlockPos> airdropRoads(){return AIR_ROADS;}
     private static List<BlockPos> CACHED_SAFE_SPOTS = List.of();
 
     public record Landmark(String name, double x, double z, double spread, double weight) {}
@@ -216,6 +218,7 @@ public final class ArenaBounds {
     }
 
     public static void reloadSafeSpotsFromPvpLoot() {
+        AIR_ROADS=List.of();
         Path file = FMLPaths.CONFIGDIR.get().resolve("pvploot").resolve("spawn_points.json");
         if (!Files.exists(file)) {
             CACHED_SAFE_SPOTS = List.of();
@@ -225,7 +228,7 @@ public final class ArenaBounds {
             String raw = Files.readString(file, StandardCharsets.UTF_8);
             JsonObject root = GSON.fromJson(raw, JsonObject.class);
             if (root == null || !root.has("zones")) return;
-            List<BlockPos> spots = new ArrayList<>();
+            List<BlockPos> spots = new ArrayList<>(), roads=new ArrayList<>();
             JsonArray zones = root.getAsJsonArray("zones");
             for (JsonElement zel : zones) {
                 if (!zel.isJsonObject()) continue;
@@ -235,11 +238,12 @@ public final class ArenaBounds {
                     if (!pel.isJsonObject()) continue;
                     JsonObject po = pel.getAsJsonObject();
                     if (po.has("x") && po.has("y") && po.has("z")) {
-                        spots.add(new BlockPos(po.get("x").getAsInt(), po.get("y").getAsInt(), po.get("z").getAsInt()));
+                        BlockPos bp=new BlockPos(po.get("x").getAsInt(), po.get("y").getAsInt(), po.get("z").getAsInt());
+                        spots.add(bp); if(po.has("tag") && "wild".equals(po.get("tag").getAsString()))roads.add(bp);
                     }
                 }
             }
-            CACHED_SAFE_SPOTS = List.copyOf(spots);
+            CACHED_SAFE_SPOTS = List.copyOf(spots); AIR_ROADS=List.copyOf(roads);
         } catch (Exception ignored) {
             CACHED_SAFE_SPOTS = List.of();
         }

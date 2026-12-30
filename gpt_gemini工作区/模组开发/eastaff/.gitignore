@@ -1,4 +1,6 @@
 .gradle/
+build-ea-visual-qa/
+qa/knees-blades-*/
 build/
 run/
 logs/

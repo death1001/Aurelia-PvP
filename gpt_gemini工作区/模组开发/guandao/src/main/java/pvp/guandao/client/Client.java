@@ -20,7 +20,7 @@ import pvp.guandao.*;
 public final class Client {
     private Client(){}
     static final String[] NAMES={"sweep","rush","dragon"};
-    static final int[] cds=new int[3],total={100,180,480};
+    static final int[] remaining=new int[3],cds=new int[3],total={100,180,480};
     static int stacks,follow,charge;
     static boolean usable(){var m=Minecraft.getInstance();return m.screen==null&&Saber.holding(m.player);}
     private static final IKeyConflictContext CTX=new IKeyConflictContext(){
@@ -53,17 +53,18 @@ public final class Client {
         BladeEffects.tick();
         pollSkills();
         if(!Minecraft.getInstance().isPaused()){
-            for(int i=0;i<3;i++)if(cds[i]>0)cds[i]--;
-            if(follow>0)follow--;
+            for(int i=0;i<3;i++)if(remaining[i]>0)remaining[i]--;
+            updateAvailability(); if(follow>0)follow--;
             if(charge>0)charge--;
         }
     }
+    private static void updateAvailability(){for(int i=0;i<3;i++)cds[i]=stacks==3?0:remaining[i];} // Both native and unified HUD consume cds; authoritative timers continue in remaining.
     public static void receive(Object packet){
         Echoes.receive(packet);
         BladeEffects.receive(packet);
         if(packet instanceof Net.Flight f&&f.kind()<8)Dragons.receive(f);
         if(packet instanceof Net.Hud h){
-            cds[0]=h.z();cds[1]=h.x();cds[2]=h.c();stacks=h.stacks();follow=h.follow();charge=h.charge();
+            remaining[0]=h.z();remaining[1]=h.x();remaining[2]=h.c();stacks=h.stacks();follow=h.follow();charge=h.charge();updateAvailability();
         }
     }
     @SubscribeEvent public static void removed(net.minecraftforge.event.entity.EntityLeaveLevelEvent e){

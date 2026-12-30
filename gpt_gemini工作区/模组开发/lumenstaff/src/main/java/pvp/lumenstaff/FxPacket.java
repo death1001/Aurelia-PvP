@@ -5,7 +5,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Clientbound only; coordinates are server-derived. Life includes a small interpolation margin. */
 public record FxPacket(int kind,int id,List<Vec3> points,int life,int owner,long born) {
-    public FxPacket { points=List.copyOf(points); if(kind<1||kind>10||points.size()>16||life<0||life>200) throw new IllegalArgumentException("Invalid light effect"); }
+    public FxPacket { points=List.copyOf(points); if(kind<1||kind>12||kind==11||points.size()>16||life<0||life>200) throw new IllegalArgumentException("Invalid light effect"); }
     static void encode(FxPacket v,FriendlyByteBuf b){
         b.writeVarInt(v.owner);b.writeVarLong(v.born);b.writeByte(v.kind); b.writeVarInt(v.id); b.writeVarInt(v.life); b.writeByte(v.points.size());
         for(Vec3 p:v.points){b.writeDouble(p.x);b.writeDouble(p.y);b.writeDouble(p.z);}

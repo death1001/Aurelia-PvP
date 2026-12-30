@@ -6,6 +6,9 @@ import java.util.List;
 
 public final class PvpBattleConfig {
     public static final ForgeConfigSpec COMMON_SPEC;
+    static final ForgeConfigSpec.DoubleValue CUPID_CHANCE;
+    public static final ForgeConfigSpec.BooleanValue ALLOW_MAP_TELEPORT;
+    static final ForgeConfigSpec.IntValue AIR_FIRST,AIR_MIN,AIR_MAX,AIR_NOTICE,AIR_LOCK,AIR_LIFE;
     public static final ForgeConfigSpec.ConfigValue<List<? extends Double>> JUDGMENT_BOUNDS, JUDGMENT_SPAWNS;
     public static final ForgeConfigSpec.DoubleValue DEMON_RADIUS;
     public static final ForgeConfigSpec.DoubleValue SWAP_RANGE;
@@ -57,6 +60,15 @@ public final class PvpBattleConfig {
         AUTO_START_PVPLOOT = b.comment("开启大逃杀时是否自动执行 /pvploot start 刷新全图宝箱并发罗盘").define("autoStartPvpLoot", true);
         b.pop();
 
+        b.push("mapTeleport");
+        ALLOW_MAP_TELEPORT=b.comment("Allow FTB Chunks map/waypoint teleport (native OP requirements still apply). Default false; no effect on commands, scrolls or arenas.").define("allowFtbChunksTeleport",false);
+        b.pop();
+        b.push("airdrop");
+        CUPID_CHANCE=b.comment("Chance to award the one per-round Cupid arrow on an opened drop.").defineInRange("cupidArrowChance",0.30D,0.0D,1.0D);
+        AIR_FIRST=b.comment("Seconds from match start to first landing (before arena search delays).").defineInRange("firstLandingSeconds",300,10,3600);
+        AIR_MIN=b.defineInRange("intervalMinSeconds",240,10,3600); AIR_MAX=b.defineInRange("intervalMaxSeconds",360,10,3600);
+        AIR_NOTICE=b.defineInRange("previewSeconds",30,4,180); AIR_LOCK=b.defineInRange("lockSeconds",8,1,300); AIR_LIFE=b.defineInRange("openLifetimeSeconds",120,10,1800);
+        b.pop();
         b.push("royalJudgment");
         JUDGMENT_BOUNDS=b.comment("Outer protective shell then usable inside AABB: minX,minY,minZ,maxX,maxY,maxZ.")
             .defineListAllowEmpty("bounds",()->List.of(14652d,-36d,-2180d,14693d,-18d,-2139d,14656d,-34d,-2176d,14689d,-21d,-2143d),o->o instanceof Number n&&Double.isFinite(n.doubleValue()));
