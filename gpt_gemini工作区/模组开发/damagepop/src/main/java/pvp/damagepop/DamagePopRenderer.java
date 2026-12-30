@@ -135,7 +135,7 @@ public final class DamagePopRenderer {
 
         float lifeMul = DamagePopConfig.lifetimeScale();
         int baseLife = switch (kind) {
-            case HEAL, BLOCK -> 22;
+            case HEAL, BLOCK, ABSORPTION -> 22;
             default -> critical ? 32 : 26;
         };
         int maxTicks = Math.max(8, Math.round(baseLife * lifeMul));
@@ -359,6 +359,7 @@ public final class DamagePopRenderer {
             return Component.translatable("damagepop.text.blocked").getString();
         }
         String formatted = formatNumber(amount, DamagePopConfig.showDecimals());
+        if(kind==DamageKind.ABSORPTION)return "◇ "+formatted;
         if (kind == DamageKind.HEAL) {
             return "+" + formatted;
         }
@@ -422,3 +423,4 @@ public final class DamagePopRenderer {
         return settle;
     }
 }
+

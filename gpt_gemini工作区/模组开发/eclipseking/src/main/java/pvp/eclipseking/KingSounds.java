@@ -76,5 +76,15 @@ final class KingSounds {
     static void privateTo(ServerPlayer player,RegistryObject<SoundEvent> sound,float volume){
         player.playNotifySound(sound.get(),SoundSource.PLAYERS,volume,1f);
     }
+    // Shared tick budget for a volley. No entity references or cross-dimension suppression.
+    private static final java.util.Map<ServerLevel,long[]> volleys=new java.util.WeakHashMap<>();
+    static void guard(ServerLevel level, Vec3 point, boolean launch){
+        long[] time=volleys.computeIfAbsent(level,k->new long[]{Long.MIN_VALUE,Long.MIN_VALUE});
+        int i=launch?0:1;
+        long now=level.getGameTime();
+        if(now<time[i])return;
+        time[i]=now+2;
+        at(level,point,launch?WARD_RELEASE:MELEE_CONTACT,launch?.29f:.36f,launch?1.32f:1.16f);
+    }
     private KingSounds(){}
 }

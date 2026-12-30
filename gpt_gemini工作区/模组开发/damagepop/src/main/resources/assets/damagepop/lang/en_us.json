@@ -28,5 +28,8 @@
   "damagepop.source.freeze": "Frost",
   "damagepop.source.poison": "Poison",
   "damagepop.source.wither": "Wither",
-  "damagepop.source.true_damage": "True"
+  "damagepop.source.true_damage": "True",
+  "damagepop.kind.absorption": "Absorption",
+  "damagepop.kind.absorption_crit": "Absorption",
+  "damagepop.source.absorption": "Absorption"
 }

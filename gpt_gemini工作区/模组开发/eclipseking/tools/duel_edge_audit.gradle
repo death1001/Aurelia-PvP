@@ -1,0 +1,11 @@
+// All QA sources and artifacts are opt-in; normal builds are unaffected.
+beforeProject { p -> p.plugins.withId('java') {
+    p.layout.buildDirectory.set(p.file(p.findProperty('kingAuditOut') ?: 'run/duel-audit-20261230/build'))
+} }
+afterProject { p ->
+    if (p.hasProperty('kingAuditProbe')) p.sourceSets.main.java.srcDir 'src/auditQA/java'
+    else {
+        p.sourceSets.gameTest.java.srcDir 'src/auditQA/java'
+        p.sourceSets.gameTest.java.srcDir 'src/auditGameTest/java'
+    }
+}

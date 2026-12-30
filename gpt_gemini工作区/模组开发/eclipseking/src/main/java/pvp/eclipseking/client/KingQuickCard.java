@@ -49,7 +49,7 @@ public final class KingQuickCard {
         int ticks=phase==3?CrownHUD.CD[index]*4/5:CrownHUD.CD[index];return ticks%20==0?(ticks/20)+"s":String.format(java.util.Locale.ROOT,"%.1fs",ticks/20f);
     }
     static void draw(GuiGraphics g,HudChannel.View v){
-        if(!showing||v.role()!=HudChannel.KING)return;
+        if(!showing||v.role()!=HudChannel.KING||JudgmentTitle.compact(g))return;
         var mc=Minecraft.getInstance();
         int w=g.guiWidth(),h=g.guiHeight(),pw=230,ph=92;
         float scale=Math.min(1f,Math.min((w*.49f-10f)/pw,(h-65f)/ph));

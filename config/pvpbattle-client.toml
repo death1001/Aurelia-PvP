@@ -33,3 +33,14 @@
 	#新玩家进入奥瑞利亚世界时是否自动注入预探索完整大地图缓存（免去手动跑图）
 	autoSeedAureliaMapCache = true
 
+[combatReadability]
+	#Show authoritative dangerous cast boundary, independent of the original VFX.
+	showWarnings = true
+	#Show faint blue friendly outlines when authorized by the skill.
+	showFriendlyWarnings = false
+	#Show confirmed defense result under crosshair.
+	showDefenseResult = true
+	#Opacity of optional ally VFX layers; confirmed roster and same dimension only.
+	#Range: 0.15 ~ 1.0
+	allyVfxOpacity = 0.4
+

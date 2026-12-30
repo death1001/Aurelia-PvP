@@ -58,18 +58,20 @@ public final class Rig {
         int s=left?-1:1;
         Motion.Frame f=Motion.frame(p,e.getPartialTick());
         pose.pushPose();
+        boolean guard=Motion.guarding(p);
         float aim=f.aim();
         pose.translate(s*(.32+.015*aim+.046*f.sweep()),-.32+.034*f.lift()-.06*f.lean()+f.breath(),
                        -.60+.014*f.kick()-.055*aim);
         Quaternionf orientation=new Quaternionf().rotationYXZ(
             s*(.12f-.08f*aim-.16f*f.sweep()),0,-s*(.12f*(1-aim)+.22f*f.sweep()))
             .rotateX(-.55f-.77f*aim+.20f*f.lift()+.025f*f.kick());
+        if(guard){pose.translate(-s*.23,.035,-.025);orientation.rotationYXZ(s*.12f,-.14f,-s*1.14f);}
         if(!p.isInvisible()){
             arm(p,pose,e.getMultiBufferSource(),e.getPackedLight(),left,0,0,0);
-            if(p.getOffhandItem().isEmpty() && f.open()>.01f){
+            if(p.getOffhandItem().isEmpty() && (guard||f.open()>.01f)){
                 Vector3f grip=orientation.transform(new Vector3f(0,.26f,0));
                 arm(p,pose,e.getMultiBufferSource(),e.getPackedLight(),!left,
-                    grip.x-s*(.68f*(1-f.open())+.23f*f.guide()),grip.y-.46f*(1-f.open()),grip.z);
+                    grip.x-s*(guard?.12f:(.68f*(1-f.open())+.23f*f.guide())),grip.y-(guard?.06f:.46f*(1-f.open())),grip.z);
             }
         }
         pose.mulPose(orientation);
@@ -116,7 +118,7 @@ public final class Rig {
         Motion.Frame f=Motion.frame(p,Minecraft.getInstance().getFrameTime());
         pose.pushPose();
         // Keep Tool_R translation. Solve the muzzle orientation in world space after EF wrist corrections.
-        if(capturing){
+        if(capturing&&!Motion.guarding(p)){
             var world=new org.joml.Matrix4f(inverse).mul(pose.last().pose());
             Quaternionf grip=world.getUnnormalizedRotation(new Quaternionf()).normalize();
             float pt=Minecraft.getInstance().getFrameTime();

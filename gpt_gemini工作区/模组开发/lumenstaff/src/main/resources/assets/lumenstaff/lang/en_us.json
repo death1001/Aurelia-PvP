@@ -1,6 +1,6 @@
 {
   "item.lumenstaff.piercer": "Piercer",
-  "item.lumenstaff.piercer.tip": "Hold Attack (left mouse by default): piercing magic beam",
+  "item.lumenstaff.piercer.tip": "Hold Use (right mouse by default): piercing magic beam; left guard takes priority",
   "key.categories.lumenstaff": "Aurelia: Piercer",
   "key.lumenstaff.orbs": "Piercer: Astral Battery",
   "key.lumenstaff.seal": "Piercer: Tempest Seal",

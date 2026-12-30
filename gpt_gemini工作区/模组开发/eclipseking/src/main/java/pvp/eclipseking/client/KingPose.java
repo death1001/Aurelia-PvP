@@ -9,7 +9,7 @@ import software.bernie.geckolib.util.RenderUtils;
 
 /** Sample once per frame. All layers use the same pose; cached Gecko bones remain immutable. */
 record KingPose(float clock,float head,float pitch,float wave,float weight,float run,
-                float lift,float land,float hit,float open,float swing,boolean low,int sun,boolean down,int melee,float frame,int royal,float royalFrame,int form,float shiftFrame,int shiftGoal,float impact,float elevation) {
+                float lift,float land,float hit,float open,float swing,boolean low,int sun,boolean down,int melee,float frame,int royal,float royalFrame,int form,float shiftFrame,int shiftGoal,float impact,float elevation,int stop) {
     static KingPose sample(AbstractClientPlayer p,float dt,int landed) {
         float yaw=Mth.rotLerp(dt,p.yBodyRotO,p.yBodyRot);
         float speed=Mth.clamp(p.walkAnimation.speed(dt),0,1);
@@ -27,7 +27,13 @@ record KingPose(float clock,float head,float pitch,float wave,float weight,float
             Mth.cos(phase)*speed*(1-airborne),speed,run,airborne,
             age>=0 && age<=7 ? Mth.sin(age*Mth.PI/7):0,
             Mth.sin(recoil*Mth.PI),state.open()?1:state.form()==3?.50f:0,
-            Mth.sin(p.getAttackAnim(dt)*Mth.PI),p.isCrouching(),state.sun(),state.down(),state.melee(),state.meleeFrame((float)(p.level().getGameTime()-state.meleeStart())+dt),cast==null?0:cast.kind(),cast==null?0:RoyalVisuals.poseFrame(cast,dt),state.form(),state.shiftStart()<0?-1:p.level().getGameTime()-state.shiftStart()+dt,state.formGoal(),Mth.clamp(1f-((p.level().getGameTime()-state.flash())+dt)/5f,0,1),cast!=null && cast.kind()==11?(float)(Mth.lerp(dt,p.yo,p.getY())-cast.origin().y)/pvp.eclipseking.KingScale.BODY:0);
+            Mth.sin(p.getAttackAnim(dt)*Mth.PI),p.isCrouching(),state.sun(),state.down(),state.melee(),state.meleeFrame((float)(p.level().getGameTime()-state.meleeStart())+dt),cast==null?0:cast.kind(),cast==null?0:RoyalVisuals.poseFrame(cast,dt),state.form(),state.shiftStart()<0?-1:p.level().getGameTime()-state.shiftStart()+dt,state.formGoal(),Mth.clamp(1f-((p.level().getGameTime()-state.flash())+dt)/5f,0,1),cast!=null && cast.kind()==11?(float)(Mth.lerp(dt,p.yo,p.getY())-cast.origin().y)/pvp.eclipseking.KingScale.BODY:0,cast==null?-1:cast.end());
+    }
+    float nativeWeight(){
+        if(royal<6)return 0;
+        float end=royal==7?26:pvp.eclipseking.RoyalRecovery.ticks(royal,stop);
+        float tail=royal==10?.85f:royal==7?1.6f:royal==11?6:2.6f;
+        return 1-KingRig.ease(0,2,royalFrame)*(1-KingRig.ease(end-tail,end,royalFrame));
     }
     void apply(PoseStack s,GeoBone b) {
         String n=b.getName();
@@ -89,8 +95,8 @@ record KingPose(float clock,float head,float pitch,float wave,float weight,float
             y(s,.26f*Mth.sin(clock*.068f+th));
         }
         KingMotion.bone(s,this,n);
-        if(n.startsWith("sun_shard_") && royal==8){float a=(n.charAt(n.length()-1)-48)*Mth.PI/4;float u=Mth.clamp(royalFrame/20,0,1)*Mth.clamp((80-royalFrame)/12,0,1);s.translate(Math.sin(a)*.42*u,Math.cos(a)*.42*u,.2*u);}
-        if(n.equals("sunwheel") && royal==9) z(s,-royalFrame*.20f);
+        if(n.startsWith("sun_shard_") && royal==8){float a=(n.charAt(n.length()-1)-48)*Mth.PI/4;float u=Mth.clamp(royalFrame/20,0,1)*Mth.clamp((27-royalFrame)/3,0,1);s.translate(Math.sin(a)*.42*u,Math.cos(a)*.42*u,.2*u);}
+        if(n.equals("sunwheel") && royal==9) z(s,-royalFrame*.20f*(1-KingRig.ease(14,17,royalFrame)));
         RenderUtils.translateAwayFromPivotPoint(s,b);
     }
     static void x(PoseStack s,float a) {s.mulPose(Axis.XP.rotation(a));}

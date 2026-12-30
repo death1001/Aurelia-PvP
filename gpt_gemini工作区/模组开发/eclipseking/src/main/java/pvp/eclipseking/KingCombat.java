@@ -99,6 +99,9 @@ public final class KingCombat {
         if(victim instanceof ServerPlayer p && Bridges.match())requested=RaidLink.judgmentHealth(p,requested);
         victim.setHealth(requested);
         if(victim instanceof ServerPlayer p && Bridges.match() && RaidLink.judgmentDamage(p,src,Math.max(0,before-victim.getHealth())))HudChannel.update(p.server.getPlayerList().getPlayers());
+        if(victim.getHealth()<before && src.getEntity() instanceof ServerPlayer owner &&
+            (attacker!=null || RoyalRetainer.fromGuard(src) && crowned(owner)))
+            StrikeFeedback.loss(owner,victim,src);
         if(attacker!=null){
             float after=victim.getHealth();
             float lost=Math.max(0,before-Math.max(0,after));
@@ -118,7 +121,7 @@ public final class KingCombat {
         }
         r.tick();
         Retainers.tick(p);
-        Halberd.update(p,r); RoyalSkills.update(p,r);
+        Halberd.update(p,r); RoyalSkills.update(p,r); Halberd.flush(p,r);
         if(p.isAlive() && r.hp()>0){
             var move=Halberd.view(p);int change=r.shift((move!=null&&move.type!=0)||RoyalSkills.view(p)!=null);
             if(change>=2){

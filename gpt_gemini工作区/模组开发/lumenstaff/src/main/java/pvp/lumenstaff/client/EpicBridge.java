@@ -35,7 +35,7 @@ public final class EpicBridge {
             if(api==null) api=new Api();
             Api a=api;
             Object patch=a.entityPatch.invoke(animator);
-            if(!(a.original.invoke(patch) instanceof Player p) || !Motion.active(p)) return;
+            if(!(a.original.invoke(patch) instanceof Player p) || !Motion.active(p) || Motion.guarding(p)) return;
             Object state=a.state.invoke(patch);
             if((boolean)a.hurt.invoke(state) || (boolean)a.down.invoke(state)) return;
             Motion.Frame f=Motion.frame(p,pt);

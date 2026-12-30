@@ -56,8 +56,8 @@ public final class MeleeChecks {
         var l=p.serverLevel();var loc=net.minecraft.core.BlockPos.containing(p.getX(),p.getEyeY(),p.getZ()+2);
         for(int j=-2;j<=1;j++) l.setBlockAndUpdate(loc.above(j),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
         input(p,0);ticks(p,5);ok(v.getHealth()==100,"solid wall occludes");for(int j=-2;j<=1;j++) l.removeBlock(loc.above(j),false);
-        r.d.putInt("guard",1);r.hit(UUID.randomUUID(),true,false,false);ticks(p,1);ok(Halberd.view(p).type==0,"stagger interrupts");
-        input(p,1);ok(!Halberd.guarding(p),"down blocks guard");ticks(p,80);
+        r.d.putInt("guard",1);r.hit(UUID.randomUUID(),true,false,false);ticks(p,1);ok(Halberd.view(p).type!=0&&!r.down()&&r.guard()==0,"obsolete guard NBT cannot interrupt an attack");
+        input(p,1);ok(!Halberd.guarding(p),"attack recovery blocks guard");ticks(p,80);
         input(p,1);ticks(p,7);var hit=new net.minecraftforge.event.entity.living.LivingHurtEvent(p,p.damageSources().mobAttack(v),75);
         Halberd.guard(hit);ok(hit.getAmount()==15&&!Halberd.guarding(p)&&r.active("cdRIPOSTE"),"break after 60");
         Transformation.end(p);h.succeed();

@@ -38,7 +38,7 @@ import java.util.UUID;
 public final class PvpBattleMod {
     public static final String MOD_ID = "pvpbattle";
 
-    private static final String PROTOCOL = "11"; // Map teleport policy sync.
+    private static final String PROTOCOL = "14"; // Holy Bell item/entity registry; no new mutation packet.
     public static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(MOD_ID, "main"),
         () -> PROTOCOL,
@@ -336,6 +336,7 @@ public final class PvpBattleMod {
         modBus.addListener(GauntletIntegration::offer);
         modBus.addListener(this::onBuildCreativeTab);
         BattleScrolls.register(modBus);
+        HolyBell.register(modBus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, PvpBattleConfig.COMMON_SPEC);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, PvpBattleConfig.CLIENT_SPEC);
 
@@ -383,6 +384,13 @@ public final class PvpBattleMod {
         NET.messageBuilder(MapTeleportPolicy.Status.class,6,NetworkDirection.PLAY_TO_CLIENT)
             .encoder((m,b)->b.writeBoolean(m.allowed())).decoder(b->new MapTeleportPolicy.Status(b.readBoolean()))
             .consumerMainThread((m,c)->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->MapTeleportClient.receive(m.allowed()))).add();
+        NET.messageBuilder(Danger.Cue.class,7,NetworkDirection.PLAY_TO_CLIENT)
+            .encoder(Danger.Cue::write).decoder(Danger.Cue::read)
+            .consumerMainThread((m,c)->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->DangerClient.receive(m))).add();
+        NET.messageBuilder(PrivateRecap.class,8,NetworkDirection.PLAY_TO_CLIENT)
+            .encoder(PrivateRecap::write).decoder(PrivateRecap::read).consumerMainThread((m,c)->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->RecapScreen.receive(m))).add();
+        NET.messageBuilder(CombatFeedback.Packet.class,9,NetworkDirection.PLAY_TO_CLIENT)
+            .encoder(CombatFeedback.Packet::write).decoder(CombatFeedback.Packet::read).consumerMainThread((m,c)->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->CombatFeedbackClient.receive(m))).add();
         MinecraftForge.EVENT_BUS.register(this);
     }
 
@@ -409,8 +417,16 @@ public final class PvpBattleMod {
             BattleManager.stopMatch(event.getServer(), false, false);
         }
         AirDrops.stop(event.getServer());
-        MapTeleportPolicy.reset();
+        MapTeleportPolicy.reset(); Recap.reset();
         FollowerCleanup.onServerStopping();
+        MatchStats.shutdown(event.getServer());
+        HolyBell.stop(event.getServer());
+    }
+
+    @SubscribeEvent
+    public void onEntityLeave(net.minecraftforge.event.entity.EntityLeaveLevelEvent event){
+        HolyBell.entityLeft(event.getEntity());
+        if(event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living)MatchStats.bossLeft(living);
     }
 
     @SubscribeEvent
@@ -428,24 +444,28 @@ public final class PvpBattleMod {
         if (event.phase != TickEvent.Phase.END) return;
         BattleManager.onServerTick(event.getServer());
         AirDrops.tick(event.getServer());
-        MapTeleportPolicy.tick(event.getServer());
+        MapTeleportPolicy.tick(event.getServer()); Recap.tick(event.getServer().overworld().getGameTime()); BossReadabilityAdapters.tick(event.getServer()); MagicReadabilityAdapters.tick(event.getServer()); CombatReadability.tick();
         BattleScrolls.tick(event.getServer());
+        HolyBell.tick(event.getServer());
     }
 
     @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
     public void onCupidBoundary(TickEvent.ServerTickEvent event){
         // At START all work of the previous tick, including late END listeners, is finished.
-        if(event.phase==TickEvent.Phase.START){Cupid.tick(event.getServer());BossAnnounce.tick(event.getServer());}
+        if(event.phase==TickEvent.Phase.START){Cupid.tick(event.getServer());BossAnnounce.tick(event.getServer());MatchStats.boundary(event.getServer());}
     }
-    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST,receiveCanceled=true)
     public void onPlayerDeath(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer victim)) return;
+        if (!(event.getEntity() instanceof ServerPlayer victim)){MatchStats.stageBossDeath(event); return;}
+        if(event.isCanceled()){Recap.abandonLife(victim.getUUID());MatchStats.abandon(victim.getUUID());return;}
+        MatchStats.stageDeath(victim,event.getSource());
         ServerPlayer killer = Judgment.executionKing(victim);
         if(killer!=null) { /* explicit timeout verdict source */ } else if (event.getSource().getEntity() instanceof ServerPlayer sp) {
             killer = sp;
         } else if (victim.getKillCredit() instanceof ServerPlayer sp) {
             killer = sp;
         }
+        Recap.stage(victim,event.getSource());
         BattleManager.onPlayerDeath(victim, killer);
     }
 
@@ -453,7 +473,9 @@ public final class PvpBattleMod {
     public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
             BattleScrolls.invalidate(sp.getUUID());
+            HolyBell.releasePlayer(sp);
             BattleManager.onPlayerRespawn(sp, event.isEndConquered());
+            if(!event.isEndConquered())Recap.respawn(sp);
         }
     }
 
@@ -475,6 +497,8 @@ public final class PvpBattleMod {
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         BattleScrolls.invalidate(event.getEntity().getUUID());
         if (event.getEntity() instanceof ServerPlayer sp) {
+            Recap.leave(sp.getUUID());
+            HolyBell.playerLeft(sp);
             BattleManager.onPlayerLogout(sp);
         } else if (BattleManager.isRunning()) {
             BattleManager.scheduleSyncNextTick();
@@ -483,8 +507,10 @@ public final class PvpBattleMod {
 
     @SubscribeEvent
     public void onPlayerChangeDim(PlayerEvent.PlayerChangedDimensionEvent event) {
+        Recap.leave(event.getEntity().getUUID());
         BattleScrolls.invalidate(event.getEntity().getUUID());
         if (event.getEntity() instanceof ServerPlayer sp && sp.server != null) {
+            HolyBell.playerLeft(sp);
             BattleManager.syncPlayer(sp.server, sp);
         }
     }
@@ -511,6 +537,8 @@ public final class PvpBattleMod {
 
     @SubscribeEvent
     public void onRegisterCommands(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("recap").executes(c->Recap.replay(c.getSource().getPlayerOrException())));
+        event.getDispatcher().register(Commands.literal("matchstats").requires(src->src.hasPermission(2)||isHostSource(src)).executes(c->MatchStats.status(c.getSource())));
         BattleScrolls.registerCommand(event.getDispatcher());
         LobbyTeamManager.registerCommands(event.getDispatcher());
         event.getDispatcher().register(
@@ -641,3 +669,6 @@ public final class PvpBattleMod {
         );
     }
 }
+
+
+

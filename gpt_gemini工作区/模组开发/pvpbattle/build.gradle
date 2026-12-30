@@ -1,5 +1,5 @@
 plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
-version = '1.2.7'
+version = '1.3.3'
 group = 'pvp.pvpbattle'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 minecraft { mappings channel: 'official', version: '1.20.1' }
@@ -18,6 +18,10 @@ jar {
 }
 jar.finalizedBy('reobfJar')
 
+if(project.hasProperty('readabilityQA')){
+    sourceSets.main.java.srcDir 'src/readabilityQA/java'
+    jar.archiveClassifier.set('readability-qa')
+}
 if(project.hasProperty('bossAnnounceQA')){
     sourceSets.main.java.srcDir 'src/bossAnnounceQA/java'
 }
@@ -38,4 +42,22 @@ if (project.hasProperty('mapShowcase')) {
     sourceSets.main.java.srcDir 'src/mapShowcase/java'
     sourceSets.main.resources.srcDir 'src/mapShowcase/resources'
     dependencies { compileOnly files('../../../mods/architectury-9.2.14-forge.jar') }
+}
+
+
+
+if(project.hasProperty('matchStatsQA')){
+    sourceSets.main.java.srcDir 'src/matchStatsQA/java'
+    jar.archiveClassifier.set('match-stats-qa')
+}
+
+// Opt-in only: combine with the matching EclipseKing audit candidate, never ship probe classes.
+if(project.hasProperty('auditQA')){
+    sourceSets.main.java.srcDir 'src/auditQA/java'
+    jar.archiveClassifier.set('audit-qa')
+}
+
+if(project.hasProperty('holyBellQA')){
+    sourceSets.main.java.srcDir 'src/holyBellQA/java'
+    jar.archiveClassifier.set('holy-bell-qa')
 }

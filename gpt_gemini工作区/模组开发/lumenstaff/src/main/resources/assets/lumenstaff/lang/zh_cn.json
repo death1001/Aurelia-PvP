@@ -1,6 +1,6 @@
 {
   "item.lumenstaff.piercer": "贯穿",
-  "item.lumenstaff.piercer.tip": "长按攻击键（默认鼠标左键）：持续发射贯穿魔法光束",
+  "item.lumenstaff.piercer.tip": "长按使用键（默认鼠标右键）：持续发射贯穿魔法光束；左键格挡优先",
   "key.categories.lumenstaff": "Aurelia · 贯穿",
   "key.lumenstaff.orbs": "贯穿：星轮八曜",
   "key.lumenstaff.seal": "贯穿：天罚刻印",

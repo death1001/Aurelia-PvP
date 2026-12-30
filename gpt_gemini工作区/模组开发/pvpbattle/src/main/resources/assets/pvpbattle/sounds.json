@@ -1,0 +1,4 @@
+{
+  "holy_bell_ring": {"subtitle":"subtitles.pvpbattle.holy_bell_ring","sounds":["pvpbattle:holy_bell_ring"]},
+  "holy_bell_break": {"subtitle":"subtitles.pvpbattle.holy_bell_break","sounds":["pvpbattle:holy_bell_break"]}
+}

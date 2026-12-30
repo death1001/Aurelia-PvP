@@ -22,10 +22,14 @@ final class Cupid {
     static long expiry;
     static boolean denied, spent, finalLoss,statusHidden;
     static final Map<UUID,Boolean> debt=new HashMap<>();
+    // Only a delayed, already-earned revivable partner loss receives its original respawn right.
+    static final Set<UUID> delayedRespawn=new HashSet<>();
+    static boolean revivableEcho(UUID id){return id.equals(resolving)&&Boolean.FALSE.equals(debt.get(id));}
+    static void confirmedRespawn(UUID id){Boolean loss=observedDead.remove(id);if(loss!=null)died(id,loss);}
     static final Map<UUID,Boolean> observedDead=new HashMap<>();
     static final Map<UUID,Long> retryAt=new HashMap<>();
     static final Map<UUID,Integer> retries=new HashMap<>();
-    static void reset(){clearArrow();seal=first=second=resolving=null;denied=spent=finalLoss=statusHidden=false;debt.clear();observedDead.clear();retryAt.clear();retries.clear();}
+    static void reset(){clearArrow();seal=first=second=resolving=null;denied=spent=finalLoss=statusHidden=false;debt.clear();delayedRespawn.clear();observedDead.clear();retryAt.clear();retries.clear();}
     static void reset(MinecraftServer s){notifyPair(s,false);reset();}
     record Status(boolean active){}
     private static void send(ServerPlayer p,boolean active){PvpBattleMod.NET.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(()->p),new Status(active));}
@@ -89,7 +93,7 @@ final class Cupid {
     static void deathEvent(ServerPlayer victim,boolean permanent){UUID id=victim.getUUID();
         if(!member(id)||id.equals(resolving))return;observedDead.merge(id,permanent,(a,b)->a||b);}
     static void died(UUID victim,boolean permanent){if(!member(victim))return;
-        if(permanent)finalLoss=true;
+        if(permanent){finalLoss=true;delayedRespawn.clear();}
         debt.remove(victim);
         if(victim.equals(resolving))return;
         UUID other=mate(victim);debt.merge(other,permanent,(a,b)->a||b);
@@ -107,9 +111,18 @@ final class Cupid {
         }
         if(!paired())return;
         if(BattleManager.raidActive()||!BattleManager.isRunning()){disable(s);return;}
+        // A temporary echo delivered late must not turn into permanent elimination just because its
+        // network/tick delivery crossed the phase cutoff. Respawn it via the vanilla server path.
+        for(UUID id:new ArrayList<>(delayedRespawn)){
+            ServerPlayer p=s.getPlayerList().getPlayer(id);
+            if(BattleManager.isEliminated(id)||finalLoss){delayedRespawn.remove(id);continue;}
+            if(p!=null&&!p.isAlive()&&p.connection!=null)
+                p.connection.handleClientCommand(new net.minecraft.network.protocol.game.ServerboundClientCommandPacket(
+                    net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
+        }
         for(var e:new ArrayList<>(observedDead.entrySet())){
             var actual=s.getPlayerList().getPlayer(e.getKey());
-            if(actual==null||!actual.isAlive())died(e.getKey(),e.getValue());
+            if(actual==null||!actual.isAlive()||BattleManager.isEliminated(e.getKey()))died(e.getKey(),e.getValue());
         }observedDead.clear();
         // A partner who disappeared before the cutoff may have exhausted the ordinary
         // grace without a death event. At the non-respawn stage such a seat is forfeited.
@@ -118,12 +131,17 @@ final class Cupid {
                 BattleManager.cupidOfflineLoss(s,id);died(id,true);
             }
         }
+        // An ordinary death still awaiting respawn at the cutoff no longer has a legal return.
+        // Resolve that fact before victory, not only when somebody finally clicks Respawn.
+        if(!BattleManager.isRespawnAllowed()&&!finalLoss)for(UUID id:List.of(first,second)){
+            if(BattleManager.cupidNaturallyPending(id)&&!delayedRespawn.contains(id)){died(id,true);break;}
+        }
         if(finalLoss && !(BattleManager.isEliminated(first)&&BattleManager.isEliminated(second))){if(!statusHidden){notifyPair(s,false);statusHidden=true;}debt.put(first,true);debt.put(second,true);}
         for(var e:new ArrayList<>(debt.entrySet())){
-            UUID id=e.getKey();boolean permanent=e.getValue()||!BattleManager.isRespawnAllowed();if(permanent)finalLoss=true;
+            UUID id=e.getKey();boolean permanent=e.getValue();if(permanent)finalLoss=true;
             var p=s.getPlayerList().getPlayer(id);
             if(BattleManager.isEliminated(id)){debt.remove(id);continue;}
-            if(p==null||p.serverLevel()!=s.overworld()||!BattleManager.inCombatArea(p)){if(permanent){BattleManager.cupidOfflineLoss(s,id);debt.remove(id);}continue;}
+            if(p==null){if(permanent){BattleManager.cupidOfflineLoss(s,id);debt.remove(id);}continue;}
             if(permanent)debt.put(id,true);
             if(BattleManager.cupidNaturallyPending(id)&&!permanent){debt.remove(id);continue;}
             if(!p.isAlive()){
@@ -145,9 +163,10 @@ final class Cupid {
         // All deaths (including simultaneous hits and global snap batches) have now been processed.
         BattleManager.cupidEndTick(s);
     }
+    static boolean validSide(String side,UUID id){return side!=null&&(side.matches("t[1-4]")||side.equals("solo:"+id));}
     static boolean win(Map<UUID,String> living,UUID a,UUID b){
         if(a==null||b==null||a.equals(b)||!living.containsKey(a)||!living.containsKey(b))return false;
-        String x=living.get(a),y=living.get(b);if(x==null||y==null||x.equals(y)||!x.matches("t[1-4]")||!y.matches("t[1-4]"))return false;
+        String x=living.get(a),y=living.get(b);if(x==null||y==null||x.equals(y)||!validSide(x,a)||!validSide(y,b))return false;
         Map<String,Integer> counts=new HashMap<>();living.values().forEach(k->counts.merge(k,1,Integer::sum));
         return counts.size()==2&&(counts.get(x)==1||counts.get(y)==1);
     }

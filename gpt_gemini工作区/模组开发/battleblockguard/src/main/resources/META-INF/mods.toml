@@ -3,10 +3,10 @@ loaderVersion="[47,48)"
 license="MIT"
 [[mods]]
 modId="battleblockguard"
-version="1.0.0"
+version="1.1.0"
 displayName="Battle Block Guard"
-displayTest="IGNORE_ALL_VERSION"
-description="Keep Epic Fight attacks separate from block mining."
+displayTest="MATCH_VERSION"
+description="Keep Epic Fight attacks separate from block mining; authoritative sustained weapon defense."
 [[dependencies.battleblockguard]]
 modId="minecraft"
 mandatory=true
@@ -19,3 +19,4 @@ mandatory=true
 versionRange="[47.4.10,48)"
 ordering="NONE"
 side="BOTH"
+

@@ -9,6 +9,7 @@ import net.minecraftforge.fml.ModList;
 public final class RoyalPolearm {
     public static boolean battle(Player p){return p!=null && ModList.get().isLoaded("epicfight") && Link.battle(p);}
     static boolean nativeStrike(ServerPlayer p){return battle(p) && Link.striking(p);}
+    static boolean finisher(DamageSource s){return nativeDamage(s)&&Link.finisher(s);}
     static boolean nativeDamage(DamageSource s){return ModList.get().isLoaded("epicfight") && Link.basic(s);}
     static boolean canSwing(ServerPlayer p){
         var r=Regalia.of(p);return Halberd.valid(p) && !r.down() && !r.shifting() && !r.active("weak")
@@ -53,6 +54,9 @@ public final class RoyalPolearm {
         }
         static boolean battle(Player p){var v=patch(p);return v!=null && v.isEpicFightMode();}
         static boolean striking(Player p){var v=patch(p);return v!=null && basic(v.getEpicFightDamageSource());}
+        static boolean finisher(DamageSource s){
+            return ((yesman.epicfight.world.damagesource.EpicFightDamageSource)s).getAnimation().get()==yesman.epicfight.gameasset.Animations.LONGSWORD_AUTO3.get();
+        }
         static boolean basic(DamageSource s){return s instanceof yesman.epicfight.world.damagesource.EpicFightDamageSource e && e.isBasicAttack();}
     }
 }

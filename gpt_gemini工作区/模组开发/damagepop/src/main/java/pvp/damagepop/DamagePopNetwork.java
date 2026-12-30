@@ -11,7 +11,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class DamagePopNetwork {
-    private static final String PROTOCOL = "2";
+    private static final String PROTOCOL = "3";
     private static final int MAX_SOURCE_LEN = 48;
     private static final int MAX_TARGET_LEN = 40;
 
@@ -118,3 +118,4 @@ public final class DamagePopNetwork {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
     }
 }
+

@@ -7,3 +7,9 @@ run/
 
 !/src/main/resources/assets/eclipseking/item_skins/
 !/src/main/resources/assets/eclipseking/item_skins/halberd.json
+
+!/src/main/resources/assets/eclipseking/models/radiance/falchion.mesh
+!/src/main/resources/assets/eclipseking/models/radiance/verdict.mesh
+!/src/main/resources/assets/eclipseking/models/radiance/cinder.mesh
+!/src/main/resources/assets/eclipseking/models/radiance/mantle.mesh
+!/src/main/resources/assets/eclipseking/models/radiance/obelisk.mesh

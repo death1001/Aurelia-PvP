@@ -6,7 +6,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 
-/** Rapid left-button beam runs through the owner-only hold channel; right click is ordinary use. */
+/** Right-use beam runs through the owner-only hold channel; left is common guard. */
 public final class PiercerItem extends Item {
     PiercerItem(Properties p){super(p);}
     @Override public boolean canAttackBlock(net.minecraft.world.level.block.state.BlockState s,Level l,net.minecraft.core.BlockPos pos,Player p){return false;}

@@ -101,14 +101,17 @@ public final class Spells {
         var s=states.get(p.getUUID());
         if(s!=null&&s.beamId!=0){var l=p.server.getLevel(s.dim); if(l!=null)remove(l,p,s.beamId);s.beamId=0;}
     }
+    /** Also callable by the common guard on its authoritative start tick. */
+    public static void interruptForGuard(ServerPlayer p){var s=states.get(p.getUUID());if(s!=null){s.holdUntil=-1;stopBeam(p);}}
     public static void hold(ServerPlayer p,boolean down){
-        if(!down){var state=states.get(p.getUUID());if(state!=null){state.holdUntil=-1;stopBeam(p);}return;}
+        if(!down||GuardAccess.blocksBeam(p)){interruptForGuard(p);return;}
         if(!held(p)||p.isUsingItem()||!BattleAccess.canCast(p))return;
         var s=state(p,now(p));s.holdUntil=now(p)+9;
         beam(p); // immediate first pulse; all repeats share the same server clock
     }
     public static void beam(ServerPlayer p){
         var l=p.serverLevel();long t=now(p);var s=states.get(p.getUUID());
+        if(GuardAccess.blocksBeam(p)){interruptForGuard(p);return;}
         if(s==null||s.holdUntil<t||p.isUsingItem()||!held(p)||!BattleAccess.canCast(p)){stopBeam(p);return;}
         if(s.lastBeamTick==t)return;
         s.lastBeamTick=t;
@@ -160,6 +163,7 @@ public final class Spells {
         }
         var look=StaffRules.flatForward(p.getLookAngle(),p.getYRot());
         if(k==1){
+            if(GuardAccess.blocksBeam(p))GuardAccess.cancel(p);
             for(var o:s.orbs)remove(l,p,o.id);
             s.orbs.clear();s.orbBirth=t;
             for(int i=0;i<StaffRules.ORBS;i++){
@@ -172,10 +176,12 @@ public final class Spells {
             if(!ground.ground()||!BattleAccess.area(l,ground.point())){
                 p.displayClientMessage(Component.translatable("message.lumenstaff.ground"),true);return;
             }
+            if(GuardAccess.blocksBeam(p))GuardAccess.cancel(p);
             remove(l,p,s.sealId);s.seal=ground.point();s.sealBirth=t;s.sealId=id();s.sealRadius=Tuning.SEAL_RADIUS.get();
             send(l,p,4,s.sealId,StaffRules.RUNE_DELAY,List.of(s.seal,new Vec3(s.sealRadius,0,0)));
             sound(l,s.seal,SoundEvents.AMETHYST_BLOCK_RESONATE,.55f,1.0f);
         }else{
+            if(GuardAccess.blocksBeam(p))GuardAccess.cancel(p);
             if(s.wyrm!=null)remove(l,p,s.wyrm.id);
             s.wyrm=new Dragon(t,p.getEyePosition().add(look.scale(1.7)).add(0,.7,0),look);
             send(l,p,6,s.wyrm.id,8,s.wyrm.spine);
@@ -351,7 +357,8 @@ public final class Spells {
     private static void tickOwner(ServerPlayer p,State s,long t){
         if(!held(p)){s.holdUntil=-1;clear(p.server,s,p);}
         else{
-            if(s.holdUntil>=t && !p.isUsingItem())beam(p);else if(s.beamId!=0)stopBeam(p);
+            if(GuardAccess.blocksBeam(p))interruptForGuard(p);
+            else if(s.holdUntil>=t && !p.isUsingItem())beam(p);else if(s.beamId!=0)stopBeam(p);
             if(!s.orbs.isEmpty()||s.seal!=null||s.wyrm!=null){
                 if(!s.orbs.isEmpty())orbs(p,s,t);seal(p,s,t);dragon(p,s,t);s.lastSeen=t;
             }

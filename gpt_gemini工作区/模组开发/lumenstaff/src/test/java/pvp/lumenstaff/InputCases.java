@@ -5,7 +5,7 @@ public final class InputCases {
     public static void main(String[] args){
         var b=new BeamInput();b.reset();
         eq(b.sample(false,false,0),0,"idle");
-        eq(b.sample(true,true,1),1,"attack press");
+        eq(b.sample(true,true,1),1,"right-use press");
         for(int t=1;t<=4;t++)eq(b.sample(true,true,t),0,"held without extra refresh");
         eq(b.sample(true,true,5),1,"refresh");
         eq(b.sample(true,false,6),2,"release");
@@ -21,6 +21,10 @@ public final class InputCases {
         b.reset();eq(b.sample(true,true,15),0,"world-change latch");
         eq(b.sample(true,false,16),0,"release after world change");
         eq(b.sample(true,true,17),1,"press after world change");
+        eq(b.sample(false,true,18),2,"guard interrupts held beam");
+        eq(b.sample(true,true,19),0,"guard release while right held does not resume");
+        eq(b.sample(true,false,20),0,"right release resets guard interruption latch");
+        eq(b.sample(true,true,21),1,"fresh right press restarts beam");
         var bytes=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         try {
             for(int kind=1;kind<=10;kind++){

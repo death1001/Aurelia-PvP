@@ -21,7 +21,7 @@ import java.util.UUID;
  * 通用机制型小节点与四职业二选一终极基石（Keystone）被动执行模块：
  * - pvp_mech_outcombat_regen：脱战 5s 后每秒回复 1 点生命
  * - pvp_mech_kill_haste：击杀敌方玩家获得 3.5s 移速 +25%
- * - pvp_keystone_warrior_bastion：生命 ≤50% 时额外 +15% 全免伤，每秒回复 1 点生命
+ * - pvp_keystone_warrior_bastion：生命 ≤50% 时额外 +15% 全免伤
  * - pvp_keystone_warrior_rampage：击杀敌方玩家获得 4s 移速 +25% 并缩减 25% 职业技能冷却
  * - pvp_keystone_archer_sniper：距离 ≥18 格命中敌方时伤害额外 +25%
  */
@@ -67,10 +67,6 @@ public final class PassiveMechanics implements SkillModule {
                 }
             }
 
-            // 2. 战士基石·不屈壁垒：生命 ≤50% 时每秒回复 1 点生命
-            if (sp.getTags().contains(TAG_WARRIOR_BASTION) && maxHp > 0 && (hp / maxHp) <= 0.50f) {
-                sp.heal(1.0f);
-            }
         }
     }
 

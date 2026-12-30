@@ -13,6 +13,9 @@ public final class DamagePopMod {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, DamagePopConfig.COMMON_SPEC);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, DamagePopConfig.CLIENT_SPEC);
         DamagePopNetwork.register();
-        MinecraftForge.EVENT_BUS.register(new DamageTrackerEvents());
+        var tracker=new DamageTrackerEvents();
+        MinecraftForge.EVENT_BUS.register(tracker);
+        if(net.minecraftforge.fml.ModList.get().isLoaded("pvpbattle"))try{PvpBattleBridge.install(tracker);}catch(LinkageError|RuntimeException ex){com.mojang.logging.LogUtils.getLogger().warn("DamagePop exact settlement unavailable, legacy event fallback: {}",ex.toString());}
     }
 }
+

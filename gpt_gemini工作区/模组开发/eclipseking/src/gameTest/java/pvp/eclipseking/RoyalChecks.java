@@ -70,10 +70,10 @@ public final class RoyalChecks {
         Transformation.end(p);h.succeed();
     }
     @GameTest(template="eclipsekit") public static void domainCleanup(GameTestHelper h){
-        var p=MeleeChecks.king(h);var r=Regalia.of(p);p.setHealth(r.max()*.5f);r.settle();key(p,8);tick(p,100);RoyalSkills.logout(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p));ok(!RoyalSkills.domains.containsKey(p)&&!r.active("domain"),"logout clear");
-        r.d.putInt("sun",8);r.d.remove("cdG");r.d.remove("open");r.d.remove("weak");key(p,8);tick(p,20);RoyalSkills.dimension(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(p,net.minecraft.world.level.Level.OVERWORLD,net.minecraft.world.level.Level.NETHER));ok(RoyalSkills.view(p)==null&&!r.active("action"),"dimension windup interrupted");
+        var p=MeleeChecks.king(h);var r=Regalia.of(p);p.setHealth(r.max()*.5f);r.settle();key(p,8);tick(p,100);ok(RoyalSkills.domains.containsKey(p)&&r.active("domain"),"domain before logout");RoyalSkills.logout(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p));ok(!RoyalSkills.domains.containsKey(p)&&!r.active("domain"),"logout clear");
+        r.d.putInt("sun",8);r.d.remove("cdG");r.d.remove("open");r.d.remove("weak");key(p,8);tick(p,20);ok(RoyalSkills.view(p)!=null,"cast before dimension");RoyalSkills.dimension(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(p,net.minecraft.world.level.Level.OVERWORLD,net.minecraft.world.level.Level.NETHER));ok(RoyalSkills.view(p)==null&&!r.active("action"),"dimension windup interrupted");
         ok(RoyalSkills.inside(Vec3.ZERO,new Vec3(24,12,0),24,12)&&!RoyalSkills.inside(Vec3.ZERO,new Vec3(24,12.01,0),24,12),"boundary");
-        r.d.putInt("sun",8);ok(r.begin(Regalia.Skill.G),"fixture ultimate resource");r.d.remove("cdV");key(p,7);ok(RoyalSkills.view(p)==null,"ultimate excludes V");r.interrupt();
+        ok(r.active("cdG")&&r.open(),"dimension retains cooldown and exposes core");tick(p,80);ok(!r.open()&&r.active("cdG"),"exposure ends before cooldown");r.d.remove("cdG");r.d.putInt("sun",8);ok(r.begin(Regalia.Skill.G),"fixture ultimate resource");r.d.remove("cdV");key(p,7);ok(RoyalSkills.view(p)==null,"ultimate excludes V");r.interrupt();
         Transformation.end(p);h.succeed();
     }
     @GameTest(template="eclipsekit") public static void independentFire(GameTestHelper h){

@@ -13,6 +13,26 @@ import java.util.UUID;
 /** Capture press edges before vanilla/Epic Fight's click queue. Never synthesize a target. */
 @Mod.EventBusSubscriber(modid="eclipseking", value=Dist.CLIENT)
 public final class HalberdKeys {
+    private static KingSync.Receipt shown;
+    private static int since;
+    @SubscribeEvent public static void confirmation(RenderGuiEvent.Post e){
+        var mc=Minecraft.getInstance();var r=KingSync.receipt;var s=current();
+        if(r==null||s==null||!s.session().equals(r.session())||mc.options.hideGui)return;
+        if(shown!=r){shown=r;since=mc.player.tickCount;}
+        int age=mc.player.tickCount-since;
+        if(age<0||age>=16)return;
+        String msg=switch(r.result()){
+            case PRESS -> "请求中"; case ACCEPT -> "已施放"; case RECAST -> "已收招";
+            case QUEUED -> "待衔接"; case COOLING -> "冷却中"; case EMPTY -> "日权不足";
+            case BUSY -> "动作未结束"; case LOCKED -> "条件未满足";
+        };
+        var g=e.getGuiGraphics();int x=g.guiWidth()/2,y=g.guiHeight()/2-32;
+        String line=label(r.op()-3)+" · "+msg;
+        int tint=switch(r.result()){
+            case PRESS,QUEUED -> 0xffd2cdbe; case ACCEPT,RECAST -> 0xffffd174; default -> 0xffff9472;
+        };
+        g.drawCenteredString(mc.font,line,x,y,tint);
+    }
     private static boolean attack,use;
     private static UUID session;
     private static int serial;
@@ -52,7 +72,7 @@ public final class HalberdKeys {
     static boolean handle(InputConstants.Key key,int action){
         var s=current();if(s==null||action==GLFW.GLFW_REPEAT)return false;
         var o=Minecraft.getInstance().options;
-        if(action==GLFW.GLFW_PRESS)for(int i=0;i<slots.length;i++)if(same(slot(i),key)){if(!s.session().equals(session)){session=s.session();serial=0;attack=use=false;}KingSync.request(session,++serial,3+i);return true;}
+        if(action==GLFW.GLFW_PRESS)for(int i=0;i<slots.length;i++)if(same(slot(i),key)){if(!s.session().equals(session)){session=s.session();serial=0;attack=use=false;}KingSync.receipt=new KingSync.Receipt(session,++serial,3+i,KingSync.Result.PRESS);KingSync.request(session,serial,3+i);return true;}
         if(same(o.keyAttack,key)){if(nativeClick(s))return false;edge(s,true,action==GLFW.GLFW_PRESS);return true;}
         if(same(o.keyUse,key)){edge(s,false,action==GLFW.GLFW_PRESS);return true;}
         return false;

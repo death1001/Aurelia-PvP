@@ -1,0 +1,17 @@
+// Explicit opt-in via -I. The witness never enters the main source set or production jar.
+beforeProject { p ->
+    p.plugins.withId('java') {
+        p.layout.buildDirectory.set(p.file(p.findProperty('witnessBuildDir') ?: 'run/build-solar'))
+    }
+    p.afterEvaluate {
+        p.sourceSets.main.java.setSrcDirs([p.file('src/solar/java')])
+        p.dependencies.add('compileOnly',p.files(p.file('build/libs/eclipseking-1.0.3.jar')))
+        p.sourceSets.main.resources.setSrcDirs([p.file('src/witness/resources')])
+        p.tasks.processResources.exclude('data/**')
+        p.tasks.jar.archiveBaseName.set('crownwitness')
+        p.tasks.jar.manifest.attributes.remove('MixinConfigs')
+    }
+}
+
+afterProject { p -> p.tasks.jar.archiveVersion.set("solar") }
+

@@ -73,6 +73,9 @@ final class Retainers {
         }
         return true;
     }
+    static List<Vec3> arrivals(ServerPlayer p){
+        return groups.get(p.getUUID()).units.stream().map(Entity::position).toList();
+    }
     static void tick(ServerPlayer p){Group g=groups.get(p.getUUID());if(g==null)return;
         if(g.owner!=p||g.level!=p.serverLevel()||!g.session.equals(Halberd.session(p))||!allowed(p)||g.expires<=p.serverLevel().getGameTime()||g.units.stream().noneMatch(Entity::isAlive))clear(p);}
     static void clear(ServerPlayer p){Group g=groups.remove(p.getUUID());if(g!=null)g.units.forEach(Entity::discard);}

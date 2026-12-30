@@ -29,6 +29,8 @@ final class NativeSpearPose {
     final Map<String,Quaternionf> local=new HashMap<>();
     final Vector3f firstRotation=new Vector3f();
     final Vector3f firstOffset=new Vector3f();
+    int cut;
+    float elapsed,contact;
     float yaw;
     float pelvisLift;
     boolean locomotion;
@@ -40,13 +42,13 @@ final class NativeSpearPose {
     private static float blend(AbstractClientPlayer p,float dt,boolean wantsRun){
         float now=p.tickCount+dt;
         var state=blends.computeIfAbsent(p,k->{var b=new Blend();b.tick=now;b.weight=wantsRun?1:0;return b;});
-        float step=Mth.clamp(now-state.tick,0,4)*.25f;
+        float step=Mth.clamp(now-state.tick,0,4)*(wantsRun?.22f:.32f);
         state.tick=now;
         state.weight=Mth.clamp(state.weight+(wantsRun?step:-step),0,1);
         return state.weight*state.weight*(3-2*state.weight);
     }
     static NativeSpearPose read(AbstractClientPlayer p,float pt,KingPose pose){
-        if(pose==null || pose.down() || KingMotion.kind(pose)!=0 || !net.minecraftforge.fml.ModList.get().isLoaded("epicfight"))return null;
+        if(pose==null || pose.down() || (KingMotion.kind(pose)!=0 && pose.nativeWeight()<=0) || !net.minecraftforge.fml.ModList.get().isLoaded("epicfight"))return null;
         var key=net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(p.getMainHandItem().getItem());
         return key!=null && key.getNamespace().equals("eclipseking") && key.getPath().equals("halberd")?Sampler.frame(p,pt):null;
     }
@@ -65,13 +67,25 @@ final class NativeSpearPose {
             result.yaw=patch.isEpicFightMode()?Mth.rotLerp(dt,patch.getYRotO(),patch.getYRot()):Mth.rotLerp(dt,p.yBodyRotO,p.yBodyRot);
             var player=patch.getAnimator().getPlayerFor(null);
             var real=player.getRealAnimation();
+            if(real!=null && real.get() instanceof yesman.epicfight.api.animation.types.AttackAnimation attack){
+                result.cut=switch(attack.getRegistryName().getPath()){
+                    case "biped/combat/longsword_auto1" -> 1;
+                    case "biped/combat/longsword_auto2" -> 2;
+                    case "biped/combat/longsword_auto3" -> 3;
+                    case "biped/combat/spear_dash" -> 4;
+                    case "biped/combat/spear_twohand_airslash" -> 5;
+                    default -> 0;
+                };
+                result.elapsed=Mth.lerp(dt,player.getPrevElapsedTime(),player.getElapsedTime());
+                result.contact=attack.phases[0].contact;
+            }
             result.locomotion=real!=null && real.get().getRegistryName().getPath().contains("/living/");
             boolean running=result.locomotion && p.isSprinting() && p.onGround() &&
                 (real.get().getRegistryName().getPath().contains("/living/run") ||
                  patch.getClientAnimator().currentMotion()==yesman.epicfight.api.animation.LivingMotions.RUN);
             float mix=blend(p,dt,running);
             // Don't soften the grip on attacks, guard, leaps, or any authored cast.
-            result.sprintBlend=result.locomotion && p.onGround()?mix:0;
+            result.sprintBlend=result.locomotion ? mix*.82f : 0;
             if(result.sprintBlend>0){
                 var chest=deform[arm.searchJointByName("Chest").getId()];
                 for(boolean right:new boolean[]{true,false}){

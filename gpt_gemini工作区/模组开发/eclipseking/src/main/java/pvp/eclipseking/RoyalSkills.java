@@ -88,12 +88,13 @@ public final class RoyalSkills {
     }
     static final class Trail {
         final ServerLevel level; final List<Vec3> path=new ArrayList<>(); final Map<UUID,Integer> doses=new HashMap<>(),last=new HashMap<>(); final int start;int end;
+        Cast residue;
         Trail(Cast c){level=c.level;start=c.start;end=start+51;path.add(c.origin);}
     }
     static final Map<ServerPlayer,Trail> trails=new WeakHashMap<>();
     static void trailTick(ServerPlayer p,Regalia r){
         Trail tr=trails.get(p);if(tr==null)return;
-        if(!Halberd.valid(p)||tr.level!=p.serverLevel()||r.time()>=tr.end){trails.remove(p);return;}
+        if(!Halberd.valid(p)||tr.level!=p.serverLevel()||r.time()>=tr.end){trails.remove(p);if(tr.residue!=null)send(p,tr.residue,true);return;}
         if((r.time()-tr.start)%5!=0||tr.path.size()<2)return;
         for(int i=1;i<tr.path.size();i++){
             Vec3 a=tr.path.get(i-1),b=tr.path.get(i),ab=b.subtract(a);double ll=ab.lengthSqr();if(ll<.001)continue;
@@ -109,7 +110,7 @@ public final class RoyalSkills {
         }
     }
     static void clear(ServerPlayer p){
-        trails.remove(p);Retainers.clear(p);
+        Trail tr=trails.remove(p);if(tr!=null&&tr.residue!=null)send(p,tr.residue,true);Retainers.clear(p);
         Cast c=casts.remove(p),d=domains.remove(p);
         if(c!=null)send(p,c,true);
         if(d!=null)send(p,d,true);
@@ -124,25 +125,19 @@ public final class RoyalSkills {
         return p.level().getEntitiesOfClass(LivingEntity.class,new AABB(center,center).inflate(rad,dy,rad),v->Halberd.target(p,v));
     }
     static final Map<ServerPlayer,Long> lastImpact=new WeakHashMap<>();
-    // Actual post-mitigation loss, not merely a scheduled strike or a shielded/canceled hit.
-    static void feedback(ServerPlayer p,LivingEntity victim,float before){
-        if(victim.getHealth()>=before)return;
-        long now=p.level().getGameTime();
-        if(now-lastImpact.getOrDefault(p,-999L)<4)return;
-        lastImpact.put(p,now);
-        KingSync.impact(p,now);
-        if(p.connection!=null && !(p instanceof net.minecraftforge.common.util.FakePlayer))KingSounds.privateTo(p,KingSounds.MELEE_CONTACT,.66f);
-        p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT,
-            victim.getX(),victim.getY()+victim.getBbHeight()*.55,victim.getZ(),6,.2,.25,.2,.07);
-    }
+    static final ThreadLocal<DamageSource> directSkill=new ThreadLocal<>();
     static void hurt(ServerPlayer p,LivingEntity t,float power){
-        float before=t.getHealth();t.hurt(p.damageSources().playerAttack(p),power);feedback(p,t,before);
+        var src=p.damageSources().playerAttack(p);
+        var old=directSkill.get();
+        directSkill.set(src);
+        try{t.hurt(src,power);}
+        finally{if(old==null)directSkill.remove();else directSkill.set(old);}
     }
     // Solar energy is not a physical attack. Keep attribution and the same armor/iframe semantics.
     static final net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> SOLAR =
         net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE,new net.minecraft.resources.ResourceLocation("eclipseking:solar_edict"));
     static void sunDamage(ServerPlayer p,LivingEntity t,float power){
-        float before=t.getHealth();t.hurt(new net.minecraft.world.damagesource.DamageSource(p.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(SOLAR),p),power);feedback(p,t,before);
+        t.hurt(new net.minecraft.world.damagesource.DamageSource(p.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(SOLAR),p),power);
     }
     static boolean raised(ServerPlayer p,LivingEntity t){
         return p.level().clip(new ClipContext(t.position().add(0,.05,0),t.position().add(0,-.50,0),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()==HitResult.Type.MISS;
@@ -155,7 +150,6 @@ public final class RoyalSkills {
             if(c.hit.add(t.getUUID()))hurt(p,t,ring==0?32:ring==1?24:16);
         }
         KingSounds.at(c.level,c.origin,ring==0?KingSounds.STOMP_RING_INNER:ring==1?KingSounds.STOMP_RING_MID:KingSounds.STOMP_RING_OUTER,ring==0?.91f:ring==1?.72f:.65f,1f);
-        p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.POOF,c.origin.x,c.origin.y+.2,c.origin.z,10,ring+1,.12,ring+1,.03);
     }
     static void charge(ServerPlayer p,Cast c,int elapsed){
         c.yaw+=Mth.clamp(Mth.wrapDegrees(p.getYRot()-c.yaw),-4,4);
@@ -166,7 +160,19 @@ public final class RoyalSkills {
             if(!p.level().hasChunkAt(BlockPos.containing(p.position().add(delta))) || !p.level().noCollision(p,p.getBoundingBox().move(delta))){blocked=true;break;}
             p.setPos(p.position().add(delta));
         }
-        c.pos=p.position();if(c.form>=2){var tr=trails.computeIfAbsent(p,z->new Trail(c));if(tr.path.size()<13)tr.path.add(c.pos);tr.end=Regalia.of(p).time()+40;}syncPosition(p);
+        c.pos=p.position();
+        if(c.form>=2){
+            var tr=trails.computeIfAbsent(p,z->new Trail(c));
+            if(tr.path.size()<13)tr.path.add(c.pos);
+            tr.end=Regalia.of(p).time()+40;
+            c.points=List.copyOf(tr.path);
+        }else{
+            var path=new ArrayList<Vec3>(c.points);
+            if(path.isEmpty())path.add(c.origin);
+            if(path.size()<13)path.add(c.pos);
+            c.points=List.copyOf(path);
+        }
+        syncPosition(p);
         Vec3 mid=prev.add(c.pos).scale(.5);
         for(var t:candidates(p,mid,4,3)){
             Vec3 diff=t.position().subtract(prev);
@@ -175,7 +181,7 @@ public final class RoyalSkills {
             if((blocked||elapsed==22)&&inside(t.position(),c.pos,4,3))continue;
             if(c.hit.add(t.getUUID())){hurt(p,t,28);Halberd.push(p,t,.7);}
         }
-        if(blocked)finishCharge(p,c,elapsed);else if(elapsed%2==1)send(p,c,false);
+        if(blocked)finishCharge(p,c,elapsed);else send(p,c,false); // Keep both trail edges on the latest authoritative step.
     }
     static void syncPosition(ServerPlayer p){
         if(!(p instanceof net.minecraftforge.common.util.FakePlayer)&&p.connection!=null)p.connection.teleport(p.getX(),p.getY(),p.getZ(),p.getYRot(),p.getXRot());
@@ -211,7 +217,7 @@ public final class RoyalSkills {
                 int old=t.invulnerableTime;t.invulnerableTime=0;sunDamage(p,t,24);t.invulnerableTime=Math.max(old,t.invulnerableTime);
             }
         }
-        KingSounds.at(c.level,point,KingSounds.SPEAR_IMPACT,.55f,.96f+index*.01f);
+        KingSounds.at(c.level,point,KingSounds.SPEAR_IMPACT,index==7&&c.form>=2?.78f:.58f,index==7&&c.form>=2?.88f:.96f+index*.01f);
     }
     static void pull(ServerPlayer p,Cast c){
         double radius=c.form>=2?19:16;for(var t:candidates(p,c.origin,radius,5)){
@@ -229,10 +235,10 @@ public final class RoyalSkills {
         if(v.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE))return;
         try{
             int old=v.invulnerableTime;float prev=HURT_WINDOW.getFloat(v);
-            float before=v.getHealth();
+
             try{v.invulnerableTime=0;v.hurt(new DamageSource(p.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE,new net.minecraft.resources.ResourceLocation("eclipseking","domain_burn"))),p),4);}
             finally{v.invulnerableTime=old;HURT_WINDOW.setFloat(v,prev);}
-            feedback(p,v,before);
+
         }catch(IllegalAccessException e){throw new IllegalStateException("damage window",e);}
     }
     static void pulse(ServerPlayer p,Cast c){
@@ -252,7 +258,7 @@ public final class RoyalSkills {
     static void openDomain(ServerPlayer p,Cast ultimate){
         if(!Halberd.valid(p)||ultimate.level!=p.serverLevel()||domains.containsKey(p))return;
         Regalia r=Regalia.of(p);Cast domain=new Cast(p,DOMAIN,r,ultimate.origin,40,ultimate.form,ultimate.yaw);
-        domains.put(p,domain);r.until("domain",260);KingSounds.at(domain.level,domain.origin,KingSounds.DOMAIN_OPEN,1.05f,1f);send(p,domain,false);
+        domains.put(p,domain);r.until("domain",260);KingSounds.at(domain.level,domain.origin,KingSounds.DOMAIN_OPEN,.48f,1f);send(p,domain,false);
     }
     static void update(ServerPlayer p,Regalia r){
         trailTick(p,r);Cast c=view(p);
@@ -266,17 +272,29 @@ public final class RoyalSkills {
                     case E->{if(t==11&&c.end<0)KingSounds.play(p,KingSounds.CHARGE_LAUNCH,.82f,1f);if(t>=11&&t<=22&&c.end<0)charge(p,c,t);if(t==23&&c.end<0)finishCharge(p,c,t);}
                     case R->{if(t==24){c.points=locks(p);if(!c.points.isEmpty())KingSounds.play(p,KingSounds.SPEAR_LOCK,.64f,1f);send(p,c,false);}if(t>=40&&t<=68&&(t-40)%4==0)spear(p,c,(t-40)/4);}
                     case F->{if(t<14){if(p.position().distanceToSqr(c.origin)>.09){p.setPos(c.origin);syncPosition(p);}p.setDeltaMovement(Vec3.ZERO);}if(t==14)KingSounds.at(c.level,c.origin,KingSounds.VORTEX_PULL,.76f,1f);if(t>=14&&t<=63)pull(p,c);
-                        if(t==64){for(var v:candidates(p,c.origin,6,4))if(inside(v.position(),c.origin,6,4)&&visible(p,c.originEye,v.getEyePosition()))sunDamage(p,v,32);KingSounds.at(c.level,c.origin,KingSounds.VORTEX_BURST,1.05f,1f);}}
+                        if(t==64){for(var v:candidates(p,c.origin,6,4))if(inside(v.position(),c.origin,6,4)&&visible(p,c.originEye,v.getEyePosition()))sunDamage(p,v,32);KingSounds.at(c.level,c.origin,KingSounds.VORTEX_BURST,1.05f,1f);c.end=64;send(p,c,false);}}
                     case V->{if(t<12){if(p.position().distanceToSqr(c.origin)>.09){p.setPos(c.origin);syncPosition(p);}p.setDeltaMovement(Vec3.ZERO);}
-                        if(t==12 && !Retainers.spawn(p,c.origin)){
+                        if(t==12 && Retainers.spawn(p,c.origin)){
+                            KingSounds.at(c.level,c.origin,KingSounds.WARD_RAISE,.77f,.84f);
+                            c.points=Retainers.arrivals(p);send(p,c,false);
+                        }else if(t==12){
                             // No terrain slot / group creation: transactional refund, no second summon or cooldown.
                             r.d.putInt("sun",Math.min(8,r.sun()+Regalia.Skill.V.cost));r.d.remove("cdV");r.d.remove("spanV");r.interrupt();stop(p,c);
                             p.displayClientMessage(net.minecraft.network.chat.Component.literal("§7王之近卫：此处没有足够的安全召唤空间。"),true);
                         }}
                 }
-                if(t%20==0&&casts.get(p)==c)send(p,c,false);
+                if(t%20==0&&c.type!=E&&casts.get(p)==c)send(p,c,false);
                 if(casts.get(p)==c && (t>=Regalia.Skill.valueOf("QERFVG".substring(c.type-Q,c.type-Q+1)).length || c.type==E&&c.end>=0&&t>=c.end+9)){
                     if(r.active("action")||r.active("commitEnd"))r.interrupt();
+                    if(c.type==E && c.form>=2){
+                        Trail tr=trails.get(p);
+                        if(tr!=null && tr.start==c.start){
+                            // The damaging trail outlives the action and the nine-tick finish.
+                            Cast ash=new Cast(p,13,r,c.origin,t,c.form,c.yaw);
+                            ash.end=tr.end-c.start;ash.points=List.copyOf(tr.path);
+                            tr.residue=ash;send(p,ash,false);
+                        }
+                    }
                     stop(p,c);
                 }
             }

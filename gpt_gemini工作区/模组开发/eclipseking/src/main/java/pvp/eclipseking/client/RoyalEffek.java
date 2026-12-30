@@ -42,19 +42,6 @@ public final class RoyalEffek {
    if(m==3&&reach(age,13)){double a=Math.toRadians(k.meleeYaw());burst(k.id()+"/m"+k.meleeStart(),"royal_slash",p.position().add(-5*Math.sin(a),.36,5*Math.cos(a)),.92f,now);}
    if(k.shiftStart()>=0&&reach(now-k.shiftStart(),12))burst(k.id()+"/s"+k.shiftStart(),"royal_slash",p.position().add(0,1.2,0),.60f,now);
   }
-  for(var v:KingSync.skills()){
-   if(quota<=0||!RoyalVisuals.current(v))continue;
-   double age=RoyalVisuals.age(v);String k=v.id()+":"+v.start()+":";var o=v.origin();
-   switch(v.kind()){
-    case 6->{if(reach(age,9))burst(k+"q","royal_stomp",o.add(0,.30,0),.95f,now);}
-    case 7->{if(v.end()>=0&&reach(age,v.end()))burst(k+"e","royal_stomp",v.position().add(0,.7,0),.78f,now);}
-    case 8->{if(!v.points().isEmpty())for(int i=0;i<8;i++)if(reach(age,40+i*4))burst(k+"r"+i,"royal_thunder",v.points().get(i%v.points().size()).add(0,.5,0),.74f,now);}
-    case 9->{if(reach(age,64))burst(k+"f","royal_stomp",o.add(0,.6,0),1.1f,now);}
-    case 11->{double yaw=Math.toRadians(v.yaw());for(int i=0;i<8;i++)if(reach(age,70+3*i)){double a=yaw+Math.toRadians(22.5+i*45);burst(k+"g"+i,"royal_thunder",o.add(-13*Math.sin(a),.55,13*Math.cos(a)),.65f,now);}
-     // Airborne burst is uniform; there are no refuge lanes.
-     if(reach(age,100))burst(k+"final","royal_final",o.add(0,12.8,0),1.3f,now);}
-   }
-  }
  }
  private static final class Impl{
   static void spawn(Level world,String asset,Vec3 pos,float scale){

@@ -31,7 +31,7 @@ public final class BossAnnounce {
     );
     record Credit(String label,int rgb){}
     record Notice(Boss boss,Credit credit){}
-    private record Pending(LivingDeathEvent event,LivingEntity entity,Notice notice,long epoch,long time){}
+    private record Pending(LivingDeathEvent event,LivingEntity entity,Notice notice,long epoch,long time,boolean bellCredit){}
     private static final Map<UUID,Pending> pending=new LinkedHashMap<>();
     private static final Set<UUID> announced=new HashSet<>();
     private static final ArrayDeque<Notice> queued=new ArrayDeque<>();
@@ -68,7 +68,8 @@ public final class BossAnnounce {
         if(prior!=null)pending.remove(id);
         Boss boss=identify(v);if(boss==null)return;
         UUID killer=ownerOf(e.getSource());Credit credit=BattleManager.bossCredit(l.getServer(),killer);if(credit==null)return;
-        pending.put(id,new Pending(e,v,new Notice(boss,credit),BattleManager.raidRoundId(),l.getGameTime()));
+        boolean bellCredit=boss.id().equals("white_night:vesper_cantor")&&HolyBell.qualifiesKiller(l,killer);
+        pending.put(id,new Pending(e,v,new Notice(boss,credit),BattleManager.raidRoundId(),l.getGameTime(),bellCredit));
     }
     static Component title(Notice n){return Component.literal("✦ "+n.boss.name()+" ✦")
         .withStyle(Style.EMPTY.withColor(TextColor.fromRgb(n.boss.rgb())).withBold(true));}
@@ -84,6 +85,7 @@ public final class BossAnnounce {
             // Full previous game tick has finished. A canceled death/phase transition that restored health is rejected.
             if(!p.entity.isDeadOrDying()||!announced.add(entry.getKey()))continue;
             Notice n=p.notice;queued.addLast(n);
+            if(p.bellCredit)HolyBell.award(s,p.entity);
             Component chat=Component.literal("§6[BOSS击杀] ").append(subtitle(n)).append(Component.literal("　·　")).append(title(n));
             for(ServerPlayer player:audience(s))player.sendSystemMessage(chat);
         }

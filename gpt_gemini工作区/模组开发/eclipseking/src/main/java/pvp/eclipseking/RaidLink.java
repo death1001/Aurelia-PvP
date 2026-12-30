@@ -30,7 +30,7 @@ public final class RaidLink {
     static String coronate(ServerPlayer p) {
         return BattleManager.crown(p,EclipseKing.MIN_HUNTERS.get(),
             (token,count)->Transformation.equip(p,null,true,token,count),
-            king->current(king) && Transformation.active(king) && Transformation.intact(king),
+            king->current(king) && Transformation.active(king) && Transformation.raidIntact(king),
             RaidLink::discard,Crowning::victory);
     }
     // Never return match loot to the lobby, including on a login after the session ended.

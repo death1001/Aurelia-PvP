@@ -3,7 +3,8 @@
   "minVersion": "0.8.5",
   "package": "battleblockguard.mixin",
   "compatibilityLevel": "JAVA_17",
-  "mixins": ["LanDaoMixin"],
-  "client": ["GameModeMixin", "MinecraftMixin", "AttackPreferenceMixin"],
+  "mixins": ["LanDaoMixin","GuardDamageMixin","NativeGuardMixin"],
+  "client": ["GameModeMixin", "MinecraftMixin", "AttackPreferenceMixin","GuardControlMixin"],
   "injectors": {"defaultRequire": 1}
 }
+

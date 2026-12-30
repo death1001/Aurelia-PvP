@@ -1,91 +1,240 @@
 package pvp.eclipseking.client;
 
-import com.mojang.blaze3d.vertex.*;
-import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.*;
-import net.minecraft.client.renderer.*;
-import net.minecraft.util.Mth;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.*;
+import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import pvp.eclipseking.KingSync;
 import pvp.eclipseking.Totality;
+import static pvp.eclipseking.client.RegaliaArt.*;
 
-/** All coordinates are derived from one server origin, start tick and yaw. No world mutations. */
 @Mod.EventBusSubscriber(modid="eclipseking",value=Dist.CLIENT)
 public final class TotalityFX {
- static final int MINT=0x9de2ff,WHITE=0xffefd0,GOLD=0xffab41,RED=0xc94a36,BLACK=0x130e14;static final double PI=Math.PI;
- static double sat(double x){return Math.min(1,Math.max(0,x));}
- static float[] at(double r,double a,double y){return RoyalVisuals.pt(-r*Math.sin(a),y,r*Math.cos(a));}
- static void face(PoseStack s,VertexConsumer b,float[] a,float[] c,float[] d,float[] e,int rgb,int alpha){RoyalVisuals.face(s,b,a,c,d,e,rgb,Math.min(255,Math.max(0,alpha)));}
- static void band(PoseStack s,VertexConsumer b,double r,double w,double y,double from,double to,int n,int color,int alpha){
-  for(int i=0;i<n;i++){double a=from+(to-from)*i/n,z=from+(to-from)*(i+1)/n;face(s,b,at(r-w,a,y),at(r-w,z,y),at(r+w,z,y),at(r+w,a,y),color,alpha);}
+ static double sat(double x){return RegaliaArt.sat(x);}
+ static float[] sphere(double r,double a,double lat){
+  return polar(r*Math.cos(lat),a,r*Math.sin(lat));
  }
- static void surface(PoseStack s,VertexConsumer b,double r,double y,double lat0,double lat1,int n,int m,int rgb,int alpha){
-  for(int j=0;j<m;j++){double a=lat0+(lat1-lat0)*j/m,z=lat0+(lat1-lat0)*(j+1)/m;
-   for(int i=0;i<n;i++){double u=2*PI*i/n,v=2*PI*(i+1)/n;face(s,b,at(r*Math.cos(a),u,y+r*Math.sin(a)),at(r*Math.cos(a),v,y+r*Math.sin(a)),at(r*Math.cos(z),v,y+r*Math.sin(z)),at(r*Math.cos(z),u,y+r*Math.sin(z)),rgb,alpha);}
+ // The projected boundary follows the spherical damage test, including changes in elevation.
+ static float[] edge(Court g,double radius,double a,double inset,double lift){
+  double h=g.height(radius*Math.sin(a),radius*Math.cos(a));
+  return polar(Math.sqrt(Math.max(0,radius*radius-h*h))-inset,a,h+lift);
+ }
+ static void tier(RegaliaArt art,double r,double t,double gain){
+  int n=art.lod==0?72:144;
+  var g=art.ground;
+  double width=.18+.24*gain;
+  for(int i=0;i<n;i++){
+   double a=i*TAU/n,b=(i+1)*TAU/n;
+   var p=edge(g,r,a,0,.083);var q=edge(g,r,b,0,.083);
+   art.face(p,q,edge(g,r,b,width+.1,.083),edge(g,r,a,width+.1,.083),0x280e1b,230);
+   art.face(edge(g,r,a,.03,.108),edge(g,r,b,.03,.108),edge(g,r,b,width,.108),edge(g,r,a,width,.108),
+     t>=100?IVORY:r==8?RED:GOLD,235);
+   if(i%3==0)art.tri(p,q,edge(g,r,(a+b)*.5,width+.45+gain,.135),i%6==0?GOLD:RED,212);
   }
  }
- static void spike(PoseStack s,VertexConsumer b,double x,double y,double z,double radius,double height,int rgb,int alpha){
-  for(int i=0;i<4;i++){double a=PI*i/2,z0=a+PI/2;
-   float[] l=RoyalVisuals.pt(x+Math.sin(a)*radius,y,z+Math.cos(a)*radius),r=RoyalVisuals.pt(x+Math.sin(z0)*radius,y,z+Math.cos(z0)*radius);
-   RoyalVisuals.tri(s,b,l,r,RoyalVisuals.pt(x,y+height,z),rgb,alpha);RoyalVisuals.tri(s,b,r,l,RoyalVisuals.pt(x,y-height*.43,z),rgb,alpha);}
- }
- static void pillar(PoseStack s,VertexConsumer b,double x,double z,double w,double h,int rgb,int alpha){
-  for(int j=0;j<8;j++){double a=j*PI/4,c=a+PI/4;
-   float[] l=RoyalVisuals.pt(x+Math.cos(a)*w,0,z+Math.sin(a)*w),r=RoyalVisuals.pt(x+Math.cos(c)*w,0,z+Math.sin(c)*w);
-   face(s,b,l,r,RoyalVisuals.pt(r[0],h,r[2]),RoyalVisuals.pt(l[0],h,l[2]),rgb,alpha);}
- }
- static void draw(PoseStack s,VertexConsumer b,KingSync.SkillView v,double t,double dist,boolean local){
-  boolean fancy=Minecraft.getInstance().options.graphicsMode().get()!=GraphicsStatus.FAST;
-  int lod=dist>64?0:dist>32||!fancy?1:2;double yaw=Math.toRadians(v.yaw()),end=sat((140-t)/18);
-  if(t<101){
-   // Uniform dangerous arena: no green/blue refuge, no radial safe lane.
-   int bright=t>=70?230:155;
-   for(int i=0;i<64;i++){
-    double lo=i*2*PI/64,hi=(i+1)*2*PI/64;
-    face(s,b,at(.6,lo,.067),at(30,lo,.067),at(30,hi,.067),at(.6,hi,.067),0x9a3628,t>=70?45:28);
+ static void sun(RegaliaArt art,double t){
+  var p=art.p;
+  double rise=Radiance.smooth((t-9)/24),shrink=Radiance.smooth((t-94)/6);
+  double r=(4.9+.12*Math.sin(t*.19))*rise*(1-.66*shrink);
+  if(r<.01)return;
+  double y=12.8+1.4*rise-.92*shrink;
+  p.pushPose();p.translate(0,y,0);
+  int n=art.lod==2?48:art.lod==1?32:20,m=n/2;
+  for(int j=0;j<m;j++){
+   double v=j/(double)m,w=(j+1.)/m,l=PI*(v-.5),h=PI*(w-.5);
+   for(int i=0;i<n;i++){
+    double u=i/(double)n,z=(i+1.)/n,a=u*TAU+t*.021,b=z*TAU+t*.021;
+    Radiance.quad(p,"rift",false,sphere(r,a,l),sphere(r,b,l),sphere(r,b,h),sphere(r,a,h),
+      u,v,z,w,0xffffff,1);
    }
-   band(s,b,30,.14,.12,0,2*PI,76,RED,bright);
-   for(int i=0;i<12;i++){double a=yaw+i*PI/6;face(s,b,at(29.7,a-.025,.15),at(28.1,a,.15),at(29.7,a+.025,.15),at(29.1,a,.15),GOLD,bright);}
-   for(double r:new double[]{8,20,29.6})band(s,b,r,.075,.16,0,PI*2,48,GOLD,96);
-   for(int spun=0;spun<(lod==0?1:3);spun++){double h=.3+spun*.38,r=4.4+spun*1.15;
-    for(int j=0;j<8;j++){double a=j*PI/4+t*.014*(spun%2==0?1:-1);band(s,b,r,.09,h,a,a+.48,4,GOLD,140);}}
   }
-  double form=sat((t-13)/20)*sat((101-t)/8);
-  double sy=13.5+1.5*Math.sin(t*.028),sr=4.65*form;
-  if(t<44){for(int i=0;i<8;i++){double f=sat((t-5-i*.48)/32),a=yaw+i*PI/4+f*1.8;
-   double rr=1.2+3*Math.sin(f*PI)-f*.5;spike(s,b,-rr*Math.sin(a),2.35+(sy-2.35)*f,rr*Math.cos(a),.16+.3*f,.8,GOLD,(int)(230*sat((44-t)/8)));}}
-  if(form>0){surface(s,b,sr,sy,-PI/2,PI/2,lod>0?24:16,lod>0?12:7,BLACK,255);
-   // The local ritual focus is a separate arena object, not the skybox sun. A broken
-   // astrolabe rotates around its photosphere; near-side geometry occludes the back.
-   s.pushPose();s.translate(0,sy,0);s.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(18));s.mulPose(com.mojang.math.Axis.XP.rotationDegrees(24));
-   int count=lod==0?8:16;
-   for(int j=0;j<count;j++){
-    double a=j*PI*2/count+t*.014,c=a+PI*1.52/count, w=sr*(1.17+.035*Math.sin(j*.816+t*.05));
-    band(s,b,w,sr*.051,0,a,c,5,j%4==0?WHITE:GOLD,250);
-    band(s,b,w+sr*.085,sr*.012,.05,a,c,5,WHITE,220);
-    for(int k=0;k<4;k++){double u=a+(c-a)*k/4,vv=a+(c-a)*(k+1)/4;face(s,b,at(w-sr*.045,u,0),at(w-sr*.045,vv,0),at(w-sr*.045,vv,-sr*.085),at(w-sr*.045,u,-sr*.085),RED,244);}
-    double rad=w+sr*.11,q=a+(c-a)*.5;
-    RoyalVisuals.tri(s,b,at(rad,q-.035,0),at(rad,q+.035,0),at(rad+sr*(j%4==0?.43:.19),q,.11),j%4==0?WHITE:GOLD,242);
+  p.pushPose();
+  var normal=art.ground.anchor.add(0,y,0).subtract(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+  if(normal.lengthSqr()>.01)p.mulPose(new org.joml.Quaternionf().rotationTo(0,0,1,(float)-normal.x,(float)-normal.y,(float)-normal.z));
+  Radiance.plate(p,"diadem",false,0,0,0,r*1.74,t*.019,0xffffff,.98,false);
+  Radiance.plate(p,"diadem",true,0,0,0,r*1.85,-t*.011,0xffb16a,.38+shrink*.44,false);
+  p.popPose();
+  for(int side:new int[]{1,-1}){
+   p.pushPose();p.mulPose(Axis.ZP.rotationDegrees(32*side));
+   p.mulPose(Axis.XP.rotationDegrees(side>0?27:-41));
+   double rad=r*(side>0?1.26:1.53);
+   for(int k=0;k<12;k++){
+    double a=k*PI/6+t*(side>0?.016:-.009);
+    art.ring(rad,r*.023,0,a,.461,0x331622,255);
+    art.ring(rad+.013,r*.011,.029,a,.461,k%3==0?IVORY:GOLD,255);
+    art.tri(polar(rad,a-.039,0),polar(rad,a+.039,0),polar(rad+r*(k%3==0?.24:.1),a,.02),GOLD,249);
+    if(art.lod>0)art.gem(rad*Math.sin(a),0,rad*Math.cos(a),r*.026,r*.079,r*.026,4,RED,241);
    }
-   s.popPose();
-   for(int m=0;m<(lod==0?3:8);m++){double az=m*2.399+t*.013,el=.33*Math.sin(m*1.4),siz=(.11+.09*Math.sin(m*1.9)*Math.sin(m*1.9))*sr;
-    spike(s,b,sr*1.47*Math.cos(az),sy+sr*el,sr*1.47*Math.sin(az),siz*.48,siz*1.46,m%3==0?WHITE:GOLD,218);}
-
-   for(int ribbon=0;ribbon<(lod==2?5:3);ribbon++){int n=lod==0?30:48;for(int j=0;j<n;j++){double a=j*2*PI/n,c=(j+1)*2*PI/n;
-    double y1=sy+sr*(.68*Math.sin(a+ribbon*.85)+.15*Math.sin(5*a-t*.10)),y2=sy+sr*(.68*Math.sin(c+ribbon*.85)+.15*Math.sin(5*c-t*.10));
-    double rr=sr*(1.1+.14*Math.sin(ribbon+t*.08));face(s,b,at(rr,a,y1),at(rr,c,y2),at(rr+.21*form,c,y2+.18),at(rr+.21*form,a,y1+.18),ribbon%2==0?GOLD:RED,225);}}
+   p.popPose();
   }
-  if(t>3&&t<100&&lod>0){for(int j=0;j<(lod==2?36:16);j++){double f=(j*.618+t*.017)%1,a=j*2.399+t*.012,r=(3+((j*7)%18))*(1-.72*f);spike(s,b,-r*Math.sin(a),.28+f*f*(4+j%8),r*Math.cos(a),j%3==0?.17:.08,j%3==0?.35:.16,j%3==0?0x9c8477:GOLD,(int)(190*Math.sin(f*PI)));}}
-  if(t>=94&&t<109){double f=sat((t-94)/6)*sat((109-t)/9);pillar(s,b,0,0,1.15*f,48,GOLD,local?55:150);pillar(s,b,0,0,.42*f,58,WHITE,local?75:185);}
-  if(t>=100&&t<126){double f=sat((t-100)/22),r=.4+29.6*Math.sin(f*PI/2);int a=(int)(190*(1-f));band(s,b,r,.33,.25,0,PI*2,64,WHITE,a);
-   for(int j=1;j<4;j++){double u=j*PI/9;band(s,b,r*Math.cos(u),.065,r*.46*Math.sin(u),0,PI*2,48,GOLD,a/2);}
+  p.popPose();
+ }
+ static void pillars(RegaliaArt art,double yaw,double t){
+  var p=art.p;
+  for(int i=0;i<8;i++){
+   double age=t-70-i*3,a=yaw+PI/8+i*PI/4;
+   if(age<0)break;
+   double f=Radiance.smooth((age+.65)/4),fade=sat((111-t)/11);
+   double x=-13*Math.sin(a),z=13*Math.cos(a),y=art.ground.height(x,z);
+   p.pushPose();p.translate(x,y,z);p.mulPose(Axis.YP.rotation((float)-a));
+   Radiance.plate(p,"crest_r",false,0,.09,0,1.7,t*.025,0xffffff,.92*fade,true);
+   p.scale(1,(float)f,1);
+   Court.mesh(p,"obelisk",fade,t>=100);
+   Radiance.tube(p,"spire_r",false,0,0,0,.345,9.2,t*.019,0xffffff,.95*fade,10,1);
+   Radiance.tube(p,"spire_r",true,0,0,0,.52,10.3,-t*.024,GOLD,.41*fade,8,1);
+   if(art.lod>0)art.goldwork((u,k)->polar(.84+.08*k,u*TAU*1.45+t*.083,.42+7.3*u+.088*k),28,(int)(191*fade),GOLD);
+   p.popPose();
+   if(t<100&&art.lod>0&&age>3){
+    double reach=sat((age-3)/5);
+    art.goldwork((u,k)->{
+     double w=u*reach;
+     return xyz(x*(1-w)+.083*k*Math.cos(a),y+9.2+(5-y)*w+1.32*wave(w),z*(1-w)+.083*k*Math.sin(a));
+    },16,173,RED);
+   }
   }
  }
- static float dark(){var mc=Minecraft.getInstance();if(mc.level==null)return 0;float best=0;var cam=mc.gameRenderer.getMainCamera().getPosition();
-  for(var v:KingSync.skills())if(v.kind()==11&&RoyalVisuals.current(v)){double dist=cam.distanceTo(v.origin()),age=RoyalVisuals.age(v);
-   best=Math.max(best,(float)(sat((96-dist)/32)*sat(age/27)*sat((126-age)/26)));}return best;}
- @SubscribeEvent public static void fog(ViewportEvent.ComputeFogColor e){float a=dark();if(a<=0)return;e.setRed(e.getRed()*(1-.42f*a));e.setGreen(e.getGreen()*(1-.61f*a));e.setBlue(e.getBlue()*(1-.49f*a));}
+ static void cast(RegaliaArt art,KingSync.SkillView v){
+  var p=art.p;double t=art.t,yaw=Math.toRadians(v.yaw());
+  // Domain opens at impact with age 40. The server already sends this receipt.
+  if(t>=Totality.IMPACT&&KingSync.skills().stream().noneMatch(d->d.kind()==12&&d.actor().equals(v.actor())&&d.start()==v.start()+Totality.IMPACT-40&&RoyalVisuals.current(d)))t=99.99;
+  if(t<108){
+   double gain=t<94?.1:t<100?.38+.51*sat((t-94)/6)+.09*wave(t%1):sat((108-t)/7);
+   art.ground.stamp("crest_r",7.9,.063,0xffffff,(.62+.36*gain)*sat((108-t)/7));
+   if(t>=100){
+    // Draw three nested, terrain-clipped disks. Never span an elevation change with a radial triangle.
+    art.ground.cap(30,.042,0xffb02c,.39*gain);
+    art.ground.cap(20,.055,0xfb5815,.39*gain);
+    art.ground.cap(8,.077,0xc20f0e,.58*gain);
+   }
+   tier(art,8,t,gain);tier(art,20,t,gain);tier(art,Totality.RADIUS,t,gain);
+   if(t>=94&&t<100)for(int i=0;i<6-(int)(t-94);i++){
+    double a=yaw+i*PI/3;
+    art.gem(6*Math.sin(a),1.54+.24*wave(t%1),6*Math.cos(a),.38,.96,.38,6,IVORY,245);
+    art.tri(polar(18.9,a-.048,.18),polar(18.9,a+.048,.18),polar(16.1,a,.18),0x3e121e,246);
+    art.tri(polar(18.7,a-.034,.204),polar(18.7,a+.034,.204),polar(16.54,a,.204),RED,255);
+   }
+  }
+  if(t<100){
+   sun(art,t);
+   if(!art.first){
+    var actor=Minecraft.getInstance().level.getPlayerByUUID(v.actor());
+    if(actor!=null&&!actor.isInvisible()&&!actor.isSpectator()){
+    double y=actor.getY()-v.origin().y;
+    p.pushPose();p.mulPose(Axis.YP.rotation((float)-yaw));
+    Radiance.plate(p,"crest_r",false,0,y+1.64,-1.17,2.38,t*.017,0xffffff,.82*sat(t/9),false);
+    p.popPose();
+    }
+   }
+   for(int i=0;i<(art.lod==0?8:21);i++){
+    double f=(t*.019+i*.618)%1,a=yaw+i*2.4+f*1.91,r=2.4+(i%7+1)*wave(f);
+    if(art.first&&f<.58)continue;
+    double opacity=art.first?sat((f-.58)/.16):1;
+    art.gem(r*Math.sin(a),.3+f*13,r*Math.cos(a),.13,.36,.13,4,i%3==0?RED:GOLD,(int)(227*wave(f)*opacity));
+   }
+  }
+  if(t>=70&&t<111)pillars(art,yaw,t);
+  if(t<100)return;
+  double u=sat((t-100)/24);
+  if(u<1){
+   for(int i=0;i<(art.lod==0?12:32);i++){
+    double a=i*2.4,lat=Math.asin(1-2*((i*.618+.04)%1));
+    double r=1.66*Math.cos(lat)+u*(9+i%11),y=13.2+1.66*Math.sin(lat)+u*(i%13)-21*u*u;
+    if(y<=0)continue;
+    p.pushPose();p.translate(r*Math.sin(a),y,r*Math.cos(a));
+    p.mulPose(Axis.YP.rotation((float)(a+u*5)));
+    p.mulPose(Axis.XP.rotation((float)(-lat+u*7)));
+    if(art.lod==0)art.gem(0,0,0,.33,1,.33,4,IRON,(int)(249*(1-u)));
+    else{
+     // Dark fragments with a narrow glowing fracture face, oriented along the old shell.
+     float[] l=xyz(-.58,-.41,-.11),b=xyz(.41,-.58,-.14),h=xyz(.26,.72,-.17),o=xyz(0,0,.15),k=xyz(.09,.12,-.33);
+     int op=(int)(252*(1-u));
+     art.tri(l,b,o,0x1b0d18,op);art.tri(b,h,o,0x3e1520,op);art.tri(h,l,o,0x100c19,op);
+     art.tri(l,b,k,RED,op);art.tri(b,h,k,i%3==0?IVORY:GOLD,op);art.tri(h,l,k,0xa42a0d,op);
+    }
+    p.popPose();
+   }
+   if(t<104){
+    double f=(104-t)/4;
+    for(int j=0;j<18;j++){
+     double a=TAU*j/18,y=13.2+Math.sin(j*1.73)*1.72;
+     float[] root=polar(.5,a,13.2),tip=polar(2+f*(j%3==0?7:4),a,y);
+     float[] l=polar(1.84,a-.15,y),r=polar(1.84,a+.15,y);
+     art.face(root,l,tip,r,j%3==0?IVORY:GOLD,(int)(244*f));
+     art.tri(l,polar(1.84,a,y+.36),tip,RED,(int)(209*f));
+    }
+    for(int i=0;i<24;i++){
+     double a=i*PI/12;
+     art.tri(polar(29.8,a-.056,.17),polar(29.8,a+.056,.17),polar(29.92,a,2+f*(i%5+2)),i%2==0?IRON:GOLD,(int)(242*f));
+    }
+   }
+   if(t>=101){
+    double r=30*Math.sin(PI*u*.5);
+    art.ring(r,.21,.27,0,TAU,GOLD,(int)(155*(1-u)));
+    for(int j=1;j<=3;j++){
+     double lat=j*PI/8;
+     art.ring(r*Math.cos(lat),.074,r*Math.sin(lat),0,TAU,IVORY,(int)(102*(1-u)));
+    }
+    art.rockwake(r,art.lod==0?8:22,u,(int)(177*(1-u)));
+    for(int i=0;i<12;i++){
+     double a=i*PI/6;
+     for(int k=0;k<12;k++){
+      double l=k*PI/24,h=l+PI/24;
+      art.face(sphere(r,a-.006,l),sphere(r,a+.006,l),sphere(r,a+.006,h),sphere(r,a-.006,h),GOLD,(int)(100*(1-u)));
+     }
+    }
+   }
+  }
+  if(t>=122){
+   double f=(t-122)/18;
+   art.ground.stamp("crest_r",2+3*f,.119,0xffffff,.85*(1-f));
+   art.rockwake(3+2*f,12,f,(int)(158*(1-f)));
+  }
  }
+ static void domain(RegaliaArt art,KingSync.SkillView v){
+  double t=art.t;if(t<40)return;
+  var g=art.ground;var p=art.p;
+  double end=sat((300-t)/20),f=sat((t-40)/9)*end;
+  g.rim(24,.22,.119,GOLD,(int)(232*end),0,1);
+  g.rim(23.46,.36,.092,RED,(int)(226*f),48,1);
+  g.stamp("crest_r",4.76,.058,0xff9852,.66*f);
+  if(t>=280)g.rim(24*end,.23,.128,RED,(int)(198*end),0,1);
+  for(int j=0;j<16;j++){
+   double a=j*PI/8,x=23.72*Math.sin(a),z=23.72*Math.cos(a),y=g.height(x,z);
+   p.pushPose();p.translate(x,y,z);p.mulPose(Axis.YP.rotation((float)a));
+   double h=(j%2==0?2.44:1.17)*f;
+   if(j%2==0&&art.lod>0){
+    p.pushPose();p.scale(.61f,(float)(h*.113),.61f);Court.mesh(p,"obelisk",f,false);p.popPose();
+   }else art.gem(0,h*.58,0,.25,h*.57,.19,5,RED,(int)(228*f));
+   if(art.lod>0)Radiance.plate(p,"crest_r",false,0,h+.1,0,.71,-t*.016,0xffb65c,.8*f,false);
+   p.popPose();
+  }
+  var pulse=KingSync.pulseOf(v.id());
+  if(pulse==null)return;
+  double u=(t+v.start()-pulse.start())/20;
+  if(u<0||u>=1)return;
+  g.rim(24-2.6*u,.16,.14,RED,(int)(188*(1-u)),0,1);
+  for(Vec3 hit:pulse.points()){
+   var q=hit.subtract(v.origin());p.pushPose();p.translate(q.x,q.y,q.z);
+   Radiance.plate(p,"crest_r",false,0,.086,0,1.13,t*.055,0xff733c,1-u,true);
+   Radiance.tube(p,"spire_r",false,0,.04,0,.48+.16*u,2.76*wave(.18+.82*u),-u,0xff984b,.72*(1-u),10,1);
+   for(int i=0;i<6;i++)art.gem(.51*Math.sin(i*2.4),.3+u*(2+i%3),.51*Math.cos(i*2.4),.046,.23,.046,4,GOLD,(int)(232*(1-u)));
+   p.popPose();
+  }
+ }
+ static float dark(){
+  var mc=Minecraft.getInstance();if(mc.level==null)return 0;
+  float best=0;var cam=mc.gameRenderer.getMainCamera().getPosition();
+  for(var v:KingSync.skills())if(v.kind()==11&&RoyalVisuals.current(v)){
+   double age=RoyalVisuals.age(v);
+   best=Math.max(best,(float)(sat((96-cam.distanceTo(v.origin()))/32)*sat(age/19)*sat((134-age)/29)));
+  }
+  return best;
+ }
+ @SubscribeEvent public static void fog(ViewportEvent.ComputeFogColor e){
+  float a=dark();if(a<=0)return;
+  e.setRed(e.getRed()*(1-.42f*a));e.setGreen(e.getGreen()*(1-.61f*a));e.setBlue(e.getBlue()*(1-.49f*a));
+ }
+}

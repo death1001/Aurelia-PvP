@@ -15,20 +15,21 @@ import java.util.*;
 
 /** Durable return locations. Write before entering; clear only after the restored player has saved. */
 final class JudgmentJournal extends SavedData {
-    record Return(ResourceKey<Level> dimension, Vec3 pos, float yaw, float pitch, boolean monarch, float hp, float maxHp, float absorption) {
+    record Return(ResourceKey<Level> dimension, Vec3 pos, float yaw, float pitch, boolean monarch, float hp, float maxHp, float absorption, UUID roundId) {
         static Return from(ServerPlayer p, boolean king) {
-            return new Return(p.serverLevel().dimension(),p.position(),p.getYRot(),p.getXRot(),king,p.getHealth(),p.getMaxHealth(),p.getAbsorptionAmount());
+            return new Return(p.serverLevel().dimension(),p.position(),p.getYRot(),p.getXRot(),king,p.getHealth(),p.getMaxHealth(),p.getAbsorptionAmount(),BattleManager.judgmentRound());
         }
         CompoundTag write(UUID id) {
             CompoundTag n=new CompoundTag();n.putUUID("id",id);n.putString("dimension",dimension.location().toString());
             n.putDouble("x",pos.x);n.putDouble("y",pos.y);n.putDouble("z",pos.z);n.putFloat("yaw",yaw);n.putFloat("pitch",pitch);
+            if(roundId!=null)n.putUUID("round",roundId);
             n.putBoolean("monarch",monarch);n.putFloat("hp",hp);n.putFloat("maxHp",maxHp);n.putFloat("absorption",absorption);return n;
         }
         static Return read(CompoundTag n){
             ResourceKey<Level> dim=ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse(n.getString("dimension")));
             Vec3 p=new Vec3(n.getDouble("x"),n.getDouble("y"),n.getDouble("z"));
             if(!Double.isFinite(p.x)||!Double.isFinite(p.y)||!Double.isFinite(p.z)) throw new IllegalArgumentException("nonfinite return position");
-            return new Return(dim,p,n.getFloat("yaw"),n.getFloat("pitch"),n.getBoolean("monarch"),n.getFloat("hp"),n.getFloat("maxHp"),n.getFloat("absorption"));
+            return new Return(dim,p,n.getFloat("yaw"),n.getFloat("pitch"),n.getBoolean("monarch"),n.getFloat("hp"),n.getFloat("maxHp"),n.getFloat("absorption"),n.hasUUID("round")?n.getUUID("round"):null);
         }
     }
     private static final String BACKUP="pvpbattle.royal_judgment_return";
@@ -40,6 +41,14 @@ final class JudgmentJournal extends SavedData {
     @Override public CompoundTag save(CompoundTag root){ListTag l=new ListTag();pending.forEach((id,r)->l.add(r.write(id)));root.put("returns",l);return root;}
     Return get(UUID id){return pending.get(id);}
     boolean pending(ServerPlayer p){return pending.containsKey(p.getUUID())||p.getPersistentData().contains(BACKUP,Tag.TAG_COMPOUND);}
+    static void invalidateAll(MinecraftServer s){
+        JudgmentJournal j=get(s);
+        for(ServerPlayer p:s.getPlayerList().getPlayers()){
+            p.getPersistentData().remove(BACKUP);
+            p.getAttribute(Attributes.MAX_HEALTH).removeModifier(Judgment.HP_TOKEN);
+        }
+        if(!j.pending.isEmpty()){j.pending.clear();j.setDirty();s.overworld().getDataStorage().save();}
+    }
     void begin(MinecraftServer s,ServerPlayer king,ServerPlayer hunter){
         if(pending.containsKey(king.getUUID())||pending.containsKey(hunter.getUUID()))throw new IllegalStateException("unrecovered royal judgment return");
         pending.put(king.getUUID(),Return.from(king,true));pending.put(hunter.getUUID(),Return.from(hunter,false));
@@ -47,7 +56,13 @@ final class JudgmentJournal extends SavedData {
         setDirty();s.overworld().getDataStorage().save();s.getPlayerList().saveAll();
     }
     boolean recover(ServerPlayer p){
-        Return r=pending.get(p.getUUID());if(r==null&&p.getPersistentData().contains(BACKUP,Tag.TAG_COMPOUND)){try{r=Return.read(p.getPersistentData().getCompound(BACKUP));}catch(RuntimeException e){com.mojang.logging.LogUtils.getLogger().error("Invalid player backup for judgment return",e);}}if(r==null)return false;
+        Return r=pending.get(p.getUUID());if(r==null&&p.getPersistentData().contains(BACKUP,Tag.TAG_COMPOUND)){try{r=Return.read(p.getPersistentData().getCompound(BACKUP));}catch(RuntimeException e){com.mojang.logging.LogUtils.getLogger().error("Invalid player backup for judgment return",e);}}if(r==null || r.roundId()==null || !r.roundId().equals(BattleManager.judgmentRound()) || BattleManager.isEliminated(p.getUUID()) || p.isSpectator()){
+            // Never overwrite a new life, move a spectator camera, or replay pre-crash/pre-upgrade data.
+            p.getPersistentData().remove(BACKUP);
+            p.getAttribute(Attributes.MAX_HEALTH).removeModifier(Judgment.HP_TOKEN);
+            if(pending.remove(p.getUUID())!=null){setDirty();p.server.overworld().getDataStorage().save();}
+            return false;
+        }
         if(!p.isAlive())return false; // use respawn/login event, never teleport a corpse into live combat
         MinecraftServer s=p.server;
         if(r.monarch){p.getAttribute(Attributes.MAX_HEALTH).removeModifier(Judgment.HP_TOKEN);

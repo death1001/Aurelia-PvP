@@ -43,20 +43,28 @@ D={
 'kneel':(-25,8,16,15,24,-8,40,49,71,-21,-102,-70,6,5.5),
 'weary':(-15,3,11,8,15,-4,36,34,54,-12,-77,-43,2,4.2)
 }
+D.update({
+'weight':(-9,-6,17,-12,32,19,39,46,30,9,-54,-31,-15,2.2),
+'stamp_load':(-10,-8,33,-19,32,19,40,49,60,10,-87,-36,-17,2.1),
+'order':(-10,14,55,12,82,18,18,20,25,-8,-41,-15,11,2.0),
+'reel':(-6,-21,18,-22,31,13,65,61,14,-10,-25,-14,-23,1.2),
+'standard':(9,-12,86,-12,54,12,35,47,22,-6,-37,-13,-16,.7),
+'declare':(-12,6,6,6,36,19,24,40,35,-5,-53,-17,3,2.9),
+})
 C={
 'cleave':[(0,'neutral'),(3.8,'coil'),(5,'sweep'),(7,'follow'),(12,'neutral')],
 'riser':[(0,'neutral'),(5.5,'low'),(7,'rise'),(9.5,'rise'),(15,'neutral')],
 'breaker':[(0,'neutral'),(6,'load'),(11.4,'apex'),(13,'slam'),(16,'brace'),(19,'brace'),(24,'neutral')],
 'guard':[(0,'neutral'),(2.5,'ward'),(60,'ward')],
 'counter':[(0,'ward'),(3.5,'flinch'),(5,'ram'),(8,'ram'),(13,'neutral')],
-'stomp':[(0,'neutral'),(5,'lift'),(7.7,'lift'),(9,'stomp'),(12,'step'),(15,'step'),(24,'neutral')],
-'charge':[(0,'neutral'),(6,'low'),(10,'launch'),(11.5,'drive'),(15,'drive2'),(18.5,'drive'),(22,'drive2'),(23.5,'stop'),(27,'brace'),(32,'neutral')],
-'sentence':[(0,'neutral'),(12,'call'),(20,'point'),(24,'point'),(36,'seal'),(40,'point'),(48,'seal'),(52,'point'),(64,'seal'),(68,'point'),(80,'neutral')],
-'submit':[(0,'neutral'),(7,'set'),(13,'stake'),(18,'hold'),(54,'hold'),(63,'fold'),(64.5,'judge'),(68,'judge'),(76,'neutral')],
-'domain':[(0,'neutral'),(10,'set'),(23,'call'),(30,'set'),(36,'stake'),(38,'stake'),(40,'neutral')],
+'stomp':[(0,'neutral'),(2.5,'weight'),(6,'lift'),(7.9,'stamp_load'),(9,'stomp'),(10,'step'),(12,'neutral')],
+'charge':[(0,'neutral'),(6,'low'),(10,'launch'),(11.5,'drive'),(15,'drive2'),(18.5,'drive'),(22,'drive2'),(23,'drive2'),(24.25,'stop'),(26,'neutral')],
+'sentence':[(0,'neutral'),(6,'reel'),(14,'standard'),(20,'apex'),(24,'order'),(27,'neutral')],
+'submit':[(0,'neutral'),(6,'set'),(11,'stake'),(14,'fold'),(17,'neutral')],
+'summon':[(0,'neutral'),(4,'reel'),(9,'standard'),(11.25,'declare'),(12,'neutral')],
 'ascend2':[(0,'neutral'),(5,'low'),(10,'fold'),(14,'unfurl'),(21,'judge'),(30,'neutral')],
 'ascend3':[(0,'neutral'),(6,'kneel'),(10,'fold'),(14,'unfurl'),(20,'crown'),(24,'judge'),(30,'neutral')],
-'totality':[(0,'neutral'),(4,'set'),(10,'stake'),(14,'stake'),(21,'float'),(30,'float'),(48,'gather'),(69,'crown'),(82,'gather'),(94,'crown'),(99,'crown'),(100.8,'verdict'),(106,'fall'),(114,'fall'),(122,'kneel'),(129,'kneel'),(136,'weary'),(140,'neutral')]}
+'totality':[(0,'neutral'),(5,'unfurl'),(16,'float'),(29,'gather'),(48,'crown'),(68,'gather'),(92,'crown'),(96,'crown'),(100,'verdict'),(107,'fall'),(117,'fall'),(122,'kneel'),(126,'kneel'),(134,'weary'),(140,'neutral')]}
 def pose(s):
  a,b,r,z,l,w,er,el,hr,hl,kr,kl,wy,drop=D[s]
  return {'body':(a,b,b*.075),'head':(-a*.53,-b*.58,-b*.065),'arm_r':(r,b*.12,z),'arm_l':(l,-b*.15,w),'elbow_r':(er,0,-er*.08),'elbow_l':(el,0,el*.09),'hand_r':(-er*.36,wy*.24,0),'hand_l':(-el*.34,0,0),'red_grip':(-r*.17,wy,-z*.13),'leg_r':(hr,-b*.08,3 if drop>0 else 0),'leg_l':(hl,b*.08,-3 if drop>0 else 0),'knee_r':(kr,0,0),'knee_l':(kl,0,0),'foot_r':(-.7*(hr+kr),0,0),'foot_l':(-.72*(hl+kl),0,0),'cape':(min(0,-abs(a)*.63-abs(b)*.2),b*-.19,0),'cape_l':(-abs(a)*.24,-b*.10,abs(b)*.11),'cape_r':(-abs(a)*.28,-b*.10,-abs(b)*.1),'tabard':(abs(hr+hl)*.15,0,b*.1),'sunwheel':(-a*.1,b*.11,b*.14),'root#position':(0,-drop,0)}

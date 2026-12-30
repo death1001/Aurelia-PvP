@@ -21,6 +21,7 @@ public final class Guard {
         SPEC = builder.build();
     }
     public Guard() {
+        GuardNet.register();
         ModLoadingContext.get().registerConfig(FMLEnvironment.dist.isClient()
             ? ModConfig.Type.CLIENT : ModConfig.Type.COMMON, SPEC);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, Guard::click);
@@ -36,3 +37,4 @@ public final class Guard {
         if (blocks(event.getPlayer())) event.setCanceled(true);
     }
 }
+

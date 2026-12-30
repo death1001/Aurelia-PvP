@@ -29,6 +29,12 @@ public final class RoyalRetainer extends PathfinderMob implements OwnableEntity,
     static final net.minecraft.resources.ResourceKey<DamageType> CUT=key("retainer_melee"), BOLT=key("retainer_bolt");
     private static net.minecraft.resources.ResourceKey<DamageType> key(String id){return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE,new ResourceLocation(EclipseKing.ID,id));}
     static boolean fromGuard(DamageSource src){return src.is(CUT)||src.is(BOLT);}
+    private int cleaveStart=-100;
+    public int bladeAge(){return tickCount-cleaveStart;}
+    @Override public void handleEntityEvent(byte code){
+        if(code==77){cleaveStart=tickCount;return;}
+        super.handleEntityEvent(code);
+    }
     private LivingEntity focus;
     private int windup,delay;
     private boolean shooting;
@@ -74,7 +80,7 @@ public final class RoyalRetainer extends PathfinderMob implements OwnableEntity,
                 if(shooting&&distanceToSqr(focus)<=24*24&&reachable(this,focus))RoyalBolt.fire(this,p,focus);
                 else if(!shooting&&distanceToSqr(focus)<=3.2*3.2&&reachable(this,focus)){
                     DamageSource src=new DamageSource(level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(CUT),this,p);
-                    focus.hurt(src,(float)Retainers.MELEE);
+                    if(focus.hurt(src,(float)Retainers.MELEE))RoyalBolt.sparks((ServerLevel)level(),focus.position().add(0,focus.getBbHeight()*.55,0));
                 }
             }
             return;
@@ -83,7 +89,7 @@ public final class RoyalRetainer extends PathfinderMob implements OwnableEntity,
         if(focus==null){entityData.set(RANGED,false);if(tickCount%10==0){if(distanceToSqr(p)>6*6)getNavigation().moveTo(p,1.05);else getNavigation().stop();}return;}
         face(focus);
         double d=distanceToSqr(focus);boolean los=reachable(this,focus);
-        if(los&&d<=3.1*3.1){getNavigation().stop();entityData.set(RANGED,false);if(delay==0){shooting=false;windup=7;delay=26;triggerAnim("main","cleave");}return;}
+        if(los&&d<=3.1*3.1){getNavigation().stop();entityData.set(RANGED,false);if(delay==0){shooting=false;windup=7;delay=26;triggerAnim("main","cleave");level().broadcastEntityEvent(this,(byte)77);}return;}
         if(los&&d<=24*24){getNavigation().stop();entityData.set(RANGED,true);if(delay==0){shooting=true;windup=6;delay=34;triggerAnim("main","cast");}return;}
         if(tickCount%7==0)getNavigation().moveTo(focus,1.12);
     }

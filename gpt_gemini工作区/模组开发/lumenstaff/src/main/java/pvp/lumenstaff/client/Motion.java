@@ -12,6 +12,7 @@ public final class Motion {
     private final UUID identity;
     private int skill,age=40,beam,phase,release=8,id;
     private Motion(Player p){identity=p.getUUID();}
+    static boolean guarding(Player p){return GuardAccess.guarding(p);}
     static boolean active(Player p){
         return StaffHand.active(p)&&!p.isSwimming()&&!p.isFallFlying()&&!p.isPassenger()&&!p.isSleeping()&&!p.isUsingItem();
     }
@@ -69,11 +70,12 @@ public final class Motion {
                 guide=a[4]+u*(b[4]-a[4]);break;
             }
         }
+        if(guarding(p)){aim=k=lift=sweep=lean=guide=0;}
         float breath=(float)Math.sin(time*.115)*.02f*(1-aim);
         return new Frame(aim,k,lift,sweep,lean+.1f*aim,guide,breath,Math.min(1,aim+guide),time);
     }
     public static void vanilla(HumanoidModel<?> b,LivingEntity entity){
-        if(!(entity instanceof Player p)||!active(p))return;
+        if(!(entity instanceof Player p)||!active(p)||guarding(p))return;
         Frame f=frame(p,Minecraft.getInstance().getFrameTime());
         boolean right=p.getMainArm()==HumanoidArm.RIGHT;
         var rear=right?b.rightArm:b.leftArm;var front=right?b.leftArm:b.rightArm;

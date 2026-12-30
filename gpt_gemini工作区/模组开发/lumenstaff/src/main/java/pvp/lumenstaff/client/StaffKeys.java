@@ -49,8 +49,10 @@ public final class StaffKeys {
         if(action!=BeamInput.NONE && Minecraft.getInstance().getConnection()!=null)
             StaffNet.NET.sendToServer(new StaffNet.Hold(action==BeamInput.START_OR_REFRESH));
     }
+    private static boolean sharedBinding(Minecraft mc){return matches(mc.options.keyAttack,mc.options.keyUse.getKey());}
+    private static boolean beamAllowed(){var mc=Minecraft.getInstance();return active()&&!sharedBinding(mc)&&!GuardAccess.blocksBeam(mc.player);}
     private static boolean physical(Minecraft mc){
-        var bind=mc.options.keyAttack;var k=bind.getKey();int v=k.getValue();
+        var bind=mc.options.keyUse;var k=bind.getKey();int v=k.getValue();
         if(bind.isUnbound()||!bind.getKeyModifier().isActive(bind.getKeyConflictContext()))return false;
         long win=mc.getWindow().getWindow();
         if(k.getType()==InputConstants.Type.MOUSE)return v>=0&&v<=GLFW.GLFW_MOUSE_BUTTON_LAST&&GLFW.glfwGetMouseButton(win,v)==GLFW.GLFW_PRESS;
@@ -70,10 +72,10 @@ public final class StaffKeys {
     public static void mouse(InputEvent.MouseButton.Pre e){
         var mc=Minecraft.getInstance();int b=e.getButton();if(b<0)return;
         var k=InputConstants.Type.MOUSE.getOrCreate(b);boolean here=active();
-        // Raw Press is upstream of *both* vanilla and Epic 20.14.17 keyboard/mouse queues.
+        // Right-use capture is upstream of vanilla use and Epic Fight queues; left belongs to common guard.
         // Release is allowed through to unwind prior native key state.
-        if(matches(mc.options.keyAttack,k)){
-            if(e.getAction()!=GLFW.GLFW_REPEAT)emit(here,e.getAction()==GLFW.GLFW_PRESS);
+        if(matches(mc.options.keyUse,k)&&!sharedBinding(mc)){
+            if(e.getAction()!=GLFW.GLFW_REPEAT)emit(beamAllowed(),e.getAction()==GLFW.GLFW_PRESS);
             if(here && e.getAction()==GLFW.GLFW_PRESS){e.setCanceled(true);return;}
         }
         skill(k,e.getAction());
@@ -81,25 +83,25 @@ public final class StaffKeys {
     @SubscribeEvent(priority=EventPriority.HIGHEST)
     public static void keyboard(InputEvent.Key e){
         var mc=Minecraft.getInstance();var k=InputConstants.getKey(e.getKey(),e.getScanCode());
-        if(matches(mc.options.keyAttack,k)){
+        if(matches(mc.options.keyUse,k)&&!sharedBinding(mc)){
             scanDown=e.getAction()!=GLFW.GLFW_RELEASE;
             if(active()&&scanDown){
-                // Forge's keyboard notification is post-vanilla. Only drain attack mappings sharing
+                // Forge's keyboard notification is post-vanilla. Only drain use/innate mappings sharing
                 // the captured binding and only for this weapon, before Epic handles the next tick.
                 for(KeyMapping mapping:mc.options.keyMappings){
                     String n=mapping.getName();
-                    if((mapping==mc.options.keyAttack||n.equals("key.epicfight.attack")||n.equals("key.epicfight.weapon_innate_skill"))
+                    if((mapping==mc.options.keyUse||n.equals("key.epicfight.weapon_innate_skill"))
                         && matches(mapping,k)){while(mapping.consumeClick()){}mapping.setDown(false);}
                 }
             }
-            if(e.getAction()!=GLFW.GLFW_REPEAT)emit(active(),scanDown);
+            if(e.getAction()!=GLFW.GLFW_REPEAT)emit(beamAllowed(),scanDown);
             if(active())return;
         }
         skill(k,e.getAction());
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST,receiveCanceled=true)
     public static void attack(InputEvent.InteractionKeyMappingTriggered e){
-        if(e.isAttack() && active()){e.setCanceled(true);e.setSwingHand(false);}
+        if(e.isUseItem() && active()){e.setCanceled(true);e.setSwingHand(false);}
     }
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
         if(e.phase!=TickEvent.Phase.START)return;
@@ -107,7 +109,7 @@ public final class StaffKeys {
         if(mc.level!=level){level=mc.level;INPUT.reset();scanDown=false;}
         for(var k:KEYS)while(k.consumeClick()){} // drain our own unused queues each tick, even when away
         if(level==null)return;
-        emit(active(),physical(mc));
+        emit(beamAllowed(),physical(mc));
         if(!mc.isPaused())StaffHud.tick();
     }
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e){

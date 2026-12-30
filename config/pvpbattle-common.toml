@@ -58,7 +58,44 @@
 	#Range: 0 ~ 100
 	deathLingerTicks = 20
 
-
 [mapTeleport]
-# Server-authoritative FTB Chunks map / waypoint teleport, default off.
-allowFtbChunksTeleport = false
+	#Allow FTB Chunks map/waypoint teleport (native OP requirements still apply). Default false; no effect on commands, scrolls or arenas.
+	allowFtbChunksTeleport = false
+
+[holyBell]
+	#White Night Holy Bell reward/field; disabling dissolves active fields and prevents new rewards/use.
+	enabled = true
+
+[statistics]
+	#Anonymous match statistics; false disables collection. No network telemetry.
+	enabled = true
+	#Maximum retained local match files; applies when the next writer starts.
+	#Range: 5 ~ 200
+	retainMatches = 100
+	#Change when balancing gameplay with unchanged mod versions.
+	balanceRevision = "baseline-20261230"
+
+[airdrop]
+	#Chance to award the one per-round Cupid arrow on an opened drop.
+	#Range: 0.0 ~ 1.0
+	cupidArrowChance = 0.3
+	#Seconds from match start to first landing (before arena search delays).
+	#Range: 10 ~ 3600
+	firstLandingSeconds = 300
+	#Range: 10 ~ 3600
+	intervalMinSeconds = 240
+	#Range: 10 ~ 3600
+	intervalMaxSeconds = 360
+	#Range: 4 ~ 180
+	previewSeconds = 30
+	#Range: 1 ~ 300
+	lockSeconds = 8
+	#Range: 10 ~ 1800
+	openLifetimeSeconds = 120
+
+[royalJudgment]
+	#Outer protective shell then usable inside AABB: minX,minY,minZ,maxX,maxY,maxZ.
+	bounds = [14652.0, -36.0, -2180.0, 14693.0, -18.0, -2139.0, 14656.0, -34.0, -2176.0, 14689.0, -21.0, -2143.0]
+	#King and hunter standing spawns (x,y,z each), same overworld.
+	spawns = [14660.5, -34.0, -2159.5, 14684.5, -34.0, -2159.5]
+

@@ -7,6 +7,10 @@ import java.util.List;
 public final class PvpBattleConfig {
     public static final ForgeConfigSpec COMMON_SPEC;
     static final ForgeConfigSpec.DoubleValue CUPID_CHANCE;
+    static final ForgeConfigSpec.BooleanValue HOLY_BELL_ENABLED;
+    static final ForgeConfigSpec.BooleanValue STATS_ENABLED;
+    static final ForgeConfigSpec.IntValue STATS_RETAIN;
+    static final ForgeConfigSpec.ConfigValue<String> STATS_REVISION;
     public static final ForgeConfigSpec.BooleanValue ALLOW_MAP_TELEPORT;
     static final ForgeConfigSpec.IntValue AIR_FIRST,AIR_MIN,AIR_MAX,AIR_NOTICE,AIR_LOCK,AIR_LIFE;
     public static final ForgeConfigSpec.ConfigValue<List<? extends Double>> JUDGMENT_BOUNDS, JUDGMENT_SPAWNS;
@@ -33,6 +37,8 @@ public final class PvpBattleConfig {
     public static final ForgeConfigSpec.ConfigValue<List<? extends Double>> STORM_DPS;
 
     public static final ForgeConfigSpec CLIENT_SPEC;
+    static final ForgeConfigSpec.BooleanValue SHOW_DANGER,SHOW_FRIENDLY_DANGER,SHOW_DEFENSE_RESULT;
+    static final ForgeConfigSpec.DoubleValue ALLY_VFX_OPACITY;
     public static final ForgeConfigSpec.IntValue SIDEBAR_OFFSET_X;
     public static final ForgeConfigSpec.IntValue SIDEBAR_OFFSET_Y;
     public static final ForgeConfigSpec.DoubleValue SIDEBAR_SCALE;
@@ -58,6 +64,15 @@ public final class PvpBattleConfig {
         TEAM_SPAWN_TOGETHER = b.comment("开局时是否让同一小队成员集结落在同一区域周边（false 则全员各自随机分散）").define("teamSpawnTogether", true);
         RESPAWN_NEAR_TEAMMATE = b.comment("前几圈自然复活时是否优先空投在存活队友附近安全点").define("respawnNearTeammate", true);
         AUTO_START_PVPLOOT = b.comment("开启大逃杀时是否自动执行 /pvploot start 刷新全图宝箱并发罗盘").define("autoStartPvpLoot", true);
+        b.pop();
+
+        b.push("holyBell");
+        HOLY_BELL_ENABLED=b.comment("White Night Holy Bell reward/field; disabling dissolves active fields and prevents new rewards/use.").define("enabled",true);
+        b.pop();
+        b.push("statistics");
+        STATS_ENABLED=b.comment("Anonymous match statistics; false disables collection. No network telemetry.").define("enabled",true);
+        STATS_RETAIN=b.comment("Maximum retained local match files; applies when the next writer starts.").defineInRange("retainMatches",100,5,200);
+        STATS_REVISION=b.comment("Change when balancing gameplay with unchanged mod versions.").define("balanceRevision","baseline-20261230",o->o instanceof String x&&x.matches("[A-Za-z0-9_.-]{1,48}"));
         b.pop();
 
         b.push("mapTeleport");
@@ -120,8 +135,16 @@ public final class PvpBattleConfig {
         SHOW_LANDMARKS_ON_LARGE_MAP = c.comment("是否在 FTB Chunks M 键大地图上标注奥瑞利亚城墙边界、白昼圣殿、BOSS 刷新点、六大标志战区与城门").define("showLandmarksOnLargeMap", true);
         AUTO_SEED_AURELIA_MAP_CACHE = c.comment("新玩家进入奥瑞利亚世界时是否自动注入预探索完整大地图缓存（免去手动跑图）").define("autoSeedAureliaMapCache", true);
         c.pop();
+        c.push("combatReadability");
+        SHOW_DANGER=c.comment("Show authoritative dangerous cast boundary, independent of the original VFX.").define("showWarnings",true);
+        SHOW_FRIENDLY_DANGER=c.comment("Show faint blue friendly outlines when authorized by the skill.").define("showFriendlyWarnings",false);
+        SHOW_DEFENSE_RESULT=c.comment("Show confirmed defense result under crosshair.").define("showDefenseResult",true);
+        ALLY_VFX_OPACITY=c.comment("Opacity of optional ally VFX layers; confirmed roster and same dimension only.").defineInRange("allyVfxOpacity",0.4D,0.15D,1D);
+        c.pop();
         CLIENT_SPEC = c.build();
     }
 
     private PvpBattleConfig() {}
 }
+
+

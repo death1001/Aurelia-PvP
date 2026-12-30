@@ -40,5 +40,19 @@
   "item.pvpbattle.cupid_arrow.tip4": "Normal respawn rules apply; after elimination neither lover may use a revival scroll alone.",
   "item.pvpbattle.cupid_arrow.tip5": "Victory requires exactly two teams, both lovers alive, and one team with no other survivor.",
   "item.pvpbattle.cupid_arrow.tip6": "Crowning the King disables this relic for the round.",
-  "item.pvpbattle.cupid_arrow.invalid": "This arrow is invalid or cannot be fired now."
+  "item.pvpbattle.cupid_arrow.invalid": "This arrow is invalid or cannot be fired now.",
+  "item.pvpbattle.holy_bell": "White Night Holy Bell",
+  "entity.pvpbattle.holy_bell": "White Night Holy Bell",
+  "subtitles.pvpbattle.holy_bell_ring": "Holy Bell rings",
+  "subtitles.pvpbattle.holy_bell_break": "Holy Bell shatters",
+  "holy_bell.pvpbattle.charges": "Charges: %s / %s",
+  "holy_bell.pvpbattle.tip": "Place to seal active skills in a 25-block sphere for 8 seconds.",
+  "holy_bell.pvpbattle.tip2": "Enemies cannot leave. Allies may move freely. Basic attacks, guard and dodge remain. Bell has 30 HP.",
+  "holy_bell.pvpbattle.unavailable": "Cannot place the Holy Bell here.",
+  "holy_bell.pvpbattle.invalid": "Holy Bell is expired or depleted.",
+  "holy_bell.pvpbattle.busy": "Another bell is active or recovering.",
+  "holy_bell.pvpbattle.space": "No safe space for the bell.",
+  "holy_bell.pvpbattle.captured": "§5Holy Bell · Skills sealed, cannot leave",
+  "holy_bell.pvpbattle.silenced": "§5Holy Bell · Active skills sealed",
+  "holy_bell.pvpbattle.clear": "§7Holy Bell · Seal ended"
 }

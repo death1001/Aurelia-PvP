@@ -80,7 +80,7 @@ public final class KingRenderer extends GeoObjectRenderer<GeoAnimatable> {
             Motion motion=motions.get(p);
             var pose=KingPose.sample(p,dt,motion==null?-100:motion.landed);
             var nativePose=NativeSpearPose.read(p,dt,pose);
-            s.mulPose(Axis.YP.rotationDegrees(180-(nativePose==null?bodyYaw:nativePose.yaw)));
+            s.mulPose(Axis.YP.rotationDegrees(180-(nativePose==null?bodyYaw:pose.royal()>=6?Mth.rotLerp(pose.nativeWeight(),bodyYaw,nativePose.yaw):nativePose.yaw)));
             s.scale(KingScale.BODY,KingScale.BODY,KingScale.BODY);
             boolean close=Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(p.position())<48*48;
             for(var root:model.topLevelBones())
@@ -105,7 +105,13 @@ public final class KingRenderer extends GeoObjectRenderer<GeoAnimatable> {
             s.mulPose(Axis.XP.rotation(-.18f-.48f*swing));
             Motion motion=motions.get(p);var view=KingPose.sample(p,e.getPartialTick(),motion==null?-100:motion.landed);
             var nativePose=NativeSpearPose.read(p,e.getPartialTick(),view);
-            if(nativePose!=null)nativePose.first(s);else KingMotion.first(s,view);
+            if(nativePose!=null&&view.royal()>=6){
+                var skill=new PoseStack();var ef=new PoseStack();KingMotion.first(skill,view);nativePose.first(ef);
+                var a=skill.last().pose();var b=ef.last().pose();
+                var v=a.getTranslation(new org.joml.Vector3f()).lerp(b.getTranslation(new org.joml.Vector3f()),view.nativeWeight());
+                s.translate(v.x,v.y,v.z);
+                s.mulPose(a.getUnnormalizedRotation(new org.joml.Quaternionf()).slerp(b.getUnnormalizedRotation(new org.joml.Quaternionf()),view.nativeWeight()));
+            }else if(nativePose!=null)nativePose.first(s);else KingMotion.first(s,view);
             s.scale(.57f,.57f,.57f);
             s.translate(-hand.getPivotX()/16,-1.255,.434);
             INSTANCE.draw(s,p,e.getMultiBufferSource(),e.getPackedLight(),view,forearm,true,true,nativePose);
@@ -119,8 +125,12 @@ public final class KingRenderer extends GeoObjectRenderer<GeoAnimatable> {
               GeoBone root,boolean first,boolean close,NativeSpearPose nativePose) {
         int f=KingSync.get(p.getUUID()).form();
         var grip=new PoseStack();
-        var rig=!first && close && nativePose!=null?new KingRig(root,pose,nativePose):
+        var rig=!first && close && nativePose!=null && pose.royal()<6?new KingRig(root,pose,nativePose):
             !first && pose!=null && KingMotion.kind(pose)!=0?new KingRig(root,pose):null;
+        if(pose.royal()>=6&&nativePose!=null){
+            if(rig!=null&&close)rig.blend(new KingRig(root,pose,nativePose),pose.nativeWeight());
+            nativePose=null;
+        }
         pass(s,pose,rig,nativePose,first,root,out.getBuffer(RenderType.entityCutoutNoCull(SKIN[f])),light,grip);
         if(close) pass(s,pose,rig,nativePose,first,root,out.getBuffer(RenderType.eyes(LIGHTS[f])),LightTexture.FULL_BRIGHT,null);
         if(!first && f>=2 && root.getName().equals("root")){
@@ -142,6 +152,9 @@ public final class KingRenderer extends GeoObjectRenderer<GeoAnimatable> {
                 KingPose.x(grip,-.38f);
                 KingPose.y(grip,1.13f);
             }
+            if(first)SolarEdge.reset(p);
+            if(!first&&close&&root.getName().equals("root"))
+                SolarEdge.draw(p,s,grip,out,nativePose,pose);
             Minecraft.getInstance().getItemRenderer().renderStatic(p.getMainHandItem(),ItemDisplayContext.NONE,
                 light,OverlayTexture.NO_OVERLAY,grip,out,p.level(),p.getId());
         }

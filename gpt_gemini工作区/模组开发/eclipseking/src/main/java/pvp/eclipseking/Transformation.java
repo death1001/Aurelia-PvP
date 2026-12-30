@@ -33,20 +33,37 @@ public final class Transformation {
         s.getOrCreateTag().putBoolean("Unbreakable",true);
         return s;
     }
-    static boolean intact(ServerPlayer p) {
+    static boolean intact(ServerPlayer p) { return checkKit(p,false); }
+    // Only the authoritative participation check may repair a non-bound offhand grant.
+    static boolean raidIntact(ServerPlayer p) { return checkKit(p,true); }
+    private static boolean checkKit(ServerPlayer p, boolean repairOffhand) {
         Inventory inv=p.getInventory();
         CompoundTag journal=p.getPersistentData().getCompound(KEY);
         if (!journal.hasUUID("tx") || inv.selected != 0 || p.containerMenu != p.inventoryMenu
             || !p.inventoryMenu.getCarried().isEmpty() || !p.inventoryMenu.getCraftSlots().isEmpty()) return false;
         UUID tx=journal.getUUID("tx");
+        // Arrow.playerTouch, /give and server rewards may bypass the ordinary ItemEntity pickup hook.
+        // Only unopened, unequipped cargo is tolerated in a live raid. InventoryLock still prevents
+        // selecting, clicking or swapping it. Prepared transactions and non-raid rollback stay strict.
+        boolean raidCargo=journal.hasUUID("raid") && "ACTIVE".equals(journal.getString("phase"));
         for (int i=0;i<inv.getContainerSize();i++) {
             ItemStack s=inv.getItem(i);
             Item expected=i==0 ? EclipseKing.WEAPON.get() :
                 i>=36 && i<40 ? EclipseKing.ARMOR.get(i-36).get() : null;
             if (expected==null) {
-                if (!s.isEmpty()) return false;
+                if (s.isEmpty()) continue;
+                if (!raidCargo || bound(s) || !(i>=1 && i<36 || i==40 && repairOffhand)) return false;
             } else if (!s.is(expected) || s.getCount()!=1 || !s.hasTag()
                 || !s.getTag().hasUUID(BOUND) || !tx.equals(s.getTag().getUUID(BOUND))) return false;
+        }
+        // InventoryLock already rejects player-originated swaps. A server grant into the offhand
+        // must not become an alternate loadout or cause a defeat. Never manufacture a missing kit.
+        if (repairOffhand && raidCargo && !inv.getItem(40).isEmpty()) {
+            ItemStack misplaced=inv.getItem(40);
+            inv.setItem(40,ItemStack.EMPTY);
+            inv.placeItemBackInInventory(misplaced,false); // vanilla drops the remainder when full
+            inv.setChanged();
+            p.inventoryMenu.broadcastChanges();
         }
         return true;
     }

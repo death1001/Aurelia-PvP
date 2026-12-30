@@ -14,7 +14,8 @@ public enum DamageKind {
     WITHER(0xA855F7, 0x9333EA, "wither"),
     TRUE_DAMAGE(0xFB7185, 0xF43F5E, "true_damage"),
     HEAL(0x4ADE80, 0x22C55E, "heal"),
-    BLOCK(0x93C5FD, 0x60A5FA, "block");
+    BLOCK(0x93C5FD, 0x60A5FA, "block"),
+    ABSORPTION(0xFFD76A,0xE6B945,"absorption");
 
     private static final DamageKind[] VALUES = values();
     private static final int MAGIC_CRIT_RGB = 0xF0ABFC;
@@ -110,3 +111,4 @@ public enum DamageKind {
         return PHYSICAL;
     }
 }
+

@@ -163,7 +163,14 @@ public final class Judgment {
         if(!restored)p.getAttribute(Attributes.MAX_HEALTH).removeModifier(HP_TOKEN);return restored;
     }
     // Forge respawn fires while the newly constructed connection/player is still being positioned. Preserve the journal and let the live player tick recover safely.
-    static boolean recoverRespawn(ServerPlayer p){return JudgmentJournal.get(p.server).pending(p);}
+    static boolean recoverRespawn(ServerPlayer p){
+        var j=JudgmentJournal.get(p.server);
+        if(!j.pending(p))return false;
+        if(BattleManager.isEliminated(p.getUUID())||p.isSpectator()||BattleManager.judgmentRound()==null){j.recover(p);return false;}
+        var r=j.get(p.getUUID());
+        if(r!=null&&!java.util.Objects.equals(r.roundId(),BattleManager.judgmentRound())){j.recover(p);return false;}
+        return true;
+    }
     static void announce(MinecraftServer s,RaidRound raid,String title,String subtitle){for(var p:s.getPlayerList().getPlayers())if(BattleManager.judgmentAudience(p.getUUID(),raid)){
         BattleManager.sendTitle(p,title,subtitle);p.sendSystemMessage(Component.literal(title+" §7| "+subtitle));}}
     static boolean blocked(DamageSource cause,Entity victim){

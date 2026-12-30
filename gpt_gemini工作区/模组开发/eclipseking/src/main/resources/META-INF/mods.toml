@@ -3,7 +3,7 @@ loaderVersion="[47,48)"
 license="All Rights Reserved"
 [[mods]]
 modId="eclipseking"
-version="1.0.2"
+version="1.0.8"
 displayName="蚀日君王"
 description="Aurelia 变身系统"
 [[dependencies.eclipseking]]

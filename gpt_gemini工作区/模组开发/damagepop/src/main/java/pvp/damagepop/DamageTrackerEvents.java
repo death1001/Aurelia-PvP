@@ -168,91 +168,44 @@ public final class DamageTrackerEvents {
         }
     }
 
+    private boolean exactSettlement;
+    void exactSettlement(boolean enabled){this.exactSettlement=enabled;}
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onLivingDamage(LivingDamageEvent event) {
-        if (event.isCanceled()) {
-            return;
-        }
-        LivingEntity target = event.getEntity();
-        if (target == null || target.level().isClientSide()) {
-            return;
-        }
-        float amount = event.getAmount();
-        if (amount <= 0.01f) {
-            return;
-        }
-        if (DamagePopConfig.skipTargetDummy() && isTargetDummy(target)) {
-            return;
-        }
-
-        DamageSource source = event.getSource();
-        AttackerResolution resolved = resolveAttackerPlayer(target, source);
-        ServerPlayer attacker = resolved.attacker();
-        boolean critical = false;
-        if (attacker != null) {
-            critical = consumeCrit(attacker.getUUID(), target.getId(), target.level().getGameTime());
-        }
-        if (!critical && source != null && source.getDirectEntity() instanceof AbstractArrow arrow && arrow.isCritArrow()) {
-            critical = true;
-        }
-
-        DamageKind kind = DamageKind.classify(source);
-        double anchorX = target.getX();
-        double anchorY = target.getY() + target.getBbHeight() * 0.92D;
-        double anchorZ = target.getZ();
-
-        DamagePopNetwork.S2CPopupPacket bystanderPacket = DamagePopNetwork.S2CPopupPacket.worldOnly(
-            target.getId(),
-            anchorX,
-            anchorY,
-            anchorZ,
-            amount,
-            (byte) kind.ordinal(),
-            critical,
-            false
-        );
-
-        DamagePopNetwork.S2CPopupPacket attackerPacket = null;
-        if (attacker != null && attacker != target) {
-            String sourceName = resolveSourceName(attacker, source, kind, resolved.fromGaze());
-            String targetName = cleanName(target.getDisplayName().getString(), 36);
-            attackerPacket = new DamagePopNetwork.S2CPopupPacket(
-                target.getId(),
-                anchorX,
-                anchorY,
-                anchorZ,
-                amount,
-                (byte) kind.ordinal(),
-                critical,
-                false,
-                true,
-                sourceName,
-                targetName
-            );
-        }
-
-        double maxDistSq = maxDistanceSq();
-        DamagePopConfig.VisibilityMode mode = DamagePopConfig.visibilityMode();
-
-        switch (mode) {
-            case SELF_ONLY -> {
-                if (attacker != null && attackerPacket != null && isInRange(attacker, target, maxDistSq)) {
-                    DamagePopNetwork.sendToPlayer(attacker, attackerPacket);
-                }
-            }
-            case ALL_PLAYERS -> {
-                if (attacker != null && target.level() instanceof ServerLevel level) {
-                    sendToNearbyPlayers(level, target, maxDistSq, attacker, attackerPacket, bystanderPacket);
-                }
-            }
-            case ALL_ENTITIES -> {
-                if (target.level() instanceof ServerLevel level) {
-                    sendToNearbyPlayers(level, target, maxDistSq, attacker, attackerPacket, bystanderPacket);
-                }
-            }
-        }
+        if (exactSettlement && PvpBattleBridge.active() || event.isCanceled()) return;
+        LivingEntity target=event.getEntity();
+        if(target==null||target.level().isClientSide())return;
+        // Legacy standalone mode: at least do not display overkill.
+        settled(target,event.getSource(),Math.min(target.getHealth(),event.getAmount()),0,null,false,null);
     }
 
+    void settled(LivingEntity target,DamageSource source,float hp,float absorption,String skill,boolean exact,ServerPlayer confirmedOwner){
+        if(target==null||target.level().isClientSide()||DamagePopConfig.skipTargetDummy()&&isTargetDummy(target))return;
+        if(!Float.isFinite(hp)||!Float.isFinite(absorption)||hp<=0.01f&&absorption<=0.01f)return;
+        // Do not guess delayed skill identities from a nearby cast or a currently held weapon.
+        AttackerResolution resolved=resolveAttackerPlayer(target,source,exact);
+        ServerPlayer attacker=confirmedOwner!=null?confirmedOwner:resolved.attacker();
+        boolean critical=attacker!=null&&consumeCrit(attacker.getUUID(),target.getId(),target.level().getGameTime());
+        if(!critical&&source!=null&&source.getDirectEntity() instanceof AbstractArrow arrow&&arrow.isCritArrow())critical=true;
+        DamageKind kind=DamageKind.classify(source);
+        String label=skill!=null?cleanName(skill,48):exact?"":attacker!=null?resolveSourceName(attacker,source,kind,resolved.fromGaze()):"";
+        if(hp>0.01f)dispatch(target,attacker,hp,kind,critical,label);
+        if(absorption>0.01f)dispatch(target,attacker,absorption,DamageKind.ABSORPTION,false,label);
+    }
+
+    private void dispatch(LivingEntity target,ServerPlayer attacker,float amount,DamageKind kind,boolean critical,String sourceName){
+        double x=target.getX(),y=target.getY()+target.getBbHeight()*0.92D,z=target.getZ();
+        var bystander=DamagePopNetwork.S2CPopupPacket.worldOnly(target.getId(),x,y,z,amount,(byte)kind.ordinal(),critical,false);
+        var attack=attacker!=null&&attacker!=target?new DamagePopNetwork.S2CPopupPacket(
+            target.getId(),x,y,z,amount,(byte)kind.ordinal(),critical,false,true,sourceName,cleanName(target.getDisplayName().getString(),36)):null;
+        double maxDistSq=maxDistanceSq();
+        switch(DamagePopConfig.visibilityMode()){
+            case SELF_ONLY -> {if(attacker!=null&&attack!=null&&isInRange(attacker,target,maxDistSq)&&attacker.hasLineOfSight(target))DamagePopNetwork.sendToPlayer(attacker,attack);}
+            case ALL_PLAYERS -> {if(attacker!=null&&target.level() instanceof ServerLevel level)sendToNearbyPlayers(level,target,maxDistSq,attacker,attack,bystander);}
+            case ALL_ENTITIES -> {if(target.level() instanceof ServerLevel level)sendToNearbyPlayers(level,target,maxDistSq,attacker,attack,bystander);}
+        }
+    }
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onLivingHeal(LivingHealEvent event) {
         if (event.isCanceled() || !DamagePopConfig.showHealing()) {
@@ -296,7 +249,7 @@ public final class DamageTrackerEvents {
         }
 
         DamageSource source = event.getDamageSource();
-        ServerPlayer attacker = resolveAttackerPlayer(blocker, source).attacker();
+        ServerPlayer attacker = resolveAttackerPlayer(blocker, source,false).attacker();
         double maxDistSq = maxDistanceSq();
 
         if (attacker != null && attacker != blocker && isInRange(attacker, blocker, maxDistSq)) {
@@ -468,7 +421,7 @@ public final class DamageTrackerEvents {
         return stripped;
     }
 
-    private AttackerResolution resolveAttackerPlayer(LivingEntity target, DamageSource source) {
+    private AttackerResolution resolveAttackerPlayer(LivingEntity target, DamageSource source,boolean exact) {
         if (source == null) {
             return new AttackerResolution(null, false);
         }
@@ -499,7 +452,7 @@ public final class DamageTrackerEvents {
             return new AttackerResolution(fromSrcPdc, false);
         }
 
-        if (srcEntity == null && directEntity == null && "magic".equals(source.getMsgId())) {
+        if (!exact && srcEntity == null && directEntity == null && "magic".equals(source.getMsgId())) {
             ServerPlayer gaze = resolveGazeAttacker(target);
             if (gaze != null) {
                 return new AttackerResolution(gaze, true);
@@ -644,7 +597,7 @@ public final class DamageTrackerEvents {
         DamagePopNetwork.S2CPopupPacket bystanderPacket
     ) {
         for (ServerPlayer player : level.players()) {
-            if (player.distanceToSqr(anchor) <= maxDistSq) {
+            if (player.distanceToSqr(anchor) <= maxDistSq && !player.isSpectator() && (player==anchor || player.hasLineOfSight(anchor))) {
                 if (attacker != null && attackerPacket != null && player == attacker) {
                     DamagePopNetwork.sendToPlayer(player, attackerPacket);
                 } else {
@@ -654,3 +607,5 @@ public final class DamageTrackerEvents {
         }
     }
 }
+
+

@@ -40,5 +40,19 @@
   "item.pvpbattle.cupid_arrow.tip4": "可复活期遵循正常复活规则，淘汰期恋人不可单方卷轴复活。",
   "item.pvpbattle.cupid_arrow.tip5": "仅最后两队、两位恋人仍存活且一队只剩恋人本人时共同获胜。",
   "item.pvpbattle.cupid_arrow.tip6": "君王即位后整局契约及旧箭作废。",
-  "item.pvpbattle.cupid_arrow.invalid": "命运之箭已失效，或当前不允许使用。"
+  "item.pvpbattle.cupid_arrow.invalid": "命运之箭已失效，或当前不允许使用。",
+  "item.pvpbattle.holy_bell": "白夜圣钟",
+  "entity.pvpbattle.holy_bell": "白夜圣钟",
+  "subtitles.pvpbattle.holy_bell_ring": "白夜圣钟鸣响",
+  "subtitles.pvpbattle.holy_bell_break": "白夜圣钟破碎",
+  "holy_bell.pvpbattle.charges": "剩余次数：%s / %s",
+  "holy_bell.pvpbattle.tip": "放置后持续8秒，25格球形领域内敌我主动技能封禁。",
+  "holy_bell.pvpbattle.tip2": "敌方不能离开，己方可自由进出。普攻、格挡、闪避保留；圣钟30生命，可击碎。",
+  "holy_bell.pvpbattle.unavailable": "当前不能放置圣钟。",
+  "holy_bell.pvpbattle.invalid": "白夜圣钟已失效或次数耗尽。",
+  "holy_bell.pvpbattle.busy": "已经存在圣钟或正在恢复，请稍候。",
+  "holy_bell.pvpbattle.space": "这里没有安全的放置空间。",
+  "holy_bell.pvpbattle.captured": "§5白夜圣钟 · 禁术封印，无法离开领域",
+  "holy_bell.pvpbattle.silenced": "§5白夜圣钟 · 主动技能封禁",
+  "holy_bell.pvpbattle.clear": "§7白夜圣钟 · 封印解除"
 }

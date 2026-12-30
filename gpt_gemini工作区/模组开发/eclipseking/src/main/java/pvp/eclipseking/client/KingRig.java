@@ -20,7 +20,18 @@ final class KingRig {
         // Native armature proportions differ from the King. Project the support wrist
         // onto the actual haft and keep its animated elbow plane. No authored swing curve.
         var g=at("red_grip");var d=axis();var hand=at("hand_l");var shoulder=at("arm_l");
-        float u=Mth.clamp(new Vector3f(hand).sub(g).dot(d),-.78f,.78f);
+        // The spear is longer than EF's sword. Slide the haft through both grips
+        // during the low crossing. Preserve the tool axis, wrist line and attack clock.
+        if(spear.cut!=0 && d.y<-.05f){
+            float deficit=.045f-(g.y+2.26f*d.y);
+            if(deficit>0){
+                float slide=Math.min(1.06f,deficit/-d.y);
+                warp(bones.get("red_grip"),new Matrix4f().translation(new Vector3f(d).mul(-slide)));
+            }
+        }
+        float projected=new Vector3f(hand).sub(g).dot(d);
+        // Keep the support wrist on the foregrip even when native sword wrists coincide.
+        float u=Mth.clamp(projected,.24f,.74f);
 
         var oldElbow=at("elbow_l").sub(shoulder);
         // The native sprint already animates the support arm. Fully pinning it to
@@ -31,44 +42,42 @@ final class KingRig {
     KingRig(GeoBone root,KingPose p){
         pose=p;scan(root,new Matrix4f());
         int k=KingMotion.kind(p);float t=KingMotion.time(p,k);
-        float planted=k==3?ease(11.4f,13,t)*(1-ease(16,22,t)):k==9?ease(7,13,t)*(1-ease(62,69,t)):
-            k==10?ease(30,36,t)*(1-ease(38,40,t)):k==11?ease(4,10,t)*(1-ease(13,19,t)):0;
+        float planted=k==3?ease(11.4f,13,t)*(1-ease(16,22,t)):k==9?ease(6,11,t)*(1-ease(14,17,t)):
+            k==10?ease(9,11.2f,t)*(1-ease(11.25f,12,t)):0;
         if(k==1){
             float swing=ease(3.4f,6.7f,t),yaw=Mth.lerp(swing,-1.12f,1.08f);
             point(new Vector3f((float)Math.sin(yaw),.09f,-(float)Math.cos(yaw)),ease(0,3,t)*(1-ease(8,12,t)));
         }else if(k==2){
             float up=ease(5,7.8f,t);point(new Vector3f(.38f-up*.56f,-.50f+1.29f*up,-.72f),ease(0,3,t)*(1-ease(10,15,t)));
         }else if(k==7){
-            point(new Vector3f(.06f,.04f,-1),ease(3,10,t)*(1-ease(23,30,t)));
+            point(new Vector3f(.06f,.04f,-1),ease(3,10,t)*(1-ease(23,25.8f,t)));
         }
         if(planted>0)plant(k==3,planted);
         if(k==4 || k==5){float w=k==4?ease(0,3,t):1-ease(5,11,t);solve("arm_l","elbow_l","hand_l",new Vector3f(-.14f,1.59f,-.81f),new Vector3f(-.9f,-.5f,.1f),w);}
-        boolean air=k==11 && t>18 && t<119;
+        boolean air=k==11 && t>0 && t<122;
         if(!air && !p.down() && (p.lift()<.1f || k==11 && t>=121 && p.elevation()<.35f) && p.weight()<.22f && k!=7){
             ground("l",1);ground("r",k==6?1-ease(0,3,t)*(1-ease(7.6f,9,t)):1);
         }
         float two=switch(k){case 1,2,3,7,9,10,11->1f;default->0f;};
         if(k==11)two*=1-ease(2,6,t);
-        if(two>0){float start=ease(0,2,t);float end=switch(k){case 1->12;case 2->15;case 3->24;case 7->32;case 9->76;case 10->40;default->140;};
-            assist(two*start*(1-ease(end-3,end,t)),planted,k==3);}
-        if(k==11){
-            // Totality starts physically lifting the player on t1. A local y=0 would plant the weapon in mid-air.
-            // Anchor in world height; open grip, leave the haft in the floor, then summon it back as the shards rise.
-            float stand=ease(.4f,3.4f,t)*(1-ease(13,22,t));
-            if(stand>0){
-                var g=at("red_grip");var d=axis();float endY=g.y-1.09f*d.y+p.elevation();
-                float dx=.55f-g.x,dz=-.58f-g.z;
-                float release=ease(2,6,t);
-                warp(bones.get("red_grip"),new Matrix4f().translation(dx*release*stand,(.025f-endY)*stand,dz*release*stand));
-            }
-            if(t>117 && p.elevation()<.55f){
+        if(two>0){float start=ease(0,2,t);float end=switch(k){case 1->12;case 2->15;case 3->24;case 7->26;case 9->17;case 10->12;default->140;};
+            assist(two*start*(1-ease(end-(k==10?.8f:3),end,t)),planted,k==3);}
+        if(k==11 && t>117 && p.elevation()<.55f){
                 float target=.035f-p.elevation(),butt=at("red_grip").y-1.09f*axis().y;
                 if(butt<target){var g=at("red_grip");var d=axis();float y=Mth.clamp((g.y-target)/1.09f,-.9999f,.9999f);
                     var flat=new Vector3f(d.x,0,d.z);if(flat.lengthSquared()<1e-5f)flat.set(0,0,1);
                     flat.normalize((float)Math.sqrt(1-y*y));flat.y=y;point(flat,1);}
-            }
         }
         compile(root,null);
+    }
+    void blend(KingRig target,float weight){
+        local.forEach((name,m)->{
+            var dest=target.local.get(name);
+            var pos=m.getTranslation(new Vector3f()).lerp(dest.getTranslation(new Vector3f()),weight);
+            var rot=m.getUnnormalizedRotation(new Quaternionf()).normalize()
+                .slerp(dest.getUnnormalizedRotation(new Quaternionf()).normalize(),weight);
+            m.translationRotate(pos,rot);
+        });
     }
     static Vector3f pivot(GeoBone b){return new Vector3f(b.getPivotX()/16,b.getPivotY()/16,b.getPivotZ()/16);}
     Vector3f at(String name){return model.get(name).transformPosition(pivot(bones.get(name)));}

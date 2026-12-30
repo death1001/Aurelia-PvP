@@ -26,6 +26,8 @@ public final class Halberd {
         long anchor,shieldFade=-999,flash=-999;
         int lastWardSound=-999;
         boolean buffered,perfect,landed;
+        int pending,deadline;
+        UUID pendingSession;
         float yaw,blocked;
         final Set<UUID> victims=new HashSet<>();
     }
@@ -73,8 +75,9 @@ public final class Halberd {
         if(op==0 && RoyalPolearm.battle(p) && !guarding(p))return;
         Regalia r=Regalia.of(p);Move m=states.computeIfAbsent(p,x->new Move());
         if(seq<=m.sequence)return;m.sequence=seq;
+        m.pending=0;
+        if(op>=3){cast(p,m,r,op,true);return;}
         if(r.shifting() || (r.target()>r.phase() && m.type==0 && RoyalSkills.view(p)==null))return;
-        if(op>=3){RoyalSkills.input(p,op+3);return;}
         if(op==2){if(m.type==WALL){exitWall(r,m);KingSounds.play(p,KingSounds.WARD_RELEASE,.50f,1f);}return;}
         if(r.down() || r.active("weak"))return;
         if(op==1){
@@ -88,6 +91,37 @@ public final class Halberd {
             int next=r.time()<=m.nextUntil && m.last>0 && m.last<SLAM?m.last+1:SWEEP;
             start(p,r,m,next);
         }else if(m.type>=SWEEP&&m.type<=RISE&&r.time()-m.start>=at(m,HIT[m.type]+3))m.buffered=true;
+    }
+    static void cast(ServerPlayer p,Move m,Regalia r,int op,boolean allowBuffer){
+        int kind=op+3;
+        var prev=RoyalSkills.view(p);
+        var skill=Regalia.Skill.valueOf("QERFVG".substring(op-3,op-2));
+        KingSync.Result result;
+        if(r.shifting()||r.target()>r.phase()&&m.type==0&&prev==null)result=KingSync.Result.LOCKED;
+        else if(RoyalSkills.canRecast(p,kind)){
+            RoyalSkills.input(p,kind);result=KingSync.Result.RECAST;
+        }else if(r.active("cd"+skill))result=KingSync.Result.COOLING;
+        else if(r.sun()<skill.cost)result=KingSync.Result.EMPTY;
+        else if(allowBuffer&&prev!=null&&prev.type!=kind&&m.type==0&&!r.open()&&!r.down()
+                &&r.active("commitEnd")&&r.d.getInt("commitEnd")-r.time()<=2
+                &&(kind!=RoyalSkills.G||r.apex()&&!r.active("domain"))
+                &&(kind!=RoyalSkills.V||Retainers.ready(p))){
+            m.pending=op;m.deadline=r.d.getInt("commitEnd");m.pendingSession=session(p);
+            result=KingSync.Result.QUEUED;
+        }else{
+            RoyalSkills.input(p,kind);
+            result=prev==null&&RoyalSkills.view(p)!=null?KingSync.Result.ACCEPT:
+                prev!=null||m.type!=0?KingSync.Result.BUSY:KingSync.Result.LOCKED;
+        }
+        KingSync.reply(p,m.sequence,op,result);
+    }
+    static void flush(ServerPlayer p,Regalia r){
+        Move m=view(p);if(m==null||m.pending==0)return;
+        if(r.time()<m.deadline&&RoyalSkills.view(p)!=null)return;
+        int op=m.pending;m.pending=0;
+        if(r.time()==m.deadline&&valid(p)&&session(p).equals(m.pendingSession)&&RoyalSkills.view(p)==null)
+            cast(p,m,r,op,false);
+        else KingSync.reply(p,m.sequence,op,KingSync.Result.BUSY);
     }
     static boolean guarding(ServerPlayer p){var m=view(p);return m!=null&&m.type==WALL;}
     static boolean heavyRecovery(ServerPlayer p){var m=view(p);return m!=null&&m.type==SLAM&&Regalia.of(p).time()-m.start>=at(m,HIT[SLAM]);}
@@ -139,8 +173,6 @@ public final class Halberd {
             case SLAM -> KingSounds.play(p,outer?KingSounds.SLAM_AFTERSHOCK:KingSounds.SLAM_IMPACT,outer?.63f:1f,1f);
             case COUNTER -> KingSounds.play(p,KingSounds.COUNTER_IMPACT,.88f,1f);
         }
-        if(contact){p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT,p.getX()+f.x*2,p.getY()+1.4,p.getZ()+f.z*2,6,.35,.30,.35,.12);}
-        if(contact)KingSounds.play(p,KingSounds.MELEE_CONTACT,.55f,k==RISE?1.06f:.97f);
     }
     static void push(ServerPlayer king,LivingEntity v,double force){
         Vec3 d=v.position().subtract(king.position());
@@ -162,7 +194,7 @@ public final class Halberd {
     static boolean parry(ServerPlayer p,DamageSource src){
         var m=view(p);var r=Regalia.of(p);
         if(m.perfect||r.time()-m.start>6)return false;
-        m.perfect=true;m.flash=p.level().getGameTime();r.perfectGuard();
+        m.perfect=true;m.flash=p.level().getGameTime();r.perfectGuard();KingSync.impact(p,KingSync.Contact.PARRY,false);
         KingSounds.play(p,KingSounds.WARD_PERFECT,.90f,1f);
         if(src.getEntity() instanceof LivingEntity v && v.distanceToSqr(p)<=36 && target(p,v))push(p,v,.85);
         return true;

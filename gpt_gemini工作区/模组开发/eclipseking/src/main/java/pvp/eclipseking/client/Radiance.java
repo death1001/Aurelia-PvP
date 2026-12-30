@@ -15,17 +15,17 @@ final class Radiance {
  static final double PI=Math.PI,TAU=2*PI;
  static final int FIRE=0xff5425,GOLD=0xffb33c,WHITE=0xfff3d1,ICE=0x81cbff,BLUE=0x547dee;
  static final String CORE="solar_core",MANTLE="solar_mantle",STREAM="solar_stream",SLASH="sunblade",HALO="sunhalo",STAR="sunstreak",SEAL="imperial_seal",CORONA="corona_burst",SHOCK="solar_shock";
- static final List<String> NAMES=List.of(CORE,MANTLE,STREAM,SLASH,HALO,STAR,SEAL,CORONA,SHOCK);
+ static final List<String> NAMES=List.of("charge_body","rift","diadem","spire_r","crest_r","impact_r",CORE,MANTLE,STREAM,SLASH,HALO,STAR,SEAL,CORONA,SHOCK,"band_z","band_b","crest_z","crest_x","crest_c","crest_v","crest_b","onyx","ormolu","platinum","ember");
  static final Map<String,RenderType> BODY=new LinkedHashMap<>(),GLOW=new LinkedHashMap<>();
  static final MultiBufferSource.BufferSource batch=make();
  static final class Layer extends RenderType {
   private Layer(){super("regaliaRadiance",DefaultVertexFormat.NEW_ENTITY,VertexFormat.Mode.QUADS,256,false,false,()->{},()->{});}
   static RenderType layer(String name,boolean add){
-   var id=ResourceLocation.fromNamespaceAndPath("eclipseking","textures/fx/radiance/"+name+".png");
+   var id=ResourceLocation.fromNamespaceAndPath("eclipseking",name.equals("charge_body")?"textures/fx/royal_solid.png":"textures/fx/radiance/"+name+".png");
    return create("king_radiance_"+name+(add?"_add":"_body"),DefaultVertexFormat.NEW_ENTITY,VertexFormat.Mode.QUADS,8192,false,true,
     CompositeState.builder().setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
     .setTextureState(new TextureStateShard(id,true,false)).setTransparencyState(add?LIGHTNING_TRANSPARENCY:TRANSLUCENT_TRANSPARENCY)
-    .setCullState(NO_CULL).setDepthTestState(LEQUAL_DEPTH_TEST).setWriteMaskState(COLOR_WRITE).createCompositeState(false));
+    .setCullState(NO_CULL).setDepthTestState(LEQUAL_DEPTH_TEST).setWriteMaskState(!add&&Set.of("rift","onyx","platinum","ember","charge_body").contains(name)?COLOR_DEPTH_WRITE:COLOR_WRITE).createCompositeState(false));
   }
  }
  private static MultiBufferSource.BufferSource make(){

@@ -233,6 +233,7 @@
       }
     ]
   },
+  "vortex_breath": {"sounds":[{"name":"eclipseking:vortex_breath","stream":false}]},
   "vortex_pull": {
     "subtitle": "subtitles.eclipseking.vortex_pull",
     "sounds": [

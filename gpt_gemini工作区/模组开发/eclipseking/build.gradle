@@ -1,5 +1,5 @@
 plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
-version='1.0.2'
+version='1.0.8'
 group='pvp.eclipseking'
 // Keep the instrumented phase-8 client and its jar out of the normal build/libs.
 if(project.hasProperty('formsQA')) layout.buildDirectory.set(file('run/build-forms-qa'))
@@ -17,7 +17,7 @@ minecraft {
     mappings channel:'official', version:'1.20.1'
     runs {
         gameTestServer {
-            workingDirectory project.file(project.hasProperty('skeletonFinal')?'run/skeleton_0103/gametest':'run/gameTest')
+            workingDirectory project.file(project.hasProperty('solarFinal')?'run/solarV-verified':project.hasProperty('skeletonFinal')?'run/skeleton_0103/gametest':'run/gameTest')
             property 'forge.enabledGameTestNamespaces','eclipseking'
             args '--mixin.config', 'eclipseking.mixins.json'
             mods { eclipseking { source sourceSets.main; source sourceSets.gameTest } }
@@ -31,6 +31,7 @@ dependencies {
     compileOnly files(efDev.isEmpty()?fileTree(dir:'../../../mods',include:['epic-fight-20.14.17*.jar']):efDev)
     compileOnly (project.hasProperty('judgmentBattleApi') ? files(project.property('judgmentBattleApi')) : fileTree(dir:'../../../mods',include:['pvpbattle-*.jar']))
     def geckoDev=fileTree(dir:new File(System.getProperty('user.home'),'.gradle/caches/forge_gradle/deobf_dependencies/software/bernie/geckolib'),include:['**/geckolib-forge-1.20.1-4.8.6_mapped_official_1.20.1.jar'])
+    if(project.hasProperty('solarFinal')) runtimeOnly geckoDev
     compileOnly files(geckoDev.isEmpty()?fileTree(dir:'../../../mods',include:['geckolib-forge-1.20.1-4.8.6.jar']):geckoDev)
     compileOnly fileTree(dir:'../../../mods',include:['puffish_skills-0.19.2*.jar','curios-forge-5.14.1*.jar','classskills-*.jar','aaa_particles-forge-1.20.1-2.2.3.jar'])
 }
@@ -40,7 +41,7 @@ jar.finalizedBy 'reobfJar'
 check.dependsOn 'gameTestClasses'
 tasks.register('stageStructures',Copy) {
     from 'src/gameTest/resources/gameteststructures'
-    into(project.hasProperty('skeletonFinal')?'run/skeleton_0103/gametest/gameteststructures':'run/gameTest/gameteststructures')
+    into(project.hasProperty('solarFinal')?'run/solarV-verified/gameteststructures':project.hasProperty('skeletonFinal')?'run/skeleton_0103/gametest/gameteststructures':'run/gameTest/gameteststructures')
 }
 tasks.matching { it.name=='runGameTestServer' }.configureEach { dependsOn 'stageStructures' }
 if (project.hasProperty('trialQA')) {

@@ -28,5 +28,8 @@
   "damagepop.source.freeze": "冰霜",
   "damagepop.source.poison": "剧毒",
   "damagepop.source.wither": "凋零",
-  "damagepop.source.true_damage": "真伤"
+  "damagepop.source.true_damage": "真伤",
+  "damagepop.kind.absorption": "吸收",
+  "damagepop.kind.absorption_crit": "吸收",
+  "damagepop.source.absorption": "吸收"
 }

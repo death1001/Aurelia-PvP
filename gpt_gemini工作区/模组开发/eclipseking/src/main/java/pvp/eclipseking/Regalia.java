@@ -32,7 +32,8 @@ final class Regalia {
     int time(){return d.getInt("tick");}
     int phase(){return Math.max(1,d.getInt("form"));}
     int target(){return Math.max(phase(),d.getInt("formGoal"));}
-    boolean shifting(){return d.contains("shiftStart");}
+    // The external transition must not gate inputs on the first duel frame, before either tick callback.
+    boolean shifting(){return d.contains("shiftStart") && (owner==null || !CrownVitality.duel(owner));}
     int shiftAge(){return shifting()?time()-d.getInt("shiftStart"):-1;}
     boolean apex(){return phase()>=2;}
     void observe(){
@@ -42,7 +43,10 @@ final class Regalia {
     }
     // Returns 2/3 only on the authoritative roar frame. Late tracking never replays announcements.
     int shift(boolean busy){
-        if(owner!=null&&CrownVitality.duel(owner))return 0;
+        if(owner!=null && CrownVitality.duel(owner)){
+            // Keep the external goal/current phase; an uncommitted roar restarts normally on exit.
+            d.remove("shiftStart");return 0;
+        }
         observe();if(hp()<=0){d.remove("shiftStart");return 0;}
         if(!shifting() && !busy && !down() && !active("action") && target()>phase())d.putInt("shiftStart",time());
         if(!shifting())return 0;

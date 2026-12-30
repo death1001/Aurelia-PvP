@@ -60,6 +60,8 @@ public final class PvpBattleClient {
     };
 
     private PvpBattleClient() {}
+    @SubscribeEvent public static void renderBell(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers e){e.registerEntityRenderer(HolyBell.TYPE.get(),pvp.pvpbattle.client.HolyBellRenderer::new);}
+    @SubscribeEvent public static void bellModels(net.minecraftforge.client.event.ModelEvent.RegisterAdditional e){e.register(new net.minecraft.resources.ResourceLocation("pvpbattle","item/holy_bell_frame"));e.register(new net.minecraft.resources.ResourceLocation("pvpbattle","item/holy_bell_chime"));}
 
     static boolean isSwapRightClickSuppressed() {
         return swapRightSuppressed;
