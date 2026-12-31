@@ -69,7 +69,7 @@ public final class Halberd {
         m.last=0;m.nextUntil=-1;
     }
     static void input(ServerPlayer p,UUID session,int seq,int op){
-        if(op<0||op>8||seq<0||!valid(p)||!session(p).equals(session))return;
+        if(op<0||op>8||seq<0||!valid(p)||!session(p).equals(session)||Regalia.of(p).active("afterstepInput"))return;
         // EF's own click queue and attack collider are authoritative in battle mode.
         relinquishLegacy(p,states.get(p));
         if(op==0 && RoyalPolearm.battle(p) && !guarding(p))return;

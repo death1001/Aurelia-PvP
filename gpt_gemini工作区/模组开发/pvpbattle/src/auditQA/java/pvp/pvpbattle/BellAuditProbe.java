@@ -29,7 +29,7 @@ public final class BellAuditProbe {
         float oldHp=p.getHealth(),oldAbs=p.getAbsorptionAmount();boolean oldLock=p.getTags().contains("aureliadodge.disabled");
         boolean equipped=false;
         try{
-            ok(!KingCompatibility.supports("1.0.4")&&!KingCompatibility.supports("1.0.8")&&!KingCompatibility.supports("1.0.7-dev"),"unknown releases stay unhooked");
+            ok(!KingCompatibility.supports("1.0.4")&&KingCompatibility.supports("1.0.8")&&!KingCompatibility.supports("1.0.9")&&!KingCompatibility.supports("1.0.7-dev"),"unknown releases stay unhooked");
             final String denied="白夜圣钟 · 禁术领域";
             af.set(null,bell);ok(HolyBell.blocksActiveSkill(p),"inside the real radius and eligible");
             ok(denied.equals(invoke(k("Crowning"),"eligible",one,p)),"actual crown eligibility denied");

@@ -406,6 +406,7 @@ public final class SaiyanManager {
     // ── 普攻三连（3/11/20t 判定，5/5/7 基础伤害，支持排队不重置动画） ──
 
     public static void tryTriggerCombo(ServerPlayer sp, SaiyanPlayerData d) {
+        if(sp.level().getGameTime()<d.dodgeInputUntil)return;
         if (!d.isTransformed() || !sp.isAlive() || sp.isSpectator()) return;
         if (d.action.blocksSkillInput()) return;
         long now = sp.level().getGameTime();

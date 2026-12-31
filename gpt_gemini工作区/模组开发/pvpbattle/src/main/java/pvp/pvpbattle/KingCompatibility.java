@@ -6,6 +6,6 @@ package pvp.pvpbattle;
 public final class KingCompatibility {
     private KingCompatibility(){}
     public static boolean supports(String v){
-        return "1.0.5".equals(v)||"1.0.6".equals(v)||"1.0.7".equals(v);
+        return "1.0.5".equals(v)||"1.0.6".equals(v)||"1.0.7".equals(v)||"1.0.8".equals(v);
     }
 }

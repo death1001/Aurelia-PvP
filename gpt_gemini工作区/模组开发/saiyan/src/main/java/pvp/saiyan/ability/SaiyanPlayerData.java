@@ -46,6 +46,7 @@ public final class SaiyanPlayerData {
     public int comboStage = 0;       // 0=无, 1/2/3=当前段
     public boolean comboQueued = false;
     public long comboStartTick = 0L;
+    public long dodgeInputUntil = Long.MIN_VALUE;
     public boolean comboHit1Done, comboHit2Done, comboHit3Done;
 
     // 增益状态（界王拳 / 超三爆气 / 超四极限爆发互斥）

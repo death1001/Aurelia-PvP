@@ -83,6 +83,10 @@ public final class SaiyanMod {
     public SaiyanMod() {
         GeckoLib.initialize();
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        modBus.addListener((net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent e)->{
+            net.minecraftforge.fml.InterModComms.sendTo("aureliadodge","afterstep_permitted_v1",()->(java.util.function.Predicate<net.minecraft.server.level.ServerPlayer>) pvp.saiyan.ability.SaiyanSkills::allowsDodge);
+            net.minecraftforge.fml.InterModComms.sendTo("aureliadodge","afterstep_accepted_v1",()->(java.util.function.Consumer<net.minecraft.server.level.ServerPlayer>) pvp.saiyan.ability.SaiyanSkills::interruptForDodge);
+        });
         ITEMS.register(modBus);
         ENTITIES.register(modBus);
         TABS.register(modBus);

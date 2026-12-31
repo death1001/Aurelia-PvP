@@ -37,11 +37,12 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  if(!Rules.valid(f,l)||!eligible(p,c)||p.isSleeping()||p.isPassenger()||p.isFallFlying()||p.isInWater()||p.getAbilities().flying)return false;
  var st=pp.getEntityState();if(st.hurt()||st.knockDown())return false;
  if((live.containsKey(id)&&Rules.active(n,live.get(id).start))||(p.getPersistentData().contains(LAST)&&!Rules.ready(n,p.getPersistentData().getLong(LAST))))return false;
- float consume=cost(pp);if(!Rules.canSpend(pp.getStamina(),consume))return false;
+ float consume=cost(pp);if(!Rules.canSpend(pp.getStamina(),consume)||!Dodge.canInterrupt(p))return false;
  boolean air=!Rules.grounded(p.onGround(),n,lastGround.getOrDefault(id,Long.MIN_VALUE/4),p.getDeltaMovement().y);
  double dist=Rules.distance(air);
  double[] d=Rules.dir(p.getYRot(),f,l);int pose=f>0?0:f<0||l==0?1:l>0?2:3;
  pp.resetActionTick();pp.setStamina(pp.getStamina()-consume);p.getPersistentData().putLong(COUNT,castCount(p)+1);p.getPersistentData().putLong(LAST,n);var dash=new Dash(n,pose);live.put(id,dash);
+ Dodge.accepted(p); if(p.isUsingItem())p.stopUsingItem();
  Net.trail(p,pose);if(Dodge.poses.size()==4)pp.playAnimationSynchronized(Dodge.poses.get(pose),0.04f);
  Net.impulse(p,d[0],d[1],dist,air);sync(p,true);return true;}
  static void advance(ServerPlayer p,Dash d,long n){if(d.last==n)return;d.last=n;

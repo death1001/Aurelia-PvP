@@ -43,7 +43,24 @@ public final class SaiyanSkills {
 
     private SaiyanSkills() {}
 
+    public static boolean allowsDodge(ServerPlayer sp){
+        var d=SaiyanManager.getDataIfPresent(sp.getUUID());
+        return d==null || d.action!=SaiyanAction.TRANSFORM && d.action!=SaiyanAction.UNTRANSFORM;
+    }
+    public static void interruptForDodge(ServerPlayer sp){
+        var d=SaiyanManager.getDataIfPresent(sp.getUUID());
+        if(d==null||!d.isTransformed())return;
+        long now=sp.level().getGameTime();
+        d.dodgeInputUntil=now+3;
+        if(d.action!=SaiyanAction.COMBO && d.activeCast==null)return;
+        var old=d.activeCast;
+        d.clearActionToIdle(now);
+        // The skill paid its cooldown at start; already released projectiles/buffs are independent.
+        if(old!=null&&old.damagePhaseCommitted&&old.commitDowngradeForm!=null)applyCommitmentDowngrade(sp,d,old.commitDowngradeForm,now);
+        else SaiyanManager.broadcastSnapshot(sp,false);
+    }
     public static boolean tryCast(ServerPlayer sp, SaiyanPlayerData d, SaiyanSkillId skill) {
+        if(sp.level().getGameTime()<d.dodgeInputUntil)return false;
         if (skill == null || !d.isTransformed() || skill.form != d.form) {
             sp.displayClientMessage(Component.literal("§c当前形态无法释放该技能"), true);
             return false;

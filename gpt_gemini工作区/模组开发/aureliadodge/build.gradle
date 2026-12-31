@@ -9,6 +9,10 @@ dependencies {
 }
 tasks.withType(JavaCompile).configureEach { options.encoding='UTF-8' }
 jar.finalizedBy('reobfJar')
+if (project.hasProperty('priorityQA')) {
+ layout.buildDirectory.set(file('build-priority-qa'))
+ sourceSets.main.java.srcDir('qa-priority')
+}
 if (project.hasProperty('probe')) sourceSets.main.java.srcDir('probe')
 if (project.hasProperty('dedicatedSmoke')) {
     sourceSets.main.java.srcDir('dedicated')

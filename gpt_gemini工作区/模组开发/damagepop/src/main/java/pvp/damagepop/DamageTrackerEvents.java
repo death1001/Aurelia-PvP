@@ -168,6 +168,12 @@ public final class DamageTrackerEvents {
         }
     }
 
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public void onProjectileJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent e) {
+        if(!e.getLevel().isClientSide() && e.getEntity() instanceof AbstractArrow a && a.getOwner() instanceof ServerPlayer owner)
+            FeedSource.recordLaunch(a,owner);
+    }
+
     private boolean exactSettlement;
     void exactSettlement(boolean enabled){this.exactSettlement=enabled;}
 
@@ -189,16 +195,18 @@ public final class DamageTrackerEvents {
         boolean critical=attacker!=null&&consumeCrit(attacker.getUUID(),target.getId(),target.level().getGameTime());
         if(!critical&&source!=null&&source.getDirectEntity() instanceof AbstractArrow arrow&&arrow.isCritArrow())critical=true;
         DamageKind kind=DamageKind.classify(source);
-        String label=skill!=null?cleanName(skill,48):exact?"":attacker!=null?resolveSourceName(attacker,source,kind,resolved.fromGaze()):"";
+        FeedSource label=FeedSource.resolve(skill,source,target,attacker,exact);
+        if(!exact && resolved.fromGaze() && label.equals(FeedSource.UNKNOWN))
+            label=new FeedSource("Gaze staff","item.thegaze.gaze_staff");
         if(hp>0.01f)dispatch(target,attacker,hp,kind,critical,label);
         if(absorption>0.01f)dispatch(target,attacker,absorption,DamageKind.ABSORPTION,false,label);
     }
 
-    private void dispatch(LivingEntity target,ServerPlayer attacker,float amount,DamageKind kind,boolean critical,String sourceName){
+    private void dispatch(LivingEntity target,ServerPlayer attacker,float amount,DamageKind kind,boolean critical,FeedSource label){
         double x=target.getX(),y=target.getY()+target.getBbHeight()*0.92D,z=target.getZ();
         var bystander=DamagePopNetwork.S2CPopupPacket.worldOnly(target.getId(),x,y,z,amount,(byte)kind.ordinal(),critical,false);
         var attack=attacker!=null&&attacker!=target?new DamagePopNetwork.S2CPopupPacket(
-            target.getId(),x,y,z,amount,(byte)kind.ordinal(),critical,false,true,sourceName,cleanName(target.getDisplayName().getString(),36)):null;
+            target.getId(),x,y,z,amount,(byte)kind.ordinal(),critical,false,true,label.name(),cleanName(target.getDisplayName().getString(),36),label.key()):null;
         double maxDistSq=maxDistanceSq();
         switch(DamagePopConfig.visibilityMode()){
             case SELF_ONLY -> {if(attacker!=null&&attack!=null&&isInRange(attacker,target,maxDistSq)&&attacker.hasLineOfSight(target))DamagePopNetwork.sendToPlayer(attacker,attack);}
@@ -300,110 +308,6 @@ public final class DamageTrackerEvents {
         gazePending.clear();
         gazeRecentCast.clear();
         gazeTargetLinks.clear();
-    }
-
-    private String resolveSourceName(ServerPlayer attacker, DamageSource source, DamageKind kind, boolean fromGaze) {
-        if (fromGaze) {
-            Item gazeItem = ForgeRegistries.ITEMS.getValue(GAZE_STAFF_ID);
-            if (gazeItem != null) {
-                String n = cleanName(gazeItem.getDescription().getString(), 40);
-                if (!n.isEmpty()) {
-                    return n;
-                }
-            }
-            return "凝视法杖";
-        }
-
-        Entity direct = source != null ? source.getDirectEntity() : null;
-        if (direct != null && direct != attacker) {
-            CompoundTag data = direct.getPersistentData();
-            String tagged = firstNonEmpty(
-                data.getString("pvp_skill_name"),
-                data.getString("pvp_weapon_name")
-            );
-            if (!tagged.isEmpty()) {
-                return cleanName(tagged, 40);
-            }
-            if (direct.hasCustomName() && direct.getCustomName() != null) {
-                String custom = cleanName(direct.getCustomName().getString(), 40);
-                if (!custom.isEmpty()) {
-                    return custom;
-                }
-            }
-            if (direct instanceof AbstractArrow) {
-                String rangedWeapon = findHeldRangedOrCustomWeapon(attacker);
-                if (!rangedWeapon.isEmpty()) {
-                    return rangedWeapon;
-                }
-            }
-            ResourceLocation directId = ForgeRegistries.ENTITY_TYPES.getKey(direct.getType());
-            if (directId != null && !"minecraft".equals(directId.getNamespace())) {
-                String modEntityName = cleanName(direct.getName().getString(), 40);
-                if (!modEntityName.isEmpty() && !modEntityName.contains("entity.")) {
-                    return modEntityName;
-                }
-            }
-            String held = heldWeaponName(attacker);
-            if (!held.isEmpty()) {
-                return held;
-            }
-            String directName = cleanName(direct.getName().getString(), 40);
-            if (!directName.isEmpty() && !directName.contains("entity.")) {
-                return directName;
-            }
-        }
-
-        String held = heldWeaponName(attacker);
-        if (!held.isEmpty()) {
-            return held;
-        }
-        return "";
-    }
-
-    private static String findHeldRangedOrCustomWeapon(ServerPlayer attacker) {
-        ItemStack main = attacker.getMainHandItem();
-        if (isRangedOrCustomWeapon(main)) {
-            return cleanName(main.getHoverName().getString(), 40);
-        }
-        ItemStack off = attacker.getOffhandItem();
-        if (isRangedOrCustomWeapon(off)) {
-            return cleanName(off.getHoverName().getString(), 40);
-        }
-        return heldWeaponName(attacker);
-    }
-
-    private static boolean isRangedOrCustomWeapon(ItemStack stack) {
-        if (stack.isEmpty()) {
-            return false;
-        }
-        Item item = stack.getItem();
-        if (item instanceof BowItem || item instanceof CrossbowItem || item instanceof TridentItem) {
-            return true;
-        }
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
-        return id != null && !"minecraft".equals(id.getNamespace());
-    }
-
-    private static String heldWeaponName(ServerPlayer attacker) {
-        ItemStack main = attacker.getMainHandItem();
-        if (!main.isEmpty()) {
-            return cleanName(main.getHoverName().getString(), 40);
-        }
-        ItemStack off = attacker.getOffhandItem();
-        if (!off.isEmpty() && isRangedOrCustomWeapon(off)) {
-            return cleanName(off.getHoverName().getString(), 40);
-        }
-        return "";
-    }
-
-    private static String firstNonEmpty(String a, String b) {
-        if (a != null && !a.isBlank()) {
-            return a;
-        }
-        if (b != null && !b.isBlank()) {
-            return b;
-        }
-        return "";
     }
 
     private static String cleanName(String raw, int maxLen) {

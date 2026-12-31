@@ -56,6 +56,13 @@ public final class EclipseKing {
 
     public EclipseKing() {
         FMLJavaModLoadingContext.get().getModEventBus().addListener(EclipseKing::tab);
+        FMLJavaModLoadingContext.get().getModEventBus().addListener((net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent e)->
+            net.minecraftforge.fml.InterModComms.sendTo("aureliadodge","afterstep_accepted_v1",()->{
+                RoyalSkills.afterstepHook=true;
+                return (java.util.function.Consumer<ServerPlayer>) RoyalSkills::afterstep;
+            }));
+        FMLJavaModLoadingContext.get().getModEventBus().addListener((net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent e)->
+            net.minecraftforge.fml.InterModComms.sendTo("aureliadodge","afterstep_permitted_v1",()->(java.util.function.Predicate<ServerPlayer>)p->!Transformation.pending(p)||Transformation.active(p)&&!RoyalSkills.hardDodgeLock(p)));
         ITEMS.register(FMLJavaModLoadingContext.get().getModEventBus());
         ENTITIES.register(FMLJavaModLoadingContext.get().getModEventBus());
         FMLJavaModLoadingContext.get().getModEventBus().addListener((net.minecraftforge.event.entity.EntityAttributeCreationEvent e)->e.put(RETAINER.get(),RoyalRetainer.attributes().build()));

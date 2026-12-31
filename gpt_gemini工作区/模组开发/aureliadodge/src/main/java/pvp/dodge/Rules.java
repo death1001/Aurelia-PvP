@@ -1,6 +1,6 @@
 package pvp.dodge;
 public final class Rules {
- public static final int WINDOW=6, MIN_INTERVAL=8, DASH_TICKS=5, COYOTE_TICKS=2, BUFFER_TICKS=4;
+ public static final int PROTECTED_INPUT_TICKS=3, WINDOW=6, MIN_INTERVAL=8, DASH_TICKS=5, COYOTE_TICKS=2, BUFFER_TICKS=4;
  public static final double GROUND_DIST=4.0, AIR_DIST=2.4, CARRY_FRAC=0.06;
  private static final double[] WEIGHTS={0.32,0.25,0.18,0.12,0.07};
  public static final float BASE_COST=4.0f;

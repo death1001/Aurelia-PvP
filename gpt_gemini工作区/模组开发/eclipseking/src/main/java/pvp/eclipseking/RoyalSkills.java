@@ -45,9 +45,21 @@ public final class RoyalSkills {
     static boolean inside(Vec3 a,Vec3 b,double radius,double height){return Math.abs(a.y-b.y)<=height && Math.hypot(a.x-b.x,a.z-b.z)<=radius;}
     static boolean bonus(ServerPlayer p){Cast d=domains.get(p);return d!=null && d.level==p.serverLevel() && age(p,d)>=40 && age(p,d)<280&&inside(d.origin,p.position(),24,12);}
     /** Own only the temporary opt-out tag we created; never clear a pre-existing opt-out. */
+    // A paired dodge module calls back only after authoritative validation and resource payment.
+    static volatile boolean afterstepHook;
+    static boolean hardDodgeLock(ServerPlayer p){var r=Regalia.of(p);var c=view(p);return r.shifting()||c!=null&&c.type==G&&age(p,c)<=122;}
+    static void afterstep(ServerPlayer p){
+        if(!Transformation.active(p)||hardDodgeLock(p))return;
+        var r=Regalia.of(p);var c=view(p);
+        if(c!=null)stop(p,c); // stop only pending cast frames, not already released summons, projectiles or domain.
+        var m=Halberd.view(p);
+        if(m!=null){if(m.type==Halberd.WALL)Halberd.exitWall(r,m);m.type=0;m.last=0;m.nextUntil=-1;m.pending=0;m.pendingSession=null;m.buffered=false;m.landed=false;m.victims.clear();}
+        r.interrupt(); // cooldown and sun spent on the original cast are intentionally not refunded.
+        r.until("afterstepInput",3);KingSync.broadcast(p,true);
+    }
     static void dodgeLock(ServerPlayer p,boolean locked){
         if(!net.minecraftforge.fml.ModList.get().isLoaded("aureliadodge"))return;
-        ownedDodgeLock(p,locked);
+        ownedDodgeLock(p,afterstepHook?locked&&hardDodgeLock(p):locked);
     }
     static void ownedDodgeLock(ServerPlayer p,boolean locked){
         var d=Regalia.of(p).d;

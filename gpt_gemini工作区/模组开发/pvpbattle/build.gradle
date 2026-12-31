@@ -61,3 +61,7 @@ if(project.hasProperty('holyBellQA')){
     sourceSets.main.java.srcDir 'src/holyBellQA/java'
     jar.archiveClassifier.set('holy-bell-qa')
 }
+if(project.hasProperty('matchPlacementQA')){
+    sourceSets.main.java.srcDir 'src/matchPlacementQA/java'
+    jar.archiveClassifier.set('match-placement-qa')
+}

@@ -864,6 +864,8 @@ public final class BattleManager {
     private static void bossRound(MinecraftServer server, boolean start) {
         transitionArena(server, start, "zulan_titan", "pvp.zulantitan.entity.TitanArena");
         transitionArena(server, start, "white_night", "pvp.whitenight.entity.KnightArena");
+        try { DukeCourtRound.transition(server, scrollRound, start); }
+        catch (RuntimeException ex) { com.mojang.logging.LogUtils.getLogger().error("Malga court transition failed, start={}", start, ex); }
     }
 
     private static void transitionArena(MinecraftServer server, boolean start, String modId, String arena) {

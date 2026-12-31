@@ -8,6 +8,7 @@ import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.fml.common.Mod;
 import yesman.epicfight.client.input.EpicFightKeyMappings;
 @Mod.EventBusSubscriber(modid=Dodge.ID,value=Dist.CLIENT) public final class Client {
@@ -28,8 +29,8 @@ import yesman.epicfight.client.input.EpicFightKeyMappings;
  }
  static void edge(boolean down){if(!down){held=false;return;}if(held)return;held=true;var m=Minecraft.getInstance();if(!enabled||m.player==null||m.screen!=null||!m.isWindowActive()||m.player.isSpectator())return;
   sequence++;bufferTicks=Rules.BUFFER_TICKS;sendIntent(m);}
- @SubscribeEvent public static void key(InputEvent.Key e){if(e.getAction()!=2&&EpicFightKeyMappings.DODGE.matches(e.getKey(),e.getScanCode()))edge(e.getAction()==1);}
- @SubscribeEvent public static void mouse(InputEvent.MouseButton.Post e){if(EpicFightKeyMappings.DODGE.matchesMouse(e.getButton()))edge(e.getAction()==1);}
+ @SubscribeEvent(priority=EventPriority.HIGHEST) public static void key(InputEvent.Key e){if(e.getAction()!=2&&EpicFightKeyMappings.DODGE.matches(e.getKey(),e.getScanCode()))edge(e.getAction()==1);}
+ @SubscribeEvent(priority=EventPriority.HIGHEST) public static void mouse(InputEvent.MouseButton.Post e){if(EpicFightKeyMappings.DODGE.matchesMouse(e.getButton()))edge(e.getAction()==1);}
  @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){if(e.phase!=TickEvent.Phase.END)return;var m=Minecraft.getInstance();
   if(m.level!=world){world=m.level;enabled=false;held=false;dash=null;bufferTicks=0;}
   if(!m.isWindowActive()){held=false;bufferTicks=0;}
@@ -54,8 +55,10 @@ import yesman.epicfight.client.input.EpicFightKeyMappings;
   if(dash.step>=3&&e.getInput().jumping){finishDash(m.player);return;}
   e.getInput().forwardImpulse=0;e.getInput().leftImpulse=0;
  }
- @SubscribeEvent public static void interact(InputEvent.InteractionKeyMappingTriggered e){
-  var m=Minecraft.getInstance();if(dash!=null&&dash.step>=3&&m.player!=null&&(e.isAttack()||e.isUseItem()))finishDash(m.player);
+ @SubscribeEvent(priority=EventPriority.HIGHEST) public static void interact(InputEvent.InteractionKeyMappingTriggered e){
+  var m=Minecraft.getInstance();if(m.player==null||(!e.isAttack()&&!e.isUseItem()))return;
+  if(dash!=null&&dash.step<Rules.PROTECTED_INPUT_TICKS){e.setSwingHand(false);e.setCanceled(true);return;}
+  if(dash!=null)finishDash(m.player);
  }
  @SubscribeEvent public static void hud(RenderGuiOverlayEvent.Post e){var m=Minecraft.getInstance();if(!e.getOverlay().id().equals(VanillaGuiOverlay.HOTBAR.id())||!enabled||m.options.hideGui||m.player==null)return;
  var pp=yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(m.player,yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch.class);if(pp==null||pp.isEpicFightMode())return;

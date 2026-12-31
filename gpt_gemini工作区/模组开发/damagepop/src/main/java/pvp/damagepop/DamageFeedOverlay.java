@@ -131,10 +131,7 @@ public final class DamageFeedOverlay {
             return;
         }
 
-        String rawSource = pkt.sourceName();
-        String sourceDisplay = (rawSource != null && !rawSource.isBlank())
-            ? rawSource.trim()
-            : Component.translatable(kind.fallbackSourceKey()).getString();
+        String sourceDisplay = FeedSource.present(pkt.sourceName(), pkt.sourceKey(), kind.fallbackSourceKey());
         String targetDisplay = (pkt.targetName() != null && !pkt.targetName().isBlank())
             ? pkt.targetName().trim()
             : Component.translatable("damagepop.target.unknown").getString();

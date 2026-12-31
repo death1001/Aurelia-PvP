@@ -11,7 +11,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class DamagePopNetwork {
-    private static final String PROTOCOL = "3";
+    private static final String PROTOCOL = "4";
     private static final int MAX_SOURCE_LEN = 48;
     private static final int MAX_TARGET_LEN = 40;
 
@@ -33,8 +33,14 @@ public final class DamagePopNetwork {
         boolean selfFeedback,
         boolean dealtByViewer,
         String sourceName,
-        String targetName
+        String targetName,
+        String sourceKey
     ) {
+        // Existing world-only and literal-name producers need no translation key.
+        public S2CPopupPacket(int entity,double x,double y,double z,float amount,byte kind,boolean critical,
+                boolean self,boolean dealt,String source,String target){
+            this(entity,x,y,z,amount,kind,critical,self,dealt,source,target,"");
+        }
         public static S2CPopupPacket worldOnly(
             int targetEntityId,
             double x,
@@ -64,6 +70,7 @@ public final class DamagePopNetwork {
             if (msg.dealtByViewer) {
                 buf.writeUtf(msg.sourceName == null ? "" : msg.sourceName, MAX_SOURCE_LEN);
                 buf.writeUtf(msg.targetName == null ? "" : msg.targetName, MAX_TARGET_LEN);
+                buf.writeUtf(msg.sourceKey == null ? "" : msg.sourceKey, 160);
             }
         }
 
@@ -80,6 +87,7 @@ public final class DamagePopNetwork {
             boolean dealtByViewer = (flags & 4) != 0;
             String sourceName = dealtByViewer ? buf.readUtf(MAX_SOURCE_LEN) : "";
             String targetName = dealtByViewer ? buf.readUtf(MAX_TARGET_LEN) : "";
+            String sourceKey = dealtByViewer ? buf.readUtf(160) : "";
             return new S2CPopupPacket(
                 entityId,
                 x,
@@ -91,7 +99,8 @@ public final class DamagePopNetwork {
                 selfFeedback,
                 dealtByViewer,
                 sourceName,
-                targetName
+                targetName,
+                sourceKey
             );
         }
 
