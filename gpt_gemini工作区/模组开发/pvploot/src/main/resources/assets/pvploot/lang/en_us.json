@@ -3,11 +3,13 @@
   "block.pvploot.common_loot_chest": "Common Loot Chest",
   "block.pvploot.rare_loot_chest": "Rare Loot Chest",
   "block.pvploot.legendary_loot_chest": "Legendary Loot Chest",
-  "item.pvploot.treasure_compass": "Treasure Finder Compass",
-  "tooltip.pvploot.compass.1": "§bRight-click: Reveal unopened loot chests nearby",
-  "tooltip.pvploot.compass.2": "§7Duration: 6s · Cooldown: 2s · Reusable",
+  "item.pvploot.treasure_compass": "Recon Compass",
+  "tooltip.pvploot.compass.1": "§bAttack: §7unopened chests within %s blocks · highlight %ss / cooldown %ss",
+  "tooltip.pvploot.compass.2": "§cUse: §7nearest enemy in this dimension · track 10s / cooldown 60s",
   "tooltip.pvploot.chest.common": "§a[Common] §7Refreshes on first open per match",
   "tooltip.pvploot.chest.rare": "§d[Rare] §7Refreshes on first open per match",
   "tooltip.pvploot.chest.legendary": "§6[Legendary] §7Refreshes on first open per match",
-  "item.pvploot.player_compass": "Player Compass"
+  "item.pvploot.player_compass": "Player Compass",
+  "tooltip.pvploot.compass.3": "§8Independent cooldowns. Same-dimension allies remain visible.",
+  "tooltip.pvploot.legacy": "§7Legacy item. Converts to a Recon Compass with the starting kit."
 }

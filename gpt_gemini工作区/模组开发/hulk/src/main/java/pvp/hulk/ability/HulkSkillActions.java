@@ -15,123 +15,147 @@ import pvp.hulk.network.HulkVfxPacket;
 
 import java.util.List;
 
-/**
- * 玩家变身浩克的 3 个专属技能核心结算逻辑：
- *  1. 超级跳跃（V，10s CD）：强化 jump 动画，垂直起跳可达 20 格；落地瞬间触发半径 6 格冲击波（10 伤害 + 击飞）。
- *  2. 狂暴重击（B，20s CD）：smash 动画，赋予 10s 狂暴（idle/walk/run/attack 动作速度 +50% + 攻速/移速增益）。
- *  3. 浩克怒吼（R，30s CD）：roar 动画（展开 3D 声波环），正前方 90° 扇形 14 格内所有敌方 20 伤害 + 强力击飞数十格。
- */
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.sounds.SoundEvents;
+
 public final class HulkSkillActions {
-
-    /** MC 1.20.1 竖直物理标定：vy=2.00 实测最高点 20.02 格。 */
-    public static final double SUPER_JUMP_VY = 2.00D;
-    public static final double LAND_SLAM_RADIUS = 6.0D;
-    public static final float  LAND_SLAM_DAMAGE = 10.0F;
-
-    /** 浩克怒吼正前方 90° 扇形（半角 45°，cos(45°)=0.70710678），最大距离 14 格。 */
-    public static final double ROAR_RANGE = 14.0D;
-    public static final double ROAR_HALF_ANGLE_COS = Math.cos(Math.toRadians(45.0D));
-    public static final float  ROAR_DAMAGE = 20.0F;
-    /** 物理标定：水平 3.0 + 垂直 1.0 => 空气阻力 0.91 下飞出约 30.2 格（数十格）。 */
-    public static final double ROAR_KB_HORIZ = 3.0D;
-    public static final double ROAR_KB_VERT  = 1.0D;
-
+    public static final double SUPER_JUMP_VY=0.96, LEAP_SPEED=1.88;
+    public static final double LAND_SLAM_RADIUS=6.5, ROAR_RANGE=16, SMASH_RANGE=5.5;
+    public static final float LAND_SLAM_DAMAGE=13, ROAR_DAMAGE=20;
+    public static final double ROAR_HALF_ANGLE_COS=Math.cos(Math.toRadians(50));
+    public static final double ROAR_KB_HORIZ=1.50, ROAR_KB_VERT=.48;
     private HulkSkillActions() {}
 
-    /** 纯几何判定：targetPos 是否位于 origin 朝 forwardHoriz 的 90° 扇形（半角 45°）且在 range 内。 */
-    public static boolean isInRoarCone(Vec3 origin, Vec3 forwardHoriz, Vec3 targetPos, double range) {
-        double dy = Math.abs(targetPos.y - origin.y);
-        if (dy > 6.5D) return false;
-        Vec3 delta = new Vec3(targetPos.x - origin.x, 0.0D, targetPos.z - origin.z);
-        double distSq = delta.lengthSqr();
-        if (distSq > range * range) return false;
-        if (distSq < 2.25D) return true; // 贴脸 1.5 格内直接命中
-        Vec3 fwd = new Vec3(forwardHoriz.x, 0.0D, forwardHoriz.z);
-        if (fwd.lengthSqr() < 1.0e-6D) return false;
-        double dot = delta.normalize().dot(fwd.normalize());
-        return dot >= ROAR_HALF_ANGLE_COS;
+    public static boolean isInRoarCone(Vec3 origin,Vec3 dir,Vec3 target,double range) {
+        return inside(origin,dir,target,range,ROAR_HALF_ANGLE_COS);
     }
-
-    public static void castSuperJump(ServerPlayer sp) {
-        ServerLevel sl = sp.serverLevel();
-        Vec3 cur = sp.getDeltaMovement();
-        Vec3 lookHoriz = horizontalLook(sp);
-        double vx = Mth.clamp(cur.x * 1.15D + lookHoriz.x * 0.25D, -0.9D, 0.9D);
-        double vz = Mth.clamp(cur.z * 1.15D + lookHoriz.z * 0.25D, -0.9D, 0.9D);
-
-        sp.setDeltaMovement(vx, SUPER_JUMP_VY, vz);
-        sp.hurtMarked = true;
-        sp.hasImpulse = true;
-        sp.resetFallDistance();
-
-        HulkAbilities.markSuperJumping(sp);
-        HulkAbilities.triggerSkillAnim(sp, HulkStatePacket.ACTION_SUPER_JUMP, 32);
-
-        sl.playSound(null, sp.blockPosition(), HulkMod.SOUND_SUPER_JUMP.get(), SoundSource.PLAYERS, 1.35F, 0.95F);
-        HulkVfxPacket.sendToTracking(sl, sp.position(), HulkVfxPacket.TYPE_SUPER_JUMP, 3.0F, lookHoriz);
+    private static boolean inside(Vec3 origin,Vec3 dir,Vec3 target,double range,double cos) {
+        Vec3 delta=target.subtract(origin).multiply(1,0,1);
+        return Math.abs(target.y-origin.y)<=3 && delta.lengthSqr()<=range*range
+            && (cos<0 || delta.lengthSqr()>1e-6 && delta.normalize().dot(dir)>=cos);
     }
-
-    public static void executeLandingShockwave(ServerPlayer sp) {
-        ServerLevel sl = sp.serverLevel();
-        Vec3 center = sp.position();
-        AABB box = sp.getBoundingBox().inflate(LAND_SLAM_RADIUS, 3.5D, LAND_SLAM_RADIUS);
-        List<LivingEntity> targets = sl.getEntitiesOfClass(LivingEntity.class, box,
-                e -> !AllyCheck.isFriendly(sp, e) && e.position().distanceTo(center) <= LAND_SLAM_RADIUS);
-
-        for (LivingEntity target : targets) {
-            Vec3 away = target.position().subtract(center).multiply(1.0D, 0.0D, 1.0D);
-            if (away.lengthSqr() < 1.0e-4D) away = horizontalLook(sp);
-            else away = away.normalize();
-
-            target.hurt(sp.damageSources().playerAttack(sp), LAND_SLAM_DAMAGE);
-            target.setDeltaMovement(away.x * 1.65D, 0.85D, away.z * 1.65D);
-            target.hurtMarked = true;
-            target.hasImpulse = true;
+    // Use the arena module's own polygon only in its designated world.
+    static double clearance(ServerPlayer p,LivingEntity t,Vec3 dir) {
+        var border=p.level().getWorldBorder();
+        double rx=t.getBbWidth()*.5, x=t.getX(), z=t.getZ();
+        double xRoom=dir.x>1e-8?(border.getMaxX()-rx-x)/dir.x:dir.x< -1e-8?(border.getMinX()+rx-x)/dir.x:Double.POSITIVE_INFINITY;
+        double zRoom=dir.z>1e-8?(border.getMaxZ()-rx-z)/dir.z:dir.z< -1e-8?(border.getMinZ()+rx-z)/dir.z:Double.POSITIVE_INFINITY;
+        double room=Math.max(0,Math.min(xRoom,zRoom));
+        if (room>0 && net.minecraftforge.fml.ModList.get().isLoaded("aureliabounds")
+                && p.level().dimension()==net.minecraft.world.level.Level.OVERWORLD
+                && pvp.bounds.Arena.inside(t.getX(),t.getY(),t.getZ())
+                && "Aurelia".equals(p.server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
+                        .toAbsolutePath().normalize().getFileName().toString())) {
+            for(int i=0;i<=22;i++) {
+                if (!pvp.bounds.Arena.inside(t.getX()+i*dir.x,t.getY(),t.getZ()+i*dir.z))
+                    return Math.min(room,Math.max(0,i-1.5));
+            }
         }
-
-        sl.playSound(null, sp.blockPosition(), HulkMod.SOUND_LAND_SLAM.get(), SoundSource.PLAYERS, 1.55F, 0.85F);
-        HulkVfxPacket.sendToTracking(sl, center, HulkVfxPacket.TYPE_LAND_SLAM, (float) LAND_SLAM_RADIUS, horizontalLook(sp));
+        return room;
     }
 
-    public static void castRageSmash(ServerPlayer sp) {
-        ServerLevel sl = sp.serverLevel();
-        sp.addEffect(new MobEffectInstance(
-                HulkMod.RAGE_EFFECT.get(), SkillCooldowns.RAGE_DURATION_TICKS, 0, false, true, true));
-        HulkAbilities.activateRage(sp, SkillCooldowns.RAGE_DURATION_TICKS);
-        HulkAbilities.triggerSkillAnim(sp, HulkStatePacket.ACTION_SMASH, 30);
-
-        sl.playSound(null, sp.blockPosition(), HulkMod.SOUND_SMASH_RAGE.get(), SoundSource.PLAYERS, 1.4F, 0.92F);
-        HulkVfxPacket.sendToTracking(sl, sp.position(), HulkVfxPacket.TYPE_SMASH, 4.5F, horizontalLook(sp));
+    public static void castSuperJump(ServerPlayer p) {
+        Vec3 dir=horizontalLook(p);
+        HulkAbilities.markSuperJumping(p);
+        p.setDeltaMovement(dir.scale(LEAP_SPEED).add(0,SUPER_JUMP_VY,0));
+        p.hurtMarked=p.hasImpulse=true;
+        p.resetFallDistance();
+        HulkAbilities.triggerSkillAnim(p,HulkStatePacket.ACTION_SUPER_JUMP,22);
+        p.serverLevel().playSound(null,p.blockPosition(),HulkMod.SOUND_SUPER_JUMP.get(),SoundSource.PLAYERS,1.2f,.83f);
+        HulkVfxPacket.sendToTracking(p.serverLevel(),p.position(),1,2.8f,dir);
     }
-
-    public static void castHulkRoar(ServerPlayer sp) {
-        ServerLevel sl = sp.serverLevel();
-        HulkAbilities.triggerSkillAnim(sp, HulkStatePacket.ACTION_ROAR, 43);
-        HulkAbilities.scheduleRoarBurst(sp, 10); // 0.50s 对齐模型声波环脉冲出嘴帧
-        sl.playSound(null, sp.blockPosition(), HulkMod.SOUND_ROAR.get(), SoundSource.PLAYERS, 1.7F, 0.88F);
+    public static void executeLandingShockwave(ServerPlayer p) {
+        var c=GammaCombat.cast(p);
+        double range=GammaCombat.fury(p)>=50?7:LAND_SLAM_RADIUS;
+        boolean dive=c!=null && c.plunge && p.level().getGameTime()>=c.dropAt;
+        burst(p,p.position(),horizontalLook(p),dive?12:2,range,-1,dive?10:LAND_SLAM_DAMAGE,.79,.44);
+        p.serverLevel().playSound(null,p.blockPosition(),HulkMod.SOUND_LAND_SLAM.get(),SoundSource.PLAYERS,1.4f,.82f);
     }
-
-    public static void executeRoarCone(ServerPlayer sp) {
-        ServerLevel sl = sp.serverLevel();
-        Vec3 origin = sp.position();
-        Vec3 fwd = horizontalLook(sp);
-        AABB box = sp.getBoundingBox().inflate(ROAR_RANGE, 6.5D, ROAR_RANGE);
-
-        List<LivingEntity> targets = sl.getEntitiesOfClass(LivingEntity.class, box,
-                e -> !AllyCheck.isFriendly(sp, e) && isInRoarCone(origin, fwd, e.position(), ROAR_RANGE));
-
-        for (LivingEntity target : targets) {
-            Vec3 away = target.position().subtract(origin).multiply(1.0D, 0.0D, 1.0D);
-            Vec3 launchDir = away.lengthSqr() > 1.0e-4D ? away.normalize().scale(0.65D).add(fwd.scale(0.35D)).normalize() : fwd;
-
-            target.hurt(sp.damageSources().playerAttack(sp), ROAR_DAMAGE);
-            // 在 hurt() 之后覆写击飞速度，避免被原版击退抗性/受伤默认击退吞掉
-            target.setDeltaMovement(launchDir.x * ROAR_KB_HORIZ, ROAR_KB_VERT, launchDir.z * ROAR_KB_HORIZ);
-            target.hurtMarked = true;
-            target.hasImpulse = true;
+    public static void castRageSmash(ServerPlayer p) {
+        GammaCombat.start(p,1,6);
+        HulkAbilities.triggerSkillAnim(p,HulkStatePacket.ACTION_SMASH,12);
+        HulkVfxPacket.sendToTracking(p.serverLevel(),p.position(),6,(float)SMASH_RANGE,horizontalLook(p));
+        p.serverLevel().playSound(null,p.blockPosition(),SoundEvents.IRON_GOLEM_ATTACK,SoundSource.PLAYERS,.9f,.65f);
+    }
+    static void smash(ServerPlayer p,GammaCombat.Cast c) {
+        if (GammaCombat.spend(p)) {
+            p.addEffect(new MobEffectInstance(HulkMod.RAGE_EFFECT.get(),SkillCooldowns.RAGE_DURATION_TICKS,0,false,false,true));
+            HulkAbilities.activateRage(p,SkillCooldowns.RAGE_DURATION_TICKS);
         }
+        if(c.charge>0 && p.onGround() && clearance(p,p,c.dir)>2){
+            Vec3 step=c.dir.scale(.34);
+            if(p.level().noCollision(p,p.getBoundingBox().expandTowards(step.scale(2)))){
+                p.setDeltaMovement(step);p.hurtMarked=true;
+            }
+        }
+        burst(p,c.origin,c.dir,c.charge==2?13:3,SMASH_RANGE,0,c.charge==2?20:c.charge==1?16:14,.98+.14*c.charge,.36);
+        p.serverLevel().playSound(null,p.blockPosition(),HulkMod.SOUND_SMASH_RAGE.get(),SoundSource.PLAYERS,1.2f,.88f);
+    }
+    public static void castHulkRoar(ServerPlayer p) {
+        HulkAbilities.scheduleRoarBurst(p,9);
+        HulkAbilities.triggerSkillAnim(p,HulkStatePacket.ACTION_ROAR,17);
+        HulkVfxPacket.sendToTracking(p.serverLevel(),p.position(),7,(float)ROAR_RANGE,horizontalLook(p));
+        p.serverLevel().playSound(null,p.blockPosition(),HulkMod.SOUND_ROAR.get(),SoundSource.PLAYERS,1.4f,.9f);
+    }
+    public static void executeRoarCone(ServerPlayer p) {
+        GammaCombat.Cast c=GammaCombat.cast(p);
+        if(c!=null && c.slot==2) burst(p,c.origin,c.dir,4,ROAR_RANGE,ROAR_HALF_ANGLE_COS,ROAR_DAMAGE,ROAR_KB_HORIZ,ROAR_KB_VERT);
+    }
+    static void punch(ServerPlayer p,LivingEntity main,Vec3 hit,int step,int fury){
+        var level=p.serverLevel();
+        Vec3 dir=horizontalLook(p);
+        HulkVfxPacket.sendToTracking(level,hit,20+step,step==4?3:1.25f,dir);
+        level.playSound(null,main.blockPosition(),step==4?SoundEvents.GENERIC_EXPLODE:
+            step==2?SoundEvents.PLAYER_ATTACK_SWEEP:SoundEvents.PLAYER_ATTACK_STRONG,
+            SoundSource.PLAYERS,step==4?.62f:.8f,1.16f-.13f*step);
+        if(step==3 && p.onGround() && clearance(p,p,dir)>2 && p.distanceToSqr(main)>2.25
+                && p.level().noCollision(p,p.getBoundingBox().expandTowards(dir.scale(.7)))){
+            p.setDeltaMovement(dir.scale(.29));p.hurtMarked=true;
+        }
+        if(step!=2 && step!=4 && fury<25)return;
+        double radius=step==4?3:step==2?2.3:1.35;
+        int hits=0;
+        for(var t:level.getEntitiesOfClass(LivingEntity.class,new AABB(hit,hit).inflate(radius,1.6,radius))){
+            if(t==main || !GammaCombat.enemy(p,t) || !p.hasLineOfSight(t) || t.distanceToSqr(hit)>radius*radius
+                    || step==2 && !inside(p.position(),dir,t.position(),4,0)
+                    || level.clip(new ClipContext(hit.add(0,.9,0),t.getEyePosition(),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()!=HitResult.Type.MISS)continue;
+            float before=t.getHealth()+t.getAbsorptionAmount();
+            if(!GammaCombat.skillHit(p,t,step==4?4:step==2?2:1) || t.getHealth()+t.getAbsorptionAmount()>=before)continue;
+            if(step==4)t.knockback(.52,hit.x-t.getX(),hit.z-t.getZ());
+            if(++hits>=4)break;
+        }
+    }
+    private static void burst(ServerPlayer p,Vec3 origin,Vec3 dir,int type,double range,double cos,float damage,double speed,double up) {
+        ServerLevel level=p.serverLevel();
 
-        HulkVfxPacket.sendToTracking(sl, sp.getEyePosition(), HulkVfxPacket.TYPE_ROAR, (float) ROAR_RANGE, fwd);
+        for (LivingEntity t:level.getEntitiesOfClass(LivingEntity.class,new AABB(origin,origin).inflate(type==13?10:range,3.1,type==13?10:range))) {
+            Vec3 delta=t.position().subtract(origin);
+            double along=delta.dot(dir);
+            boolean lane=type==13 && along>0 && along<=10 && Math.abs(delta.y)<=3
+                    && Math.abs(delta.x*dir.z-delta.z*dir.x)<=1.2;
+            if (!GammaCombat.enemy(p,t) || (!lane && !inside(origin,dir,t.position(),range,cos)) || !p.hasLineOfSight(t)
+                    || level.clip(new ClipContext(origin.add(0,1.2,0),t.getEyePosition(),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()!=HitResult.Type.MISS) continue;
+            Vec3 away=t.position().subtract(origin).multiply(1,0,1).normalize();
+            if (away.lengthSqr()<.1) away=dir;
+            // Shield faces the locked impact origin, even if the caster strafes during wind-up.
+            if (t.isBlocking() && t.getViewVector(1).dot(away)<0) {
+                HulkVfxPacket.sendToTracking(level,t.position(),25,1,dir);
+                level.playSound(null,t.blockPosition(),SoundEvents.SHIELD_BLOCK,SoundSource.PLAYERS,.85f,.86f);
+                continue;
+            }
+            float before=t.getHealth()+t.getAbsorptionAmount();
+            boolean core=type==12 && delta.horizontalDistanceSqr()<=9;
+            if (!GammaCombat.skillHit(p,t,core?16:damage) || !t.isAlive() || t.getHealth()+t.getAbsorptionAmount()>=before) continue;
+            if(type!=4) HulkVfxPacket.sendToTracking(level,t.position(),26,1,dir);
+            double factor=Mth.clamp(1-t.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE),0,1);
+            double margin=clearance(p,t,away);
+            t.setDeltaMovement(away.scale(Math.min((core?.32:speed)*factor,margin/12)).add(0,(core?.60:up)*factor,0));
+            t.hurtMarked=t.hasImpulse=true;
+            level.playSound(null,t.blockPosition(),SoundEvents.PLAYER_ATTACK_CRIT,SoundSource.PLAYERS,.8f,.7f);
+        }
+        HulkVfxPacket.sendToTracking(level,origin,type,(float)range,dir);
     }
 
     public static Vec3 horizontalLook(ServerPlayer sp) {

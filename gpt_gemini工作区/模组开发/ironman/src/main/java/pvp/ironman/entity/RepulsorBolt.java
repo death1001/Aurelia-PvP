@@ -106,8 +106,8 @@ public class RepulsorBolt extends Projectile implements GeoEntity {
         }
         if (target != null) {
             if (pierceIFrames) target.invulnerableTime = 0;
-            target.hurt(target.damageSources().thrown(this, shooter), damage);
-            if (level() instanceof ServerLevel sl) IronManFx.playLaserHit(sl, nearest);
+            boolean connected=target.hurt(target.damageSources().thrown(this, shooter), damage);
+            if (connected && level() instanceof ServerLevel sl) IronManFx.playLaserHit(sl, nearest);
             discard();
             return;
         }

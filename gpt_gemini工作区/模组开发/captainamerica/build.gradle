@@ -48,7 +48,9 @@ tasks.withType(JavaCompile).configureEach {
     options.release = 17
 }
 
+if (project.hasProperty('vanguardQA')) sourceSets.main.java.srcDir 'src/vanguardQA/java'
 jar {
+    archiveClassifier = project.hasProperty('vanguardQA') ? 'vanguard-qa' : 'vanguard'
     manifest {
         attributes([
             'Specification-Title'     : 'captainamerica',
@@ -95,4 +97,3 @@ minecraft {
     }
 }
 tasks.named('gameTestClasses') { dependsOn 'classes' }
-

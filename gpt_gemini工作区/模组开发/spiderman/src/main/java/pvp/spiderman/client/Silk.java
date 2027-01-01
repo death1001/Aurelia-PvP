@@ -75,6 +75,30 @@ record Silk(VertexConsumer buffer, Matrix4f matrix, Vec3 eye) {
         }
     }
 
+    // Small camera-facing target seal. Depth-tested: never an x-ray marker.
+    void badge(Vec3 c,double radius,int color,int alpha) {
+        if(radius<=.001 || alpha<=0) return;
+        Vec3 n=eye.subtract(c).normalize();
+        if(n.lengthSqr()<.5) return;
+        Vec3 u=n.cross(abs(n.y)>.96?new Vec3(1,0,0):new Vec3(0,1,0)).normalize().scale(radius);
+        Vec3 v=n.cross(u);
+        Vec3 l=c.subtract(u), r=c.add(u), top=c.add(v.scale(.83)), bot=c.subtract(v.scale(.83));
+        line(l,top,.022,color,alpha); line(top,r,.022,WHITE,alpha);
+        line(r,bot,.022,color,alpha); line(bot,l,.022,WHITE,alpha);
+        line(c.subtract(v.scale(.46)),c.add(v.scale(.46)),.024,WHITE,alpha);
+    }
+
+    void tug(Vec3 c,Vec3 motion,int color,int alpha) {
+        if(motion.lengthSqr()<.04) return;
+        Vec3 axis=motion.normalize(), side=axis.cross(eye.subtract(c)).normalize();
+        if(side.lengthSqr()<.5) return;
+        for(int i=0;i<2;i++){
+            Vec3 apex=c.subtract(axis.scale(i*.32)),tail=apex.subtract(axis.scale(.28));
+            line(tail.add(side.scale(.18)),apex,.035,color,alpha);
+            line(tail.subtract(side.scale(.18)),apex,.035,color,alpha);
+        }
+    }
+
     void ring(Vec3 c,double radius,int steps,double w,int rgb,int alpha) {
         Vec3 a=c.add(radius,0,0);
         for(int i=1;i<=steps;i++) {

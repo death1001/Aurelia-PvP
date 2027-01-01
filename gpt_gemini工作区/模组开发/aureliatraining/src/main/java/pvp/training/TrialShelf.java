@@ -8,6 +8,7 @@ import net.minecraftforge.fml.ModList;
 
 /** Optional pack integrations stay isolated so a server without TaCZ can load the armory. */
 final class TrialShelf {
+    static final String SEAL="AureliaRangeTicket";
     static final String MARK = "AureliaRangeLoan";
     static final String[] IDS = "glock_17 hk_mp5a5 m870 ak47 m4a1 hk416d scar_l sks_tactical ai_awp m700 svd scar_h m249 pkm".split(" ");
     static final String[] GROUP = {"手枪","冲锋","霰弹","步枪","步枪","步枪","步枪","精射","狙击","狙击","精射","步枪","支援","支援"};
@@ -16,6 +17,7 @@ final class TrialShelf {
     static final String[] ARMOR = "iron_helmet iron_chestplate iron_leggings iron_boots".split(" ");
     static boolean owned(ServerPlayer p,ItemStack a){ return Training.loan(a) && a.getTag().getBoolean(MARK) && p.getUUID().equals(a.getTag().getUUID(Training.LOAN)); }
     static void clear(ServerPlayer p){
+        var state=Training.sessions.get(p.getUUID()); if(state!=null){state.rangeTicket=null;state.rangeModel=null;}
         var inv=p.getInventory();
         for(int i=0;i<inv.getContainerSize();i++) if(owned(p,inv.getItem(i))) inv.setItem(i,ItemStack.EMPTY);
         if(owned(p,p.containerMenu.getCarried()))p.containerMenu.setCarried(ItemStack.EMPTY);
@@ -45,7 +47,7 @@ final class TrialShelf {
             stack.setHoverName(stack.getHoverName().copy().append(" §7· "+GROUP[i]+"试用"));
             ui.getSlot(slot).set(stack); ui.buttons[slot]=()->Guns.issue(ui.s,k);
         }
-        ui.button(31,Items.ARROW,"§b备弹随借物补充，不用背包弹药",null);
+        ui.button(31,Items.ARROW,"§b补满手持试用枪备弹 · 上限 6 个基础弹匣",()->Guns.refill(ui.s));
         ui.button(40,Items.HOPPER,"§e只归还本人的靶场借物",()->{clear(ui.s.player);ui.s.msg("§a已归还靶场借物。");});
     }
     static final class Guns {
@@ -62,18 +64,41 @@ final class TrialShelf {
             gun.setAttachmentLock(stack,true);
             return stack;
         }
+        static boolean live(Practice s){return s!=null&&Training.sessions.get(s.player.getUUID())==s&&Training.allowed(s.player)&&!s.armory.transformed()&&!s.games.active()&&!s.arena.active();}
+        static boolean valid(Practice s,ItemStack a){
+            if(!live(s)||!owned(s.player,a)||s.rangeTicket==null||!a.getTag().hasUUID(SEAL)||!s.rangeTicket.equals(a.getTag().getUUID(SEAL)))return false;
+            var g=com.tacz.guns.api.item.IGun.getIGunOrNull(a);
+            return g!=null && g.useDummyAmmo(a) && g.getGunId(a).equals(s.rangeModel) && s.player.getMainHandItem()==a;
+        }
+        static boolean refill(Practice s){
+            if(!live(s))return false;
+            var p=s.player;var a=p.getMainHandItem();
+            if(!valid(s,a)){s.msg("§e请主手拿着你借的试用枪，再点补给。");return false;}
+            var g=com.tacz.guns.api.item.IGun.getIGunOrNull(a);
+            var idx=com.tacz.guns.api.TimelessAPI.getCommonGunIndex(s.rangeModel);
+            if(idx.isEmpty())return false;
+            int cap=idx.get().getGunData().getAmmoAmount()*6;
+            if(cap<=0)return false;
+            if(g.getDummyAmmoAmount(a)>=cap){s.msg("§7训练备弹已满。");return false;}
+            g.setMaxDummyAmmoAmount(a,cap);g.setDummyAmmoAmount(a,cap);
+            p.getInventory().setChanged();p.inventoryMenu.broadcastChanges();s.msg("§b已补满训练备弹："+cap+"，当前弹匣和配件不变。");return true;
+        }
         static boolean issue(Practice s,int index){
             ServerPlayer p=s.player;
-            if(!Training.allowed(p)||s.armory.transformed()||s.games.active()||s.arena.active()){s.msg("§e请先结束变身、比赛或专项挑战再借用。");return false;}
+            if(!live(s)){s.msg("§e请先结束变身、比赛或专项挑战再借用。");return false;}
             ItemStack next=make(index);if(next.isEmpty())return false;
             var inv=p.getInventory();int pos=-1;
             if(owned(p,p.containerMenu.getCarried())){s.msg("§e请把鼠标上的借物放回背包。");return false;}
             for(int i=0;i<inv.getContainerSize();i++)if(owned(p,inv.getItem(i))){pos=i;break;}
             if(pos<0)pos=inv.getFreeSlot();
             if(pos<0){s.msg("§e背包已满，请先腾一格。");return false;}
-            clear(p);next.getOrCreateTag().putBoolean(MARK,true);next.getOrCreateTag().putUUID(Training.LOAN,p.getUUID());
+            clear(p);s.rangeTicket=java.util.UUID.randomUUID();var gun=com.tacz.guns.api.item.IGun.getIGunOrNull(next);s.rangeModel=gun.getGunId(next);
+            next.getOrCreateTag().putUUID(SEAL,s.rangeTicket);
+            // Only unlock when the validated virtual path is installed; never spend a player's physical attachments.
+            gun.setAttachmentLock(next,!ModList.get().isLoaded("aureliavirtualrefit"));
+            next.getOrCreateTag().putBoolean(MARK,true);next.getOrCreateTag().putUUID(Training.LOAN,p.getUUID());
             inv.setItem(pos,next);s.issued.add(next.getItem());inv.setChanged();p.inventoryMenu.broadcastChanges();
-            p.sendSystemMessage(Component.literal("§a已借用：").append(next.getHoverName()).append(" §7· 裸装、附带训练备弹"));return true;
+            p.sendSystemMessage(Component.literal("§a已借用：").append(next.getHoverName()).append(" §7· 手持试用枪按改装键（默认 I）；/train 靶场装备可补满备弹"));return true;
         }
     }
 }

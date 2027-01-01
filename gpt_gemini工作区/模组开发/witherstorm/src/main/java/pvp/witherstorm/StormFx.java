@@ -21,14 +21,14 @@ record StormFx(UUID owner,int type,Vec3 a,Vec3 b) {
         NET.messageBuilder(Status.class,1,NetworkDirection.PLAY_TO_CLIENT)
             .encoder((m,b)->{ b.writeVarInt(m.charges); b.writeVarInt(m.refill); b.writeVarInt(m.remaining); })
             .decoder(b->new Status(b.readVarInt(),b.readVarInt(),b.readVarInt()))
-            .consumerMainThread((m,ctx)->StormClient.status(m)).add();
+            .consumerMainThread((m,ctx)->net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () -> StormClient.status(m))).add();
         NET.messageBuilder(StormFx.class,0,NetworkDirection.PLAY_TO_CLIENT)
             .encoder((m,buf)->{
                 buf.writeUUID(m.owner).writeByte(m.type);
                 put(buf,m.a);
                 put(buf,m.b);
             }).decoder(buf->new StormFx(buf.readUUID(),buf.readByte(),get(buf),get(buf)))
-            .consumerMainThread((m,ctx)->StormClient.receive(m)).add();
+            .consumerMainThread((m,ctx)->net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () -> StormClient.receive(m))).add();
     }
     private static void put(FriendlyByteBuf buf,Vec3 v) { buf.writeDouble(v.x).writeDouble(v.y).writeDouble(v.z); }
     private static Vec3 get(FriendlyByteBuf buf) { return new Vec3(buf.readDouble(),buf.readDouble(),buf.readDouble()); }

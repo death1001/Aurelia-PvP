@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="All Rights Reserved"
 [[mods]]
 modId="aureliatraining"
-version="1.5.0"
+version="1.5.1"
 displayName="奥瑞利亚 · 英灵演武场"
 [[dependencies.aureliatraining]]
 modId="classskills"

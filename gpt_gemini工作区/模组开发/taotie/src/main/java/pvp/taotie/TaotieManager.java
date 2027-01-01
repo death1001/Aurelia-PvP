@@ -289,7 +289,7 @@ public final class TaotieManager {
             );
             return;
         }
-        if (!player.isAlive() || player.isSpectator() || device.getCount() != 1 || locked(device)) return;
+        if (!pvp.classskills.ClassSkillsAPI.canActivateForm(player,"taotie") || !player.isAlive() || player.isSpectator() || device.getCount() != 1 || locked(device)) return;
 
         var inv = player.getInventory();
         long wornCount = inv.armor.stream().filter(s -> !s.isEmpty()).count();
@@ -444,8 +444,10 @@ public final class TaotieManager {
     }
 
     /** 仅在死亡、登出、异常校验失败或管理员强制清理时调用 */
+    public static void resetCooldowns(ServerPlayer p) { TaotieSkills.resetCooldowns(p); }
+
     public static void forceReset(ServerPlayer p) {
-        CREATIVE_HELD.remove(p.getUUID());
+        restoreCreativeHeld(p);
         TaotieSkills state = ACTIVE.remove(p.getUUID());
         if (state != null) {
             state.close();
@@ -477,6 +479,11 @@ public final class TaotieManager {
         }
     }
 
+    public static void interruptForDodge(ServerPlayer p) {
+        if (!isTransformed(p)) return;
+        setDevourHolding(p,false);
+        ClawSkills.clearPlayer(p); // already-paid flurry cooldown stays on its original clock
+    }
     public static void setDevourHolding(ServerPlayer player, boolean holding) {
         TaotieSkills state = ACTIVE.get(player.getUUID());
         if (state == null) return;
@@ -698,7 +705,7 @@ public final class TaotieManager {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLivingDeath(LivingDeathEvent e) {
         if (e.getEntity() instanceof ServerPlayer p && ACTIVE.containsKey(p.getUUID())) {
             forceReset(p);
@@ -737,6 +744,10 @@ public final class TaotieManager {
     @SubscribeEvent
     public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent e) {
         if (e.getEntity() instanceof ServerPlayer p && ACTIVE.containsKey(p.getUUID())) {
+            if ("aurelia:training_ground".equals(e.getFrom().location().toString()) || practice(p)) {
+                forceReset(p);
+                return;
+            }
             TaotieSkills st = ACTIVE.get(p.getUUID());
             st.endHarvest();
             st.level = p.serverLevel();

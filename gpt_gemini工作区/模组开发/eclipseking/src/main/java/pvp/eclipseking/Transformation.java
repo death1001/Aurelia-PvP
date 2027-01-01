@@ -22,6 +22,28 @@ public final class Transformation {
     public static boolean active(Player p) {
         return pending(p) && "ACTIVE".equals(p.getPersistentData().getCompound(KEY).getString("phase"));
     }
+    /** Training owns the outer loan/Curios snapshot. Never unpack it over a live raid. */
+    public static boolean finishTrainingTrial(ServerPlayer p) {
+        return !pending(p) || !RaidLink.marked(p) && end(p)==null;
+    }
+    /** Called only by authoritative match reset before clearing gear. */
+    public static boolean finishForRoundReset(ServerPlayer p) {
+        if (!pending(p)) return true;
+        if (!RaidLink.marked(p)) return end(p)==null;
+        RaidLink.discard(p);
+        return !pending(p);
+    }
+    // Forge clones only PlayerPersisted automatically. Transfer just our journal, not all ForgeData.
+    static void transferLiveClone(ServerPlayer old,ServerPlayer copy) {
+        if (!pending(old) || !old.getUUID().equals(copy.getUUID()) || pending(copy)) return;
+        CompoundTag j=old.getPersistentData().getCompound(KEY).copy();
+        if (old.getMaxHealth()>0 && Float.isFinite(old.getHealth()))
+            j.putFloat("cloneFraction",Math.min(1f,Math.max(0f,old.getHealth()/old.getMaxHealth())));
+        copy.getPersistentData().put(KEY,j);
+        Rewards.transfer(old,copy);
+        KingCombat.detachClone(old);
+        old.getPersistentData().remove(KEY);
+    }
     static boolean bound(ItemStack s) {
         return s.getItem() instanceof EclipseKing.Plate || s.getItem() instanceof EclipseKing.Blade
             || (s.hasTag() && s.getTag().hasUUID(BOUND));
@@ -75,6 +97,8 @@ public final class Transformation {
 
     static String equip(ServerPlayer p,InteractionHand hand,boolean consume,UUID round,int opponents) {
         if (pending(p)) return "已变身或有待恢复记录";
+        if (net.minecraftforge.fml.ModList.get().isLoaded("classskills") &&
+                !pvp.classskills.ClassSkillsAPI.canActivateForm(p,"eclipseking")) return "请先解除当前英雄形态";
         if (!p.isAlive() || p.isSpectator() || p.isRemoved() || p.isPassenger() || p.isSleeping())
             return "当前状态无法变身";
         if (!p.level().noCollision(p,p.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(p.position())))

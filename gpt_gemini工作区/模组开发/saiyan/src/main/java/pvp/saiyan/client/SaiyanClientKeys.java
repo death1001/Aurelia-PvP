@@ -126,8 +126,9 @@ public final class SaiyanClientKeys {
         }
 
         // 实时同步基础 B / 超一 V 连射按住状态
-        int barrageGlfw = e.form == SaiyanForm.BASE ? GLFW.GLFW_KEY_B : (e.form == SaiyanForm.SSJ1 ? GLFW.GLFW_KEY_V : -1);
-        boolean downNow = barrageGlfw > 0 && InputConstants.isKeyDown(mc.getWindow().getWindow(), barrageGlfw);
+        KeyMapping barrageKey = e.form == SaiyanForm.BASE ? pvp.classskills.ClassSkillsClient.KEY_SLOT_2
+                : (e.form == SaiyanForm.SSJ1 ? pvp.classskills.ClassSkillsClient.KEY_SLOT_1 : null);
+        boolean downNow = barrageKey != null && barrageKey.isDown();
         if (downNow != barrageKeyHeld) {
             barrageKeyHeld = downNow;
             ModPackets.CHANNEL.sendToServer(new SaiyanActionRequestPacket(

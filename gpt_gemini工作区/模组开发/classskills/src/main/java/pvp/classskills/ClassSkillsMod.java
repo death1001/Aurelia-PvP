@@ -556,7 +556,7 @@ public final class ClassSkillsMod {
 
     private static void handleRequestTargets(ServerPlayer player, int slot) {
         if (player == null || slot < 0 || slot >= MAX_SLOTS) return;
-        if (OVERRIDES.containsKey(player.getUUID())) return;
+        if (isCastBlocked(player) || OVERRIDES.containsKey(player.getUUID())) return;
         String classId = detectPlayerClass(player);
         if (classId.isEmpty()) return;
         reconcileSlots(player, classId);
@@ -604,6 +604,7 @@ public final class ClassSkillsMod {
         if (player == null || slot < 0 || slot >= MAX_SLOTS) return;
         var timed = OVERRIDES.get(player.getUUID());
         if (timed != null) {
+            if (isCastBlocked(player)) return;
             var override = timed.loadout();
             override.handler().cast(player, slot);
             return;

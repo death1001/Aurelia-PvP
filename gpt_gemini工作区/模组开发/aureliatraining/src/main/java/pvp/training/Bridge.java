@@ -110,8 +110,9 @@ public final class Bridge {
             if(p.isSpectator()||!p.isAlive())continue;
             if(phase==1 && Training.inside(p)){
                 var tag=prefs(p);
+                if(!Training.leave(p))continue; // Escrow still pending: do not advance or teleport.
                 tag.putInt(RETURN,round);
-                Training.leave(p);p.stopRiding();p.closeContainer();
+                p.stopRiding();p.closeContainer();
                 p.teleportTo(srv.overworld(),13680.5,75,-2335.5,180,-8);
                 p.sendSystemMessage(Component.literal("§6正式比赛即将开始 · 训练已结束，已归还借物。"));
             }else if(phase==0){

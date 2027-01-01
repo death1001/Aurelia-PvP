@@ -23,6 +23,12 @@ import net.minecraftforge.fml.common.Mod;
 @Mod("aureliatraining")
 public final class Training {
     static final String DIM="aurelia:training_ground", DUMMY="aurelia_training_dummy", LOAN="AureliaTrainingLoan";
+    private static final String LOAN_SESSION="AureliaTrainingLeaseV1";
+    private static final Map<UUID,Bridge> cloneBridge=new HashMap<>();
+    private static boolean custody(ServerPlayer p){
+        var n=p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+        return n.getBoolean(LOAN_SESSION)||n.contains(Armory.STASH)||n.getBoolean(Practice.SKILLS_DIRTY);
+    }
     private static final net.minecraft.resources.ResourceLocation WORLD=net.minecraft.resources.ResourceLocation.parse(DIM);
     static final Map<UUID,Practice> sessions=new HashMap<>();
     public Training(){MinecraftForge.EVENT_BUS.register(this);MinecraftForge.EVENT_BUS.register(Bridge.class);MinecraftForge.EVENT_BUS.register(new Guard());MinecraftForge.EVENT_BUS.register(ShelfCustody.class);}
@@ -35,22 +41,37 @@ public final class Training {
         int state=b.getOrCreatePlayerScore("#state",o).getScore();
         return state==0;
     }
+    public static boolean odmAllowed(ServerPlayer p){
+        if(!inside(p))return true;
+        if(!allowed(p))return false;
+        var s=sessions.get(p.getUUID());
+        if(s==null)return false;
+        if(s.games.active())return s.games.mode==2||s.games.mode==3;
+        return !s.arena.active()||!s.arena.protectedNow();
+    }
     static boolean credited(Practice s,Entity cause){
         return cause!=null && (cause==s.player||cause==s.armory.mini||pvp.classskills.core.PvpCombatUtil.resolveOwner(cause)==s.player);
     }
     static boolean loan(ItemStack a){return a.hasTag() && a.getTag().hasUUID(LOAN);}
-    static void reclaim(ServerPlayer p,boolean keepMenu){
+    static boolean reclaim(ServerPlayer p,boolean keepMenu){
         var practice=sessions.get(p.getUUID());
+        if((practice!=null||custody(p))&&!Armory.stopFor(p,practice==null?null:practice.armory))return false;
         if(practice!=null){
             p.stopUsingItem();
             if(inside(p))p.stopRiding();
-            practice.armory.cleanup();practice.sweep();
+            practice.armory.cleanupAfterStop();practice.sweep();
         }
         removeLoans(p,keepMenu);
         if(practice==null||Bridge.prefs(p).contains(Armory.STASH))Armory.clearJewels(p);
-        if(!keepMenu && !allowed(p))Practice.clearDirtySkills(p);
+        if(!keepMenu && !allowed(p)){
+            Practice.clearDirtySkills(p);
+            if(!Bridge.prefs(p).contains(Armory.STASH)&&!Bridge.prefs(p).getBoolean(Practice.SKILLS_DIRTY))
+                Bridge.prefs(p).remove(LOAN_SESSION);
+        }
+        return !Bridge.prefs(p).contains(Armory.STASH);
     }
     static void removeLoans(ServerPlayer p,boolean keepMenu){
+        var current=sessions.get(p.getUUID());if(current!=null){current.rangeTicket=null;current.rangeModel=null;}
         var inv=p.getInventory();
         for(int i=0;i<inv.getContainerSize();i++){
             var a=inv.getItem(i);
@@ -86,29 +107,33 @@ public final class Training {
     }
     static Practice enter(ServerPlayer p){
         var s=new Practice(p);sessions.put(p.getUUID(),s);
+        Bridge.prefs(p).putBoolean(LOAN_SESSION,true);
         lend(s,Items.NETHER_STAR,1);
         s.msg("§6✦ 英灵演武场 §f右键下界之星或输入 §b/train §f打开控制台，离场自动归还借物。");
         return s;
     }
-    static void leave(ServerPlayer p){
+    static boolean leave(ServerPlayer p){
         var s=sessions.get(p.getUUID());
-        if(s!=null&&s.player!=p)return;
+        if(s!=null&&s.player!=p)return false;
+        if(s!=null&&!s.armory.stop())return false;
         if(s!=null)sessions.remove(p.getUUID());
         if(p.containerMenu instanceof Panel)p.closeContainer();
         if(s!=null){
             p.stopUsingItem();
             if(inside(p))p.stopRiding();
             s.games.end(false);s.arena.end(false);
-            s.clearTargets();s.clearSkills();s.armory.cleanup();s.bridge.restore(p);
+            s.clearTargets();s.clearSkills();s.armory.cleanupAfterStop();s.bridge.restore(p);
             for(var other:sessions.values())if(other.arena.invite==s)other.arena.invite=null;
             for(var item:s.issued)p.getCooldowns().removeCooldown(item);
             s.issued.clear();
             removeLoans(p,false);
             if(Bridge.prefs(p).contains(Armory.STASH))Armory.clearJewels(p);
             Practice.clearDirtySkills(p);
-            return;
+            if(!Bridge.prefs(p).contains(Armory.STASH)&&!Bridge.prefs(p).getBoolean(Practice.SKILLS_DIRTY))
+                Bridge.prefs(p).remove(LOAN_SESSION);
+            return !custody(p);
         }
-        reclaim(p,false);
+        return reclaim(p,false);
     }
     @SubscribeEvent public void externalContainer(PlayerContainerEvent.Open e){
         if(e.getEntity() instanceof ServerPlayer p && inside(p) && !(e.getContainer() instanceof Panel) && e.getContainer()!=p.inventoryMenu)
@@ -137,11 +162,7 @@ public final class Training {
             if(s!=null)leave(p);
             // Mounted or returning equipment may arrive after the dimension event.
             else if((p.tickCount+p.getId())%20==0){
-                removeLoans(p,false);
-                if(p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).contains(Armory.STASH))
-                    Armory.clearJewels(p);
-                if(p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).getBoolean(Practice.SKILLS_DIRTY))
-                    Practice.clearDirtySkills(p);
+                if(custody(p))reclaim(p,false);else removeLoans(p,false);
             }
             return;
         }
@@ -284,6 +305,23 @@ public final class Training {
     @SubscribeEvent public void dim(PlayerEvent.PlayerChangedDimensionEvent e){if(e.getEntity() instanceof ServerPlayer p)leave(p);}
     @SubscribeEvent public void login(PlayerEvent.PlayerLoggedInEvent e){if(e.getEntity() instanceof ServerPlayer p)reclaim(p,false);}
     @SubscribeEvent public void clone(PlayerEvent.Clone e){
+        // The Forge/Curios clone handlers still own the capabilities here. Never restore a
+        // real accessory onto the discarded entity or consume its persisted stash.
+        if(!e.isWasDeath() && e.getOriginal() instanceof ServerPlayer old && e.getEntity() instanceof ServerPlayer copy){
+            var s=sessions.remove(old.getUUID());
+            if(s!=null){
+                s.games.end(false);s.arena.end(false);s.clearTargets();s.armory.recall();s.sweep();
+                cloneBridge.put(copy.getUUID(),s.bridge);
+                for(var other:sessions.values())if(other.arena.invite==s)other.arena.invite=null;
+            }
+            if(s!=null||custody(old)){
+                Bridge.prefs(copy).putBoolean(LOAN_SESSION,true);
+                var original=Bridge.prefs(old);
+                if(original.contains(Armory.STASH))Bridge.prefs(copy).put(Armory.STASH,original.getCompound(Armory.STASH).copy());
+                if(original.getBoolean(Practice.SKILLS_DIRTY))Bridge.prefs(copy).putBoolean(Practice.SKILLS_DIRTY,true);
+            }
+            return;
+        }
         if(e.getOriginal() instanceof ServerPlayer old && sessions.containsKey(old.getUUID())){
             leave(old);
             if(e.getEntity() instanceof ServerPlayer copy){
@@ -296,6 +334,12 @@ public final class Training {
         }
         if(e.getEntity() instanceof ServerPlayer p)reclaim(p,false);
     }
+    @SubscribeEvent(priority=EventPriority.LOWEST) public void respawn(PlayerEvent.PlayerRespawnEvent e){
+        if(e.getEntity() instanceof ServerPlayer p && e.isEndConquered()){
+            var bridge=cloneBridge.remove(p.getUUID());
+            if(custody(p)&&reclaim(p,false)&&bridge!=null)bridge.restore(p);
+        }
+    }
     @SubscribeEvent public void onClassSkillCast(pvp.classskills.ClassSkillCastEvent e){
         var p=e.getPlayer();
         if(p==null||!inside(p))return;
@@ -307,5 +351,5 @@ public final class Training {
     @SubscribeEvent public void stopping(net.minecraftforge.event.server.ServerStoppingEvent e){
         for(var s:List.copyOf(sessions.values()))leave(s.player);
     }
-    @SubscribeEvent public void stopped(ServerStoppedEvent e){sessions.clear();Games.clearCache();}
+    @SubscribeEvent public void stopped(ServerStoppedEvent e){sessions.clear();cloneBridge.clear();Games.clearCache();}
 }

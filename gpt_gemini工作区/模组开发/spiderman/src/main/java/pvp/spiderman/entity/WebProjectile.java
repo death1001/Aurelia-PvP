@@ -8,12 +8,19 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
-import pvp.spiderman.AllyCheck;
+import pvp.spiderman.ability.WebCombat;
+import pvp.spiderman.ability.SpiderAbilities;
+import pvp.spiderman.network.FxPacket;
+import java.util.UUID;
+import java.util.Objects;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.AABB;
 import pvp.spiderman.SpidermanMod;
 
 import javax.annotation.Nullable;
@@ -24,7 +31,7 @@ public class WebProjectile extends Projectile {
     private static final EntityDataAccessor<Boolean> DATA_STUCK =
             SynchedEntityData.defineId(WebProjectile.class, EntityDataSerializers.BOOLEAN);
 
-    /** 0 = 缓慢蛛丝（Z / 原版蛛丝），1 = 拉取蛛丝（X）。 */
+    /** 0 = 缓慢蛛丝 (V / 原版蛛丝)，1 = 拉取蛛丝 (B)。 */
     public static final int MODE_SLOW = 0;
     public static final int MODE_PULL = 1;
 
@@ -33,7 +40,7 @@ public class WebProjectile extends Projectile {
     private static final DustParticleOptions SPARK =
             new DustParticleOptions(new Vector3f(0.92f, 0.95f, 1.0f), 0.6f); // 淡白碎点
 
-    @Nullable private Entity shooter;
+    @Nullable private UUID session;
     private static final EntityDataAccessor<Integer> SOURCE =
             SynchedEntityData.defineId(WebProjectile.class, EntityDataSerializers.INT);
     public int source() { return Math.abs(entityData.get(SOURCE)); }
@@ -60,7 +67,8 @@ public class WebProjectile extends Projectile {
         this(SpidermanMod.WEB.get(), level);
         this.setPos(from.x, from.y, from.z);
         this.setDeltaMovement(velocity);
-        this.shooter = shooter;
+        this.session = shooter instanceof ServerPlayer p ? SpiderAbilities.getSessionToken(p) : null;
+        this.setOwner(shooter);
         this.mode = mode;
         if (shooter != null) entityData.set(SOURCE, mode == MODE_PULL ? -shooter.getId() : shooter.getId());
     }
@@ -79,47 +87,40 @@ public class WebProjectile extends Projectile {
             return;
         }
 
-        boolean stuck = this.entityData.get(DATA_STUCK);
-        if (!stuck) {
-            // 轻微重力 + 空气阻力
-            Vec3 v = this.getDeltaMovement();
-            this.setDeltaMovement(v.x * 0.99D, v.y - 0.02D, v.z * 0.99D);
-            this.move(MoverType.SELF, this.getDeltaMovement());
-
-            // 命中实体：排除发射者本人、驯服主人与同队队友，避免误伤自己人
-            for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class,
-                    this.getBoundingBox().inflate(0.4))) {
-                if (target == shooter) continue;
-                if (shooter instanceof net.minecraft.server.level.ServerPlayer sp
-                        && AllyCheck.isFriendly(sp, target)) continue;
-                if (mode == MODE_PULL) {
-                    // X：把命中的敌人朝发射者拉过来
-                    if (shooter != null) {
-                        Vec3 pull = shooter.position().add(0, shooter.getEyeHeight() * 0.5, 0)
-                                .subtract(target.position()).normalize().scale(1.4D);
-                        target.setDeltaMovement(pull.x, Math.max(0.32D, pull.y), pull.z);
-                        target.hurtMarked = true; // 同步速度到客户端
-                        target.hasImpulse = true;
-                    }
-                } else {
-                    // Z：给敌人缓慢效果
-                    target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                            net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
+        Entity owner = getOwner();
+        if (owner == null || !owner.isAlive() || owner.level()!=level()
+                || owner instanceof ServerPlayer player && (!WebCombat.active(player) || session==null || !Objects.equals(session,SpiderAbilities.getSessionToken(player)))) { discard(); return; }
+        if (!stuck()) {
+            Vec3 from=position(), v=getDeltaMovement();
+            if(v.lengthSqr()<1e-6 || tickCount>(owner instanceof ServerPlayer?8:50)){discard();return;}
+            Vec3 end=from.add(v);
+            var solid=level().clip(new ClipContext(from,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this));
+            boolean blocked=solid.getType()!=HitResult.Type.MISS;
+            if(blocked)end=solid.getLocation();
+            LivingEntity nearest=null; Vec3 hitAt=end; double best=from.distanceToSqr(end)+1.0e-7;
+            for (LivingEntity t:level().getEntitiesOfClass(LivingEntity.class,new AABB(from,end).inflate(.6))) {
+                if(t==owner || !t.isAlive() || t.isSpectator())continue;
+                if(owner instanceof ServerPlayer p && !WebCombat.enemy(p,t))continue;
+                if(!(owner instanceof ServerPlayer) && (!(owner instanceof pvp.spiderman.entity.SpiderManEntity npc) || npc.getTarget()!=t))continue;
+                var box=t.getBoundingBox().inflate(.12);
+                Vec3 at=box.contains(from)?from:box.clip(from,end).orElse(null);
+                if(at==null)continue;
+                double sq=from.distanceToSqr(at);
+                if(sq<best){best=sq;nearest=t;hitAt=at;}
+            }
+            if(nearest!=null) {
+                this.setPos(hitAt.x,hitAt.y,hitAt.z);
+                if(owner instanceof ServerPlayer p) WebCombat.hit(p,nearest,mode==MODE_PULL,this);
+                else {
+                    nearest.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,60,1),owner);
+                    FxPacket.send(nearest,FxPacket.SLOW,owner.getId());
                 }
-                pvp.spiderman.network.FxPacket.send(target,
-                        mode == MODE_PULL ? pvp.spiderman.network.FxPacket.PULL : pvp.spiderman.network.FxPacket.SLOW,
-                        shooter == null ? -1 : shooter.getId());
-                stick();
-                return;
+                stick();return;
             }
-            // 命中方块
-            var pos = this.blockPosition();
-            if (level().getBlockState(pos).isSolid()) {
-                stick();
-                return;
-            }
+            setPos(end.x,end.y,end.z);
+            if(blocked){stick();return;}
+            if(!(owner instanceof ServerPlayer))setDeltaMovement(v.x*.99,v.y-.02,v.z*.99);
         }
-
         if (--life <= 0) this.discard();
     }
 
@@ -166,20 +167,20 @@ public class WebProjectile extends Projectile {
     private void stick() {
         this.entityData.set(DATA_STUCK, true);
         this.setDeltaMovement(Vec3.ZERO);
-        life = 40; // 粘住后再显示一会儿粒子
+        life = 5;
     }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putInt("Life", life);
+        tag.putInt("Life", life); tag.putInt("WebMode", mode);
         tag.putBoolean("Stuck", this.entityData.get(DATA_STUCK));
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains("Life")) life = tag.getInt("Life");
+        if (tag.contains("Life")) life = tag.getInt("Life"); mode=tag.getInt("WebMode")==MODE_PULL?MODE_PULL:MODE_SLOW;
         this.entityData.set(DATA_STUCK, tag.getBoolean("Stuck"));
     }
 

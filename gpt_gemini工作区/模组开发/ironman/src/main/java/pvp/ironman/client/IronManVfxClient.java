@@ -63,6 +63,7 @@ public final class IronManVfxClient {
     private static final class ActiveJetpack {
         final UUID owner;
         final int entityId;
+        final ArrayDeque<ReactorOptics.WakeSample> wake=new ArrayDeque<>(8);
         boolean ascending;
         long lastUpdateTick;
 
@@ -196,6 +197,13 @@ public final class IronManVfxClient {
     }
 
     private static void addBurst(Burst b) {
+        // Nearby overlapping impact packets from the same volley share a visual detonation.
+        // Only the client burst list is affected; no change to projectile or damage events.
+        if(b.type==MISSILE_IMPACT) for(int i=BURSTS.size()-1;i>=0;i--){
+            Burst old=BURSTS.get(i);
+            if(b.startTick-old.startTick>3)break;
+            if(old.type==MISSILE_IMPACT && old.a.distanceToSqr(b.a)<.64)return;
+        }
         if (BURSTS.size() >= 192) BURSTS.remove(0);
         BURSTS.add(b);
     }
@@ -239,6 +247,11 @@ public final class IronManVfxClient {
             return e != null && !e.isAlive();
         });
 
+        for(ActiveJetpack jp:JETPACKS.values()){
+            Entity e=trackedWorld.getEntity(jp.entityId);
+            if(e instanceof LivingEntity l && l.isAlive())
+                ReactorOptics.sample(jp.wake,l.position(),l.yBodyRot);
+        }
         // 更新视野内激光与导弹的客户端丝带轨迹
         for (Trail tr : TRAILS.values()) tr.aliveThisTick = false;
 
@@ -320,6 +333,7 @@ public final class IronManVfxClient {
                     buf.add(cur);
                 }
             }
+            if (d.firstPerson) buf.removeIf(point -> point.distanceToSqr(d.eye) < 4.0D);
             if (buf.size() < 2) continue;
             Vec3 head = buf.get(buf.size() - 1);
             if (!d.near(head)) continue;
@@ -350,7 +364,8 @@ public final class IronManVfxClient {
                 // 蓝色脉冲激光高能丝带（纯白芯 + 青蓝光晕）
                 d.ribbonTrail(buf, 0.072D, WHITE, ARC_CYAN, 0.95D * fade);
                 if (tr.aliveThisTick) {
-                    d.billboard(T_GLOW, head, 0.34D, 0.0D, ARC_CYAN, 0.85D);
+                    if(e!=null) ReactorOptics.pulseBolt(d,head,e.getDeltaMovement(),time);
+                    d.billboard(T_GLOW, head, 0.24D, 0.0D, ARC_CYAN, 0.85D);
                     d.billboard(T_FLARE, head, 0.26D, time * 0.8D, WHITE, 0.75D);
                 }
             }
@@ -369,7 +384,9 @@ public final class IronManVfxClient {
             float bodyYaw = Mth.lerp(pt, living.yBodyRotO, living.yBodyRot) * ((float) PI / 180.0F);
             Vec3 rightFoot = new Vec3(cos(bodyYaw), 0.0D, sin(bodyYaw)).scale(0.18D);
             Vec3 backTilt = new Vec3(sin(bodyYaw), 0.0D, -cos(bodyYaw)).scale(0.16D);
-            Vec3 thrustDir = new Vec3(0.0D, -1.0D, 0.0D).add(backTilt).normalize();
+            Vec3 travel=living.position().subtract(living.xo,living.yo,living.zo);
+            Vec3 thrustDir = new Vec3(-travel.x*.95,-.78,-travel.z*.95).add(backTilt).normalize();
+            if(d.local)continue; // Boots are outside the normal first-person view; no halos near the lens.
 
             double flicker = 0.88D + 0.12D * sin(time * 2.4D);
             double len = (jp.ascending ? 1.48D : 0.86D) * flicker;
@@ -379,7 +396,14 @@ public final class IronManVfxClient {
 
             for (int side : new int[]{-1, 1}) {
                 Vec3 nozzle = base.add(rightFoot.scale(side)).add(0.0D, 0.14D, 0.0D);
+                ReactorOptics.wake(d,jp.wake,base,rightFoot,side);
                 d.thrusterPlume(nozzle, thrustDir, len, rad, coreRgb, outerRgb, 0.92D);
+                if(d.detail(nozzle))for(int cell=0;cell<3;cell++){
+                    double f=(cell+.35+(time*.16%1))/3.6;
+                    ReactorOptics.band(d,nozzle.add(thrustDir.scale(len*f)),thrustDir,
+                            rad*(1.20-.72*f),.025*(1-.6*f),time*.14+cell,3,.72,
+                            cell==0?WHITE:ARC_CYAN,(1-f)*.82);
+                }
                 d.billboard(T_GLOW, nozzle, jp.ascending ? 0.34D : 0.24D, 0.0D, outerRgb, 0.78D);
             }
             // 脚下电弧反冲小光环（上升时高频脉冲）
@@ -413,9 +437,10 @@ public final class IronManVfxClient {
 
             // 1) 10 格旋转科技雷达预警地环 + 内部细红扫描环
             double pulse = 0.76D + 0.24D * sin(age * 0.45D);
-            d.floor(T_RADAR, center, 0.06D, sp.radius * open, -age * 0.05D, LASER_RED, 0.82D * env * pulse);
+            d.floor(T_RADAR, center, 0.06D, sp.radius * open, -age * 0.05D, LASER_RED, 0.32D * env * pulse);
             d.floor(T_DBL_RING, center, 0.04D, sp.radius * open * 0.99D, age * 0.08D, LASER_GLOW, 0.35D * env);
 
+            ReactorOptics.sweepDial(d,center,reach,age,env);
             // 2) 中心发射器旋转能量环（第一人称减淡防挡准星）
             double hubAlpha = (d.local ? 0.25D : 0.85D) * env;
             d.floor(T_DBL_RING, center, beamY, 0.95D * open, age * 0.35D, LASER_RED, hubAlpha);
@@ -425,7 +450,7 @@ public final class IronManVfxClient {
             for (int arm = 0; arm < 2; arm++) {
                 double ang = baseAng + arm * PI;
                 Vec3 dir = new Vec3(cos(ang), 0.0D, sin(ang));
-                Vec3 start = hub.add(dir.scale(0.55D));
+                Vec3 start = hub.add(dir.scale(d.local?min(reach,2.6):.55));
                 Vec3 tip = hub.add(dir.scale(reach));
 
                 // 三层 3D 圆柱光束：外晕 + 绯红主体 + 炽白高光芯
@@ -434,7 +459,7 @@ public final class IronManVfxClient {
                 d.beamCylinder(start, tip, 0.06D * open, LASER_CORE, 0.96D * env);
 
                 // 高速扫射扇形残影（42° 渐变光扇）
-                d.sweepFan(center, beamY, 0.6D, reach, ang, Math.toRadians(42.0D), LASER_RED, 0.46D * env);
+                if(reach>(d.local?2.6:.6))d.sweepFan(center, beamY, d.local?2.6:.6, reach, ang, Math.toRadians(28.0D), LASER_RED, 0.25D * env);
 
                 // 光束末端炽热闪光与飞溅火星
                 d.billboard(T_FLARE, tip, 0.95D * env, age * 0.9D + arm, LASER_CORE, 0.92D * env);
@@ -509,10 +534,12 @@ public final class IronManVfxClient {
                     d.billboard(T_GLOW, pos.add(0.0D, 0.25D, 0.0D), 1.1D * inv, 0.0D, ARC_CORE, 0.85D * inv);
                 }
                 case PALM_SHOT -> {
+                    if (d.local) continue; // Own first-person muzzle sits at the eye; retain distant shot and hit, not a fullscreen flash.
                     boolean rapid = b.param > 0.5F;
                     double scale = rapid ? 0.58D : 1.0D;
                     Vec3 dir = b.b.lengthSqr() > 1e-6 ? b.b.normalize() : new Vec3(0.0D, 0.0D, 1.0D);
                     Vec3 muzzle = pos.add(dir.scale(0.18D));
+                    ReactorOptics.iris(d,muzzle,dir,t,scale);
                     // 垂直于发射方向的双层出膛加速环
                     d.disk(T_DBL_RING, muzzle.add(dir.scale(0.35D * t)), dir,
                             (0.28D + 0.62D * t) * scale, age * 0.5D, ARC_CYAN, 0.88D * inv);
@@ -520,20 +547,9 @@ public final class IronManVfxClient {
                     d.billboard(T_FLARE, muzzle, (0.72D * inv + 0.18D) * scale, age * 0.6D, WHITE, 0.95D * inv);
                     d.billboard(T_GLOW, muzzle, 0.95D * scale * inv, 0.0D, ARC_CYAN, 0.72D * inv);
                 }
-                case LASER_HIT -> {
-                    double expand = 1.0D - pow(inv, 2.2D);
-                    d.billboard(T_ARC, pos, 0.42D + 0.88D * expand, age * 0.35D, ARC_CORE, 0.95D * inv);
-                    d.billboard(T_SHOCK, pos, 0.25D + 1.15D * expand, 0.0D, ARC_CYAN, 0.85D * inv);
-                    d.billboard(T_FLARE, pos, 0.75D * inv, -age * 0.5D, WHITE, 0.92D * inv);
-                    if (d.detail(pos)) {
-                        for (int i = 0; i < 3; i++) {
-                            double a1 = i * 2.1D + b.startTick * 0.7D;
-                            Vec3 end = pos.add(cos(a1) * 0.85D * expand, (i - 1) * 0.45D * expand, sin(a1) * 0.85D * expand);
-                            d.lightningArc(pos, end, 0.16D, 0.018D, i == 0 ? WHITE : ARC_CYAN, 0.88D * inv, age + i);
-                        }
-                    }
-                }
+                case LASER_HIT -> ReactorOptics.impact(d,pos,t,b.startTick,false);
                 case MISSILE_SALVO -> {
+                    if (d.local) continue; // shoulder emitter is behind the local camera
                     Vec3 look = b.b.lengthSqr() > 1e-6 ? b.b.normalize() : new Vec3(0.0D, 0.0D, 1.0D);
                     Vec3 side = look.cross(UP);
                     side = side.lengthSqr() < 1e-6 ? new Vec3(1.0D, 0.0D, 0.0D) : side.normalize();
@@ -546,28 +562,7 @@ public final class IronManVfxClient {
                     }
                     d.disk(T_SHOCK, pos.add(look.scale(0.35D)), look, 0.55D + 1.55D * expand, 0.0D, GOLD, 0.65D * inv);
                 }
-                case MISSILE_IMPACT -> {
-                    double expand = 1.0D - pow(inv, 2.6D);
-                    // 白热核 -> 橙红等离子爆炸球
-                    d.billboard(T_BLAST, pos, 0.45D + 1.45D * expand, age * 0.25D, FIRE_ORANGE, 0.92D * inv);
-                    d.billboard(T_GLOW, pos, 0.85D * inv, 0.0D, FIRE_CORE, 0.95D * inv * inv);
-                    // 双倾斜冲击波环
-                    Vec3 tilt1 = new Vec3(0.35D, 1.0D, -0.25D).normalize();
-                    Vec3 tilt2 = new Vec3(-0.4D, 0.85D, 0.45D).normalize();
-                    d.disk(T_SHOCK, pos, tilt1, 0.35D + 2.35D * expand, age * 0.2D, GOLD, 0.88D * inv);
-                    d.disk(T_SHOCK, pos, tilt2, 0.25D + 1.85D * expand, -age * 0.25D, FIRE_ORANGE, 0.68D * inv);
-                    // 辐射飞溅火星 + 残烟
-                    if (d.detail(pos)) {
-                        for (int i = 0; i < 6; i++) {
-                            double ang = i * (TAU / 6.0D) + (b.startTick % 7);
-                            double elev = ((i % 3) - 1) * 0.45D;
-                            Vec3 sp = pos.add(cos(ang) * 1.6D * expand, elev * 1.2D * expand, sin(ang) * 1.6D * expand);
-                            d.billboard(T_SPARK, sp, 0.30D * inv, ang, i % 2 == 0 ? FIRE_CORE : FIRE_ORANGE, 0.90D * inv);
-                        }
-                        d.billboard(T_SMOKE, pos.add(0.0D, 0.35D * expand, 0.0D), 0.65D + 1.15D * expand,
-                                age * 0.1D, SMOKE_TINT, 0.42D * inv);
-                    }
-                }
+                case MISSILE_IMPACT -> ReactorOptics.impact(d,pos,t,b.startTick,true);
                 default -> {}
             }
         }

@@ -410,7 +410,7 @@ public final class ClassSkillsClient {
                 }
             }
 
-            if (mc.screen != null || mc.isPaused()) {
+            if (player.isSpectator() || !player.isAlive() || mc.screen != null || mc.isPaused()) {
                 if (selectingSlot >= 0) closeSelector();
                 for (int i = 0; i < ClassSkillsMod.MAX_SLOTS; i++) {
                     prevKeyDown[i] = KEY_SLOTS[i].isDown();

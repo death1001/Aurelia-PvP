@@ -30,12 +30,7 @@ public class SwingPacket {
 
     public static void handle(SwingPacket pkt, Supplier<NetworkEvent.Context> ctx) {
         NetworkEvent.Context c = ctx.get();
-        c.enqueueWork(() -> {
-            ServerPlayer p = c.getSender();
-            if (p == null) return;
-            if (pkt.detach) JokerAbilities.detachGrapple(p);
-            else JokerAbilities.startGrapple(p, pkt.target);
-        });
+        // Reserved ID; the current Joker has no legacy tether action.
         c.setPacketHandled(true);
     }
 }

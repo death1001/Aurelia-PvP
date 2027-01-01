@@ -123,12 +123,21 @@ public final class ThanosMorphStorage {
         }
         if (!p.isAlive() || p.isSpectator() || device.getCount() != 1 || !device.is(ThanosMod.MORPHER.get())
                 || isSessionMorpher(device) || (p.getMainHandItem() != device && p.getOffhandItem() != device)) return;
-        enterMorph(p, true);
+        enterMorphWithDevice(p, device);
     }
 
     /** 统一变身入口（道具或 OP 指令共用）。 */
     public static void enterMorph(ServerPlayer p, boolean fromMorpher) {
-        if (ThanosAbilities.isWeaponLocked(p)) return;
+        if (fromMorpher) {
+            ItemStack held = p.getMainHandItem().is(ThanosMod.MORPHER.get()) ? p.getMainHandItem() : p.getOffhandItem();
+            activateFromMorpher(p, held);
+            return;
+        }
+        enterMorphWithDevice(p, ItemStack.EMPTY);
+    }
+
+    private static void enterMorphWithDevice(ServerPlayer p, ItemStack device) {
+        if (ThanosAbilities.isWeaponLocked(p) || !pvp.classskills.ClassSkillsAPI.canActivateForm(p,"thanos")) return;
         Inventory inv = p.getInventory();
         int lockedSlot = Math.max(0, Math.min(8, inv.selected));
 
@@ -140,11 +149,18 @@ public final class ThanosMorphStorage {
             oldArmor[i] = (cur.getItem() instanceof ThanosArmorItem) ? ItemStack.EMPTY : cur.copy();
         }
 
-        StashedGear stash = new StashedGear(lockedSlot, ItemStack.EMPTY, ItemStack.EMPTY, oldArmor);
+        boolean main = !device.isEmpty() && device == p.getMainHandItem();
+        boolean off = !device.isEmpty() && device == p.getOffhandItem();
+        if (!device.isEmpty() && !main && !off) return;
+        StashedGear stash = new StashedGear(lockedSlot, main ? device.copy() : ItemStack.EMPTY, off ? device.copy() : ItemStack.EMPTY, oldArmor);
         STASHES.put(p.getUUID(), stash);
         p.getPersistentData().put(NBT_STASH, stash.toTag());
 
         UUID token = UUID.randomUUID();
+        if (!device.isEmpty()) {
+            device.getOrCreateTag().putBoolean(BOUND, true);
+            device.getOrCreateTag().putUUID(TOKEN, token);
+        }
         for (EquipmentSlot slot : ARMOR_SLOTS) {
             ItemStack piece = new ItemStack(pieceFor(slot));
             piece.getOrCreateTag().putBoolean(BOUND, true);
@@ -159,8 +175,21 @@ public final class ThanosMorphStorage {
     }
 
     /** 校验会话与绑定战甲完整性。 */
+    public static boolean canRelease(ServerPlayer p, ItemStack device, UUID token) {
+        StashedGear stash = STASHES.get(p.getUUID());
+        if (stash == null || token == null) return false;
+        if (stash.mainHand.isEmpty() && stash.offHand.isEmpty()) return !isSessionMorpher(device); // command session
+        return isSessionMorpher(device) && token.equals(device.getTag().getUUID(TOKEN));
+    }
+
     public static boolean valid(ServerPlayer p, UUID token) {
         if (token == null || !p.isAlive() || p.isSpectator()) return false;
+        StashedGear stash = STASHES.get(p.getUUID());
+        if (stash == null) return false;
+        if (!stash.mainHand.isEmpty() || !stash.offHand.isEmpty()) {
+            ItemStack device = !stash.mainHand.isEmpty() ? p.getInventory().getItem(stash.lockedSlot) : p.getOffhandItem();
+            if (!canRelease(p, device, token)) return false;
+        }
         for (EquipmentSlot slot : ARMOR_SLOTS) {
             ItemStack s = p.getItemBySlot(slot);
             if (s.getItem() != pieceFor(slot) || !s.hasTag() || !s.getTag().getBoolean(BOUND)
@@ -286,6 +315,15 @@ public final class ThanosMorphStorage {
     public static void onItemToss(ItemTossEvent e) {
         if (locked(e.getEntity().getItem())) {
             e.setCanceled(true);
+            ItemStack s=e.getEntity().getItem();
+            if (e.getPlayer() instanceof ServerPlayer p && isSessionMorpher(s)) {
+                StashedGear stash=STASHES.get(p.getUUID());
+                if (stash!=null) {
+                    int slot=!stash.mainHand.isEmpty() ? stash.lockedSlot : 40;
+                    if (p.getInventory().getItem(slot).isEmpty()) p.getInventory().setItem(slot,s.copy());
+                    p.inventoryMenu.sendAllDataToRemote();
+                }
+            }
         }
     }
 

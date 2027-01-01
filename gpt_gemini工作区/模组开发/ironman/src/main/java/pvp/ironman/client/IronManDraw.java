@@ -155,6 +155,14 @@ final class IronManDraw {
                 .endVertex();
     }
 
+    // Flat emissive panel in the existing depth-tested ribbon batch, with the same quad budget.
+    void panel(Vec3 a,Vec3 b,Vec3 c,Vec3 d,int rgb,double opacity) {
+        if(remaining<=0 || opacity<.005) return;
+        remaining--;
+        int al=(int)(255*min(1,opacity));
+        ribbonVertex(a,rgb,al);ribbonVertex(b,rgb,al);ribbonVertex(c,rgb,al);ribbonVertex(d,rgb,al);
+    }
+
     /** 4x4 图集四顶点绘制（半像素防渗边）。 */
     void quad(int tile, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int rgb, double opacity) {
         if (remaining <= 0 || opacity < 0.004D) return;

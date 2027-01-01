@@ -40,7 +40,7 @@ public final class LifecycleCleanup {
         for (JokerEntity e : shadows) e.discard();
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
         LivingEntity e = event.getEntity();
         if (e instanceof ServerPlayer sp) cleanup(sp);

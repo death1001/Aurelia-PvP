@@ -7,7 +7,7 @@ import pvp.captainamerica.CaptainAmericaMod;
 
 /** 客户端 <-> 服务端网络包：变身状态同步 + 振金盾牌 Z/X/C 技能请求 + 技能 VFX 同步。 */
 public final class ModPackets {
-    private static final String PROTOCOL = "3";
+    private static final String PROTOCOL = "4";
     public static SimpleChannel CHANNEL;
 
     private ModPackets() {}

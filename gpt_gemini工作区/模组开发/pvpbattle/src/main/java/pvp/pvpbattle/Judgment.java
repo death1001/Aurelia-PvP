@@ -58,6 +58,9 @@ public final class Judgment {
     private static Room room(){return duel==null?Room.current():duel.room;}
     static boolean protectedArea(ServerLevel w,Vec3 p){try{return w.dimension()==Level.OVERWORLD&&room().shell.contains(p);}catch(RuntimeException e){return false;}}
     static boolean participant(UUID id){return duel!=null&&duel.member(id);}
+    static boolean odmLocked(ServerPlayer p){
+        return participant(p.getUUID()) && (transferring||duel.settling||duel.kingDefeated||duel.executingTimeout);
+    }
     public static boolean kingInDuel(UUID id){return duel!=null&&duel.king.equals(id);}
     static float[] outsideVitals(ServerPlayer k,UUID viewer){if(!kingInDuel(k.getUUID())||participant(viewer))return null;var r=JudgmentJournal.get(k.server).get(k.getUUID());return r==null?null:new float[]{r.hp(),r.maxHp()};}
     static boolean split(UUID a,UUID b){return duel!=null&&duel.member(a)!=duel.member(b);}
@@ -152,15 +155,20 @@ public final class Judgment {
     }
     static void abort(MinecraftServer s){Duel x=duel;if(x!=null){x.settling=true;executing=null;try{recoverAll(s,x);}finally{duel=null;s.overworld().getChunkSource().removeRegionTicket(TICKET,x.ticket,2,x.ticket);}}round=null;due=0;waitingForCandidate=false;lastOutside.clear();}
     private static void recoverAll(MinecraftServer s,Duel x){for(UUID id:List.of(x.king,x.hunter)){ServerPlayer p=s.getPlayerList().getPlayer(id);if(p!=null&&p.isAlive())try{JudgmentJournal.get(s).recover(p);}catch(RuntimeException e){LogUtils.getLogger().error("Judgment recovery deferred for {}",id,e);}}}
+    static Vec3 hall(){return new Vec3(ArenaBounds.HALL_SPAWN_X,ArenaBounds.HALL_SPAWN_Y,ArenaBounds.HALL_SPAWN_Z);}
     static boolean recoverLogin(ServerPlayer p){
-        if(participant(p.getUUID())){
-            if(BattleManager.isEliminated(p.getUUID()))return JudgmentJournal.get(p.server).recover(p);
+        if(participant(p.getUUID())&&!BattleManager.isEliminated(p.getUUID())){
             if(!duel.room.usable(p))teleport(p,p.server.overworld(),duel.king.equals(p.getUUID())?duel.room.king:duel.room.hunter,duel.king.equals(p.getUUID())?-90:90,0);
             if(kingInDuel(p.getUUID())&&p.getAttribute(Attributes.MAX_HEALTH).getModifier(HP_TOKEN)==null)p.getAttribute(Attributes.MAX_HEALTH).addPermanentModifier(new AttributeModifier(HP_TOKEN,"aurelia.judgment.max_health",100,AttributeModifier.Operation.ADDITION));
             p.sendSystemMessage(Component.literal("§6王权裁决仍在进行 · 剩余 "+Math.max(0,(duel.end-p.server.overworld().getGameTime()+19)/20)+" 秒"));return false;
         }
         boolean restored=JudgmentJournal.get(p.server).recover(p);
-        if(!restored)p.getAttribute(Attributes.MAX_HEALTH).removeModifier(HP_TOKEN);return restored;
+        if(!restored){
+            p.getAttribute(Attributes.MAX_HEALTH).removeModifier(HP_TOKEN);
+            // A stale/eliminated return is never a resurrection. Move a body stranded in the cell to the hall, not world spawn.
+            if(p.isAlive()&&protectedArea(p.serverLevel(),p.position()))teleport(p,p.server.overworld(),JudgmentJournal.safe(p.server.overworld(),p,hall()),p.getYRot(),p.getXRot());
+        }
+        return restored;
     }
     // Forge respawn fires while the newly constructed connection/player is still being positioned. Preserve the journal and let the live player tick recover safely.
     static boolean recoverRespawn(ServerPlayer p){
@@ -207,7 +215,7 @@ public final class Judgment {
         if(p.tickCount%20==0&&JudgmentJournal.get(p.server).pending(p))try{if(JudgmentJournal.get(p.server).recover(p))return;}catch(RuntimeException ex){LogUtils.getLogger().error("Judgment return retry failed for {}",p.getUUID(),ex);return;}
         if(protectedArea(p.serverLevel(),p.position())){
             var saved=lastOutside.get(p.getUUID());ServerLevel w=saved==null?p.server.overworld():p.server.getLevel(saved.dimension());if(w==null)w=p.server.overworld();
-            Vec3 pos=saved==null?Vec3.atBottomCenterOf(w.getSharedSpawnPos()):saved.pos();teleport(p,w,JudgmentJournal.safe(w,p,pos),p.getYRot(),p.getXRot());
+            Vec3 pos=saved==null?hall():saved.pos();teleport(p,w,JudgmentJournal.safe(w,p,pos),p.getYRot(),p.getXRot());
         }else if(p.tickCount%5==0)lastOutside.put(p.getUUID(),JudgmentJournal.Return.from(p,false));
     }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){lastOutside.remove(e.getEntity().getUUID());}

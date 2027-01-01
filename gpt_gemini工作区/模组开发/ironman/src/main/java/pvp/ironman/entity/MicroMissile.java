@@ -116,7 +116,7 @@ public class MicroMissile extends Projectile implements GeoEntity {
             }
             hitTarget.invulnerableTime = 0;
             boolean damaged = hitTarget.hurt(hitTarget.damageSources().thrown(this, shooter),
-                    SkillActions.MISSILE_DAMAGE);
+                    shooter instanceof ServerPlayer ? SkillActions.MISSILE_DAMAGE : 1.5F);
             if (damaged && shooter instanceof ServerPlayer sp) {
                 SkillActions.recordMissileHit(sp, hitTarget);
             }

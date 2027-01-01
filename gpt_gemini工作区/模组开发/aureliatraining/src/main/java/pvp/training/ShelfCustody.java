@@ -8,6 +8,11 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 public final class ShelfCustody {
+    public static boolean denyVirtualRefit(ServerPlayer p){
+        var a=p.getMainHandItem();
+        if(!Training.loan(a) && !(a.hasTag() && (a.getTag().contains(TrialShelf.SEAL)||a.getTag().getBoolean(TrialShelf.MARK))))return false;
+        return !TrialShelf.Guns.valid(Training.sessions.get(p.getUUID()),a);
+    }
     static boolean restricted(ItemStack a){
         if(!Training.loan(a))return false;
         if(a.getTag().getBoolean(TrialShelf.MARK))return true;

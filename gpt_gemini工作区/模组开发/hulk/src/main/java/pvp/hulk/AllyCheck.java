@@ -25,20 +25,24 @@ public final class AllyCheck {
         if (target.isSpectator() || target instanceof Player p && p.isCreative()) return true;
         if (caster.isAlliedTo(target) || target.isAlliedTo(caster)) return true;
 
+        if (sameTags(caster,target)) return true;
         if (target instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null) {
             UUID owner = ownable.getOwnerUUID();
             if (caster.getUUID().equals(owner)) return true;
             ServerPlayer ownerPlayer = caster.serverLevel().getServer().getPlayerList().getPlayer(owner);
-            if (ownerPlayer != null && (caster.isAlliedTo(ownerPlayer) || friendlyTeams(caster.getUUID(), owner))) {
+            if (ownerPlayer != null && (sameTags(caster,ownerPlayer) || caster.isAlliedTo(ownerPlayer) || friendlyTeams(caster.getUUID(), owner))) {
                 return true;
             }
         }
         if (target instanceof ServerPlayer foe) {
-            for (String tag : TEAM_TAGS) {
-                if (caster.getTags().contains(tag) && foe.getTags().contains(tag)) return true;
-            }
             return !Ftb.opponents(caster.getUUID(), foe.getUUID());
         }
+        return false;
+    }
+
+    private static boolean sameTags(ServerPlayer caster, LivingEntity target) {
+        for (String tag:TEAM_TAGS)
+            if (caster.getTags().contains(tag) && target.getTags().contains(tag)) return true;
         return false;
     }
 

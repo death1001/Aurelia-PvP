@@ -78,7 +78,7 @@ public final class Qinggong {
     }
     /** Enhanced ground jumps remain free and do not spend stamina here. */
     public static boolean canUseEnhancedJump(ServerPlayer p) {
-        return p != null && p.server.isSameThread() && !blocked(p);
+        return p != null && p.server.isSameThread() && !blocked(p) && !IronFlightLink.serverOwnsJump(p);
     }
     /** Existing transformed enhanced ground push: physically supported, free, and debounced. */
     public static boolean tryStartGroundJump(ServerPlayer p) {
@@ -172,7 +172,7 @@ public final class Qinggong {
     }
 
     static boolean blocked(Player p){
-        if(!p.isAlive() || p.isSpectator() || p.isPassenger() || p.getAbilities().flying ||
+        if(!p.isAlive() || p.isSpectator() || p.isCreative() || p.isPassenger() || p.getAbilities().flying ||
            p.isFallFlying() || p.isInWaterOrBubble() || p.isInLava() || p.onClimbable() ||
            p.isSleeping() || p.isAutoSpinAttack()) return true;
         var patch=EpicFightCapabilities.getEntityPatch(p,LivingEntityPatch.class);
@@ -181,8 +181,34 @@ public final class Qinggong {
         return s.movementLocked() || s.inaction() || s.attacking() || s.hurt() || s.knockDown();
     }
 
+    /** Spider-Man owns jump input while its dedicated transformation chestplate is worn.
+     * Its public enhanced-jump methods continue using the same shared budget. */
+    static boolean spiderExclusive(Player p) {
+        var chest=p.getItemBySlot(EquipmentSlot.CHEST);
+        var id=net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(chest.getItem());
+        return id!=null && id.getNamespace().equals("spiderman") && id.getPath().equals("chestplate");
+    }
+
+    static boolean ironSuit(Player p) {
+        var chest=p.getItemBySlot(EquipmentSlot.CHEST);
+        var id=net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(chest.getItem());
+        return id!=null && id.getNamespace().equals("ironman") && id.getPath().equals("chestplate");
+    }
+    private static final class IronFlightLink {
+        private static final java.lang.reflect.Method ACTIVE = lookup();
+        private static java.lang.reflect.Method lookup() {
+            if(!net.minecraftforge.fml.ModList.get().isLoaded("ironman"))return null;
+            try{return Class.forName("pvp.ironman.ability.IronManAbilities").getMethod("isTransformed",Player.class);}
+            catch(ReflectiveOperationException|LinkageError ex){return null;}
+        }
+        static boolean serverOwnsJump(ServerPlayer p) {
+            if(ACTIVE!=null)try{return Boolean.TRUE.equals(ACTIVE.invoke(null,p));}catch(ReflectiveOperationException|LinkageError ignored){}
+            return ironSuit(p);
+        }
+    }
+
     private void request(ServerPlayer p,float yaw){
-        if(p==null || !Float.isFinite(yaw) || p.onGround() || !hasBasicJump(p) || blocked(p)) return;
+        if(p==null || !Float.isFinite(yaw) || spiderExclusive(p) || p.onGround() || !hasBasicJump(p) || blocked(p)) return;
         boolean hasTagBasic = p.getTags().contains(BASIC);
         int maxJumps = KingLink.active(p) || (hasTagBasic && p.getTags().contains(THIRD)) ? 2 : 1;
         boolean plus = hasTagBasic && p.getTags().contains(BOOST);

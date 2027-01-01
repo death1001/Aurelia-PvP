@@ -8,7 +8,7 @@ import pvp.hulk.HulkMod;
 import java.util.Optional;
 
 public final class ModPackets {
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "3";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             HulkMod.rl("main"),
             () -> PROTOCOL,

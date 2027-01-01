@@ -21,6 +21,24 @@ abstract class WeaponSkillMixin {
 }
 
 @Pseudo
+@Mixin(targets = {"pvp.guandao.Magic","pvp.excalibur.Magic","pvp.eastaff.Magic"}, remap = false)
+abstract class ExtraWeaponCastMixin {
+    @Inject(method="cast", at=@At("HEAD"), cancellable=true, require=1)
+    private static void saiyanCast(ServerPlayer p, int slot, CallbackInfoReturnable<Boolean> cir) {
+        if (SaiyanManager.isWeaponLocked(p)) cir.setReturnValue(false);
+    }
+}
+
+@Pseudo
+@Mixin(targets={"pvp.lumenstaff.Spells","abyss.GazeSkills"}, remap=false)
+abstract class ExtraStaffCastMixin {
+    @Inject(method="cast", at=@At("HEAD"), cancellable=true, require=1)
+    private static void saiyanStaff(ServerPlayer p, int slot, CallbackInfo ci) {
+        if (SaiyanManager.isWeaponLocked(p)) ci.cancel();
+    }
+}
+
+@Pseudo
 @Mixin(targets = "com.alexweapon.skill.SkillExecutor", remap = false)
 abstract class AxeSkillMixin {
     @Inject(method = "tryCastSkill", at = @At("HEAD"), cancellable = true, require = 0)

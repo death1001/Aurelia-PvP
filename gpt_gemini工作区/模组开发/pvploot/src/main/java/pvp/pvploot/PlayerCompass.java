@@ -16,8 +16,7 @@ public final class PlayerCompass extends Item {
     static final String TARGET="pvploot_target", UNTIL="pvploot_until", CD="pvploot_cd";
     public PlayerCompass(){super(new Properties().stacksTo(1).rarity(Rarity.RARE));}
     public void appendHoverText(ItemStack stack, Level level,List<Component> lines,TooltipFlag flags){
-        lines.add(Component.literal("§c右键 · 全图锁定最近敌人 10 秒（超远距离穿墙可见） §7| 冷却 60 秒"));
-        lines.add(Component.literal("§b同维度队友始终可见，无需手持"));
+        lines.add(Component.translatable("tooltip.pvploot.legacy"));
     }
     static boolean ally(ServerPlayer a,ServerPlayer b){
         int ta=0,tb=0;
@@ -35,23 +34,15 @@ public final class PlayerCompass extends Item {
         var obj=board.getObjective("alba");
         return obj==null || !board.hasPlayerScore("#state",obj) || board.getOrCreatePlayerScore("#state",obj).getScore()==2;
     }
-    public InteractionResultHolder<ItemStack> use(Level level,Player player,InteractionHand hand){
-        var stack=player.getItemInHand(hand);
-        if(player instanceof ServerPlayer a){
-            var data=a.getPersistentData();long now=level.getGameTime();
-            if(!enabled(a))a.displayClientMessage(Component.literal("§e启程后才可侦察"),true);
-            else if(data.getLong(CD)>now)a.displayClientMessage(Component.literal("§7冷却剩余 "+((data.getLong(CD)-now+19)/20)+" 秒"),true);
-            else {
-                var target=a.serverLevel().players().stream().filter(b->valid(a,b)&&!ally(a,b)).min(Comparator.comparingDouble(b->a.distanceToSqr(b))).orElse(null);
-                if(target==null)a.displayClientMessage(Component.literal("§7当前维度没有可锁定的敌人"),true);
-                else {
-                    data.putUUID(TARGET,target.getUUID());data.putLong(UNTIL,now+200);data.putLong(CD,now+1200);
-                    a.getCooldowns().addCooldown(this,1200);
-                    update(a);
-                }
-            }
-        }
-        return InteractionResultHolder.sidedSuccess(stack,level.isClientSide);
+    // Legacy registry object: readable in old saves, no independent action or cooldown.
+    static String locate(ServerPlayer a,long now){
+        var data=a.getPersistentData();
+        if(data.getLong(CD)>now)return "索敌冷却中";
+        var target=a.serverLevel().players().stream().filter(b->valid(a,b)&&!ally(a,b))
+            .min(Comparator.comparingDouble(b->a.distanceToSqr(b))).orElse(null);
+        if(target==null)return "当前维度没有敌人";
+        data.putUUID(TARGET,target.getUUID()); data.putLong(UNTIL,now+200); data.putLong(CD,now+1200);
+        update(a);return "已锁定 "+target.getScoreboardName()+" · 10秒";
     }
     public record Mark(int id,double x,double y,double z,boolean friend){}
     public record Radar(List<Mark> marks){
@@ -89,7 +80,7 @@ public final class PlayerCompass extends Item {
     @SubscribeEvent public static void clonePlayer(net.minecraftforge.event.entity.player.PlayerEvent.Clone e){
         var old=e.getOriginal().getPersistentData();
         var data=e.getEntity().getPersistentData();
-        data.putLong(CD,old.getLong(CD));
+        data.putLong(CD,old.getLong(CD)); data.putLong(ReconAction.CHEST_CD,old.getLong(ReconAction.CHEST_CD));
         data.putBoolean("pvploot_pending",old.getBoolean("pvploot_pending"));
         for(String tag:e.getOriginal().getTags())if(tag.matches("al_t[1-4]"))e.getEntity().addTag(tag);
     }

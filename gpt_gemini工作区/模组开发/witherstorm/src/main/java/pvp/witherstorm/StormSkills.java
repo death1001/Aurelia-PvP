@@ -37,7 +37,24 @@ final class StormSkills {
     private int charges=MAX;
     // Keep V/R deadlines on the player across manual toggles.
     private static final String V="witherstorm_field_until", R="witherstorm_rays_until";
-    StormSkills(ServerPlayer p) { player=p; level=p.serverLevel(); }
+    private static final String STOCK="witherstorm_bomb_charges", REFILL="witherstorm_bomb_refill", NEXT="witherstorm_bomb_gap";
+    StormSkills(ServerPlayer p) {
+        player=p; level=p.serverLevel();
+        var n=p.getPersistentData();
+        if (n.contains(STOCK)) {
+            charges=Math.max(0,Math.min(MAX,n.getInt(STOCK)));
+            refill=n.getLong(REFILL); next=n.getLong(NEXT);
+            while(charges<MAX && now()>=refill){charges++;refill+=RECHARGE;}
+        }
+    }
+    static void resetCooldowns(ServerPlayer p) {
+        var n=p.getPersistentData();
+        for(String key:List.of(V,R,STOCK,REFILL,NEXT))n.remove(key);
+    }
+    private void persist() {
+        var n=player.getPersistentData();
+        n.putInt(STOCK, charges); n.putLong(REFILL,refill); n.putLong(NEXT,next);
+    }
     private long now() { return level.getGameTime(); }
     private int left(long deadline) { return (int)Math.max(0,deadline-now()); }
     private int cd(String key) { return left(player.getPersistentData().getLong(key)); }
@@ -70,6 +87,7 @@ final class StormSkills {
                 bombs.add(b);
                 if (charges--==MAX) refill=t+RECHARGE;
                 next=t+GAP;
+                persist();
                 sound(p.position(),SoundEvents.WITHER_SHOOT,1.5f);
             }
             case 2 -> {
@@ -89,6 +107,7 @@ final class StormSkills {
         if (charges<MAX && t>=refill) {
             charges++;
             refill+=RECHARGE;
+            persist();
             sync();
         }
         if (end>0 && t==end) {

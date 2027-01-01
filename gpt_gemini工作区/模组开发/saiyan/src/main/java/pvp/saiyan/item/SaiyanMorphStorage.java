@@ -128,6 +128,10 @@ public final class SaiyanMorphStorage {
 
     /** 锁定玩家装备并托管原护甲，返回锁定槽位与会话 Token。 */
     public static int lockAndStash(ServerPlayer p, UUID token, int preferredSlot) {
+        return lockAndStash(p,token,preferredSlot,false);
+    }
+
+    public static int lockAndStash(ServerPlayer p, UUID token, int preferredSlot, boolean fromOffhand) {
         Inventory inv = p.getInventory();
         int lockedSlot = Math.max(0, Math.min(8, preferredSlot));
         inv.selected = lockedSlot;
@@ -135,7 +139,7 @@ public final class SaiyanMorphStorage {
         ItemStack curMain = inv.items.get(lockedSlot);
         boolean replacedMain = !(curMain.getItem() instanceof SaiyanMorpherItem);
         ItemStack stashedMain = replacedMain ? curMain.copy() : ItemStack.EMPTY;
-        ItemStack oldOff = ItemStack.EMPTY; // 兼容旧会话的副手归还
+        ItemStack oldOff = fromOffhand ? p.getOffhandItem().copy() : ItemStack.EMPTY;
         ItemStack[] oldArmor = new ItemStack[4];
         for (int i = 0; i < 4; i++) {
             ItemStack cur = p.getItemBySlot(ARMOR_SLOTS[i]);
@@ -145,6 +149,7 @@ public final class SaiyanMorphStorage {
         StashedGear stash = new StashedGear(lockedSlot, replacedMain, stashedMain, oldOff, oldArmor);
         STASHES.put(p.getUUID(), stash);
         p.getPersistentData().put(NBT_STASH, stash.toTag());
+        if (fromOffhand) inv.offhand.set(0,ItemStack.EMPTY);
 
         // 锁定主手槽内的赛亚人变身器（若原本未手持则放入临时绑定变身器，解除时回收）
         if (replacedMain) {
@@ -173,6 +178,11 @@ public final class SaiyanMorphStorage {
     /** 校验绑定护甲与会话是否有效。 */
     public static boolean validArmor(ServerPlayer p, UUID token) {
         if (token == null || !p.isAlive() || p.isSpectator()) return false;
+        StashedGear stash = STASHES.get(p.getUUID());
+        if (stash == null) return false;
+        ItemStack device = p.getInventory().getItem(stash.lockedSlot);
+        if (!morpherLocked(device) || device.getCount()!=1 || device.getTag()==null || !device.getTag().hasUUID(TOKEN)
+            || !token.equals(device.getTag().getUUID(TOKEN))) return false;
         for (EquipmentSlot slot : ARMOR_SLOTS) {
             ItemStack s = p.getItemBySlot(slot);
             if (s.getItem() != pieceFor(slot) || !s.hasTag() || !s.getTag().getBoolean(BOUND)
@@ -332,7 +342,14 @@ public final class SaiyanMorphStorage {
         if (locked(event.getEntity().getItem())) {
             event.setCanceled(true);
             if (event.getPlayer() instanceof ServerPlayer sp) {
-                sp.inventoryMenu.broadcastChanges();
+                var d = SaiyanManager.getDataIfPresent(sp.getUUID());
+                var s = event.getEntity().getItem();
+                if (d != null && d.lockedSlot >= 0 && d.lockedSlot < 9 && morpherLocked(s) && s.hasTag()
+                        && s.getTag().hasUUID(TOKEN) && s.getTag().getUUID(TOKEN).equals(d.sessionToken)
+                        && sp.getInventory().getItem(d.lockedSlot).isEmpty()) {
+                    sp.getInventory().setItem(d.lockedSlot,s.copy());
+                }
+                sp.inventoryMenu.sendAllDataToRemote();
             }
         }
     }

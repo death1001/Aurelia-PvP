@@ -206,6 +206,33 @@ public final class TrialChecks {
         h.succeed();
     }
     @GameTest(template="eclipsekit")
+    public static void endPortalClone(GameTestHelper h) {
+        var old=actor(h);
+        var inventory=old.getInventory().save(new ListTag());
+        float normal=old.getMaxHealth();
+        check(Transformation.begin(old,null,false)==null,"trial equip");
+        old.setHealth(old.getMaxHealth()/2);
+        var replacement=new FakePlayer(h.getLevel(),old.getGameProfile());
+        replacement.setPos(old.position());
+        replacement.getInventory().replaceWith(old.getInventory());
+        var guard=new Guards();
+        guard.clone(new PlayerEvent.Clone(replacement,old,false));
+        check(!Transformation.pending(old)&&Transformation.pending(replacement),"single transaction owner after clone");
+        guard.respawn(new PlayerEvent.PlayerRespawnEvent(replacement,true));
+        check(!Transformation.pending(replacement) && replacement.getMaxHealth()==normal,"vitality cleared");
+        check(Math.abs(replacement.getHealth()-normal/2)<.01,"injury ratio preserved");
+        check(inventory.equals(replacement.getInventory().save(new ListTag())),"inventory, offhand and armor returned once");
+        var after=replacement.getInventory().save(new ListTag());
+        guard.dimension(new PlayerEvent.PlayerChangedDimensionEvent(replacement,net.minecraft.world.level.Level.END,net.minecraft.world.level.Level.OVERWORLD));
+        check(after.equals(replacement.getInventory().save(new ListTag())),"dimension event did not replay");
+        check(Transformation.begin(replacement,null,false)==null,"second trial");
+        var deadCopy=new FakePlayer(h.getLevel(),old.getGameProfile());
+        guard.clone(new PlayerEvent.Clone(deadCopy,replacement,true));
+        check(!Transformation.pending(deadCopy),"no resurrection replay on death");
+        Transformation.end(replacement);
+        h.succeed();
+    }
+    @GameTest(template="eclipsekit")
     public static void authority(GameTestHelper h) {
         for (var hand:InteractionHand.values()) {
             var p=actor(h);

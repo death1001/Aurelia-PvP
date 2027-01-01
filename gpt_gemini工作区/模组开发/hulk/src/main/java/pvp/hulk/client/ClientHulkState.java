@@ -36,6 +36,24 @@ public final class ClientHulkState {
     }
 
     private static final Map<UUID, Entry> STATES = new HashMap<>();
+    private static boolean holding,previousV;
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+    public static void input(TickEvent.ClientTickEvent e) {
+        if(e.phase!=TickEvent.Phase.START)return;
+        var mc=Minecraft.getInstance();
+        if(mc.player==null || !isTransformed(mc.player.getUUID())){holding=previousV=false;return;}
+        var v=pvp.classskills.ClassSkillsClient.KEY_SLOT_1;
+        var b=pvp.classskills.ClassSkillsClient.KEY_SLOT_2;
+        boolean active=mc.screen==null && mc.isWindowActive() && !mc.isPaused();
+        boolean dive=active && !mc.player.onGround() && v.isDown() && !previousV;
+        previousV=v.isDown();
+        if(dive)
+            ModPackets.CHANNEL.sendToServer(new HulkActionSyncPacket(HulkActionSyncPacket.DIVE));
+        boolean down=active && b.isDown();
+        if(down || holding) ModPackets.CHANNEL.sendToServer(new HulkActionSyncPacket(
+            !active?HulkActionSyncPacket.CANCEL:down?HulkActionSyncPacket.HOLD:HulkActionSyncPacket.RELEASE));
+        holding=down;
+    }
     private static boolean lastLocalSwinging = false;
 
     private ClientHulkState() {}
@@ -55,6 +73,7 @@ public final class ClientHulkState {
 
         if (!msg.transformed()) {
             STATES.remove(msg.playerId());
+            if(mc.player!=null && mc.player.getUUID().equals(msg.playerId())) HulkVfxClient.resetFury();
             refreshPlayerDimensions(mc, msg.playerId());
             return;
         }
@@ -67,6 +86,9 @@ public final class ClientHulkState {
             e.action = msg.action();
             e.actionEndTick = now + msg.actionDurationTicks();
             e.actionSeq = msg.actionSeq();
+        }
+        if (msg.action()==HulkStatePacket.ACTION_NONE && msg.actionSeq()!=e.actionSeq) {
+            e.action=HulkStatePacket.ACTION_NONE; e.actionEndTick=now; e.actionSeq=msg.actionSeq();
         }
         if (!wasTransformed) {
             refreshPlayerDimensions(mc, msg.playerId());

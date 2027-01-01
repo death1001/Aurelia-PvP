@@ -88,6 +88,9 @@ public final class TaotieMod {
         ENTITIES.register(modBus);
         TaotieSounds.SOUNDS.register(modBus);
         modBus.addListener(this::addCreative);
+        modBus.addListener((net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent e)->{
+            net.minecraftforge.fml.InterModComms.sendTo("aureliadodge","afterstep_accepted_v1",()->(java.util.function.Consumer<net.minecraft.server.level.ServerPlayer>) pvp.taotie.TaotieManager::interruptForDodge);
+        });
         TaotieNet.init();
     }
 

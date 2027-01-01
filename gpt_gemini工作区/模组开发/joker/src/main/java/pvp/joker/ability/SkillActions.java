@@ -24,14 +24,7 @@ public final class SkillActions {
         int cd = SkillCooldowns.ticksFor(action);
         if (cd == 0) return; // 未知动作直接忽略
 
-        long now = p.level().getGameTime();
-        long left = SkillCooldowns.remaining(p, action, now);
-        if (left > 0) {
-            p.displayClientMessage(Component.literal(
-                    "§c技能冷却中：" + ((left + 19) / 20) + " 秒"), true);
-            sendCooldown(p, action, (int) left);
-            return;
-        }
+        // castSlot is the sole authoritative cooldown ledger.
 
         switch (action) {
             case "dance" -> doDance(p);                                  // Z：跳+转圈舞+50%免伤
@@ -39,7 +32,7 @@ public final class SkillActions {
             case "domain" -> DomainManager.activate(p);                  // C：领域
             default -> { }
         }
-        SkillCooldowns.use(p, action, now);
+
         sendCooldown(p, action, cd);
     }
 

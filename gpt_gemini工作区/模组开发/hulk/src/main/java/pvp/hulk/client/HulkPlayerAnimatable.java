@@ -15,10 +15,10 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  *  - 站立 → idle
  *  - 行走 → walk
  *  - 冲刺奔跑 → run
- *  - 跳跃 / 超级跳跃 → jump
+ *  - 跳跃 / 裂地飞跃 → jump
  *  - 基础攻击 → attack
- *  - 狂暴重击 → smash（并使 idle/walk/run/attack 动作速度提升 50%）
- *  - 浩克怒吼 → roar（展开 3D 声波环骨骼）
+ *  - 粉碎重拳 → smash（并使 移动 / 普攻分别加速 15% / 25%）
+ *  - 伽马咆哮 → roar（展开 3D 声波环骨骼）
  */
 public final class HulkPlayerAnimatable implements GeoAnimatable {
 
@@ -97,7 +97,8 @@ public final class HulkPlayerAnimatable implements GeoAnimatable {
                     case HulkStatePacket.ACTION_ROAR       -> state.setAndContinue(ANIM_ROAR);
                     case HulkStatePacket.ACTION_SMASH      -> state.setAndContinue(ANIM_SMASH);
                     case HulkStatePacket.ACTION_SUPER_JUMP -> state.setAndContinue(ANIM_JUMP);
-                    case HulkStatePacket.ACTION_ATTACK     -> state.setAndContinue(ANIM_ATTACK);
+                    case 24 -> state.setAndContinue(ANIM_SMASH);
+                    case 21,22,23,HulkStatePacket.ACTION_ATTACK -> state.setAndContinue(ANIM_ATTACK);
                     default -> state.setAndContinue(ANIM_IDLE);
                 };
             }
@@ -125,11 +126,11 @@ public final class HulkPlayerAnimatable implements GeoAnimatable {
             return state.setAndContinue(ANIM_IDLE);
         });
 
-        // 狂暴重击 Buff：idle / walk / run / attack 动作速度提升 50%（1.5x）
+        // 粉碎重拳 Buff：移动 / 普攻分别加速 15% / 25%
         controller.setAnimationSpeedHandler(anim -> {
             if (!anim.isEnragedNow()) return 1.0D;
             int act = anim.currentEffectiveAction;
-            return (act == HulkStatePacket.ACTION_NONE || act == HulkStatePacket.ACTION_ATTACK) ? 1.5D : 1.0D;
+            return (act == HulkStatePacket.ACTION_ATTACK || act>=21 && act<=23) ? 1.25D : act == HulkStatePacket.ACTION_NONE ? 1.15D : 1.0D;
         });
 
         registrar.add(controller);

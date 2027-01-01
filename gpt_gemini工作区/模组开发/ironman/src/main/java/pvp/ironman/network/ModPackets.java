@@ -7,7 +7,7 @@ import pvp.ironman.IronManMod;
 
 /** 客户端 <-> 服务端网络包注册：双击跳跃飞行请求 + 变身状态同步 + 技能 VFX 同步。 */
 public final class ModPackets {
-    private static final String PROTOCOL = "6";
+    private static final String PROTOCOL = "7";
     public static SimpleChannel CHANNEL;
 
     private ModPackets() {}
@@ -38,5 +38,7 @@ public final class ModPackets {
                 .encoder(IronManVfxPacket::encode)
                 .decoder(IronManVfxPacket::decode)
                 .consumerMainThread(IronManVfxPacket::handle).add();
+        CHANNEL.messageBuilder(ReactorPacket.class,id++,net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT)
+              .encoder(ReactorPacket::encode).decoder(ReactorPacket::decode).consumerMainThread(ReactorPacket::handle).add();
     }
 }

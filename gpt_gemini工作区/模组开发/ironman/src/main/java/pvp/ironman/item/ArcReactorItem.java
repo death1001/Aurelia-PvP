@@ -33,11 +33,11 @@ public class ArcReactorItem extends Item {
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.literal("§6右键使用：§f变身 / 解除钢铁侠（原护甲自动收入背包）"));
         tooltip.add(Component.literal("§e职业技能替换（V / B / R）："));
-        tooltip.add(Component.literal("  §b[V] 火力全开 §7(10s CD) §f— 向前连续发射 20 道蓝色激光"));
-        tooltip.add(Component.literal("  §b[B] 旋转激光 §7(15s CD) §f— 双臂垂直旋转 180°，10 格激光圆盘"));
-        tooltip.add(Component.literal("  §b[R] 导弹齐射 §7(30s CD) §f— 24 枚横置微型导弹，短距追踪"));
-        tooltip.add(Component.literal("§b双击跳跃 §f喷气飞行 5 秒（落地前不可再次起飞）"));
-        tooltip.add(Component.literal("§b空手右键 §f发射蓝色激光（3s CD）"));
+        tooltip.add(Component.literal("  §b[V] 火力全开 §7(10s CD) §f— 向前连续发射 8 道重脉冲，消耗 18 能量"));
+        tooltip.add(Component.literal("  §b[B] 旋转激光 §7(15s CD) §f— 近身环切 3 秒，消耗 24 能量"));
+        tooltip.add(Component.literal("  §b[R] 导弹齐射 §7(30s CD) §f— 齐射，单目标最多 6 次，消耗 34 能量"));
+        tooltip.add(Component.literal("§b双击跳跃 §f方向键推进 · 空格爬升，潜行下降 · 最长 5 秒"));
+        tooltip.add(Component.literal("§b空手右键 §f掌心脉冲 8 点（3s CD）· 着地后恢复反应堆"));
     }
 
     @Override

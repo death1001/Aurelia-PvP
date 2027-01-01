@@ -170,8 +170,11 @@ public final class SaiyanManager {
 
         // 1. 普通形态 -> 基础赛亚人（前摇 20 tick）
         if (!d.isTransformed()) {
+            if (!ClassSkillsAPI.canActivateForm(sp, "saiyan")) return;
             UUID token = UUID.randomUUID();
-            int slot = SaiyanMorphStorage.lockAndStash(sp, token, sp.getInventory().selected);
+            ItemStack source = sp.getItemInHand(hand);
+            if (!(source.getItem() instanceof SaiyanMorpherItem) || source.getCount() != 1 || SaiyanMorphStorage.locked(source)) return;
+            int slot = SaiyanMorphStorage.lockAndStash(sp, token, sp.getInventory().selected, hand == InteractionHand.OFF_HAND);
             d.sessionToken = token;
             d.lockedSlot = slot;
             d.pendingTargetForm = SaiyanForm.BASE;
@@ -268,6 +271,7 @@ public final class SaiyanManager {
         SaiyanPlayerData d = getData(sp);
         long now = sp.level().getGameTime();
         if (!d.isTransformed()) {
+            if (!ClassSkillsAPI.canActivateForm(sp, "saiyan")) return;
             UUID token = UUID.randomUUID();
             int slot = SaiyanMorphStorage.lockAndStash(sp, token, sp.getInventory().selected);
             d.sessionToken = token;

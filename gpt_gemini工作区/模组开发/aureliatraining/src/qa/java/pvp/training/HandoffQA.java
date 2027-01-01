@@ -69,6 +69,27 @@ public final class HandoffQA {
             case 95->{
                 check(!p.getTags().contains("al_t1"),"team leave");
                 check(g!=null && Training.allowed(p),"real welcome to training");
+                var h=top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(p).resolve().orElseThrow().getCurios().get("odm_gear");
+                check(h!=null && h.getStacks().getSlots()==1,"training movement slot");
+                var sl=h.getStacks();var initial=sl.getStackInSlot(0).copy();int bag=count(p,"arcanegrapple:grapple");
+                try{
+                    sl.setStackInSlot(0,ItemStack.EMPTY);
+                    check(g.armory.equipMovement()&&g.armory.equipMovement(),"repeat trial equip succeeds");
+                    var trial=sl.getStackInSlot(0);
+                    check(trial.getCount()==1&&Training.loan(trial)&&p.getUUID().equals(trial.getTag().getUUID(Training.LOAN)),"one owner tagged trial");
+                    check(count(p,"arcanegrapple:grapple")==bag,"trial occupies no inventory slot");
+                    Armory.clearJewels(p,false);
+                    check(Training.loan(sl.getStackInSlot(0)),"normal jewel presets preserve ODM");
+                    Training.reclaim(p,true);
+                    check(sl.getStackInSlot(0).isEmpty(),"trial reclaimed from dedicated slot");
+                    var real=new ItemStack(Armory.item("arcanegrapple:grapple"));
+                    real.getOrCreateTag().putString("odmQaSentinel","retain exact original");
+                    sl.setStackInSlot(0,real);
+                    check(g.armory.equipMovement(),"may use already equipped original");
+                    Training.reclaim(p,true);
+                    check(ItemStack.matches(real,sl.getStackInSlot(0))&&!Training.loan(sl.getStackInSlot(0)),"real equipment and NBT preserved");
+                    int oldMode=g.games.mode;try{g.games.mode=0;check(!Training.odmAllowed(p),"no skipping ordinary parkour");g.games.mode=2;check(Training.odmAllowed(p),"double hook course enabled");}finally{g.games.mode=oldMode;}
+                }finally{sl.setStackInSlot(0,initial);}
                 Training.request(p,11);
             }
             case 135->{
@@ -135,8 +156,12 @@ public final class HandoffQA {
             }
             case 490->{
                 check(Bridge.score(srv,"#state")==2 && !Training.inside(p)&&g==null,"real launch");
-                check(count(p,"arcanegrapple:grapple")==1,"official grapple");
-                check(count(p,"pvploot:treasure_compass")==1 && count(p,"pvploot:player_compass")==1,"official compasses");
+                var handler=top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(p).resolve().orElseThrow().getCurios().get("odm_gear");
+                check(handler!=null && handler.getStacks().getSlots()==1,"dedicated ODM slot exists");
+                var gear=handler.getStacks().getStackInSlot(0);
+                check(gear.is(Armory.item("arcanegrapple:grapple")) && !Training.loan(gear) && gear.getCount()==1,"official dual hook equipped");
+                check(count(p,"arcanegrapple:grapple")==0,"zero starter hotbar / inventory hooks");
+                check(count(p,"pvploot:treasure_compass")==1 && count(p,"pvploot:player_compass")==0,"single recon compass; no legacy player compass");
                 check(b.countItem(Items.NETHER_STAR)==0&&b.countItem(Items.IRON_INGOT)==0,"battle inventory reset");
             }
             case 545->cmd.performPrefixedCommand(src,"pvpbattle end force");

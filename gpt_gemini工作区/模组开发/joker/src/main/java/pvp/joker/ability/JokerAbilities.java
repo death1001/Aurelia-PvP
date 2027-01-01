@@ -84,6 +84,14 @@ public final class JokerAbilities {
         return SESSIONS.get(p.getUUID());
     }
 
+    public static void resetCooldowns(ServerPlayer p) {
+        p.getPersistentData().remove(CD_DANCE);
+        p.getPersistentData().remove(CD_CARD);
+        p.getPersistentData().remove(CD_DOMAIN);
+        SkillCooldowns.clear(p);
+        if (isTransformed(p)) syncClassSkills(p);
+    }
+
     public static void syncClassSkills(ServerPlayer p) {
         long now = p.serverLevel().getGameTime();
         int remDance = (int) Math.max(0, p.getPersistentData().getLong(CD_DANCE) - now);
@@ -126,6 +134,7 @@ public final class JokerAbilities {
     /** 兼容旧调用（如 GameTest / LifecycleCleanup）。 */
     public static void setTransformed(ServerPlayer p, boolean on) {
         if (on) {
+            if (isTransformed(p) || !ClassSkillsAPI.canActivateForm(p,"joker")) return;
             UUID token = UUID.randomUUID();
             SESSIONS.put(p.getUUID(), token);
             JokerArmor.equipFull(p);

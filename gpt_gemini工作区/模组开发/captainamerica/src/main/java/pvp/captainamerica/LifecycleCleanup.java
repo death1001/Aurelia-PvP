@@ -38,10 +38,15 @@ public final class LifecycleCleanup {
         for (CaptainAmericaEntity e : shadows) e.discard();
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
         LivingEntity e = event.getEntity();
-        if (e instanceof ServerPlayer sp) cleanup(sp);
+        if (e instanceof ServerPlayer sp) {
+            // A later death listener may save this player; do not mutate inventory in the event.
+            sp.server.tell(new net.minecraft.server.TickTask(sp.server.getTickCount(), () -> {
+                if (!event.isCanceled() && sp.isDeadOrDying() && !sp.isRemoved()) cleanup(sp);
+            }));
+        }
     }
 
     @SubscribeEvent

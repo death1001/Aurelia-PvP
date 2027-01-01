@@ -62,9 +62,15 @@ public final class HalberdKeys {
         }
         return slots[n];
     }
+    // Only when a mapping is entirely absent. An installed mapping explicitly unbound by the player stays unbound.
+    static final int[] DEFAULTS={GLFW.GLFW_KEY_Z,GLFW.GLFW_KEY_X,GLFW.GLFW_KEY_C,GLFW.GLFW_KEY_B,GLFW.GLFW_KEY_V,GLFW.GLFW_KEY_R};
+    static boolean matchesSlot(int n,InputConstants.Key pressed){
+        var mapped=slot(n);return mapped!=null?same(mapped,pressed):InputConstants.Type.KEYSYM.getOrCreate(DEFAULTS[n]).equals(pressed);
+    }
     static String label(int n){
         KeyMapping key=slot(n);
-        return key==null||key.isUnbound()?"–":key.getTranslatedKeyMessage().getString();
+        return key==null?InputConstants.Type.KEYSYM.getOrCreate(DEFAULTS[n]).getDisplayName().getString():
+            key.isUnbound()?"–":key.getTranslatedKeyMessage().getString();
     }
     static boolean same(KeyMapping m, InputConstants.Key k){
         return m!=null&&!m.isUnbound()&&m.getKey().equals(k)&&m.getKeyModifier().isActive(m.getKeyConflictContext());
@@ -72,7 +78,13 @@ public final class HalberdKeys {
     static boolean handle(InputConstants.Key key,int action){
         var s=current();if(s==null||action==GLFW.GLFW_REPEAT)return false;
         var o=Minecraft.getInstance().options;
-        if(action==GLFW.GLFW_PRESS)for(int i=0;i<slots.length;i++)if(same(slot(i),key)){if(!s.session().equals(session)){session=s.session();serial=0;attack=use=false;}KingSync.receipt=new KingSync.Receipt(session,++serial,3+i,KingSync.Result.PRESS);KingSync.request(session,serial,3+i);return true;}
+        // A real rebound slot wins a collision with an optional module's fallback default.
+        if(action==GLFW.GLFW_PRESS)for(int pass=0;pass<2;pass++)for(int i=0;i<slots.length;i++)
+            if((slot(i)==null)==(pass==1)&&matchesSlot(i,key)){
+                if(!s.session().equals(session)){session=s.session();serial=0;attack=use=false;}
+                KingSync.receipt=new KingSync.Receipt(session,++serial,3+i,KingSync.Result.PRESS);
+                KingSync.request(session,serial,3+i);return true;
+            }
         if(same(o.keyAttack,key)){if(nativeClick(s))return false;edge(s,true,action==GLFW.GLFW_PRESS);return true;}
         if(same(o.keyUse,key)){edge(s,false,action==GLFW.GLFW_PRESS);return true;}
         return false;

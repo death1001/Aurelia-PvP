@@ -20,6 +20,9 @@ public final class Rewards {
             }
         }
     }
+    static void transfer(ServerPlayer old,ServerPlayer copy) {
+        var saved=known.remove(old);if(saved!=null)known.put(copy,saved);
+    }
     static void suspend(ServerPlayer p) {
         known.getOrDefault(p,Map.of()).forEach((a,list)-> {
             var instance=p.getAttribute(a);

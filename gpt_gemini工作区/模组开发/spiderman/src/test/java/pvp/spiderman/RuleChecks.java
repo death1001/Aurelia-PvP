@@ -177,17 +177,18 @@ public final class RuleChecks {
                 "cooldown sync packet + client cache exist");
 
         // ---- Z/X 蛛丝两种模式 ----
+        String combat = src("ability/WebCombat.java");
         check(web.contains("MODE_SLOW = 0") && web.contains("MODE_PULL = 1")
-                && web.contains("target.hurtMarked = true"), "web slow/pull modes implemented");
+                && web.contains("WebCombat.hit") && combat.contains("moving.hurtMarked=true"), "web slow/pull modes implemented");
 
         // ---- C 领域与辣条机制 ----
         String domain = src("domain/DomainManager.java");
         check(domain != null && domain.contains("DURATION_TICKS = 30 * 20"), "domain lasts 30s");
-        check(domain.contains("LATIAO_GIVEN = 16"), "16 latiao given inside domain");
+        check(domain.contains("LATIAO_GIVEN = 16"), "16 virtual latiao portions inside domain");
         check(domain.contains("EFFECT_TICKS = 3 * 20"), "latiao effect lasts 3s");
-        check(domain.contains("你必须吃掉这些辣条,不然mj会配了你"), "exact screen hint present");
+        check(domain.contains("按住潜行约1秒吃一份辣条") && domain.contains("虚拟口粮，不占背包"), "exact screen hint present");
         check(domain.contains("indirectMagic(caster, caster), 2.0F"), "standard magic damage (1 heart/s) aligned with PvP events");
-        check(!domain.contains("event.setCanceled(true)") && domain.contains("hasEffect(SpidermanMod.LATIAO_EFFECT.get())) continue"),
+        check(!domain.contains("event.setCanceled(true)") && domain.contains("protection(ACTIVE.get(caster.getUUID()),e)>0") && domain.contains("getEffect(SpidermanMod.LATIAO_EFFECT.get())"),
                 "latiao effect grants domain-only immunity without blocking other players");
         String clientDomain = src("client/ClientDomainHandler.java");
         check(domain.contains("DomainSyncPacket") && clientDomain != null && clientDomain.contains("domes.put(id")
@@ -197,14 +198,14 @@ public final class RuleChecks {
                 "no grapple movement or packet");
         for (String icon : new String[]{"skill_z", "skill_x", "skill_c"})
             check(abilities.contains("spiderman:textures/gui/" + icon + ".png"), "override uses " + icon);
-        check(web.contains("FxPacket.PULL") && web.contains("FxPacket.SLOW"), "distinct hit cues");
+        check(combat.contains("FxPacket.PULL") && combat.contains("FxPacket.MARK") && combat.contains("FxPacket.DASH"), "distinct hit cues");
 
         // ---- 领域：施法者不受效果 / 范围扩大 / 不伤己方随从 ----
-        check(domain.contains("RADIUS = 12.0D"), "domain radius enlarged to 12");
-        check(domain.contains("p.getUUID().equals(d.owner)) continue"), "caster gets no latiao/hint in domain");
-        check(domain.contains("e.getUUID().equals(caster.getUUID())) continue"), "caster takes no domain damage");
-        check(domain.contains("AllyCheck.isFriendly(caster, e)"), "domain skips friendly teammates and pets");
-        check(domain.contains("OwnableEntity"), "domain skips own tamed pets");
+        check(domain.contains("RADIUS = 18.0D"), "domain radius enlarged to 18");
+        check(domain.contains("!WebCombat.enemy(owner,p)") && combat.contains("AllyCheck.isFriendly(p,e)"), "caster gets no latiao/hint in domain");
+        check(domain.contains("!WebCombat.enemy(caster,e)") && combat.contains("AllyCheck.isFriendly(p,e)"), "caster takes no domain damage");
+        check(combat.contains("AllyCheck.isFriendly(p,e)"), "domain skips friendly teammates and pets");
+        check(src("AllyCheck.java").contains("OwnableEntity"), "domain skips own tamed pets");
         String latiao = src("item/LatiaoItem.java");
         check(latiao != null && latiao.contains("UseAnim.EAT") && latiao.contains("LATIAO_EFFECT"),
                 "latiao is edible and grants latiao effect");

@@ -31,6 +31,7 @@ public final class CapVfxPacket {
     public static final byte SHIELD_CATCH = 12;   // entityId=接盾玩家, a=位置
     public static final byte CLEAR_OWNER = 13;    // 清理该玩家全部持续特效
 
+    public static final byte RESONANCE=14, OVERLOAD=15;
     public static final UUID EMPTY_UUID = new UUID(0L, 0L);
 
     public final UUID owner;

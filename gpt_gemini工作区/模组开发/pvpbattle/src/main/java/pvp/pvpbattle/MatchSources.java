@@ -38,6 +38,7 @@ public final class MatchSources {
         new Transform("captainamerica","1.0.0","pvp.captainamerica.ability.CaptainAmericaAbilities","captainamerica:morpher"),
         new Transform("joker","1.1.1","pvp.joker.ability.JokerAbilities","joker:transformer"),
         new Transform("taotie","1.1.0","pvp.taotie.TaotieManager","taotie:taotie_morpher"),
+        new Transform("witherstorm","1.0.0","pvp.witherstorm.WitherStormManager","witherstorm:wither_storm_morpher"),
         new Transform("spiderman","1.2.1","pvp.spiderman.ability.SpiderAbilities","spiderman:transform_item"));
     private static final Map<String,String> FORM_IDS=new HashMap<>();
     static{
@@ -206,9 +207,11 @@ public final class MatchSources {
             Optional<Method> m=FORM_METHODS.get(x);
             if(m==null){
                 var container=ModList.get().getModContainerById(mod);
-                if(container.isEmpty()||!container.get().getModInfo().getVersion().toString().equals(x.version())){
+                String ver=container.map(v->v.getModInfo().getVersion().toString()).orElse("");
+                if(!ver.equals(x.version())&&!("spiderman".equals(mod)&&"1.3.0".equals(ver))){
                     FORM_METHODS.put(x,Optional.empty());return false;
                 }
+                if("witherstorm".equals(mod))return HolyBellSkillState.transformed(p,mod);
                 m=Optional.of(Class.forName(x.clazz(),false,MatchSources.class.getClassLoader()).getMethod("isTransformed",Player.class));
                 FORM_METHODS.put(x,m);
             }

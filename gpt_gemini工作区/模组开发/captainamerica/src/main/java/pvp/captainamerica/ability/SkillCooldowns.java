@@ -9,12 +9,12 @@ import pvp.captainamerica.CaptainAmericaMod;
 /** 服务端 NBT 冷却：身体技 V/B/R 与盾牌技 Z/X/C 全部由服务端裁定，客户端无法篡改。 */
 @Mod.EventBusSubscriber(modid = CaptainAmericaMod.MODID)
 public final class SkillCooldowns {
-    public static final int RUSH_TICKS = 7 * 20;       // V 奔袭擒抱
-    public static final int PARRY_TICKS = 9 * 20;      // B 格斗卸力
-    public static final int RALLY_TICKS = 40 * 20;     // R 集结号令
-    public static final int THROW_TICKS = 30 * 20;     // Z 回旋飞盾
+    public static final int RUSH_TICKS = 6 * 20;       // V 奔袭擒抱
+    public static final int PARRY_TICKS = 7 * 20;      // B 格斗卸力
+    public static final int RALLY_TICKS = 30 * 20;     // R 集结号令
+    public static final int THROW_TICKS = 6 * 20;     // Z 回旋飞盾
     public static final int WALL_TICKS = 14 * 20;      // X 壁垒护盾
-    public static final int BOUNCE_TICKS = 18 * 20;    // C 振金弹跳
+    public static final int BOUNCE_TICKS = 16 * 20;    // C 振金弹跳
 
     private static final String PREFIX = "captainamerica_cd_";
     private static final String[] ACTIONS = {"rush", "parry", "rally", "throw", "wall", "bounce"};

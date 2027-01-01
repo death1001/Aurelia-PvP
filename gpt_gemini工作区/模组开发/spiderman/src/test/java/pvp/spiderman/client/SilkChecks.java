@@ -49,6 +49,27 @@ public class SilkChecks {
             s.line(Vec3.ZERO,new Vec3(.6,1,0),.03,Silk.ICE,210);
         }
         if(count!=216) throw new AssertionError("Missing geometry");
+        // Non-homing cosmetic marks remain visible across yaw/pitch; zero motion never yields NaNs.
+        for(int i=0;i<24;i++){
+            var cam=Silk.radial(i*Math.PI/12,8,2.5);
+            var draw=setup(cam);
+            int before=count;
+            draw.badge(Vec3.ZERO,.28,Silk.ICE,203);
+            draw.tug(Vec3.ZERO,new Vec3(.5,1,.2),Silk.GOLD,181);
+            if(count<=before)throw new AssertionError("No visual cue");
+            before=count;
+            draw.tug(Vec3.ZERO,Vec3.ZERO,Silk.ICE,200);
+            if(count!=before)throw new AssertionError("Degenerate directional trail");
+        }
+        Silk dom=setup(new Vec3(2,12,25)); int start=count;
+        ClientDomainHandler.dome(dom,Vec3.ZERO,18,420,false);
+        int full=count-start; start=count;
+        ClientDomainHandler.dome(dom,Vec3.ZERO,18,420,true);
+        int reduced=count-start;
+        if(reduced<=0 || reduced*2>=full)throw new AssertionError("Reduced particles did not cut visual cost");
+        int done=count;
+        ClientDomainHandler.dome(dom,Vec3.ZERO,18,0,true);
+        if(count!=done)throw new AssertionError("Expired domain should emit nothing");
         try(PrintWriter file=new PrintWriter("build/silk-geometry.txt")) {
             out=file;
             Silk s=setup(new Vec3(0,0,6));

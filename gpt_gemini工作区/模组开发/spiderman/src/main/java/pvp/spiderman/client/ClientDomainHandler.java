@@ -19,6 +19,7 @@ public final class ClientDomainHandler {
     private record Dome(float radius,long end) {}
     private record Burst(Entity actor,Vec3 origin,FxPacket fx,long start,int duration) {}
     private static final Map<Integer,Dome> domes=new HashMap<>();
+    private static long senseUntil;
     private static final List<Burst> bursts=new ArrayList<>();
 
     @SubscribeEvent
@@ -32,6 +33,7 @@ public final class ClientDomainHandler {
     private static void clear() {
         domes.clear();
         bursts.clear();
+        senseUntil=0;
     }
 
     public static void onSync(int id,float radius,int ticks) {
@@ -43,24 +45,68 @@ public final class ClientDomainHandler {
 
     static boolean active(int id) { return domes.containsKey(id); }
 
+    @SubscribeEvent
+    public static void renderFeedback(RenderGuiEvent.Post event) {
+        var mc=Minecraft.getInstance();
+        if(mc.player==null || mc.level==null || mc.options.hideGui || mc.player.isSpectator()) return;
+        long now=mc.level.getGameTime();
+        var g=event.getGuiGraphics();
+        int x=g.guiWidth()/2, y=g.guiHeight()/2;
+        long left=senseUntil-now;
+        if(left>0 && left<=12) {
+            // Two tiny, non-directional spider-sense ripples; leave reticle, aim and horizon clear.
+            int alpha=(int)min(230,45+left*17), col=(alpha<<24)|0xe5ffff;
+            for(int sign:new int[]{-1,1}) for(int layer=0;layer<2;layer++) {
+                for(int k=0;k<6;k++) {
+                    int dx=sign*(12+layer*4+k), dy=-13+(int)(k*k*.19)-layer*2;
+                    g.fill(x+dx,y+dy,x+dx+2,y+dy+2,col);
+                }
+            }
+        }
+        Dome dome=domes.get(mc.player.getId());
+        if(dome!=null && dome.end>now) {
+            int seconds=(int)((dome.end-now+19)/20);
+            var label=net.minecraft.network.chat.Component.translatable("hud.spiderman.domain_timer",seconds);
+            int w=mc.font.width(label);
+            // Below the upper HUD, left aligned, never hides the crosshair or six-slot action panel.
+            g.fill(6,40,15+w,54,0x991f1516);
+            g.fill(6,40,8,54,seconds<=3?0xfffc6240:0xffffac48);
+            g.drawString(mc.font,label,11,43,seconds<=3?0xffff9977:0xffffd797,true);
+        }
+    }
+
     public static void play(FxPacket fx) {
         var level=Minecraft.getInstance().level;
         if(level==null) return;
         Entity e=level.getEntity(fx.id());
         if(e==null) return;
+        if(fx.kind()==SENSE) {
+            if(e!=Minecraft.getInstance().player || e.isSpectator()) return;
+            senseUntil=level.getGameTime()+12;
+            level.playLocalSound(e.getX(),e.getEyeY(),e.getZ(),net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,
+                    net.minecraft.sounds.SoundSource.PLAYERS,.42f,1.9f,false);
+            return;
+        }
+        if(fx.kind()==MARK || fx.kind()==PULL || fx.kind()==DASH)
+            bursts.removeIf(b -> b.actor==e && b.fx.kind()==MARK);
         if(fx.kind()==JUMP && e==Minecraft.getInstance().player) AbilityHud.jump(level.getGameTime());
         int life=switch(fx.kind()) {
             case WEAVE, RELEASE -> 28;
             case SLOW -> 60;
+            case MARK -> max(1,min(200,fx.data()));
+            case DASH, PULL -> 12;
+            case CLIMB -> 8;
             default -> 12;
         };
         if(bursts.size()>=96) bursts.remove(0);
-        if (fx.kind()==PULL || fx.kind()==SLOW || fx.kind()==WEAVE || fx.kind()==RELEASE)
+        if (fx.kind()!=LAND && fx.kind()!=JUMP)
             level.playLocalSound(e.getX(),e.getY(),e.getZ(),switch(fx.kind()) {
-                case PULL -> net.minecraft.sounds.SoundEvents.FISHING_BOBBER_RETRIEVE;
-                case SLOW -> net.minecraft.sounds.SoundEvents.SLIME_BLOCK_PLACE;
+                case DASH,PULL -> net.minecraft.sounds.SoundEvents.FISHING_BOBBER_RETRIEVE;
+                case WALL_KICK -> net.minecraft.sounds.SoundEvents.WOOL_HIT;
+                case CLIMB -> net.minecraft.sounds.SoundEvents.SPIDER_STEP;
+                case SLOW, MARK -> net.minecraft.sounds.SoundEvents.SLIME_BLOCK_PLACE;
                 default -> net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME;
-            },net.minecraft.sounds.SoundSource.PLAYERS,.6f,fx.kind()==RELEASE?.65f:1.35f,false);
+            },net.minecraft.sounds.SoundSource.PLAYERS,fx.kind()==CLIMB?.23f:.52f,fx.kind()==RELEASE?.65f:1.35f,false);
         bursts.add(new Burst(e,e.position(),fx,level.getGameTime(),life));
     }
 
@@ -84,7 +130,8 @@ public final class ClientDomainHandler {
             domes.forEach((id,d)->{
                 Entity e=level.getEntity(id);
                 if(e!=null && e.position().distanceToSqr(eye)<96*96)
-                    dome(s,e.getPosition(pt).subtract(eye).add(0,.055,0),d.radius,d.end-now);
+                    dome(s,e.getPosition(pt).subtract(eye).add(0,.055,0),d.radius,d.end-now,
+                        mc.options.particles().get()==net.minecraft.client.ParticleStatus.MINIMAL);
             });
             bursts.removeIf(b->b.actor.isRemoved() || now-b.start>=b.duration);
             for(Burst b:bursts) if(b.actor.position().distanceToSqr(eye)<64*64)
@@ -94,65 +141,49 @@ public final class ClientDomainHandler {
     }
 
     static void dome(Silk s,Vec3 c,double r,double left) {
-        double age=pvp.spiderman.domain.DomainManager.DURATION_TICKS-left;
-        double reach=min(1,max(.001,age/10));
-        double height=min(min(1,max(0,(age-10)/18)),left/16);
-        int glow=left<60?(int)(168+75*sin(left*.7)):175;
-        int n=c.lengthSqr()>1600?6:12;
-        s.web(c,reach*r,GOLD,108);
-        s.ring(c.add(0,.13,0),r*reach*.978,64,.024,GOLD,220);
-        // Broken orbit of rising fire, with eight pointed gate motifs.
-        for(int i=0;i<64;i++) {
-            double angle=i*TAU/64;
-            double heat=.5+.5*sin(angle*8-age*.18);
-            double h=reach*(.14+.45*heat+(i%8==0?1.15:0))*min(1,left/12);
-            Vec3 foot=c.add(radial(angle,r*reach,.04));
-            Vec3 tip=c.add(radial(angle+.02,r*reach,h));
-            s.line(foot,tip,.045,RED,168);
-            if(i%8==0) {
-                for(int sign:new int[]{-1,1}) {
-                    Vec3 shoulder=c.add(radial(angle+sign*.045,r*reach,h*.43));
-                    s.line(foot,shoulder,.032,GOLD,210);
-                    s.line(shoulder,tip,.032,GOLD,225);
+        dome(s,c,r,left,false);
+    }
+
+    static void dome(Silk s,Vec3 c,double r,double left,boolean reduced) {
+        if(!(r>0) || left<=0) return;
+        double age=max(0,pvp.spiderman.domain.DomainManager.DURATION_TICKS-left);
+        double open=min(1,age/10.), loom=min(1,max(0,(age-5)/15.));
+        double fade=min(1,left/12.);
+        boolean lite=reduced || c.lengthSqr()>42*42;
+        // The red outer seam ALWAYS marks the server radius; the moving weave is decorative.
+        int seam=left<60?(int)(170+54*cos(left*.55)):195;
+        s.ring(c,r,lite?32:64,.052,RED,(int)(seam*fade));
+        if(open<1) s.ring(c,r*max(.01,open),32,.05,WHITE,190);
+        int sectors=lite?8:12, ribs=lite?4:8;
+        for(int i=0;i<sectors;i++) {
+            double a=TAU*i/sectors, step=TAU/sectors;
+            Vec3 foot=c.add(radial(a,r,.035));
+            // Separately legible red threshold, scalloped gold stitching, and one hanging chili-like pennant.
+            Vec3 mid=c.add(radial(a+step*.5,r*.96,.19));
+            s.line(foot,mid,.026,GOLD,(int)(190*fade));
+            s.line(mid,c.add(radial(a+step,r,.035)),.026,GOLD,(int)(190*fade));
+            if(i%2==0){
+                Vec3 top=foot.add(0,1.7*loom,0), bend=c.add(radial(a+.029,r,1.02*loom));
+                Vec3 tip=c.add(radial(a-.018,r,.58*loom));
+                s.line(top,bend,.070,RED,(int)(200*fade));
+                s.line(bend,tip,.041,GOLD,(int)(215*fade));
+                s.line(top,top.add(radial(a+.7,.28,.17)),.032,0x95d282,(int)(190*fade));
+            }
+            Vec3 prev=foot;
+            for(int k=1;k<=ribs;k++) {
+                double phi=.5*PI*(k/(double)ribs)*loom;
+                double rad=r*cos(phi), h=r*sin(phi);
+                Vec3 end=c.add(radial(a,rad,h));
+                boolean pulse=!lite && k==(int)(age*.24)%ribs+1;
+                s.line(prev,end,pulse?.038:.024,pulse?WHITE:i%2==0?GOLD:RED,(int)((pulse?190:114)*fade));
+                // Sparse open web; no translucent sphere/screen wash.
+                if(k%2==0 && k<ribs){
+                    Vec3 knot=c.add(radial(a+.5*step,rad*.965,h-.25*loom));
+                    s.line(end,knot,.018,GOLD,(int)(97*fade));
+                    s.line(knot,c.add(radial(a+step,rad,h)),.018,GOLD,(int)(97*fade));
                 }
+                prev=end;
             }
-            if(i%2==0) {
-                double f=(age*.021+i*.618)%1;
-                Vec3 spark=tip.add(radial(angle+.8,.34*f,f*2.6));
-                s.line(spark,spark.add(.02,.16,0),.037,GOLD,(int)(235*(1-f)));
-            }
-        }
-        s.ring(c,r*reach,48,.055,RED,glow);
-        if(age<34) s.ring(c,r*(age%17)/17,32,.07,GOLD,165);
-        if(height<=0) return;
-        if(left<16) {
-            for(int i=0;i<48;i++) {
-                double a=TAU*i/48;
-                Vec3 q=c.add(radial(a,r+(1-height)*1.7,height*(1+i%6)));
-                s.line(q,q.add(radial(a,.36,.42)),.041,i%2==0?GOLD:RED,(int)(230*height));
-            }
-        }
-        for(int i=0;i<16;i++) {
-            double a=i*TAU/16;
-            Vec3 prev=c.add(radial(a,r,0));
-            for(int k=1;k<=n;k++) {
-                double theta=height*PI*.5*k/n;
-                double radius=r*cos(theta), y=r*sin(theta);
-                Vec3 p=c.add(radial(a,radius,y));
-                int alpha=(int)(107+55*cos(age*.18-k*.75));
-                s.line(prev,p,i%2==0?.046:.024,i%2==0?GOLD:RED,glow);
-                if(i%2==0 && k==1+(int)(age*.42)%n)
-                    s.line(prev,p,.061,0xfff6ab,230);
-                if(k%2==0) {
-                    Vec3 mid=c.add(radial(a+PI/16,radius*.94,y-.18*height));
-                    s.line(p,mid,.022,GOLD,alpha);
-                    s.line(mid,c.add(radial(a+PI/8,radius,y)),.022,RED,alpha);
-                }
-                prev=p;
-            }
-            double f=(age/44+i*.618)%1;
-            Vec3 ember=c.add(radial(a+f*.12,r*.94,3*f));
-            s.line(ember,ember.add(.04,.2,0),.036,GOLD,(int)(200*(1-f)));
         }
     }
 
@@ -162,6 +193,23 @@ public final class ClientDomainHandler {
         int fade=(int)(210*(1-f));
         int data=b.fx.data();
         switch(b.fx.kind()) {
+            case MARK -> {
+                double h=b.actor.getBbHeight(), size=min(1,(t+1)/4)*min(1,(b.duration-t)/5);
+                Vec3 chest=p.add(0,h*.54,0);
+                if(t<9 && chest.lengthSqr()>1.5) s.bloom(chest,.32+t*.07,t*.035,ICE,(int)(220*(1-t/10)));
+                // Four stationary silk clasps and crossed figure-eight ties follow only the marked target.
+                for(int i=0;i<4;i++){
+                    double a=i*PI/2;
+                    double rad=(b.actor.getBbWidth()*.6+.09)*size;
+                    Vec3 hi=p.add(radial(a,rad,h*.76)), lo=p.add(radial(a+.6,rad,h*.21));
+                    s.line(hi,lo,.026,ICE,(int)(200*size));
+                    s.line(lo,p.add(radial(a+PI/2,rad,h*.76)),.019,WHITE,(int)(175*size));
+                }
+                if(chest.lengthSqr()>1.6) {
+                    Vec3 glyph=p.add(0,h+.19,0);
+                    s.badge(glyph,.135*size,ICE,(int)((172+37*cos(t*.18))*size));
+                }
+            }
             case SLOW -> {
                 double size=min(1,t/4)*min(1,(60-t)/6);
                 s.web(p,1.35*size,ICE,170);
@@ -182,22 +230,35 @@ public final class ClientDomainHandler {
                 }
                 if(t<8) s.ring(p.add(0,.8,0),t*.24,16,.04,ICE,(int)(200-24*t));
             }
-            case PULL -> {
+            case DASH, PULL -> {
+                boolean dash=b.fx.kind()==DASH;
                 Entity caster=b.actor.level().getEntity(data);
                 if(caster==null) return;
                 Vec3 hand=Silk.hand(caster,pt).subtract(eye);
                 Vec3 chest=p.add(0,b.actor.getBbHeight()*.5,0);
-                if(f>.8) chest=chest.lerp(hand,(f-.8)*5);
-                s.cable(hand,chest,t,.5*pow(1-f,5),true);
+                if(!dash && f>.8) chest=chest.lerp(hand,(f-.8)*5);
+                if(dash) s.cable(chest,hand,t,.16*pow(1-f,4),true);
+                else s.cable(hand,chest,t,.5*pow(1-f,5),true);
                 if(chest.lengthSqr()>1.2) {
                     s.bloom(chest,.52*(1-.6*f),.2,RED,fade);
-                    Vec3 knot=chest.lerp(hand,min(1,t/10));
-                    s.bloom(knot,.18,t*.25,GOLD,fade);
+                    Vec3 from=dash?hand:chest, to=dash?chest:hand;
+                    Vec3 knot=from.lerp(to,min(1,t/9));
+                    s.tug(knot,to.subtract(from),dash?ICE:GOLD,fade);
                 }
                 for(int i=0;i<8;i++) {
                     Vec3 tip=chest.add(radial(i*PI/4,.4,(i%3-1)*.35));
                     s.line(chest,tip,.022,WHITE,fade);
                     s.line(tip,tip.add(chest.subtract(hand).normalize().scale(1.3)),.014,RED,fade);
+                }
+            }
+            case CLIMB, WALL_KICK -> {
+                Vec3 origin=b.origin.subtract(eye).add(0,.2,0);
+                boolean kicked=b.fx.kind()==WALL_KICK;
+                if(origin.lengthSqr()<.48) break;
+                s.badge(origin,(kicked?.3:.13)*(1+f),kicked?WHITE:ICE,fade);
+                if(kicked) for(int i=-1;i<=1;i++) {
+                    Vec3 q=p.add(i*.1,.12,0);
+                    s.line(q,q.lerp(origin,.62),.025,i==0?RED:ICE,fade);
                 }
             }
             case JUMP, LAND -> {

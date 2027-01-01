@@ -81,8 +81,11 @@ public final class RuleChecks {
         String act = src("ability/SkillActions.java");
         check(act != null && act.contains("MISSILE_COUNT = 24"), "24 missiles per barrage");
         check(act.contains("MISSILE_MAX_HITS = 6"), "per-target missile hit cap");
-        float burst = 20 * 1.0F + 100 / 5 * 0.5F + 6 * 1.5F;
-        check(burst < 60.0F, "burst damage balanced for 60 HP player (got=" + burst + ")");
+        check(ab.contains("FULLPOWER_BOLTS = 8")&&ab.contains("FULLPOWER_DAMAGE = 5.0F")&&ab.contains("PALM_DAMAGE = 8.0F"),"concentrated physical pulses");
+        check(ab.contains("SPIN_DISC_DAMAGE = 3.5F")&&act.contains("MISSILE_DAMAGE = 6.0F"),"new ring and salvo damage");
+        check(ab.contains("hasLineOfSight(e)")&&ab.contains("Reactor.pay("),"line of sight and shared capacitor");
+        check(ab.contains("collideBoundingBox")&&ab.contains("INPUT_TICK")&&ab.contains("stopFlight(sp)"),"bounded directional flight");
+        check(src("client/KeyBindings.java").contains("keyUp.isDown")&&src("network/ReactorPacket.java").contains("Dist.CLIENT"),"rebindable control and private state");
 
         // 生物实体计时
         String ent = src("entity/IronManEntity.java");

@@ -223,7 +223,7 @@ public final class JokerArmor {
             p.sendSystemMessage(Component.literal("§e已解除小丑变身，卸下小丑战甲并恢复职业技能。"));
             return;
         }
-        if (!p.isAlive() || p.isSpectator() || device.getCount() != 1 || locked(device)) return;
+        if (!ClassSkillsAPI.canActivateForm(p,"joker") || !p.isAlive() || p.isSpectator() || device.getCount() != 1 || locked(device)) return;
 
         var inv = p.getInventory();
         long freeSlots = inv.items.stream().filter(ItemStack::isEmpty).count();
@@ -304,7 +304,7 @@ public final class JokerArmor {
 
     /** 彻底清理变身状态、所有绑定战甲、光标残留与变身器锁定，并恢复职业技能栏。 */
     public static void stop(ServerPlayer p) {
-        CREATIVE_HELD.remove(p.getUUID());
+        restoreCreativeHeld(p);
         boolean wasActive = JokerAbilities.isTransformed(p);
         JokerAbilities.deactivateTransformed(p);
         var inv = p.getInventory();

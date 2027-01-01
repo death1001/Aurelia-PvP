@@ -185,13 +185,10 @@ public final class CaptainAmericaArmor {
             if (empty >= 0) inv.setItem(empty, s);
             else if (inv.offhand.get(0).isEmpty()) inv.setItem(40, s);
             else {
-                for (int i = 0; i < inv.items.size(); i++) {
-                    if (!locked(inv.items.get(i))) {
-                        if (!p.isCreative()) p.drop(inv.items.get(i), false);
-                        inv.setItem(i, s);
-                        break;
-                    }
-                }
+                // The player's inventory filled while the item was on the creative cursor.
+                // Keep escrow until a slot opens or stop() returns the genuine device.
+                CREATIVE_HELD.computeIfAbsent(p.getUUID(), ignored -> new ArrayList<>()).add(s);
+                continue;
             }
             changed = true;
         }
@@ -228,22 +225,28 @@ public final class CaptainAmericaArmor {
             p.sendSystemMessage(Component.literal("§e已解除美国队长变身，卸下战甲与振金盾牌并恢复职业技能。"));
             return;
         }
-        if (!p.isAlive() || p.isSpectator() || device.getCount() != 1 || locked(device)) return;
+        if (!p.isAlive() || p.isSpectator() || device.getCount() != 1 || locked(device)
+                || !ClassSkillsAPI.canActivateForm(p, "captainamerica")) return;
 
         var inv = p.getInventory();
         long freeSlots = inv.items.stream().filter(ItemStack::isEmpty).count();
         long wornArmor = inv.armor.stream().filter(s -> !s.isEmpty()).count();
-        boolean mainEmpty = inv.getItem(inv.selected).isEmpty();
         // 收纳原护甲 + 获得专属振金盾牌需要额外空位（主手空则直接持盾）
-        if (freeSlots < wornArmor + (mainEmpty ? 0 : 1)) {
+        if (freeSlots < wornArmor + 1) {
             p.displayClientMessage(Component.literal("§c背包空位不足，无法收纳原护甲与振金盾牌，请先清理背包！"), true);
             return;
         }
 
+        // Reserve actual storage indexes before mutating inventory (off-hand use counts the empty hotbar slot once).
+        List<Integer> free=new ArrayList<>();
+        for(int i=0;i<inv.items.size();i++) if(inv.getItem(i).isEmpty()) free.add(i);
+        int shieldSlot = free.contains(inv.selected) ? inv.selected : free.get(0);
+        free.remove(Integer.valueOf(shieldSlot));
+        int nextFree=0;
         UUID token = UUID.randomUUID();
         for (EquipmentSlot slot : SLOTS) {
             ItemStack old = p.getItemBySlot(slot);
-            if (!old.isEmpty()) inv.setItem(inv.getFreeSlot(), old);
+            if (!old.isEmpty()) inv.setItem(free.get(nextFree++), old);
             ItemStack piece = new ItemStack(pieceFor(slot));
             piece.getOrCreateTag().putBoolean(BOUND, true);
             piece.getOrCreateTag().putUUID(TOKEN, token);
@@ -258,8 +261,7 @@ public final class CaptainAmericaArmor {
         shield.getOrCreateTag().putBoolean(BOUND, true);
         shield.getOrCreateTag().putUUID(TOKEN, token);
         shield.getOrCreateTag().putBoolean("Unbreakable", true);
-        if (inv.getItem(inv.selected).isEmpty()) inv.setItem(inv.selected, shield);
-        else inv.setItem(inv.getFreeSlot(), shield);
+        inv.setItem(shieldSlot, shield);
 
         CaptainAmericaAbilities.activateTransformed(p, token);
         CaptainAmericaFx.playTransform(p, true);
@@ -321,7 +323,23 @@ public final class CaptainAmericaArmor {
 
     /** 彻底清理变身状态、所有绑定战甲、光标残留与变身器锁定，并恢复职业技能栏。 */
     public static void stop(ServerPlayer p) {
-        CREATIVE_HELD.remove(p.getUUID());
+        // The creative inventory moves a real device to an escrow between slot updates.
+        // Return only that device; issued weapons and armor are intentionally ephemeral.
+        var heldAtStop = CREATIVE_HELD.remove(p.getUUID());
+        if (heldAtStop != null) for (ItemStack stored : heldAtStop) {
+            if (!(stored.getItem() instanceof MorpherItem) || !stored.hasTag() || !stored.getTag().hasUUID(TOKEN)) continue;
+            UUID escrowToken = stored.getTag().getUUID(TOKEN);
+            boolean present = false;
+            for (int i = -1; !present && i < p.getInventory().getContainerSize(); i++) {
+                ItemStack other = i < 0 ? p.containerMenu.getCarried() : p.getInventory().getItem(i);
+                present = other.getItem() == stored.getItem() && other.hasTag() && other.getTag().hasUUID(TOKEN)
+                        && escrowToken.equals(other.getTag().getUUID(TOKEN));
+            }
+            if (!present) {
+                unlock(stored);
+                if (!p.getInventory().add(stored)) p.drop(stored, false);
+            }
+        }
         boolean wasActive = CaptainAmericaAbilities.isTransformed(p);
         CaptainAmericaAbilities.deactivateTransformed(p);
         // 销毁该玩家仍在飞行的盾牌实体，避免解除变身/死亡后落地成为永久无绑定武器
@@ -447,21 +465,30 @@ public final class CaptainAmericaArmor {
     @SubscribeEvent
     public static void onEntityJoin(EntityJoinLevelEvent e) {
         if (e.getEntity() instanceof ItemEntity it
-                && (it.getItem().getItem() instanceof CaptainAmericaArmorItem || locked(it.getItem()))) {
+                && (it.getItem().getItem() instanceof CaptainAmericaArmorItem || (it.getItem().getItem() instanceof CaptainShieldItem && movableBound(it.getItem())))) {
             e.setCanceled(true);
-        }
+        } else if(e.getEntity() instanceof ItemEntity it) unlock(it.getItem());
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onDeath(LivingDeathEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p) stop(p);
-    }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDrops(LivingDropsEvent e) {
-        if (!(e.getEntity() instanceof ServerPlayer)) return;
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        if (!p.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY)) {
+            var escrow = CREATIVE_HELD.remove(p.getUUID());
+            if (escrow != null) for (ItemStack held : escrow) {
+                if (!(held.getItem() instanceof MorpherItem) || !held.hasTag() || !held.getTag().hasUUID(TOKEN)) continue;
+                UUID token=held.getTag().getUUID(TOKEN);
+                boolean present=e.getDrops().stream().map(ItemEntity::getItem).anyMatch(s -> s.getItem()==held.getItem()
+                        && s.hasTag() && s.getTag().hasUUID(TOKEN) && token.equals(s.getTag().getUUID(TOKEN)));
+                if (!present) {
+                    unlock(held);
+                    e.getDrops().add(new ItemEntity(p.level(),p.getX(),p.getY(),p.getZ(),held));
+                }
+            }
+        }
         e.getDrops().removeIf(it -> it.getItem().getItem() instanceof CaptainAmericaArmorItem
-                || locked(it.getItem()));
+                || (it.getItem().getItem() instanceof CaptainShieldItem && movableBound(it.getItem())));
         e.getDrops().forEach(it -> unlock(it.getItem()));
     }
 

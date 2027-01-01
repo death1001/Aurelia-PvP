@@ -37,13 +37,13 @@ public final class ClientJump {
         boolean edge=pressed && !down;
         down=pressed;
         if(owner!=p){ owner=p; remaining=0; return; }
-        if(edge && p!=null && mc.screen==null && !mc.isPaused() && !p.onGround() && !blocked(p))
+        if(edge && p!=null && mc.screen==null && !mc.isPaused() && !p.onGround() && !spiderExclusive(p) && !ironSuit(p) && !blocked(p))
             NET.sendToServer(new Request(p.getYRot()));
     }
 
     static void launch(Launch m){
         var p=Minecraft.getInstance().player;
-        if(p==null || p!=owner || !p.isAlive()) return; // authoritative acceptance; never skip paid launch on delayed ground/state sample
+        if(p==null || p!=owner || !p.isAlive() || p.isCreative() || p.isSpectator() || ironSuit(p)) return; // authoritative acceptance; never skip paid launch on delayed ground/state sample
         arc=profile(m.plus());
         remaining=arc.ticks();
         p.fallDistance=0;
@@ -116,7 +116,7 @@ public final class ClientJump {
 
     @SubscribeEvent public static void advance(TickEvent.PlayerTickEvent e){
         if(e.phase!=TickEvent.Phase.END || !(e.player instanceof LocalPlayer p) || p!=owner || remaining<=0) return;
-        if(p.onGround() || p.horizontalCollision || p.verticalCollision || blocked(p)){
+        if(p.onGround() || p.horizontalCollision || p.verticalCollision || ironSuit(p) || blocked(p)){
             remaining=0; return;
         }
         remaining--;

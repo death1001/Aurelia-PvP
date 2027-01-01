@@ -182,13 +182,10 @@ public final class IronManArmor {
             if (empty >= 0) inv.setItem(empty, s);
             else if (inv.offhand.get(0).isEmpty()) inv.setItem(40, s);
             else {
-                for (int i = 0; i < inv.items.size(); i++) {
-                    if (!locked(inv.items.get(i))) {
-                        if (!p.isCreative()) p.drop(inv.items.get(i), false);
-                        inv.setItem(i, s);
-                        break;
-                    }
-                }
+                // The player's inventory filled while the item was on the creative cursor.
+                // Keep escrow until a slot opens or stop() returns the genuine device.
+                CREATIVE_HELD.computeIfAbsent(p.getUUID(), ignored -> new ArrayList<>()).add(s);
+                continue;
             }
             changed = true;
         }
@@ -222,7 +219,8 @@ public final class IronManArmor {
             p.sendSystemMessage(Component.literal("§e已解除钢铁侠变身，卸下钢铁侠盔甲并恢复职业技能。"));
             return;
         }
-        if (!p.isAlive() || p.isSpectator() || device.getCount() != 1 || locked(device)) return;
+        if (!p.isAlive() || p.isSpectator() || device.getCount() != 1 || locked(device)
+                || !ClassSkillsAPI.canActivateForm(p, "ironman")) return;
 
         var inv = p.getInventory();
         long freeSlots = inv.items.stream().filter(ItemStack::isEmpty).count();
@@ -249,7 +247,7 @@ public final class IronManArmor {
         IronManFx.playTransform(p, true);
         p.inventoryMenu.broadcastChanges();
         p.sendSystemMessage(Component.literal(
-                "§a变身成功！V 火力全开 / B 旋转激光 / R 导弹齐射；双击跳跃喷气飞行5秒，空手右键蓝光；再次右键变身器解除。"));
+                "§a反应堆上线 · 双击跳跃启动方向喷射，空格升、潜行降。V 连射 / B 环切 / R 齐射；着地回能。"));
     }
 
     /** 每 tick 合法性核验：检查 ClassSkillsAPI 覆盖权、4 件绑定战甲与唯一锁定变身器的 TOKEN（含光标与创造暂存）。 */
@@ -305,7 +303,23 @@ public final class IronManArmor {
 
     /** 彻底清理变身状态、所有绑定战甲、光标残留与变身器锁定，并恢复职业技能栏。 */
     public static void stop(ServerPlayer p) {
-        CREATIVE_HELD.remove(p.getUUID());
+        // The creative inventory moves a real device to an escrow between slot updates.
+        // Return only that device; issued weapons and armor are intentionally ephemeral.
+        var heldAtStop = CREATIVE_HELD.remove(p.getUUID());
+        if (heldAtStop != null) for (ItemStack stored : heldAtStop) {
+            if (!(stored.getItem() instanceof ArcReactorItem) || !stored.hasTag() || !stored.getTag().hasUUID(TOKEN)) continue;
+            UUID escrowToken = stored.getTag().getUUID(TOKEN);
+            boolean present = false;
+            for (int i = -1; !present && i < p.getInventory().getContainerSize(); i++) {
+                ItemStack other = i < 0 ? p.containerMenu.getCarried() : p.getInventory().getItem(i);
+                present = other.getItem() == stored.getItem() && other.hasTag() && other.getTag().hasUUID(TOKEN)
+                        && escrowToken.equals(other.getTag().getUUID(TOKEN));
+            }
+            if (!present) {
+                unlock(stored);
+                if (!p.getInventory().add(stored)) p.drop(stored, false);
+            }
+        }
         boolean wasActive = IronManAbilities.isTransformed(p);
         IronManAbilities.deactivateTransformed(p);
         var inv = p.getInventory();
@@ -416,14 +430,23 @@ public final class IronManArmor {
         }
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onDeath(LivingDeathEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p) stop(p);
-    }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDrops(LivingDropsEvent e) {
-        if (!(e.getEntity() instanceof ServerPlayer)) return;
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        if (!p.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY)) {
+            var escrow = CREATIVE_HELD.remove(p.getUUID());
+            if (escrow != null) for (ItemStack held : escrow) {
+                if (!(held.getItem() instanceof ArcReactorItem) || !held.hasTag() || !held.getTag().hasUUID(TOKEN)) continue;
+                UUID token=held.getTag().getUUID(TOKEN);
+                boolean present=e.getDrops().stream().map(ItemEntity::getItem).anyMatch(s -> s.getItem()==held.getItem()
+                        && s.hasTag() && s.getTag().hasUUID(TOKEN) && token.equals(s.getTag().getUUID(TOKEN)));
+                if (!present) {
+                    unlock(held);
+                    e.getDrops().add(new ItemEntity(p.level(),p.getX(),p.getY(),p.getZ(),held));
+                }
+            }
+        }
         e.getDrops().removeIf(it -> it.getItem().getItem() instanceof IronManArmorItem);
         e.getDrops().forEach(it -> unlock(it.getItem()));
     }

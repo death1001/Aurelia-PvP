@@ -1,13 +1,13 @@
 {
   "item.crescentbow.crescent_bow": "弦月 · 落星神弓",
-  "item.crescentbow.crescent_bow.tip1": "右键轻减速拉弦：在黄金弦鸣区间松手射出超高速追踪破盾神箭",
-  "item.crescentbow.crescent_bow.tip2": "左键瞬发：流云三连退敌矢（高速软追踪 + 近身击退）",
+  "item.crescentbow.crescent_bow.tip1": "主手无消耗能源弓（不损坏、免带箭）：长按右键蓄力（速射5/满弦0.5s 9/黄金区0.7~1.1s 13伤+破盾2.5s，地面拉弦缓慢I）",
+  "item.crescentbow.crescent_bow.tip2": "左键流云三连（2.5s CD）：3×4伤软追踪击退矢；需视线无遮挡，自动避让友方",
   "entity.crescentbow.crescent_arrow": "弦月流光箭",
   "key.categories.crescentbow": "Aurelia · 弦月神弓",
   "key.crescentbow.leap": "Z · 凌月踏空",
   "key.crescentbow.ricochet": "X · 折月回风矢",
   "key.crescentbow.starfall": "C · 落星贯月阵",
-  "skill.crescentbow.leap": "凌月踏空（斜跃低重力滞空 + 拉弦翻倍必出满弦）",
-  "skill.crescentbow.ricochet": "折月回风矢（方块反弹2次 + 反弹强化追踪）",
-  "skill.crescentbow.starfall": "落星贯月阵（锁定区域降下五波追踪星矢）"
+  "skill.crescentbow.leap": "凌月踏空（9s CD）：沿移动方向跃起，1.5s低重力滞空（无拉弦减速、蓄力×2且满弦即锁定黄金破盾）、2.5s免摔伤",
+  "skill.crescentbow.ricochet": "折月回风矢（10s CD）：射出9.5伤追踪箭，碰方块最多反弹2次，每次+2伤（至多13.5）并强化追踪",
+  "skill.crescentbow.starfall": "落星贯月阵（18s CD）：锁定56格内目标/地面（空指不耗CD），0.5s预警后在半径11格降5波×5支6.5伤追踪星矢（同施法者限1阵）"
 }

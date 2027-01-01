@@ -54,6 +54,10 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
     private int maxRange = 16;
     private int life = 120;
     private boolean returning = false;
+    private boolean chargePending=false;
+    private double flightLength=0;
+    public void setCharged(boolean v){chargePending=v;}
+    public double flightLength(){return flightLength;}
     /** 上一次发射/命中位置，用于 C 振金弹跳渲染链式折线光轨。 */
     private Vec3 lastBounceFrom = null;
     /** 投掷时从玩家主手取下的原绑定盾牌（含 BOUND/TOKEN/Unbreakable），回手/掉落时原样归还，杜绝刷盾。 */
@@ -76,7 +80,7 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
         if (shooter != null) setOwner(shooter);
         this.mode = mode;
         this.bouncesLeft = mode == MODE_BOUNCE ? 4 : 0;
-        this.maxRange = mode == MODE_THROW ? 8 : (mode == MODE_NPC ? 16 : 24);
+        this.maxRange = mode == MODE_THROW ? 16 : (mode == MODE_NPC ? 16 : 24);
         this.life = mode == MODE_NPC ? 60 : 140;
         this.lastBounceFrom = from;
         syncRotation();
@@ -111,6 +115,7 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
             return;
         }
         Entity shooter = getOwner();
+        if(mode!=MODE_NPC && (!(shooter instanceof ServerPlayer sp) || !sp.isAlive() || !matchesSession(sp,carriedStack))){discard();return;}
         if (returning) {
             if (!(shooter instanceof Player p) || !p.isAlive()) {
                 dropOrDiscard();
@@ -123,7 +128,7 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
                 return;
             }
             Vec3 dir = to.normalize();
-            setDeltaMovement(dir.scale(0.75D));
+            setDeltaMovement(dir.scale(Math.min(dist,1.55D)));
             setPos(position().add(getDeltaMovement())); // 原版 Projectile.tick 不会自动位移，必须显式推进回航位置
             if (level() instanceof ServerLevel sl) {
                 CaptainAmericaFx.tickShieldTrail(sl, position(), tickCount);
@@ -134,10 +139,10 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
 
         // 链式跳弹：自动转向最近未命中的敌方
         if (mode == MODE_BOUNCE && shooter != null) {
-            LivingEntity next = findNearest(shooter, 12.0D);
+            LivingEntity next = findNearest(shooter, hitIds.isEmpty()?16.0D:9.0D);
             if (next != null && bouncesLeft > 0) {
                 Vec3 aim = next.getEyePosition().subtract(position()).normalize();
-                setDeltaMovement(aim.scale(0.65D));
+                setDeltaMovement(aim.scale(1.15D));
                 syncRotation();
             } else {
                 returning = true;
@@ -147,20 +152,23 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
 
         Vec3 start = position();
         Vec3 end = start.add(getDeltaMovement());
+        if(mode==MODE_THROW && flightLength+start.distanceTo(end)>maxRange)end=start.add(getDeltaMovement().normalize().scale(Math.max(0,maxRange-flightLength)));
         var wall = level().clip(new ClipContext(start, end, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, this));
         Vec3 nearest = wall.getLocation();
+        Vec3 limit=nearest;
+        double bestT=Double.POSITIVE_INFINITY;
         LivingEntity target = null;
         AABB path = getBoundingBox().expandTowards(nearest.subtract(start)).inflate(0.4D);
         for (LivingEntity candidate : level().getEntitiesOfClass(LivingEntity.class, path)) {
             if (!hostile(shooter, candidate)) continue;
-            if (candidate.getBoundingBox().inflate(0.35D).clip(start, nearest).isPresent()
-                    || candidate.getBoundingBox().contains(start)) {
-                nearest = candidate.position();
-                target = candidate;
-                break;
+            AABB hull=candidate.getBoundingBox().inflate(.24D);
+            var cut=hull.contains(start)?java.util.Optional.of(start):hull.clip(start,limit);
+            if(cut.isPresent() && start.distanceToSqr(cut.get())<bestT && level().clip(new ClipContext(start,candidate.getBoundingBox().getCenter(),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this)).getType()==HitResult.Type.MISS){
+                bestT=start.distanceToSqr(cut.get()); nearest=cut.get();target=candidate;
             }
         }
+        flightLength+=nearest.distanceTo(start);
         setPos(nearest);
         if (level() instanceof ServerLevel sl) {
             CaptainAmericaFx.tickShieldTrail(sl, nearest, tickCount);
@@ -169,10 +177,13 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
 
         if (target != null) {
             hitIds.add(target.getUUID());
-            target.invulnerableTime = 0;
-            target.hurt(target.damageSources().thrown(this, shooter), DAMAGE);
-            if (level() instanceof ServerLevel sl) {
+            if(mode==MODE_NPC)target.invulnerableTime = 0;
+            float before=target.getHealth()+target.getAbsorptionAmount();
+            float hit= mode==MODE_NPC ? DAMAGE : (mode==MODE_BOUNCE? 15F:16F)+(chargePending?8F:0F);
+            boolean hurt=target.hurt(target.damageSources().thrown(this, shooter), hit);
+            if (hurt && target.getHealth()+target.getAbsorptionAmount()<before && level() instanceof ServerLevel sl) {
                 CaptainAmericaFx.playShieldHit(sl, nearest, lastBounceFrom, mode == MODE_BOUNCE);
+                if(chargePending){CaptainAmericaFx.overload(sl,nearest,getDeltaMovement());chargePending=false;}
             }
             lastBounceFrom = nearest;
             if (mode == MODE_BOUNCE) {
@@ -185,11 +196,11 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
                 return;
             }
         }
-        if (wall.getType() != HitResult.Type.MISS && mode != MODE_BOUNCE) {
-            returning = mode == MODE_THROW;
+        if (target==null && wall.getType() != HitResult.Type.MISS) {
+            returning = mode != MODE_NPC;
             if (!returning) { discard(); return; }
         }
-        if (travelled >= maxRange && mode != MODE_BOUNCE) {
+        if ((mode==MODE_NPC && travelled>=maxRange)||(mode==MODE_THROW && flightLength>=maxRange-.001)) {
             returning = mode == MODE_THROW;
             if (!returning) discard();
         }
@@ -203,7 +214,7 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
                 getBoundingBox().inflate(radius))) {
             if (!hostile(shooter, e)) continue;
             double d = distanceToSqr(e);
-            if (d < bestD) { bestD = d; best = e; }
+            if (d < bestD && level().clip(new ClipContext(position(),e.getEyePosition(),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this)).getType()==HitResult.Type.MISS) { bestD = d; best = e; }
         }
         return best;
     }
@@ -288,6 +299,8 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putBoolean("VanguardCharge",chargePending);tag.putDouble("FlightLength",flightLength);tag.putInt("Reach",maxRange);
+        var hits=new net.minecraft.nbt.ListTag();for(UUID id:hitIds)hits.add(net.minecraft.nbt.NbtUtils.createUUID(id));tag.put("Hits",hits);
         tag.putInt("Mode", mode);
         tag.putInt("Bounces", bouncesLeft);
         tag.putInt("Travelled", travelled);
@@ -299,7 +312,8 @@ public class CaptainShieldProjectile extends Projectile implements GeoEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        mode = tag.getInt("Mode");
+        mode = tag.getInt("Mode");chargePending=tag.getBoolean("VanguardCharge");flightLength=tag.getDouble("FlightLength");maxRange=tag.contains("Reach")?tag.getInt("Reach"):16;
+        hitIds.clear();for(var id:tag.getList("Hits",11))hitIds.add(net.minecraft.nbt.NbtUtils.loadUUID(id));
         bouncesLeft = tag.getInt("Bounces");
         travelled = tag.getInt("Travelled");
         life = tag.getInt("Life");

@@ -57,6 +57,9 @@ public final class TaotieSkills {
     }
 
     /** 注册/刷新覆盖到职业技能栏（V / B / R） */
+    static void resetCooldowns(ServerPlayer p) {
+        for (String key: List.of(KEY_CD_V,KEY_CD_B,KEY_CD_R,ClawSkills.CD_Z,ClawSkills.CD_X,ClawSkills.CD_C)) p.getPersistentData().remove(key);
+    }
     public void sync() {
         ClassSkillsAPI.setOverride(player, new OverrideLoadout(TaotieMod.MOD_ID, List.of(
             new OverrideSlot("taotie:soul_devour", "饕餮噬魂", "taotie:textures/gui/skills/soul_devour.png", cd(KEY_CD_V), CD_V_TICKS),

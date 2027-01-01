@@ -18,6 +18,18 @@
       "required": false
     },
     {
+      "id": "guandao:guandao", "required": false
+    },
+    {
+      "id": "lumenstaff:piercer", "required": false
+    },
+    {
+      "id": "excalibur:excalibur", "required": false
+    },
+    {
+      "id": "eastaff:ea", "required": false
+    },
+    {
       "id": "thegaze:gaze_staff",
       "required": false
     },

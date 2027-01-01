@@ -101,6 +101,10 @@ public final class ThanosMod {
         ITEMS.register(bus);
         SOUNDS.register(bus);
         bus.addListener(this::createAttributes);
+        bus.addListener((net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent e)->{
+            net.minecraftforge.fml.InterModComms.sendTo("aureliadodge","afterstep_permitted_v1",()->(java.util.function.Predicate<net.minecraft.server.level.ServerPlayer>) pvp.thanos.ability.ThanosAbilities::allowsDodge);
+            net.minecraftforge.fml.InterModComms.sendTo("aureliadodge","afterstep_accepted_v1",()->(java.util.function.Consumer<net.minecraft.server.level.ServerPlayer>) pvp.thanos.ability.ThanosAbilities::interruptForDodge);
+        });
         bus.addListener(this::buildCreativeTabs);
         ModPackets.init();
     }

@@ -166,6 +166,21 @@ public final class MagicReadabilityAdapters {
     private static Scan hulk(){
         var key=skill("hulk","hulk_roar","浩克怒吼",0x9ae76e);
         Class<?> acts=type("pvp.hulk.ability.HulkSkillActions");
+        // Gamma builds retain the old mod version, but wind-up is now a locked-origin cast, not a timestamp.
+        try {
+            Class<?> gamma=Class.forName("pvp.hulk.ability.GammaCombat",false,acts.getClassLoader());
+            Class<?> st=type(gamma.getName()+"$State"),ct=type(gamma.getName()+"$Cast");
+            Field states=field(gamma,"states"),cast=field(st,"cast"),slot=field(ct,"slot"),due=field(ct,"due"),origin=field(ct,"origin"),dir=field(ct,"dir");
+            double range=number(field(acts,"ROAR_RANGE"),null).doubleValue();
+            Method cone=method(acts,"isInRoarCone",Vec3.class,Vec3.class,Vec3.class,double.class),enemy=method(gamma,"enemy",ServerPlayer.class,LivingEntity.class);
+            return server->{for(var e:entries(states).entrySet()){
+                Object action=read(cast,e.getValue());if(action==null||number(slot,action).intValue()!=2)continue;
+                ServerPlayer p=server.getPlayerList().getPlayer((UUID)e.getKey());if(p==null)continue;
+                Vec3 o=(Vec3)read(origin,action),d=(Vec3)read(dir,action);
+                show(p,key,0,number(due,action).longValue(),action,null,v->yes(enemy,p,v)&&yes(cone,o,d,v.position(),range)&&visible(v,p)&&p.hasLineOfSight(v)&&
+                    p.level().clip(new ClipContext(o.add(0,1.2,0),v.getEyePosition(),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()==HitResult.Type.MISS);
+            }};
+        }catch(ClassNotFoundException legacy){}
         Field pending=field(type("pvp.hulk.ability.HulkAbilities"),"PENDING_ROAR_TICK");
         final double range=number(field(acts,"ROAR_RANGE"),null).doubleValue();
         Method cone=method(acts,"isInRoarCone",Vec3.class,Vec3.class,Vec3.class,double.class),

@@ -17,12 +17,12 @@ import java.util.UUID;
  */
 public final class SkillActions {
 
-    public static final int SPIN_DISC_TICKS = 100;      // 旋转激光圆盘持续 5 秒
+    public static final int SPIN_DISC_TICKS = 60;      // 旋转激光圆盘持续 3 秒
     public static final int MISSILE_COUNT = 24;         // 齐射 24 枚横置微型导弹
-    public static final float MISSILE_DAMAGE = 1.5F;    // 每发 1.5 点
-    public static final int MISSILE_MAX_HITS = 6;       // 单目标最多吃 6 发 = 9 点
+    public static final float MISSILE_DAMAGE = 6.0F;    // 玩家每次成功命中 6 点
+    public static final int MISSILE_MAX_HITS = 6;       // 单目标最多吃 6 发 = 36 点
 
-    /** 每玩家对每个目标已吃到的导弹数；避免数十发全锁定同一人一击秒杀（60 血上限）。 */
+    /** 每玩家对每个目标已吃到的导弹数；避免数十发全锁定同一人一击秒杀。 */
     private static final Map<UUID, Map<UUID, Integer>> MISSILE_HITS = new HashMap<>();
     private static final Map<UUID, Long> MISSILE_HIT_STAMP = new HashMap<>();
 
@@ -50,7 +50,10 @@ public final class SkillActions {
             else right = right.normalize();
             look = look.add(right.scale(Math.sin(yaw))).add(0, Math.sin(pitch), 0).normalize();
         }
-        Vec3 from = p.getEyePosition().add(look.scale(0.6D));
+        Vec3 eye=p.getEyePosition();
+        Vec3 from=eye.add(look.scale(0.45D));
+        var cover=p.level().clip(new net.minecraft.world.level.ClipContext(eye,from,net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p));
+        if(cover.getType()!=net.minecraft.world.phys.HitResult.Type.MISS){IronManFx.playLaserHit(p.serverLevel(),cover.getLocation());return;}
         Vec3 vel = look.scale(RepulsorBolt.SPEED / 20.0D);
         RepulsorBolt bolt = new RepulsorBolt(p.level(), from, vel, p, damage);
         bolt.setPierceIFrames(true);

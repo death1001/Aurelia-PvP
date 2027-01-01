@@ -49,6 +49,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 jar {
+    archiveClassifier = 'reactor'
     manifest {
         attributes([
             'Specification-Title'     : 'ironman',
@@ -95,4 +96,8 @@ minecraft {
     }
 }
 tasks.named('gameTestClasses') { dependsOn 'classes' }
-
+// Opt-in integration harness only; release excludes all QA classes.
+if (project.hasProperty('reactorqa')) {
+    sourceSets.main.java.srcDir 'src/reactorqa/java'
+    jar.archiveClassifier = 'reactor-qa'
+}

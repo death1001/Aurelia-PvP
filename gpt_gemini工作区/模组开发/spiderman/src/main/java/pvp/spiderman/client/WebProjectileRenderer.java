@@ -31,7 +31,10 @@ public class WebProjectileRenderer extends EntityRenderer<WebProjectile> {
         } else {
             silk.cable(entity.getDeltaMovement().normalize().scale(-2.2),zero,0,.06,false);
         }
-        silk.bloom(zero,.19,entity.tickCount*.21,entity.pulling()?Silk.RED:Silk.ICE,215);
+        // Compact pointed flight shuttle; reserve the broad web rosette for confirmed impact.
+        var velocity=entity.getDeltaMovement().normalize();
+        silk.badge(zero,.17,entity.pulling()?Silk.RED:Silk.ICE,228);
+        silk.tug(velocity.scale(.13),velocity,entity.pulling()?Silk.GOLD:Silk.ICE,220);
         for (int i=0; i<4; i++) {
             var arm = Silk.radial(entity.tickCount + partialTick + i*Math.PI/4, .17, i%2==0?.09:-.09);
             silk.line(arm,arm.scale(-1),.035,entity.pulling()?Silk.RED:Silk.ICE,245);

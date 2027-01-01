@@ -424,6 +424,9 @@ public final class SpectateManager {
         }
         ServerPlayer chosen = candidates.get(nextIdx);
         boolean switched = s.freeRoam || !chosen.getUUID().equals(s.targetId) || spectator.getCamera() != chosen;
+        if (!switched && candidates.size() == 1) {
+            spectator.displayClientMessage(Component.literal("§7当前只有一名可观战玩家：§f" + chosen.getName().getString()), true);
+        }
         attachInternal(spectator, s, chosen, switched);
     }
 

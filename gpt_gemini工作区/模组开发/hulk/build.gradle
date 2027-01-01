@@ -1,6 +1,6 @@
 plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
 
-version = '1.0.0'
+version = '1.0.0-gamma3'
 group = 'pvp'
 archivesBaseName = 'hulk'
 
@@ -40,6 +40,7 @@ repositories {
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
     implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.20.1:4.8.6')
+    compileOnly fileTree(dir:'../../../mods', include:['epic-fight-20.14.17*.jar','aureliabounds-*.jar'])
     compileOnly files('../classskills/build/classes/java/main')
 }
 
@@ -68,7 +69,55 @@ tasks.named('test') { enabled = false }
 
 tasks.register('ruleChecks', JavaExec) {
     dependsOn 'compileTestJava', 'processResources'
-    classpath = files(sourceSets.test.output.classesDirs, sourceSets.main.output.resourcesDir)
+    classpath = files(sourceSets.test.output.classesDirs, sourceSets.main.output.classesDirs, sourceSets.main.output.resourcesDir)
     mainClass = 'pvp.hulk.RuleChecks'
 }
 check.dependsOn 'ruleChecks'
+
+if (project.hasProperty('gammaQA')) {
+    sourceSets.main.java.srcDir 'src/gammaQA/java'
+    jar.archiveClassifier.set('qa')
+}
+def glyphs = layout.buildDirectory.dir('gammaIcons')
+tasks.register('gammaIcons') {
+    outputs.dir glyphs
+    doLast {
+        def dest = glyphs.get().dir('assets/hulk/textures/gui').asFile
+        dest.mkdirs()
+        ['super_jump','rage_smash','hulk_roar'].eachWithIndex { name, i ->
+            def im = new java.awt.image.BufferedImage(48,48,2)
+            def g = im.createGraphics()
+            g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
+            g.paint = new java.awt.GradientPaint(0f,0f,new java.awt.Color(0x275240),42f,48f,new java.awt.Color(0x071d20))
+            g.fillRoundRect(1,1,46,46,10,10)
+            g.color = new java.awt.Color(0x60e670)
+            g.drawRoundRect(2,2,44,44,9,9)
+            g.stroke = new java.awt.BasicStroke(4f)
+            if(i==0){
+                g.drawArc(7,29,34,10,0,360)
+                g.drawLine(16,30,25,12)
+                g.drawLine(26,30,32,18)
+                g.color = new java.awt.Color(0xffed97)
+                g.fillPolygon([15,35,33] as int[],[14,6,24] as int[],3)
+            } else if(i==1){
+                g.drawLine(9,29,18,36)
+                g.drawLine(39,29,30,36)
+                g.fillPolygon([9,26,20,32,20,15] as int[],[8,8,14,25,32,17] as int[],6)
+                g.color = new java.awt.Color(0xffed97)
+                g.drawLine(30,9,24,15)
+                g.drawLine(36,14,30,20)
+                g.drawLine(24,37,24,40)
+            } else {
+                g.drawArc(-15,5,54,38,-54,108)
+                g.drawArc(-4,10,34,28,-55,110)
+                g.color = new java.awt.Color(0xffed97)
+                g.fillPolygon([9,21,9] as int[],[15,24,33] as int[],3)
+            }
+            g.dispose()
+            def file = new File(dest,'gamma_'+name+'.png')
+            javax.imageio.ImageIO.write(im,'png',file)
+            assert javax.imageio.ImageIO.read(file).width==48
+        }
+    }
+}
+processResources { from(tasks.named('gammaIcons')) }

@@ -23,12 +23,12 @@ import pvp.captainamerica.item.CaptainAmericaArmor;
  */
 @Mod.EventBusSubscriber(modid = CaptainAmericaMod.MODID)
 public final class ShieldSkills {
-    public static final int WALL_TICKS = 2 * 20;
+    public static final int WALL_TICKS = 50;
 
     private ShieldSkills() {}
 
     public static void execute(ServerPlayer p, int slot) {
-        if (!CaptainAmericaAbilities.isTransformed(p)) {
+        if (Resonance.blocked(p) || !CaptainAmericaAbilities.isTransformed(p)) {
             p.displayClientMessage(Component.literal("§c未变身，无法使用振金盾牌技！"), true);
             return;
         }
@@ -37,7 +37,7 @@ public final class ShieldSkills {
             return;
         }
         ItemStack held = p.getItemInHand(InteractionHand.MAIN_HAND);
-        if (!held.is(CaptainAmericaMod.SHIELD.get())) {
+        if (!held.is(CaptainAmericaMod.SHIELD.get()) || !CaptainAmericaArmor.movableBound(held) || !held.getOrCreateTag().hasUUID(CaptainAmericaArmor.TOKEN) || !CaptainAmericaAbilities.getSessionToken(p).equals(held.getTag().getUUID(CaptainAmericaArmor.TOKEN))) {
             p.displayClientMessage(Component.literal("§c请手持振金盾牌再按 Z / X / C！"), true);
             return;
         }
@@ -53,22 +53,26 @@ public final class ShieldSkills {
 
         if (slot == 1 || slot == 3) {
             // 脱手投掷：临时移除主手盾牌，回旋结束由投射物归还或掉落
-            p.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+
             Vec3 look = p.getViewVector(1.0F);
-            Vec3 from = p.getEyePosition().add(look.scale(0.6D));
+            Vec3 from = p.getEyePosition();
             int mode = slot == 1 ? CaptainShieldProjectile.MODE_THROW : CaptainShieldProjectile.MODE_BOUNCE;
-            double speed = slot == 1 ? 0.40D : 0.36D;
+            double speed = slot == 1 ? 1.15D : 1.0D;
             CaptainShieldProjectile proj = new CaptainShieldProjectile(
                     p.level(), from, look.scale(speed), p, mode);
             proj.setCarriedStack(held); // 保留原绑定盾 NBT，回手/掉落时原样归还
-            p.level().addFreshEntity(proj);
+            if (!p.level().addFreshEntity(proj)) return;
+            proj.setCharged(Resonance.spend(p));
+            p.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            p.swing(InteractionHand.MAIN_HAND,true);
             CaptainAmericaFx.playShieldThrow(p.serverLevel(), from);
             p.displayClientMessage(Component.literal(slot == 1
                     ? "§b【回旋飞盾】投掷振金盾牌！盾牌将回旋归来！"
                     : "§6【振金弹跳】振金盾牌在敌群间弹跳！"), true);
         } else {
+            Resonance.newWall(p);
             CaptainAmericaAbilities.setWall(p, WALL_TICKS);
-            p.displayClientMessage(Component.literal("§b【壁垒护盾】举起振金盾牌，屏障挡下弹幕 2 秒！"), true);
+            p.displayClientMessage(Component.literal("§b【壁垒护盾】举起振金盾牌，屏障持续 2.5 秒，首次挡弹储振！"), true);
         }
         SkillCooldowns.use(p, action, now);
         pvp.captainamerica.network.ShieldCooldownPacket.send(p);
@@ -86,8 +90,10 @@ public final class ShieldSkills {
         boolean projectile = src.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile;
         boolean explosion = src.getMsgId().startsWith("explosion");
         boolean fall = "fall".equals(src.getMsgId());
+        if (evt.getAmount()<=0 || src.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         if (projectile) {
             evt.setCanceled(true);
+            var caster=CaptainAmericaAbilities.findWallOwner(target); if(caster!=null && src.getEntity() instanceof LivingEntity foe && !pvp.captainamerica.AllyCheck.isFriendly(caster,foe)) Resonance.intercept(caster);
             if (target.level() instanceof net.minecraft.server.level.ServerLevel sl) {
                 CaptainAmericaFx.playWallBlock(sl, target.position(), wallCenter);
             }

@@ -483,6 +483,8 @@ public final class PvpBattleMod {
     public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp && sp.server != null) {
             BattleManager.noteScrollLogin(sp);
+            // Wait until all optional hero PlayerLoggedIn listeners have rehydrated state before settling.
+            sp.server.tell(new net.minecraft.server.TickTask(0,()->{if(sp.server.getPlayerList().getPlayer(sp.getUUID())==sp)BattleManager.settleDeferredInventory(sp);}));
             Cupid.login(sp);Cupid.sync(sp);MapTeleportPolicy.sync(sp);
             if (BattleManager.isRunning()) {
                 BattleManager.syncAll(sp.server);

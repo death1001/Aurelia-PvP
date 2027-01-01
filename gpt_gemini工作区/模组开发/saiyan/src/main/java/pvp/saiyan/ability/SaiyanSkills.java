@@ -45,7 +45,7 @@ public final class SaiyanSkills {
 
     public static boolean allowsDodge(ServerPlayer sp){
         var d=SaiyanManager.getDataIfPresent(sp.getUUID());
-        return d==null || d.action!=SaiyanAction.TRANSFORM && d.action!=SaiyanAction.UNTRANSFORM;
+        return d==null || !d.flying && d.action!=SaiyanAction.TRANSFORM && d.action!=SaiyanAction.UNTRANSFORM;
     }
     public static void interruptForDodge(ServerPlayer sp){
         var d=SaiyanManager.getDataIfPresent(sp.getUUID());

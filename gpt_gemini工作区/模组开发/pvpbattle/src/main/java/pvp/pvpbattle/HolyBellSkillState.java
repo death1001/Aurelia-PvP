@@ -26,7 +26,11 @@ public final class HolyBellSkillState {
     private static final Map<String,Class<?>> classes=new HashMap<>();
     private static final Map<String,Field> fields=new HashMap<>();
     private static final Map<String,Method> methods=new HashMap<>();
+    private static boolean odmV2(){return versions.computeIfAbsent("arcane_2",k->ModList.get().getModContainerById("arcanegrapple").map(c->c.getModInfo().getVersion().getMajorVersion()==2).orElse(false));}
+    private static boolean version(String mod,String version){return versions.computeIfAbsent(mod+"@"+version,k->ModList.get().getModContainerById(mod).map(c->version.equals(c.getModInfo().getVersion().toString())).orElse(false));}
+    private static boolean modernRig(){return odmV2()||version("arcanegrapple","3.0.0-alpha1")||version("arcanegrapple","3.0.0-alpha2");}
     private static boolean supported(String mod){
+        if("arcanegrapple".equals(mod)&&modernRig() || "spiderman".equals(mod)&&version(mod,"1.3.0"))return true;
         return versions.computeIfAbsent(mod,m->ModList.get().getModContainerById(m).map(c->("eclipseking".equals(m)?KingCompatibility.supports(c.getModInfo().getVersion().toString()):Objects.equals(VERSIONS.get(m),c.getModInfo().getVersion().toString()))).orElse(false));
     }
     private static Class<?> cls(String n){return classes.computeIfAbsent(n,k->{try{return Class.forName(k,false,HolyBellSkillState.class.getClassLoader());}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}});}
@@ -68,6 +72,8 @@ public final class HolyBellSkillState {
         run("crescent","crescentbow",p,HolyBellSkillState::crescent);
         run("thanos","thanos",p,HolyBellSkillState::thanos);
         run("hulk","hulk",p,HolyBellSkillState::hulk);
+        if(version("spiderman","1.3.0"))run("spider","spiderman",p,HolyBellSkillState::spider);
+        run("captain","captainamerica",p,x->nativeCancel(cls("pvp.captainamerica.ability.CaptainAmericaAbilities"),x));
         run("ironman","ironman",p,HolyBellSkillState::ironman);
         run("joker","joker",p,x->remove(cls("pvp.joker.ability.JokerAbilities"),"GRAPPLES",x));
         run("gaze","thegaze",p,HolyBellSkillState::gaze);
@@ -113,17 +119,39 @@ public final class HolyBellSkillState {
         boolean any=remove(c,"PUNCH_TICK",p)!=null;any|=remove(c,"SNAP_BURST_TICK",p)!=null;any|=remove(c,"ACTIVE_BEAMS",p)!=null;
         if(any)call(c,"broadcastState",new Class<?>[]{ServerPlayer.class,int.class,int.class,boolean.class},new Object[]{p,0,0,false},null);
     }
+    private static final Map<Class<?>,Optional<Method>> CANCEL_ENTRIES=new HashMap<>();
+    private static boolean nativeCancel(Class<?> c,ServerPlayer p){
+        var m=CANCEL_ENTRIES.computeIfAbsent(c,k->{try{return Optional.of(k.getMethod("cancelActiveSkills",ServerPlayer.class));}catch(NoSuchMethodException e){return Optional.empty();}});
+        if(m.isEmpty())return false;
+        try{m.get().invoke(null,p);return true;}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+    }
+    private static void spider(ServerPlayer p){
+        Class<?> c=cls("pvp.spiderman.ability.SpiderAbilities");if(nativeCancel(c,p))return;
+        Object grip=map(c,"GRIPS").get(p.getUUID());
+        if(grip!=null){set(grip,"climbing",false);set(grip,"expires",Long.MIN_VALUE);}
+    }
     private static void hulk(ServerPlayer p){
         Class<?> c=cls("pvp.hulk.ability.HulkAbilities");
+        if(nativeCancel(c,p))return;
+        // Gamma and the original Hulk declare identical mod versions. Probe the ABI; keep rage and cooldowns.
+        try{Class<?> gamma=Class.forName("pvp.hulk.ability.GammaCombat",false,c.getClassLoader());
+            Object state=map(gamma,"states").get(p.getUUID());
+            if(state!=null)set(state,"cast",null);
+            return;
+        }catch(ClassNotFoundException legacy){}
         boolean any=remove(c,"SUPER_JUMP_START",p)!=null;any|=remove(c,"PENDING_ROAR_TICK",p)!=null;
         if(any)call(c,"broadcastState",new Class<?>[]{ServerPlayer.class,int.class,int.class,boolean.class},new Object[]{p,0,0,false},null);
     }
     private static void ironman(ServerPlayer p){
         Class<?> c=cls("pvp.ironman.ability.IronManAbilities"),fx=cls("pvp.ironman.ability.IronManFx");
-        boolean flight=remove(c,"FLIGHT_UNTIL",p)!=null;
-        remove(c,"FLIGHT_START",p);remove(c,"FLIGHT_ASCENDING",p);((Set<?>)get(c,"FLIGHT_LOCK",null)).remove(p.getUUID());
+        if(nativeCancel(c,p))return;
+        boolean flight=has(c,"FLIGHT_UNTIL",p);
+        // Preserve the airborne spent-flight latch; only landing may unlock it.
+        try{c.getDeclaredMethod("stopFlight",ServerPlayer.class);
+            if(flight)playerCall(c,"stopFlight",p);
+        }catch(NoSuchMethodException legacy){remove(c,"FLIGHT_UNTIL",p);remove(c,"FLIGHT_START",p);if(flight)playerCall(fx,"stopJetpack",p);}
+        remove(c,"FLIGHT_ASCENDING",p);
         remove(c,"FULLPOWER_QUEUE",p);remove(c,"FULLPOWER_NEXT",p);
-        if(flight)playerCall(fx,"stopJetpack",p);
         if(remove(c,"SPIN_DISC",p)!=null)playerCall(fx,"playSpinStop",p);
     }
     private static void gaze(ServerPlayer p){
@@ -149,7 +177,9 @@ public final class HolyBellSkillState {
         call(cls("pvp.taotie.TaotieManager"),"setDevourHolding",new Class<?>[]{ServerPlayer.class,boolean.class},new Object[]{x,false},null);
     });}
     public static void cancelArcane(ServerPlayer p){run("arcane","arcanegrapple",p,x->{
-        Class<?> c=cls("arcane.Grapples");Object hook=remove(c,"ACTIVE",x);
+        Class<?> c=cls("arcane.Grapples");
+        if(modernRig()){playerCall(c,"releaseOdm",x);return;}
+        Object hook=remove(c,"ACTIVE",x);
         if(hook!=null)call(hook.getClass(),"retractByPlayer",new Class<?>[]{ServerPlayer.class},new Object[]{x},hook);
         // Official forceClear resets charges; remove only the controlled glide and preserve the original charge cost.
         remove(c,"glides",x);

@@ -28,24 +28,11 @@ public final class TreasureCompassItem extends Item {
         return true;
     }
 
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (level.isClientSide) {
-            return InteractionResultHolder.success(stack);
-        }
-        if (!(level instanceof ServerLevel sl) || !(player instanceof ServerPlayer sp)) {
-            return InteractionResultHolder.pass(stack);
-        }
-
-        int cd = PvpLootConfig.COMPASS_COOLDOWN_TICKS.get();
-        if (sp.getCooldowns().isOnCooldown(this)) {
-            return InteractionResultHolder.fail(stack);
-        }
-        if (cd > 0) {
-            sp.getCooldowns().addCooldown(this, cd);
-        }
-
+    /** Accepted left input; right input deliberately never calls into chest scanning. */
+    static String findChests(ServerPlayer sp,long now) {
+        var sl=sp.serverLevel(); var dataTag=sp.getPersistentData();
+        if(dataTag.getLong(ReconAction.CHEST_CD)>now)return "寻箱冷却中";
+        dataTag.putLong(ReconAction.CHEST_CD,now+PvpLootConfig.COMPASS_COOLDOWN_TICKS.get());
         int radius = PvpLootConfig.SCAN_RADIUS_BLOCKS.get();
         int maxCount = PvpLootConfig.MAX_HIGHLIGHT_CHESTS.get();
         int durationTicks = PvpLootConfig.HIGHLIGHT_DURATION_TICKS.get();
@@ -60,30 +47,17 @@ public final class TreasureCompassItem extends Item {
 
         if (hits.isEmpty()) {
             sl.playSound(null, sp.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.5f, 0.8f);
-            sp.displayClientMessage(Component.literal("§7附近 " + radius + " 格内暂无未开启的战利品宝箱"), true);
-        } else {
-            int cCommon = 0, cRare = 0, cLegend = 0;
-            for (LootChestSavedData.ScanHit h : hits) {
-                switch (h.tier()) {
-                    case COMMON -> cCommon++;
-                    case RARE -> cRare++;
-                    case LEGENDARY -> cLegend++;
-                }
-            }
-            sl.playSound(null, sp.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9f, 1.25f);
-            sl.playSound(null, sp.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.45f, 1.4f);
-            sp.displayClientMessage(Component.literal(
-                String.format("§b扫描完成：附近 %d 格内发现 §e%d§b 个未开启宝箱（§a普通 %d §7/ §d稀有 %d §7/ §6传说 %d§b）",
-                    radius, hits.size(), cCommon, cRare, cLegend)
-            ), true);
+            return "附近 "+radius+" 格无未开启宝箱";
         }
-
-        return InteractionResultHolder.sidedSuccess(stack, false);
+        int common=0,rare=0,legend=0;
+        for(var h:hits)switch(h.tier()){case COMMON->common++;case RARE->rare++;case LEGENDARY->legend++;}
+        sl.playSound(null, sp.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, .9f, 1.25f);
+        sl.playSound(null, sp.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, .45f, 1.4f);
+        return "寻到 "+hits.size()+" 箱（普"+common+" / 稀"+rare+" / 传"+legend+"）";
     }
-
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.pvploot.compass.1"));
-        tooltip.add(Component.translatable("tooltip.pvploot.compass.2"));
+        tooltip.add(Component.translatable("tooltip.pvploot.compass.1", PvpLootConfig.SCAN_RADIUS_BLOCKS.get(), PvpLootConfig.HIGHLIGHT_DURATION_TICKS.get()/20.0, PvpLootConfig.COMPASS_COOLDOWN_TICKS.get()/20.0));
+        tooltip.add(Component.translatable("tooltip.pvploot.compass.2")); tooltip.add(Component.translatable("tooltip.pvploot.compass.3"));
     }
 }

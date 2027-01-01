@@ -1,13 +1,13 @@
 {
   "item.starbolt.starbolt_crossbow": "逐星 · 魔导连弩",
-  "item.starbolt.starbolt_crossbow.tip1": "左键连发微追踪星矢 | 右键瞬发穿星重矢（破盾）",
-  "item.starbolt.starbolt_crossbow.tip2": "6 发自动回充能量箭匣 · 移动射击无减速",
+  "item.starbolt.starbolt_crossbow.tip1": "主手无消耗连弩（不损坏、免带箭、移动无减速）：左键连发(0.55s/耗1发/6伤微追踪)；右键重矢(2.5s CD/耗2发/10.8伤+破盾2.5s)",
+  "item.starbolt.starbolt_crossbow.tip2": "6发能量箭匣（停火0.3s后每0.4s自动回1发；需视线追踪，自动避让友方）",
   "entity.starbolt.starbolt_arrow": "逐星能量矢",
   "key.categories.starbolt": "Aurelia · 逐星连弩",
   "key.starbolt.slide": "战术滑步",
   "key.starbolt.tether": "磁锚绊索箭",
   "key.starbolt.overdrive": "过载星瀑",
-  "skill.starbolt.slide": "战术滑步（高速位移并回复 3 发箭匣）",
-  "skill.starbolt.tether": "磁锚绊索箭（落点展开减速牵引力场）",
-  "skill.starbolt.overdrive": "过载星瀑（加速回充 + 箭矢星爆溅射）"
+  "skill.starbolt.slide": "战术滑步（8s CD）：沿移动方向高速滑步，立即回复3发箭匣并获1.25s免摔伤",
+  "skill.starbolt.tether": "磁锚绊索箭（11s CD/0耗弹）：直击8.4伤，落点展开半径4.2格、持续3.5s的缓慢II牵引力场（同施法者限1场）",
+  "skill.starbolt.overdrive": "过载星瀑（16s CD/持续4.5s）：立刻回2发、回充提速至0.2s/发、强化追踪，期间所有箭矢命中/撞墙触发3.5格9.0物理星爆溅射（不重复伤直击目标）"
 }

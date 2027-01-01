@@ -9,6 +9,8 @@
     "InventoryPickupMixin",
     "WeaponSkillMixin",
     "AxeSkillMixin",
+    "ExtraWeaponCastMixin",
+    "ExtraStaffCastMixin",
     "SwordSkillMixin",
     "CreativeMixin"
   ],

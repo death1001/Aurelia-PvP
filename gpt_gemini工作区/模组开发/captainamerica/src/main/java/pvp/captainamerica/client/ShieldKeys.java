@@ -29,7 +29,7 @@ import pvp.captainamerica.network.ShieldSkillPacket;
 @Mod.EventBusSubscriber(modid = CaptainAmericaMod.MODID, value = Dist.CLIENT)
 public final class ShieldKeys {
     public static final String[] NAMES = {"throw", "wall", "bounce"};
-    public static final int[] COOLDOWN_SECONDS = {30, 14, 18};
+    public static final int[] COOLDOWN_SECONDS = {6, 14, 16};
     private static final ResourceLocation[] ICONS = {
             CaptainAmericaMod.rl("textures/gui/shield_throw.png"),
             CaptainAmericaMod.rl("textures/gui/shield_wall.png"),

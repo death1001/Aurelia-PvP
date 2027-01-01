@@ -307,7 +307,7 @@ function checkAndApplyPendingEpochReset(player) {
         playerEpoch = Number(player.persistentData.getInt('pvp_skill_reset_epoch')) || 0;
     } catch (e) {}
     if (playerEpoch < serverEpoch) {
-        resetPlayerToUnclassed(player);
+        if (!resetPlayerToUnclassed(player)) return false;
         stampPlayerResetEpoch(player);
         player.tell(Text.of('§e上一局游戏已结束，你的职业与技能树已自动重置（恢复 1 点初始转职点）！'));
         return true;
@@ -316,12 +316,19 @@ function checkAndApplyPendingEpochReset(player) {
 }
 
 function resetPlayerToUnclassed(player) {
-    if (!player) return;
+    if (!player) return false;
     var uuidStr = String(player.uuid);
-    if (resettingUuids[uuidStr]) return;
+    if (resettingUuids[uuidStr]) return false;
 
     resettingUuids[uuidStr] = true;
     try {
+        // Do not erase skill override/journals before the owning forms return real gear.
+        // Live raid King is handled by the authoritative PvPBattle round reset, never by this bridge.
+        try {
+            var forms = Java.loadClass('pvp.classskills.ClassSkillsAPI');
+            var king = Java.loadClass('pvp.eclipseking.Transformation');
+            if (!king.finishTrainingTrial(player) || !forms.exitHeroForms(player)) return false;
+        } catch (err) { return false; }
         stripAllPvpTags(player);
         for (var i = 0; i < ALL_CLASS_CATS.length; i++) {
             var catId = ALL_CLASS_CATS[i];
@@ -338,6 +345,7 @@ function resetPlayerToUnclassed(player) {
         if (player.isAlive()) {
             stampPlayerResetEpoch(player);
         }
+        return true;
     } finally {
         delete resettingUuids[uuidStr];
     }
@@ -538,7 +546,10 @@ ServerEvents.commandRegistry(function (event) {
 
     function executeReset(ctx, target) {
         if (!target) return 0;
-        resetPlayerToUnclassed(target);
+        if (!resetPlayerToUnclassed(target)) {
+            ctx.source.sendSystemMessage(Text.of('§c当前变身尚未安全解除，未重置职业。'));
+            return 0;
+        }
         var targetName = String(target.name.getString());
         var msg = Text.of('§a已重置玩家 ' + targetName + ' 的全部职业与技能树，恢复为无职业状态（1 点初始选职点）。');
 
@@ -588,11 +599,10 @@ ServerEvents.commandRegistry(function (event) {
                 var count = 0;
                 for (var i = 0; i < players.size(); i++) {
                     var p = players.get(i);
-                    if (p.isAlive()) {
-                        resetPlayerToUnclassed(p);
+                    if (p.isAlive() && resetPlayerToUnclassed(p)) {
                         p.tell(Text.of('§e本局游戏已结束，全员职业与技能树已清零重置（恢复 1 点初始转职点）！'));
+                        count++;
                     }
-                    count++;
                 }
                 var summary = Text.of('§a已重置全服 ' + count + ' 名玩家的职业与技能树（局号 #' + nextEpoch + '）。');
                 try {
@@ -614,7 +624,10 @@ ServerEvents.commandRegistry(function (event) {
                 Commands.literal('reset')
                     .executes(function (ctx) {
                         var target = ctx.source.playerOrException;
-                        resetPlayerToUnclassed(target);
+                        if (!resetPlayerToUnclassed(target)) {
+                            target.tell(Text.of('§c当前变身尚未安全解除，未重置职业。'));
+                            return 0;
+                        }
                         target.tell(Text.of('§a已重置职业与全部技能树（恢复无职业 1 点初始转职点），可按 §bK§a 键重新选职加点。'));
                         return 1;
                     })
@@ -622,8 +635,7 @@ ServerEvents.commandRegistry(function (event) {
                         Commands.literal('silent')
                             .executes(function (ctx) {
                                 var target = ctx.source.playerOrException;
-                                resetPlayerToUnclassed(target);
-                                return 1;
+                                return resetPlayerToUnclassed(target) ? 1 : 0;
                             })
                     )
             )

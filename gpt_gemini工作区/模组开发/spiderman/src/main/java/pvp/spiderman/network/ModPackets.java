@@ -7,7 +7,7 @@ import pvp.spiderman.SpidermanMod;
 
 /** 客户端 <-> 服务端网络包注册。 */
 public final class ModPackets {
-    private static final String PROTOCOL = "3";
+    private static final String PROTOCOL = "4";
     public static SimpleChannel CHANNEL;
 
     private ModPackets() {}

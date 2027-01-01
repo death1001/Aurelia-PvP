@@ -9,8 +9,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.registries.ForgeRegistries;
 
 final class Games {
-    static final String[] NAMES={"基础跑酷","进阶身法","奥术钩索","极限机动","御风竞速","伤害挑战","极限闪避","空中射靶","击飞之王","随机武器大乱斗"};
-    static final String[] HELP={"连续跳跃 · 12 段","变向冲刺 · 12 段","瞄准金梁 · 6 段","技能与钩索 · 8 段","骑扫帚依次穿过 4 环","首击起计 15 秒","按提示进入色区 · 3 条命","30 秒内用箭命中移动靶","2–8 人 · 最后留在台上","2–8 人 · 每 12 秒换武器"};
+    static final String[] NAMES={"基础跑酷","进阶身法","双钩机动","极限机动","御风竞速","伤害挑战","极限闪避","空中射靶","击飞之王","随机武器大乱斗"};
+    static final String[] HELP={"连续跳跃 · 12 段","变向冲刺 · 12 段","瞄准金梁 · 6 段","技能与双钩 · 8 段","骑扫帚依次穿过 4 环","首击起计 15 秒","按提示进入色区 · 3 条命","30 秒内用箭命中移动靶","2–8 人 · 最后留在台上","2–8 人 · 每 12 秒换武器"};
     static final String ROUND="AureliaRoundItem";
     final Practice s;
     int mode=-1,board,step,score,lives,tile,slot;
@@ -54,9 +54,10 @@ final class Games {
             if(g==9 && !Training.lend(s,Items.ARROW,64))return;
             if(emptySlot()<0){s.msg("§e请留一个空快捷栏位");return;}
         }
-        if((g==2||g==3)&&!equip("arcanegrapple:grapple")||g==4&&!equip("magicbroom:magic_broom"))return;
+        if(g==4&&!equip("magicbroom:magic_broom"))return;
         if(g==7 && (!equip("minecraft:bow")||!Training.lend(s,Items.ARROW,64)))return;
-        s.armory.cleanup();
+        if(!s.armory.cleanup())return;
+        if((g==2||g==3)&&!s.armory.equipMovement())return;
         if(Bridge.prefs(p).getBoolean(Practice.SKILLS_DIRTY)){
             s.resetTrainingSkills(true);
             s.msg("§e进入竞速/游乐项目，已自动重置训练技能树。");

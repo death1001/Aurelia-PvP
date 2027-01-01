@@ -98,7 +98,7 @@ public final class CrownHUD {
    boolean blocked=(v.blockedMask()&(1<<i))!=0,recast=(v.recastMask()&(1<<i))!=0;
    // Color AND short label distinguish readiness, including during the server-authoritative action lock.
    var binding=HalberdKeys.slot(i);
-   boolean unbound=binding==null||binding.isUnbound();
+   boolean unbound=binding!=null&&binding.isUnbound();
    int status=recast?GOLD:lock||blocked||unbound?MUTED:left>0?IVORY:low?RED:TEAL;
    panel(g,x,y,size,size);icon(g,i,x+2,y+1,size-4);
    if(!recast&&(lock||low||blocked||unbound||left>0))g.fill(x+1,y+1,x+size-1,y+size-1,0x90130d18);

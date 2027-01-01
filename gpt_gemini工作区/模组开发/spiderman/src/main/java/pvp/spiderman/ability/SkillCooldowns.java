@@ -6,13 +6,13 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** 三个技能的冷却（单位 tick，20 tick = 1 秒）：Z 5s / X 10s / C 5min。 */
+/** 三个技能的冷却（单位 tick，20 tick = 1 秒）：V 5s / B 10s / R 5min。 */
 public final class SkillCooldowns {
-    public static final int SLOW_TICKS = 5 * 20;        // Z：5 秒
-    public static final int PULL_TICKS = 10 * 20;       // X：10 秒
-    public static final int DOMAIN_TICKS = 5 * 60 * 20; // C：5 分钟 = 6000 tick
+    public static final int SLOW_TICKS = 5 * 20;        // V：5 秒
+    public static final int PULL_TICKS = 10 * 20;       // B：10 秒
+    public static final int DOMAIN_TICKS = 5 * 60 * 20; // R：5 分钟 = 6000 tick
 
-    private static final Map<UUID, Map<String, Long>> READY_AT = new HashMap<>();
+    private static String key(String action) { return "spiderman_cd_" + action; }
 
     private SkillCooldowns() {}
 
@@ -27,17 +27,16 @@ public final class SkillCooldowns {
 
     /** 返回剩余冷却 tick；0 表示可用。 */
     public static long remaining(ServerPlayer p, String action, long now) {
-        Map<String, Long> m = READY_AT.get(p.getUUID());
-        if (m == null) return 0L;
-        return Math.max(0L, m.getOrDefault(action, 0L) - now);
+        return Math.max(0L, p.getPersistentData().getLong(key(action)) - now);
     }
 
     public static void use(ServerPlayer p, String action, long now) {
-        READY_AT.computeIfAbsent(p.getUUID(), k -> new HashMap<>())
-                .put(action, now + ticksFor(action));
+        p.getPersistentData().putLong(key(action), now + ticksFor(action));
     }
 
+    public static void clearAll() { /* Persistent cooldowns belong to each player, not the server process. */ }
+
     public static void clear(ServerPlayer p) {
-        READY_AT.remove(p.getUUID());
+        for (String action : new String[]{"slow", "pull", "domain"}) p.getPersistentData().remove(key(action));
     }
 }

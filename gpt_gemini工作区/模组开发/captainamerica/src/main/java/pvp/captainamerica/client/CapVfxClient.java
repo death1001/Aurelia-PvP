@@ -121,6 +121,7 @@ public final class CapVfxClient {
         boolean isLocal = mc.player != null && mc.player.getUUID().equals(pkt.owner);
 
         switch (pkt.type) {
+            case RESONANCE, OVERLOAD -> { addBurst(new Burst(pkt.owner,pkt.entityId,pkt.type,pkt.a,pkt.b,pkt.param,now,pkt.type==RESONANCE?16:11)); }
             case CLEAR_OWNER -> {
                 WALLS.removeIf(w -> w.owner.equals(pkt.owner));
                 PARRIES.remove(pkt.owner);
@@ -323,7 +324,7 @@ public final class CapVfxClient {
             double pulse = 0.88D + 0.12D * sin(age * 0.42D);
 
             // 1) 六边形能量半球球壳 + 交叉流光拱弧
-            d.energyDome(w.center, r, 0.78D, age * 0.06D, VIBRANIUM_CYAN, VIBRANIUM_ICE, 0.78D * env * pulse);
+            d.energyDome(w.center, r, 1.0D, age * 0.06D, VIBRANIUM_CYAN, VIBRANIUM_ICE, (d.local ? .30D : .65D) * env * pulse);
 
             // 2) 地面五角星盾徽地阵 + 战术双层底环
             d.floor(T_EMBLEM, w.center, 0.05D, r * 0.58D, age * 0.03D, CAP_BLUE, 0.34D * env);
@@ -350,7 +351,7 @@ public final class CapVfxClient {
 
             // 身前悬浮半透明金蓝五角星防反光盾（第一人称压低透明度不遮挡视野）
             Vec3 shieldCenter = pos.add(0.0D, e.getBbHeight() * 0.58D, 0.0D).add(horLook.scale(0.88D));
-            double shieldAlpha = (d.local ? 0.24D : 0.88D) * env;
+            double shieldAlpha = (d.local ? 0.10D : 0.88D) * env;
             double pulse = 1.0D + 0.06D * sin(age * 0.65D);
             d.disk(T_AEGIS, shieldCenter, horLook, 0.82D * pulse, age * 0.08D, RALLY_GOLD, shieldAlpha);
             d.disk(T_RIPPLE, shieldCenter.add(horLook.scale(0.06D)), horLook, 0.94D * pulse,
@@ -377,6 +378,30 @@ public final class CapVfxClient {
             double inv = 1.0D - t;
 
             switch (b.type) {
+                case RESONANCE -> {
+                    Vec3 hub=pos.add(0,.10,0);
+                    for(int i=0;i<5;i++){
+                        double a=i*TAU/5+t*.78;
+                        Vec3 v=new Vec3(cos(a),0,sin(a));
+                        Vec3 base=hub.add(v.scale(1.15+.32*inv));
+                        Vec3 tip=hub.add(v.scale(.77+.18*inv)).add(0,.25+.55*sin(t*PI),0);
+                        d.ribbonSegment(base,tip,.10,.018,RALLY_GOLD,.72*inv,.91*inv);
+                    }
+                    d.floor(T_EMBLEM,hub,.02,1.12,-t*.4,CAP_BLUE,.65*inv);
+                }
+                case OVERLOAD -> {
+                    Vec3 n=b.b.lengthSqr()<.01?UP:b.b.normalize(),right=n.cross(UP);
+                    if(right.lengthSqr()<.01)right=new Vec3(1,0,0);else right=right.normalize();
+                    Vec3 up=n.cross(right).normalize();
+                    double radial=.35+2.4*(1-inv*inv);
+                    for(int i=0;i<10;i++){
+                        double a=i*TAU/10;
+                        Vec3 ray=right.scale(cos(a)).add(up.scale(sin(a)));
+                        d.ribbonSegment(pos.add(ray.scale(radial*.49)), pos.add(ray.scale(radial*(i%2==0?1:.75))),.078*inv,.016,RALLY_GOLD,.91*inv,.56*inv);
+                    }
+                    d.disk(T_EMBLEM,pos,n,.45+1.0*t,t*.30,WHITE,.83*inv);
+                    d.disk(T_SHOCK,pos,n,radial,t*.42,CAP_RED,.86*inv);
+                }
                 case TRANSFORM_ON -> {
                     double easeOut = 1.0D - pow(inv, 3.0D);
                     // 五角星盾徽地阵 + 三色战术环自下而上扫升
@@ -461,7 +486,7 @@ public final class CapVfxClient {
                     d.floor(T_EMBLEM, pos, 0.05D, 3.2D * min(1.0D, age / 6.0D), age * 0.05D, RALLY_GOLD, 0.76D * earlyFade);
 
                     // 中心战吼光柱 + 环周 6 道升腾战意光柱
-                    d.pillar(pos, 0.95D * (0.6D + 0.4D * expand), 4.8D * (0.4D + 0.6D * expand), RALLY_WARM, 0.58D * inv);
+                    d.pillar(pos, (d.local?.25D:.65D) * (0.6D + 0.4D * expand), 4.8D * (0.4D + 0.6D * expand), RALLY_WARM, 0.58D * inv);
                     if (d.detail(pos)) {
                         for (int i = 0; i < 6; i++) {
                             double ang = i * (TAU / 6.0D) + age * 0.04D;

@@ -175,7 +175,7 @@ public final class ThanosAbilities {
         var device = p.getItemInHand(hand);
         UUID token = SESSIONS.get(id);
         if (!device.is(ThanosMod.MORPHER.get()) || device.getCount() != 1
-                || ThanosMorphStorage.isSessionMorpher(device) || !ThanosMorphStorage.valid(p, token)) return;
+                || !ThanosMorphStorage.canRelease(p, device, token) || !ThanosMorphStorage.valid(p, token)) return;
         if (SNAP_BURST_TICK.containsKey(id)) {
             p.displayClientMessage(Component.literal("§6打响指蓄力期间无法打断解除！"), true);
             return;
@@ -212,6 +212,15 @@ public final class ThanosAbilities {
         }
     }
 
+    public static boolean allowsDodge(ServerPlayer p) {
+        return !SNAP_BURST_TICK.containsKey(p.getUUID()) && !UNTRANSFORM_END.containsKey(p.getUUID());
+    }
+    public static void interruptForDodge(ServerPlayer p) {
+        if (!isTransformed(p)) return;
+        boolean interrupted = ACTIVE_BEAMS.remove(p.getUUID()) != null;
+        interrupted |= PUNCH_TICK.remove(p.getUUID()) != null;
+        if (interrupted) broadcastState(p, ThanosStatePacket.ACTION_NONE, 0, true);
+    }
     public static void startBeamSession(ServerPlayer p) {
         long now = p.serverLevel().getGameTime();
         ACTIVE_BEAMS.put(p.getUUID(), new BeamSession(now + SkillCooldowns.BEAM_DURATION, now+4));
@@ -347,9 +356,10 @@ public final class ThanosAbilities {
     private static void applyMorphAttributes(ServerPlayer p) {
         AttributeInstance hp = p.getAttribute(Attributes.MAX_HEALTH);
         if (hp != null && hp.getModifier(HEALTH_MOD_UUID) == null) {
+            float fraction = p.getHealth() / Math.max(1.0F, p.getMaxHealth());
             hp.addTransientModifier(new AttributeModifier(
                     HEALTH_MOD_UUID, "Thanos max health", 20.0D, AttributeModifier.Operation.ADDITION));
-            p.setHealth(Math.min(p.getMaxHealth(), p.getHealth() + 20.0F));
+            p.setHealth(fraction * p.getMaxHealth());
         }
         syncHandDamage(p);
     }
@@ -377,8 +387,9 @@ public final class ThanosAbilities {
     private static void removeMorphAttributes(ServerPlayer p) {
         AttributeInstance hp = p.getAttribute(Attributes.MAX_HEALTH);
         if (hp != null && hp.getModifier(HEALTH_MOD_UUID) != null) {
+            float fraction = p.getHealth() / Math.max(1.0F, p.getMaxHealth());
             hp.removeModifier(HEALTH_MOD_UUID);
-            if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
+            p.setHealth(fraction * p.getMaxHealth());
         }
         AttributeInstance atk = p.getAttribute(Attributes.ATTACK_DAMAGE);
         if (atk != null && atk.getModifier(DAMAGE_MOD_UUID) != null) {

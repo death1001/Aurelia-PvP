@@ -1,6 +1,6 @@
 {
   "tooltip.witherstorm.bound": "§5变身专用 · 解除时消散",
-  "tooltip.witherstorm.morpher": "§d右键变身或解除 · 原护甲收入背包",
+  "tooltip.witherstorm.morpher": "§d右键变身/解除（原护甲入包，V/R冷却跨解除保留；注意：B炸弹无击退、R射线为每0.25秒随机1~2道非锁敌）",
   "message.witherstorm.full": "§c背包空间不足，请为原护甲腾出空位",
   "item.witherstorm.wither_storm_morpher": "凋零风暴变身器",
   "item.witherstorm.wither_storm_helmet": "凋零风暴头盔",

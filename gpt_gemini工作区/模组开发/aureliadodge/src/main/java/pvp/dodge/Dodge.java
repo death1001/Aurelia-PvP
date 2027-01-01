@@ -17,7 +17,12 @@ import java.util.function.Supplier;
  public Dodge(){var bus=FMLJavaModLoadingContext.get().getModEventBus();bus.addListener(this::skills);bus.addListener(this::hooks);bus.addListener(this::animations);Net.init();}
  private static volatile java.util.List<java.util.function.Consumer<net.minecraft.server.level.ServerPlayer>> preempt=java.util.List.of();
  private static volatile java.util.List<java.util.function.Predicate<net.minecraft.server.level.ServerPlayer>> gates=java.util.List.of();
- static boolean canInterrupt(net.minecraft.server.level.ServerPlayer p){return gates.stream().allMatch(g->g.test(p));}
+ private static final java.util.Set<Class<?>> failed=java.util.concurrent.ConcurrentHashMap.newKeySet();
+ static void bad(Object callback,Throwable failure){if(failed.add(callback.getClass()))com.mojang.logging.LogUtils.getLogger().error("Afterstep integration failed: {}", callback.getClass().getName(),failure);}
+ static boolean canInterrupt(net.minecraft.server.level.ServerPlayer p){
+  for(var gate:gates)try{if(!gate.test(p))return false;}catch(RuntimeException|LinkageError ex){bad(gate,ex);return false;}
+  return true;
+ }
  @SuppressWarnings("unchecked") void hooks(net.minecraftforge.fml.event.lifecycle.InterModProcessEvent event){
   var hooks=new java.util.ArrayList<java.util.function.Consumer<net.minecraft.server.level.ServerPlayer>>();
   event.getIMCStream("afterstep_accepted_v1"::equals).forEach(m->{
@@ -27,7 +32,9 @@ import java.util.function.Supplier;
   var guards=new java.util.ArrayList<java.util.function.Predicate<net.minecraft.server.level.ServerPlayer>>();
   event.getIMCStream("afterstep_permitted_v1"::equals).forEach(m->{Object obj=m.messageSupplier().get();if(obj instanceof java.util.function.Predicate<?> gate)guards.add((java.util.function.Predicate<net.minecraft.server.level.ServerPlayer>)gate);});gates=java.util.List.copyOf(guards);
  }
- static void accepted(net.minecraft.server.level.ServerPlayer player){for(var hook:preempt)hook.accept(player);}
+ static void accepted(net.minecraft.server.level.ServerPlayer player){
+  for(var hook:preempt)try{hook.accept(player);}catch(RuntimeException|LinkageError ex){bad(hook,ex);}
+ }
  void skills(SkillBuildEvent e){SkillBuilder<Skill> b=Skill.createBuilder();b.setCategory(SkillCategories.DODGE);b.setResource(Skill.Resource.NONE);
  skill=e.createRegistryWorker(ID).build("afterstep",Marker::new,b);}
  static final class Marker extends Skill {Marker(SkillBuilder<Skill> b){super(b);}

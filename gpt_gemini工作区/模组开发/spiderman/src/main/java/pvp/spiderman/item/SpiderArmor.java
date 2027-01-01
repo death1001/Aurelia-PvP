@@ -181,13 +181,10 @@ public final class SpiderArmor {
             if (empty >= 0) inv.setItem(empty, s);
             else if (inv.offhand.get(0).isEmpty()) inv.setItem(40, s);
             else {
-                for (int i = 0; i < inv.items.size(); i++) {
-                    if (!locked(inv.items.get(i))) {
-                        if (!p.isCreative()) p.drop(inv.items.get(i), false);
-                        inv.setItem(i, s);
-                        break;
-                    }
-                }
+                // The player's inventory filled while the item was on the creative cursor.
+                // Keep escrow until a slot opens or stop() returns the genuine device.
+                CREATIVE_HELD.computeIfAbsent(p.getUUID(), ignored -> new ArrayList<>()).add(s);
+                continue;
             }
             changed = true;
         }
@@ -220,7 +217,8 @@ public final class SpiderArmor {
             p.sendSystemMessage(Component.literal("§e已解除蜘蛛侠变身，卸下蜘蛛侠战甲并恢复职业技能。"));
             return;
         }
-        if (!p.isAlive() || p.isSpectator() || device.getCount() != 1 || locked(device)) return;
+        if (!p.isAlive() || p.isSpectator() || device.getCount() != 1 || locked(device)
+                || !ClassSkillsAPI.canActivateForm(p, "spiderman")) return;
 
         var inv = p.getInventory();
         long freeSlots = inv.items.stream().filter(ItemStack::isEmpty).count();
@@ -236,6 +234,7 @@ public final class SpiderArmor {
             if (!old.isEmpty()) inv.setItem(inv.getFreeSlot(), old);
             ItemStack piece = new ItemStack(pieceFor(slot));
             piece.getOrCreateTag().putBoolean(BOUND, true);
+            piece.getOrCreateTag().putBoolean("Unbreakable", true);
             piece.getOrCreateTag().putUUID(TOKEN, token);
             p.setItemSlot(slot, piece);
         }
@@ -245,7 +244,7 @@ public final class SpiderArmor {
         SpiderAbilities.activateTransformed(p, token);
         p.inventoryMenu.broadcastChanges();
         p.sendSystemMessage(Component.literal(
-                "§a变身成功！职业技能已替换为 V 蛛丝减速 / B 蛛丝拉扯 / R 领域，空格超级跳；再次右键面具解除。"));
+                "§a变身成功！职业技能已替换为 V 蛛网缠身 / B 蛛丝突袭 / R 辣条领域，WASD+空格方向弹射，贴墙向墙移动可攀爬，空格蹬墙；再次右键解除。"));
     }
 
     /** 每 tick 合法性核验：检查 ClassSkillsAPI 覆盖权、4 件绑定战甲与唯一锁定变身器的 TOKEN。 */
@@ -301,7 +300,23 @@ public final class SpiderArmor {
 
     /** 彻底清理变身状态、所有绑定战甲、光标残留与变身器锁定，并恢复职业技能栏。 */
     public static void stop(ServerPlayer p) {
-        CREATIVE_HELD.remove(p.getUUID());
+        // The creative inventory moves a real device to an escrow between slot updates.
+        // Return only that device; issued weapons and armor are intentionally ephemeral.
+        var heldAtStop = CREATIVE_HELD.remove(p.getUUID());
+        if (heldAtStop != null) for (ItemStack stored : heldAtStop) {
+            if (!(stored.getItem() instanceof TransformItem) || !stored.hasTag() || !stored.getTag().hasUUID(TOKEN)) continue;
+            UUID escrowToken = stored.getTag().getUUID(TOKEN);
+            boolean present = false;
+            for (int i = -1; !present && i < p.getInventory().getContainerSize(); i++) {
+                ItemStack other = i < 0 ? p.containerMenu.getCarried() : p.getInventory().getItem(i);
+                present = other.getItem() == stored.getItem() && other.hasTag() && other.getTag().hasUUID(TOKEN)
+                        && escrowToken.equals(other.getTag().getUUID(TOKEN));
+            }
+            if (!present) {
+                unlock(stored);
+                if (!p.getInventory().add(stored)) p.drop(stored, false);
+            }
+        }
         boolean wasActive = SpiderAbilities.isTransformed(p);
         SpiderAbilities.deactivateTransformed(p);
         var inv = p.getInventory();
@@ -328,6 +343,7 @@ public final class SpiderArmor {
                 if (!cur.isEmpty() && !p.getInventory().add(cur)) p.drop(cur, false);
                 ItemStack piece = new ItemStack(want);
                 piece.getOrCreateTag().putBoolean(BOUND, true);
+                piece.getOrCreateTag().putBoolean("Unbreakable", true);
                 if (token != null) piece.getOrCreateTag().putUUID(TOKEN, token);
                 p.setItemSlot(slot, piece);
             }
@@ -416,14 +432,23 @@ public final class SpiderArmor {
         }
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onDeath(LivingDeathEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p) stop(p);
-    }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDrops(LivingDropsEvent e) {
-        if (!(e.getEntity() instanceof ServerPlayer)) return;
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        if (!p.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY)) {
+            var escrow = CREATIVE_HELD.remove(p.getUUID());
+            if (escrow != null) for (ItemStack held : escrow) {
+                if (!(held.getItem() instanceof TransformItem) || !held.hasTag() || !held.getTag().hasUUID(TOKEN)) continue;
+                UUID token=held.getTag().getUUID(TOKEN);
+                boolean present=e.getDrops().stream().map(ItemEntity::getItem).anyMatch(s -> s.getItem()==held.getItem()
+                        && s.hasTag() && s.getTag().hasUUID(TOKEN) && token.equals(s.getTag().getUUID(TOKEN)));
+                if (!present) {
+                    unlock(held);
+                    e.getDrops().add(new ItemEntity(p.level(),p.getX(),p.getY(),p.getZ(),held));
+                }
+            }
+        }
         e.getDrops().removeIf(it -> it.getItem().getItem() instanceof SpiderArmorItem);
         e.getDrops().forEach(it -> unlock(it.getItem()));
     }

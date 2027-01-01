@@ -90,7 +90,7 @@ final class Armory {
                 offer(ui,11,MINI,1);offer(ui,15,"zulan_titan:zulan_reactor_core",1);
                 ui.button(31,Items.LEAD,"§e召回微型泰坦 · 每人限一只",this::recall);
             }
-            case 18->{offer(ui,11,Panel.KIT[16],1);offer(ui,13,Panel.KIT[17],1);offer(ui,15,"qinggong:eagle_chestplate",1);ui.link(31,Items.ELYTRA,"御风航道与竞速",8);}
+            case 18->{action(ui,11,Panel.KIT[16],"试戴双钩 · 不占快捷栏",this::equipMovement);offer(ui,13,Panel.KIT[17],1);offer(ui,15,"qinggong:eagle_chestplate",1);ui.link(31,Items.ELYTRA,"御风航道与竞速",8);}
             case 19->{
                 TrialShelf.snacks(ui);
                 for(int i=0;i<FUN.length;i++)offer(ui,10+i+(i>=3?1:0),FUN[i],i==0?1:8);
@@ -105,6 +105,30 @@ final class Armory {
         ui.button(slot,a,hint,fn);
         // Keep the translatable name on the client, including on a dedicated server.
         ui.getSlot(slot).getItem().setHoverName(a.getDescription().copy().append(" §7· "+hint));
+    }
+    boolean equipMovement(){
+        if(!Training.allowed(p))return false;
+        var item=item("arcanegrapple:grapple");
+        var handler=CuriosApi.getCuriosInventory(p).resolve().map(a->a.getCurios().get("odm_gear")).orElse(null);
+        var old=net.minecraftforge.fml.ModList.get().getModContainerById("arcanegrapple");
+        var root=p.server.getCommands().getDispatcher().getRoot().getChild("arcanegrapple");
+        if(handler==null && item!=null && item!=Items.AIR && (root==null||root.getChild("equip")==null)
+                && old.map(c->c.getModInfo().getVersion().getMajorVersion()==1).orElse(false))
+            return p.getInventory().contains(new ItemStack(item))||Training.lend(s,item,1);
+        if(item==null||item==Items.AIR||handler==null||handler.getStacks().getSlots()<1){
+            s.msg("§e未安装配套的双钩机动槽。");return false;
+        }
+        var slot=handler.getStacks();
+        var current=slot.getStackInSlot(0);
+        if(!current.isEmpty()){
+            if(current.is(item) && (!Training.loan(current)||p.getUUID().equals(current.getTag().getUUID(Training.LOAN))))return true;
+            s.msg("§e机动槽已有装备，未替换。");return false;
+        }
+        var loan=new ItemStack(item);
+        loan.getOrCreateTag().putUUID(Training.LOAN,p.getUUID());
+        if(!slot.isItemValid(0,loan)){s.msg("§e机动槽不接受此装置。");return false;}
+        slot.setStackInSlot(0,loan);s.issued.add(item);
+        s.msg("§b双钩已装入机动槽，离场归还。");return true;
     }
     void offer(Panel ui,int slot,String name,int count){
         action(ui,slot,name,"借用 / 补充",()->borrow(name,count));
@@ -142,7 +166,7 @@ final class Armory {
             var tag=Bridge.prefs(p);
             if(tag.contains(SAVE))apply(tag.getIntArray(SAVE));else s.msg("§e请先保存组合。");
         });
-        ui.button(51,Items.SHEARS,"§e卸下训练饰品",()->clearJewels(p));
+        ui.button(51,Items.SHEARS,"§e卸下训练饰品",()->clearJewels(p,false));
     }
     boolean worn(int i){
         var h=CuriosApi.getCuriosInventory(p).resolve().orElseThrow().getCurios().get(SLOTS[i/2]);
@@ -186,12 +210,14 @@ final class Armory {
         originals.remove(key);
         if(originals.isEmpty())data.remove(STASH);
     }
-    void apply(int[] ids){clearJewels(p);for(int i:ids)equip(i,false);}
+    void apply(int[] ids){clearJewels(p,false);for(int i:ids)equip(i,false);}
     private static void clearSlots(net.minecraftforge.items.IItemHandlerModifiable list){
         for(int i=0;i<list.getSlots();i++)if(Training.loan(list.getStackInSlot(i)))list.setStackInSlot(i,ItemStack.EMPTY);
     }
-    static void clearJewels(ServerPlayer p){
+    static void clearJewels(ServerPlayer p){clearJewels(p,true);}
+    static void clearJewels(ServerPlayer p,boolean clearMovement){
         CuriosApi.getCuriosInventory(p).resolve().ifPresent(inv->inv.getCurios().forEach((key,h)->{
+            if(!clearMovement && key.equals("odm_gear"))return;
             clearSlots(h.getStacks());
             clearSlots(h.getCosmeticStacks());
             restore(p,key,h.getStacks());
@@ -218,30 +244,44 @@ final class Armory {
         if(type==null)method.invoke(null,p);else method.invoke(null,p,value);
     }
     boolean stop(){
-        int active=activeForm();
-        if(active<0)return true;
+        return stopFor(p,this);
+    }
+    static boolean stopFor(ServerPlayer p,Armory live){
+        // The King owns a separate inventory journal, not a normal class override. End it first.
+        try {
+            if(p.getPersistentData().contains("eclipseking:trial_v1")) {
+                if(!Boolean.TRUE.equals(Class.forName("pvp.eclipseking.Transformation")
+                    .getMethod("finishTrainingTrial",ServerPlayer.class).invoke(null,p)))return false;
+
+            }
+        }catch(ReflectiveOperationException|LinkageError e){com.mojang.logging.LogUtils.getLogger().error("Training: king rollback unavailable",e);return false;}
+        String current=ClassSkillsAPI.activeForm(p);
+        int active=-1;for(int i=0;i<DEVICES.length;i++)if(DEVICES[i].startsWith(current+":")){active=i;break;}
+        if(active<0 && !current.isEmpty())return false;
+        if(active<0 && live!=null)active=live.activeForm();
+        // Also check orphaned hero escrow with no HUD override.
+        if(active<0)return ClassSkillsAPI.exitHeroForms(p);
         try{
             p.stopUsingItem();
-            if(active==4)invoke(active,"forceResetToNormal",boolean.class,false);
-            else invoke(active,active==5?"forceReset":active==8?"completeStopAndRestore":"stop",null,null);
+            if(!ClassSkillsAPI.exitHeroForms(p)||!ClassSkillsAPI.activeForm(p).isEmpty())return false;
             var inv=p.getInventory();
-            for(int i=0;i<36;i++){
+            for(int i=0;i<inv.getContainerSize();i++){
                 var a=inv.getItem(i);
                 if(Training.loan(a)&&a.is(item(DEVICES[active])))inv.setItem(i,ItemStack.EMPTY);
             }
-            if(form>=0){
+            if(live!=null && live.form>=0){
                 // Move the original stacks back, never spawn copies from the snapshot.
-                for(int i=0;i<armor.size();i++){
-                    ItemStack old=armor.get(i);
+                for(int i=0;i<live.armor.size();i++){
+                    ItemStack old=live.armor.get(i);
                     if(old.isEmpty()||!inv.armor.get(i).isEmpty())continue;
                     for(int j=0;j<36;j++)if(ItemStack.matches(old,inv.items.get(j))){
                         inv.armor.set(i,inv.items.set(j,ItemStack.EMPTY));break;
                     }
                 }
             }
-            armor=List.of();
-            form=-1;s.sync();p.inventoryMenu.broadcastChanges();return true;
-        }catch(ReflectiveOperationException e){error(e);return false;}
+            if(live!=null){live.armor=List.of();live.form=-1;live.s.sync();}
+            p.inventoryMenu.broadcastChanges();return true;
+        }catch(RuntimeException|LinkageError e){com.mojang.logging.LogUtils.getLogger().error("Training: hero rollback failed",e);return false;}
     }
     void error(Exception e){
         com.mojang.logging.LogUtils.getLogger().error("Training morph {}",form,e);
@@ -281,8 +321,12 @@ final class Armory {
         }catch(ReflectiveOperationException e){error(e);stop();}
     }
     void recall(){if(mini!=null){mini.discard();mini=null;}}
-    void cleanup(){
-        stop();recall();clearJewels(p);
+    boolean cleanup(){
+        if(!stop())return false;
+        cleanupAfterStop();return true;
+    }
+    void cleanupAfterStop(){
+        recall();clearJewels(p);
         if(net.minecraftforge.fml.ModList.get().isLoaded("aureliacurios")){
             try{pvp.aureliacurios.CurioCombatHandler.clearTraining(p);}
             catch(NoSuchMethodError oldVersion){s.msg("§e请同步更新饰品模组以隔离训练冷却。");}

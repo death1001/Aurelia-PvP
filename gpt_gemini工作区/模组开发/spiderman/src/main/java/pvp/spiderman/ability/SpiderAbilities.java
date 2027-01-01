@@ -33,8 +33,8 @@ import java.util.UUID;
 
 /**
  * 玩家变身后的真实能力系统（作用在玩家本体；变身时强制穿上全套蜘蛛侠战甲）。
- *  - 爬墙：贴墙且移动时抵消下滑并给向上速度
- *  - 超级跳：起跳速度放大
+ *  - 爬墙：朝真实墙面按移动键时攀爬，离开墙面、潜行或受控即解除
+ *  - 超级跳：根据移动方向弹射；空中再次起跳消耗轻功资源，贴墙时向外蹬射
  * 所有能力只在“已变身”状态生效。
  */
 @Mod.EventBusSubscriber(modid = SpidermanMod.MODID)
@@ -65,6 +65,7 @@ public final class SpiderAbilities {
     public static void deactivateTransformed(ServerPlayer p) {
         boolean had = TRANSFORMED.remove(p.getUUID());
         SESSIONS.remove(p.getUUID());
+        GRIPS.remove(p.getUUID());
         DomainManager.remove(p.getUUID());
         if (had) {
             FxPacket.send(p, FxPacket.RELEASE, 0);
@@ -85,42 +86,29 @@ public final class SpiderAbilities {
         int remPull = (int) Math.max(0, p.getPersistentData().getLong(CD_PULL) - now);
         int remDomain = (int) Math.max(0, p.getPersistentData().getLong(CD_DOMAIN) - now);
         ClassSkillsAPI.setOverride(p, new OverrideLoadout(SpidermanMod.MODID, List.of(
-                new OverrideSlot("spiderman:web_slow", "蛛丝减速", "spiderman:textures/gui/skill_z.png", remSlow, SkillCooldowns.SLOW_TICKS),
-                new OverrideSlot("spiderman:web_pull", "蛛丝拉扯", "spiderman:textures/gui/skill_x.png", remPull, SkillCooldowns.PULL_TICKS),
+                new OverrideSlot("spiderman:web_slow", "蛛网缠身", "spiderman:textures/gui/skill_z.png", remSlow, SkillCooldowns.SLOW_TICKS),
+                new OverrideSlot("spiderman:web_pull", "蛛丝突袭", "spiderman:textures/gui/skill_x.png", remPull, SkillCooldowns.PULL_TICKS),
                 new OverrideSlot("spiderman:domain", "辣条领域", "spiderman:textures/gui/skill_c.png", remDomain, SkillCooldowns.DOMAIN_TICKS)
         ), SpiderAbilities::castSlot));
     }
 
     private static void castSlot(ServerPlayer p, int slot) {
+        if(slot==1&&!SpiderMotionGate.allowed(p))return;
         UUID token = SESSIONS.get(p.getUUID());
         if (!SpiderArmor.valid(p, token)) {
             SpiderArmor.stop(p);
             return;
         }
-        long now = p.serverLevel().getGameTime();
-        switch (slot) {
-            case 0 -> {
-                if (p.getPersistentData().getLong(CD_SLOW) > now) return;
-                p.getPersistentData().putLong(CD_SLOW, now + SkillCooldowns.SLOW_TICKS);
-                SkillActions.execute(p, "slow");
-            }
-            case 1 -> {
-                if (p.getPersistentData().getLong(CD_PULL) > now) return;
-                p.getPersistentData().putLong(CD_PULL, now + SkillCooldowns.PULL_TICKS);
-                SkillActions.execute(p, "pull");
-            }
-            case 2 -> {
-                if (p.getPersistentData().getLong(CD_DOMAIN) > now) return;
-                p.getPersistentData().putLong(CD_DOMAIN, now + SkillCooldowns.DOMAIN_TICKS);
-                SkillActions.execute(p, "domain");
-            }
-        }
+        String action = switch (slot) { case 0 -> "slow"; case 1 -> "pull"; case 2 -> "domain"; default -> null; };
+        if (action == null) return;
+        SkillActions.execute(p, action);
         syncClassSkills(p);
     }
 
     /** 兼容旧调用（如 GameTest / LifecycleCleanup）。 */
     public static void setTransformed(ServerPlayer p, boolean on) {
         if (on) {
+            if (isTransformed(p) || !ClassSkillsAPI.canActivateForm(p, "spiderman")) return;
             UUID token = UUID.randomUUID();
             SESSIONS.put(p.getUUID(), token);
             SpiderArmor.equipFull(p);
@@ -134,21 +122,78 @@ public final class SpiderAbilities {
         return TRANSFORMED.contains(p.getUUID());
     }
 
-    // ---------- 超级跳（空中最多 2 下）----------
-    public static void superJump(ServerPlayer p, boolean groundIntent) {
-        if (!isTransformed(p) || !SpiderArmor.valid(p, SESSIONS.get(p.getUUID()))) return;
-        // Intent is not authority: the ground path also requires real server support.
+    // ----- Voluntary wall contact & directional launch. Physics has no global tick scan. -----
+    private static final Map<UUID, Grip> GRIPS = new HashMap<>();
+    private static final class Grip {
+        int f,l; long expires=Long.MIN_VALUE, lastJump=Long.MIN_VALUE, nextKick=Long.MIN_VALUE, nextPulse=Long.MIN_VALUE;
+        boolean climbing;
+        final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> level;
+        Grip(ServerPlayer p){level=p.level().dimension();}
+    }
+    private static Grip grip(ServerPlayer p){
+        Grip g=GRIPS.get(p.getUUID());
+        if(g==null || !g.level.equals(p.level().dimension())){
+            g=new Grip(p);GRIPS.put(p.getUUID(),g);
+        }
+        return g;
+    }
+    public static void motionInput(ServerPlayer p,int act,int f,int l){
+        if(!SpiderTravel.valid(act,f,l) || !isTransformed(p))return;
+        if(act==SpiderTravel.RELEASE){
+            Grip g=GRIPS.get(p.getUUID());if(g!=null){g.expires=Long.MIN_VALUE;g.climbing=false;}return;
+        }
+        if(act==SpiderTravel.AIR || act==SpiderTravel.GROUND){superJump(p,act==SpiderTravel.GROUND,f,l);return;}
+        if(!SpiderArmor.valid(p,SESSIONS.get(p.getUUID())) || !SpiderMotionGate.allowed(p))return;
+        Grip g=grip(p);long t=p.serverLevel().getGameTime();
+        if(t<g.nextKick)return;
+        // A lease is only an intent. Fresh geometry, headroom, hard control and angle are checked each tick.
+        g.f=f;g.l=l;g.expires=t+SpiderTravel.LEASE;
+    }
+    public static void superJump(ServerPlayer p,boolean groundIntent){
+        superJump(p,groundIntent,0,0);
+    }
+    public static void superJump(ServerPlayer p,boolean groundIntent,int forward,int left){
+        if(!SpiderTravel.valid(groundIntent?SpiderTravel.GROUND:SpiderTravel.AIR,forward,left)
+                || !isTransformed(p) || !SpiderArmor.valid(p,SESSIONS.get(p.getUUID())) || !SpiderMotionGate.allowed(p))return;
+        long t=p.serverLevel().getGameTime();Grip g=grip(p);
+        if(t==g.lastJump || SpiderWall.overhead(p))return;
+        g.lastJump=t;
+        SpiderTravel.Axis aim=SpiderTravel.wish(p.getYRot(),forward,left);
+        SpiderTravel.Axis wall=!groundIntent && !p.onGround()?SpiderTravel.wall(SpiderWall.contacts(p),aim,false):null;
         if (groundIntent) {
             if (!pvp.Qinggong.tryStartGroundJump(p)) return;
         } else {
             if (!pvp.Qinggong.trySpendExtraJump(p, MAX_JUMPS-1)) return;
         }
-        int used = groundIntent ? 0 : 1;
-        Vec3 v = p.getDeltaMovement();
-        pvp.Qinggong.applyEnhancedJump(p,new Vec3(v.x * 1.3, 0.95, v.z * 1.3));
-        drawBurst(p);
-        FxPacket.send(p, FxPacket.JUMP, used);
+        Vec3 old=p.getDeltaMovement();
+        var v=SpiderTravel.launch(groundIntent,aim,wall,old.x,old.z);
+        pvp.Qinggong.applyEnhancedJump(p,new Vec3(v.x(),v.y(),v.z()));
+        g.climbing=false;g.expires=Long.MIN_VALUE;
+        if(wall!=null)g.nextKick=t+SpiderTravel.KICK_LOCK;
+        drawBurst(p);FxPacket.send(p,wall!=null?FxPacket.WALL_KICK:FxPacket.JUMP,groundIntent?0:1);
     }
+    private static void updateGrip(ServerPlayer p){
+        Grip g=GRIPS.get(p.getUUID());
+        if(g==null)return;
+        if(!g.level.equals(p.level().dimension())){GRIPS.remove(p.getUUID());return;}
+        long t=p.serverLevel().getGameTime();
+        if(t>=g.expires || t<g.nextKick || p.onGround() || !SpiderMotionGate.allowed(p)){
+            g.climbing=false;g.expires=Long.MIN_VALUE;return;
+        }
+        SpiderTravel.Axis wish=SpiderTravel.wish(p.getYRot(),g.f,g.l);
+        SpiderTravel.Axis wall=SpiderTravel.wall(SpiderWall.contacts(p),wish,true);
+        if(wall==null || SpiderWall.overhead(p)){g.climbing=false;g.expires=Long.MIN_VALUE;return;}
+        if(!g.climbing){g.climbing=true;g.nextPulse=t;FxPacket.send(p,FxPacket.CLIMB,0);}
+        if(t<g.nextPulse)return;g.nextPulse=t+3;
+        // Pulse, not a position lock. Vanilla collision resolves every step; stairs/ledges/ceilings
+        // go back to ordinary physics, and no client may start this in empty air.
+        if(g.lastJump!=Long.MIN_VALUE && t-g.lastJump<4)return;
+        double dot=wish.x()*wall.x()+wish.z()*wall.z();
+        double tangentX=(wish.x()-dot*wall.x())*.14,tangentZ=(wish.z()-dot*wall.z())*.14;
+        p.setDeltaMovement(tangentX-wall.x()*.035,.31,tangentZ-wall.z()*.035);
+        p.hasImpulse=true;p.hurtMarked=true;p.resetFallDistance();
+    }
+
 
     // ---------- 变身期间免疫摔落伤害（配合超级跳/爬墙）----------
     @SubscribeEvent
@@ -174,29 +219,7 @@ public final class SpiderAbilities {
             return;
         }
 
-        if (isClimbing(sp)) {
-            tickClimb(sp);
-        }
-    }
-    /** 贴墙且有水平移动意图时，抵消下滑并缓慢上爬。 */
-    private static boolean isClimbing(Player p) {
-        if (p.horizontalCollision && !p.isCrouching()) {
-            Vec3 v = p.getDeltaMovement();
-            return v.x * v.x + v.z * v.z > 0.02;
-        }
-        return false;
-    }
-
-    private static void tickClimb(ServerPlayer p) {
-        Vec3 v = p.getDeltaMovement();
-        double up = v.y < 0.16 ? 0.16 : v.y; // 抵消重力下滑并缓慢上爬
-        p.setDeltaMovement(v.x, up, v.z);
-        p.hurtMarked = true; // 同步爬墙速度到客户端
-        p.resetFallDistance();
-        if (p.tickCount % 4 == 0) {
-            ((ServerLevel) p.level()).sendParticles(ParticleTypes.CRIT,
-                    p.getX(), p.getY() + 0.5, p.getZ(), 1, 0, 0, 0, 0);
-        }
+        updateGrip(sp);
     }
 
     private static void drawBurst(ServerPlayer p) {
@@ -204,10 +227,6 @@ public final class SpiderAbilities {
                 p.getX(), p.getY(), p.getZ(), 12, 0.4, 0.1, 0.4, 0.02);
     }
 
-    // ---------- 玩家退出清理 ----------
-    @SubscribeEvent
-    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent evt) {
-        UUID id = evt.getEntity().getUUID();
-        TRANSFORMED.remove(id);
-    }
+    /** End the active movement lease without affecting cooldowns, equipment or a released projectile. */
+    public static void cancelActiveSkills(ServerPlayer p) { GRIPS.remove(p.getUUID()); }
 }

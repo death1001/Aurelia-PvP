@@ -1,7 +1,7 @@
 {
   "item.flashbang.flashbang": "闪光蛋",
-  "item.flashbang.flashbang.tooltip.1": "右键投掷，碰墙可反弹，落地约 1 秒后引爆",
-  "item.flashbang.flashbang.tooltip.2": "对 32 格内目视起爆点的玩家触发随机画面与音效（背身可躲）",
+  "item.flashbang.flashbang.tooltip.1": "战术投掷物：右键投出消耗1个（0.5秒冷却），碰墙反弹；落地1秒引爆，空中最长3秒保险引爆",
+  "item.flashbang.flashbang.tooltip.2": "32格内无实体方块遮挡且视角≤95°触发0.75~4秒全屏随机画面与音效（默认闪及自身与队友；背身>95°可躲，玻璃不挡）",
   "entity.flashbang.flashbang": "闪光蛋",
   "subtitles.flashbang.bounce": "闪光蛋弹跳",
   "subtitles.flashbang.detonate": "闪光蛋引爆",

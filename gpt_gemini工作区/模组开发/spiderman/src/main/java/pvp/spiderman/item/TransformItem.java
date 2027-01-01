@@ -35,10 +35,11 @@ public class TransformItem extends Item {
         tooltip.add(Component.literal("§6右键使用：§f变身 / 解除方块胖蜘蛛侠（原护甲自动收入背包）"));
         tooltip.add(Component.literal("§b套装属性：§f总护甲 20 §7(头3/胸8/腿6/脚3) §f· 韧性 0 · 击退抗性 0% §7(全套绑定)"));
         tooltip.add(Component.literal("§e职业技能替换（V / B / R）："));
-        tooltip.add(Component.literal("  §b[V] 蛛丝减速 §7(5s CD) §f— 发射蛛丝，命中施加 3s 缓慢 II"));
-        tooltip.add(Component.literal("  §b[B] 蛛丝拉扯 §7(10s CD) §f— 发射蛛丝，命中将敌人拉向自身"));
-        tooltip.add(Component.literal("  §b[R] 辣条领域 §7(5min CD) §f— 半径12格持续30s，敌方未吃辣条每秒受1心魔法伤害"));
-        tooltip.add(Component.literal("§a机动被动：§f空格超级跳（地面免费，空中续跳消耗 4 点耐力） · 免疫摔落伤害 · 贴墙自动爬墙"));
+        tooltip.add(Component.literal("  §b[V] 蛛网缠身 §7(5s CD) §f— 快速蛛丝，6点魔法伤害、减速II 2s、标记6s"));
+        tooltip.add(Component.literal("  §b[B] 蛛丝突袭 §7(10s CD) §f— 优先标记敌人；近拉敌、远前冲，4点魔法伤害"));
+        tooltip.add(Component.literal("  §b[R] 辣条领域 §7(5min CD) §f— 半径18格持续30s，敌方每秒受1心魔法伤害；潜行1秒食用虚拟辣条，免领域伤害3秒"));
+        tooltip.add(Component.literal("§a机动被动：§f方向弹射跳（地面免费，空中续跳消耗4耐力） · 免疫摔落伤害 · 主动攀墙/蹬墙"));
+        tooltip.add(Component.literal("§f蜘蛛感应：§7靠近的可见威胁提示，不免伤。"));
     }
 
     @Override

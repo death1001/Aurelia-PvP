@@ -77,13 +77,13 @@ public final class PvpLootMod {
             out.accept(COMMON_CHEST_ITEM.get());
             out.accept(RARE_CHEST_ITEM.get());
             out.accept(LEGENDARY_CHEST_ITEM.get());
-            out.accept(TREASURE_COMPASS.get()); out.accept(PLAYER_COMPASS.get());
+            out.accept(TREASURE_COMPASS.get());
         })
         .build());
 
     public static final ThreadLocal<Boolean> INTERNAL_SYNC = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
-    private static final String PROTOCOL = "2";
+    private static final String PROTOCOL = "3";
     public static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(MOD_ID, "main"),
         () -> PROTOCOL,
@@ -159,6 +159,11 @@ public final class PvpLootMod {
         NET.messageBuilder(PlayerCompass.Radar.class,3,NetworkDirection.PLAY_TO_CLIENT)
             .encoder(PlayerCompass.Radar::encode).decoder(PlayerCompass.Radar::decode)
             .consumerMainThread((m,ctx)->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->PvpLootClient.radar(m))).add();
+        NET.messageBuilder(ReconAction.class,4,NetworkDirection.PLAY_TO_SERVER)
+            .encoder((m,b)->{b.writeByte(m.button());b.writeByte(m.slot());})
+            .decoder(b->new ReconAction(b.readUnsignedByte(),b.readUnsignedByte()))
+            .consumerMainThread((m,ctx)->ReconAction.perform(ctx.get().getSender(),m)).add();
+        MinecraftForge.EVENT_BUS.register(ReconAction.class);
         MinecraftForge.EVENT_BUS.register(PlayerCompass.class);
         MinecraftForge.EVENT_BUS.register(this);
     }
@@ -215,22 +220,29 @@ public final class PvpLootMod {
         });
     }
 
-    static int kit(ServerPlayer p){
-        int count=0;
-        boolean pending=false;
-        var inv=p.getInventory();
-        for(Item item:new Item[]{TREASURE_COMPASS.get(),PLAYER_COMPASS.get()}){
-            boolean found=false;
-            for(int i=0;i<inv.getContainerSize();i++)if(inv.getItem(i).is(item)){found=true;break;}
-            if(found)continue;
-            if(inv.getFreeSlot()<0 || !inv.add(new ItemStack(item)))pending=true;
-            else count++;
+    /** Single canonical opening-kit item. Upgrade in place even when the backpack is full. */
+    public static int kit(ServerPlayer p){
+        var inv=p.getInventory(); int keep=-1, old=-1;
+        var item=TREASURE_COMPASS.get(); var legacy=PLAYER_COMPASS.get();
+        for(int i=0;i<inv.getContainerSize();i++){
+            if(keep<0 && inv.getItem(i).is(item))keep=i;
+            if(old<0 && inv.getItem(i).is(legacy))old=i;
         }
-        p.getPersistentData().putBoolean("pvploot_pending",pending);
-        if(pending)p.displayClientMessage(Component.literal("§e请腾出背包空位，罗盘将自动补发"),true);
-        return count;
+        int given=0;
+        if(keep<0 && old>=0){
+            var prev=inv.getItem(old); var next=new ItemStack(item);
+            if(prev.hasTag())next.setTag(prev.getTag().copy());
+            inv.setItem(old,next); keep=old; given=1;
+        }
+        if(keep>=0){
+            for(int i=0;i<inv.getContainerSize();i++)if(i!=keep && (inv.getItem(i).is(legacy)||inv.getItem(i).is(item)))inv.setItem(i,ItemStack.EMPTY);
+        }else if(inv.getFreeSlot()>=0 && inv.add(new ItemStack(item))){given=1;keep=0;}
+        boolean pending=keep<0;
+        var d=p.getPersistentData();
+        if(pending&&!d.getBoolean("pvploot_pending"))p.displayClientMessage(Component.literal("§e请腾出一个背包空位，侦察罗盘将自动补发"),true);
+        d.putBoolean("pvploot_pending",pending);
+        inv.setChanged(); return given;
     }
-
     @SubscribeEvent
     public void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(
@@ -265,9 +277,12 @@ public final class PvpLootMod {
                             given+=kit(sp);
                             sp.getPersistentData().remove(PlayerCompass.TARGET);
                             sp.getPersistentData().remove(PlayerCompass.CD);
+                            sp.getPersistentData().remove(PlayerCompass.UNTIL);
+                            sp.getPersistentData().remove(ReconAction.CHEST_CD);
+                            sp.getCooldowns().removeCooldown(TREASURE_COMPASS.get());
                             sp.getCooldowns().removeCooldown(PLAYER_COMPASS.get());
                             sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.PLAYERS, 0.7f, 1.15f);
-                            sp.sendSystemMessage(Component.literal("§6[PvP 对局开始] §a第 " + newMatchId + " 局已开启！本局已在全图随机激活 §e" + activeCount + "§a 个战利品宝箱，右键【秘境寻宝罗盘】扫描附近未开启宝箱！§c右键【玩家罗盘】锁定最近敌人 10 秒。"));
+                            sp.sendSystemMessage(Component.literal("§6[PvP 对局开始] §a第 " + newMatchId + " 局已开启！本局已在全图随机激活 §e" + activeCount + "§a 个战利品宝箱，【侦察罗盘】左键寻箱，§c右键索敌 10 秒§a；两项独立冷却。"));
                         }
                         lastStartTick = server.getTickCount();
                         final long mid = newMatchId;
@@ -289,19 +304,17 @@ public final class PvpLootMod {
                 .then(Commands.literal("givecompass")
                     .executes(ctx -> {
                         ServerPlayer sp = ctx.getSource().getPlayerOrException();
-                        ItemStack stack = new ItemStack(TREASURE_COMPASS.get());
-                        if (!sp.getInventory().add(stack)) sp.drop(stack, false);
-                        ctx.getSource().sendSuccess(() -> Component.literal("§a已向你发放【秘境寻宝罗盘】"), false);
+                        kit(sp);
+                        ctx.getSource().sendSuccess(() -> Component.literal("§a已核对你的【侦察罗盘】；背包满时待补发"), false);
                         return 1;
                     })
                     .then(Commands.argument("targets", EntityArgument.players())
                         .executes(ctx -> {
                             Collection<ServerPlayer> players = EntityArgument.getPlayers(ctx, "targets");
                             for (ServerPlayer sp : players) {
-                                ItemStack stack = new ItemStack(TREASURE_COMPASS.get());
-                                if (!sp.getInventory().add(stack)) sp.drop(stack, false);
+                                kit(sp);
                             }
-                            ctx.getSource().sendSuccess(() -> Component.literal("§a已向 " + players.size() + " 名玩家发放【秘境寻宝罗盘】"), true);
+                            ctx.getSource().sendSuccess(() -> Component.literal("§a已向 " + players.size() + " 名玩家核对【侦察罗盘】；背包满时待补发"), true);
                             return players.size();
                         })
                     )

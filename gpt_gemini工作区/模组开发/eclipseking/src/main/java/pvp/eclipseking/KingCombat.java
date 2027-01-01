@@ -47,6 +47,9 @@ public final class KingCombat {
         modifiers(p,r);
         attached.put(p,KingSync.snapshot(p,true));
     }
+    static void detachClone(ServerPlayer p) {
+        attached.remove(p);Halberd.clear(p);RoyalSkills.clear(p);
+    }
     static void remove(ServerPlayer p) {
         Halberd.clear(p); RoyalSkills.clear(p);
         attached.remove(p);
@@ -55,7 +58,9 @@ public final class KingCombat {
         float current=p.getHealth(),max=p.getMaxHealth();
         CrownVitality.clear(p);
         if(p.isAlive() && r.max()>0 && max>0){
-            float nativeHp=p.getMaxHealth()*Math.min(1f,current/max);
+            var journal=p.getPersistentData().getCompound(Transformation.KEY);
+            float fraction=journal.contains("cloneFraction")?journal.getFloat("cloneFraction"):Math.min(1f,current/max);
+            float nativeHp=p.getMaxHealth()*fraction;
             p.setHealth(RaidLink.marked(p)?nativeHp:Math.min(nativeHp,r.d.getFloat("before")));
         }
     }

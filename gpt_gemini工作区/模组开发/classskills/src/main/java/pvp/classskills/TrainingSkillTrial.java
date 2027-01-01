@@ -75,6 +75,34 @@ public final class TrainingSkillTrial {
     );
 
     private static final Set<UUID> REENTRANT = new HashSet<>();
+    private static final Set<UUID> EXITING_FOR_SKILLS = new HashSet<>();
+
+    /** The trial's skill snapshot is outer state: unwind the hero's equipment/class
+     * state first. A failed roll-back must never erase the trial snapshot or class tree. */
+    private static boolean prepareHeroExit(ServerPlayer player) {
+        if (player == null || player.server == null || !player.server.isSameThread()
+                || isReentrant(player) || !EXITING_FOR_SKILLS.add(player.getUUID())) return false;
+        try {
+            if (player.getPersistentData().contains("eclipseking:trial_v1")) {
+                // This explicitly refuses live raid Kings and preserves unresolved journals.
+                Object result = Class.forName("pvp.eclipseking.Transformation")
+                        .getMethod("finishTrainingTrial", ServerPlayer.class).invoke(null, player);
+                if (!Boolean.TRUE.equals(result)) return false;
+            }
+            return ClassSkillsAPI.exitHeroForms(player) && ClassSkillsAPI.activeForm(player).isEmpty();
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            com.mojang.logging.LogUtils.getLogger().error("Training skill reset: hero rollback failed", e);
+            return false;
+        } finally {
+            EXITING_FOR_SKILLS.remove(player.getUUID());
+        }
+    }
+
+    private static boolean prepareCommand(ServerPlayer player) {
+        if (prepareHeroExit(player)) return true;
+        player.sendSystemMessage(Component.literal("§c变身尚未安全解除，未修改职业技能。"));
+        return false;
+    }
 
     static boolean isReentrant(ServerPlayer player) {
         return player != null && REENTRANT.contains(player.getUUID());
@@ -313,7 +341,8 @@ public final class TrainingSkillTrial {
     }
 
     public static boolean restore(ServerPlayer player, boolean silent) {
-        if (player == null || player.connection == null) return false;
+        if (player == null || player.connection == null || isReentrant(player)
+                || EXITING_FOR_SKILLS.contains(player.getUUID())) return false;
         CompoundTag root = player.getPersistentData();
         if (!root.contains(Player.PERSISTED_NBT_TAG, Tag.TAG_COMPOUND)) return false;
         CompoundTag pData = root.getCompound(Player.PERSISTED_NBT_TAG);
@@ -339,6 +368,7 @@ public final class TrainingSkillTrial {
             return false;
         }
 
+        if (!prepareHeroExit(player)) return false;
         UUID uuid = player.getUUID();
         if (!REENTRANT.add(uuid)) return false;
         try {
@@ -412,7 +442,10 @@ public final class TrainingSkillTrial {
     static int executeReset(ServerPlayer player, boolean silent) {
         if (player == null) return 0;
         if (silent) {
+            if (!prepareCommand(player)) return 0;
             if (!restore(player, true)) {
+                // Pending/failed recovery is not permission to discard trial data.
+                if (hasSnapshot(player)) return 0;
                 stripPracticePointsOnly(player);
             }
             return 1;
@@ -421,6 +454,7 @@ public final class TrainingSkillTrial {
             player.sendSystemMessage(Component.literal("§e仅可在候场演武场内重置训练技能树。"));
             return 0;
         }
+        if (!prepareCommand(player)) return 0;
         ensureSnapshot(player);
         UUID uuid = player.getUUID();
         if (!REENTRANT.add(uuid)) return 0;
@@ -452,6 +486,7 @@ public final class TrainingSkillTrial {
             return 0;
         }
         int amount = Math.max(1, Math.min(MAX_POINTS, rawAmount));
+        if (!prepareCommand(player)) return 0;
         ensureSnapshot(player);
 
         UUID uuid = player.getUUID();
@@ -532,6 +567,7 @@ public final class TrainingSkillTrial {
             return 0;
         }
         int total = Math.max(1, Math.min(MAX_POINTS, rawTotal));
+        if (!prepareCommand(player)) return 0;
         ensureSnapshot(player);
 
         UUID uuid = player.getUUID();
@@ -597,7 +633,7 @@ public final class TrainingSkillTrial {
     }
 
     /**
-     * Intercepts /trainskills add|set|reset before KubeJS runs; lets /trainskills clearcd pass through.
+     * Redirects parsed /trainskills add|set|reset to Java; lets /trainskills clearcd pass through.
      */
     static void onCommandHighest(CommandEvent event) {
         if (event.isCanceled()) return;
@@ -618,13 +654,20 @@ public final class TrainingSkillTrial {
         if (!src.hasPermission(2)) return;
         if (!(src.getEntity() instanceof ServerPlayer player)) return;
 
-        event.setCanceled(true);
+        // Replace the resolved leaf rather than execute eagerly and cancel the Forge
+        // event: Forge reports 1 for a canceled command, even when reset failed.
+        // Both KubeJS and fallback registrations use this authoritative Java path.
+        var parsed = event.getParseResults();
+        if (parsed.getReader().canRead() || !parsed.getExceptions().isEmpty()) return;
+        var leaf = parsed.getContext().getLastChild();
+        if (leaf.getCommand() == null) return;
         if ("reset".equals(sub)) {
-            boolean silent = parts.length >= 3 && "silent".equals(parts[2]);
-            executeReset(player, silent);
+            boolean silent = parts.length == 3 && "silent".equals(parts[2]);
+            if (parts.length != 2 && !silent) return;
+            leaf.withCommand(ctx -> executeReset(ctx.getSource().getPlayerOrException(), silent));
             return;
         }
-        if (parts.length < 3) return;
+        if (parts.length != 3) return;
         int value;
         try {
             value = Integer.parseInt(parts[2]);
@@ -632,9 +675,9 @@ public final class TrainingSkillTrial {
             return;
         }
         if ("add".equals(sub)) {
-            executeAdd(player, value);
+            leaf.withCommand(ctx -> executeAdd(ctx.getSource().getPlayerOrException(), value));
         } else {
-            executeSet(player, value);
+            leaf.withCommand(ctx -> executeSet(ctx.getSource().getPlayerOrException(), value));
         }
     }
 
@@ -724,8 +767,8 @@ public final class TrainingSkillTrial {
      * Removes orphaned pvp_class_* tags when no class root node is actually unlocked.
      */
     static void sanitizeOrphanedTags(ServerPlayer player) {
-        if (player == null || isReentrant(player)) return;
-        if (resolveActiveClass(player) != null) return;
+        if (player == null || isReentrant(player) || EXITING_FOR_SKILLS.contains(player.getUUID())) return;
+        if (!ClassSkillsAPI.activeForm(player).isEmpty() || resolveActiveClass(player) != null) return;
         boolean hadClassTag = false;
         for (String t : player.getTags()) {
             if (t.startsWith("pvp_class_")) {
@@ -755,8 +798,10 @@ public final class TrainingSkillTrial {
         if (player == null) return;
         // Always restore leftover trial snapshot on login (covers unclean crash/disconnect even inside training_ground).
         if (!restore(player, true)) {
+            if (hasSnapshot(player)) return;
             sanitizeOrphanedTags(player);
         }
+        if (!ClassSkillsAPI.activeForm(player).isEmpty()) return;
         String active = resolveActiveClass(player);
         if (active != null) {
             enforceSingleClassTag(player, active);
@@ -803,7 +848,7 @@ public final class TrainingSkillTrial {
 
     static void onRespawn(ServerPlayer player) {
         if (player == null) return;
-        if (!restore(player, true)) {
+        if (!restore(player, true) && !hasSnapshot(player)) {
             sanitizeOrphanedTags(player);
         }
     }

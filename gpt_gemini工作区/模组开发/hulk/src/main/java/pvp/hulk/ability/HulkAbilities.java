@@ -39,10 +39,10 @@ import java.util.UUID;
 
 /**
  * 玩家变身浩克核心状态与物理管理：
- *  - 接入 ClassSkillsAPI（V 超级跳跃 / B 狂暴重击 / R 浩克怒吼）
+ *  - 接入 ClassSkillsAPI（V 裂地飞跃 / B 粉碎重拳 / R 伽马咆哮）
  *  - 同步变身、狂暴剩余时间、技能/攻击动作给本人及所有追踪客户端
- *  - 变身期间实体高度切换为 3.0 格（EntityEvent.Size 双端一致）、附加生命/攻击加成
- *  - 超级跳跃落地瞬间自动触发冲击波并免疫坠落伤害
+ *  - 保留原生尺寸、视角与生命比例、附加生命/攻击加成
+ *  - 裂地飞跃落地瞬间自动触发冲击波并免疫坠落伤害
  */
 @Mod.EventBusSubscriber(modid = HulkMod.MODID)
 public final class HulkAbilities {
@@ -58,13 +58,9 @@ public final class HulkAbilities {
     private static final Map<UUID, UUID> SESSIONS = new HashMap<>();
     private static final Set<UUID> REQUIRE_DEVICE = new HashSet<>();
     private static final Map<UUID, Long> RAGE_UNTIL = new HashMap<>();
-    private static final Map<UUID, Long> SUPER_JUMP_START = new HashMap<>();
-    private static final Map<UUID, Long> PENDING_ROAR_TICK = new HashMap<>();
     private static final Map<UUID, Integer> ACTION_SEQ = new HashMap<>();
     private static final Map<UUID, Long> LAST_ATTACK_TICK = new HashMap<>();
 
-    private static final EntityDimensions HULK_STANDING = EntityDimensions.scalable(1.2F, 3.0F);
-    private static final EntityDimensions HULK_CROUCHING = EntityDimensions.scalable(1.2F, 2.3F);
 
     private HulkAbilities() {}
 
@@ -104,15 +100,17 @@ public final class HulkAbilities {
         }
     }
 
+    public static void cancelActiveSkills(ServerPlayer p) { GammaCombat.interruptActive(p); }
+
     public static void deactivateTransformed(ServerPlayer p) {
         UUID id = p.getUUID();
         boolean had = TRANSFORMED.remove(id);
         SESSIONS.remove(id);
         REQUIRE_DEVICE.remove(id);
         RAGE_UNTIL.remove(id);
-        SUPER_JUMP_START.remove(id);
-        PENDING_ROAR_TICK.remove(id);
+        GammaCombat.clear(p);
         LAST_ATTACK_TICK.remove(id);
+        ACTION_SEQ.remove(id);
 
         removeMorphAttributes(p);
         p.removeEffect(HulkMod.RAGE_EFFECT.get());
@@ -127,7 +125,7 @@ public final class HulkAbilities {
     /** 指令快速变身/解除（用于 OP 实机验收，不消耗变身器但同样走完整状态与属性）。 */
     public static void setCommandTransformed(ServerPlayer p, boolean on) {
         if (on) {
-            if (isTransformed(p)) return;
+            if (isTransformed(p) || !ClassSkillsAPI.canActivateForm(p,"hulk")) return;
             UUID token = UUID.randomUUID();
             HulkArmor.equipCommandSet(p, token);
             activateTransformed(p, token, false);
@@ -150,11 +148,11 @@ public final class HulkAbilities {
     }
 
     public static void markSuperJumping(ServerPlayer p) {
-        SUPER_JUMP_START.put(p.getUUID(), p.serverLevel().getGameTime());
+        GammaCombat.start(p, 0, 55);
     }
 
     public static void scheduleRoarBurst(ServerPlayer p, int delayTicks) {
-        PENDING_ROAR_TICK.put(p.getUUID(), p.serverLevel().getGameTime() + delayTicks);
+        GammaCombat.start(p, 2, delayTicks);
     }
 
     public static void triggerSkillAnim(ServerPlayer p, int action, int durationTicks) {
@@ -163,17 +161,18 @@ public final class HulkAbilities {
 
     public static void triggerAttackAnim(ServerPlayer p) {
         long now = p.serverLevel().getGameTime();
+        if (GammaCombat.busy(p)) return;
         Long last = LAST_ATTACK_TICK.get(p.getUUID());
-        int minGap = isEnraged(p) ? 6 : 9;
+        int minGap = isEnraged(p) ? 5 : 6;
         if (last != null && now - last < minGap) return;
         LAST_ATTACK_TICK.put(p.getUUID(), now);
-        int dur = isEnraged(p) ? 12 : 18;
+        int dur = isEnraged(p) ? 6 : 8;
         broadcastState(p, HulkStatePacket.ACTION_ATTACK, dur, true);
     }
 
     public static boolean isEnraged(ServerPlayer p) {
         Long until = RAGE_UNTIL.get(p.getUUID());
-        return until != null && until > p.serverLevel().getGameTime();
+        return p.hasEffect(HulkMod.RAGE_EFFECT.get()) && until != null && until > p.serverLevel().getGameTime();
     }
 
     public static void syncClassSkills(ServerPlayer p) {
@@ -183,9 +182,9 @@ public final class HulkAbilities {
         int remRoar  = (int) Math.max(0, p.getPersistentData().getLong(CD_ROAR) - now);
 
         ClassSkillsAPI.setOverride(p, new OverrideLoadout(HulkMod.MODID, List.of(
-                new OverrideSlot("hulk:super_jump", "超级跳跃", "hulk:textures/gui/super_jump.png", remJump, SkillCooldowns.SUPER_JUMP_TICKS),
-                new OverrideSlot("hulk:rage_smash", "狂暴重击", "hulk:textures/gui/rage_smash.png", remSmash, SkillCooldowns.RAGE_SMASH_TICKS),
-                new OverrideSlot("hulk:hulk_roar",  "浩克怒吼", "hulk:textures/gui/hulk_roar.png",  remRoar, SkillCooldowns.HULK_ROAR_TICKS)
+                new OverrideSlot("hulk:super_jump", "裂地飞跃", "hulk:textures/gui/gamma_super_jump.png", remJump, SkillCooldowns.SUPER_JUMP_TICKS),
+                new OverrideSlot("hulk:rage_smash", "粉碎重拳", "hulk:textures/gui/gamma_rage_smash.png", remSmash, SkillCooldowns.RAGE_SMASH_TICKS),
+                new OverrideSlot("hulk:hulk_roar",  "伽马咆哮", "hulk:textures/gui/gamma_hulk_roar.png",  remRoar, SkillCooldowns.HULK_ROAR_TICKS)
         ), HulkAbilities::castSlot));
     }
 
@@ -196,6 +195,7 @@ public final class HulkAbilities {
             return;
         }
         long now = p.serverLevel().getGameTime();
+        if (!GammaCombat.ready(p, slot)) return;
         switch (slot) {
             case 0 -> {
                 if (p.getPersistentData().getLong(CD_JUMP) > now) return;
@@ -219,9 +219,10 @@ public final class HulkAbilities {
     private static void applyMorphAttributes(ServerPlayer p) {
         AttributeInstance hp = p.getAttribute(Attributes.MAX_HEALTH);
         if (hp != null && hp.getModifier(HEALTH_MOD_UUID) == null) {
+            float fraction = p.getHealth() / p.getMaxHealth();
             hp.addTransientModifier(new AttributeModifier(
                     HEALTH_MOD_UUID, "Hulk max health", 20.0D, AttributeModifier.Operation.ADDITION));
-            p.setHealth(Math.min(p.getMaxHealth(), p.getHealth() + 20.0F));
+            p.setHealth(fraction * p.getMaxHealth());
         }
         AttributeInstance atk = p.getAttribute(Attributes.ATTACK_DAMAGE);
         if (atk != null && atk.getModifier(DAMAGE_MOD_UUID) == null) {
@@ -233,10 +234,9 @@ public final class HulkAbilities {
     private static void removeMorphAttributes(ServerPlayer p) {
         AttributeInstance hp = p.getAttribute(Attributes.MAX_HEALTH);
         if (hp != null && hp.getModifier(HEALTH_MOD_UUID) != null) {
+            float fraction = p.getHealth() / p.getMaxHealth();
             hp.removeModifier(HEALTH_MOD_UUID);
-            if (p.getHealth() > p.getMaxHealth()) {
-                p.setHealth(p.getMaxHealth());
-            }
+            p.setHealth(fraction * p.getMaxHealth());
         }
         AttributeInstance atk = p.getAttribute(Attributes.ATTACK_DAMAGE);
         if (atk != null && atk.getModifier(DAMAGE_MOD_UUID) != null) {
@@ -265,20 +265,6 @@ public final class HulkAbilities {
     // ---------- Forge 事件 ----------
 
     @SubscribeEvent
-    public static void onEntitySize(EntityEvent.Size event) {
-        if (!(event.getEntity() instanceof Player p)) return;
-        if (!isTransformed(p)) return;
-        Pose pose = event.getPose();
-        if (pose == Pose.STANDING) {
-            event.setNewSize(HULK_STANDING);
-            event.setNewEyeHeight(2.65F);
-        } else if (pose == Pose.CROUCHING) {
-            event.setNewSize(HULK_CROUCHING);
-            event.setNewEyeHeight(2.05F);
-        }
-    }
-
-    @SubscribeEvent
     public static void onStartTracking(PlayerEvent.StartTracking event) {
         if (event.getTarget() instanceof ServerPlayer target
                 && event.getEntity() instanceof ServerPlayer viewer
@@ -300,7 +286,7 @@ public final class HulkAbilities {
     public static void onLivingFall(LivingFallEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer sp)) return;
         if (!TRANSFORMED.contains(sp.getUUID())) return;
-        // 变身浩克免疫坠落伤害（配合 20 格超级跳跃落地冲击波）
+        // 变身浩克免疫坠落伤害
         event.setDistance(0.0F);
         event.setDamageMultiplier(0.0F);
         event.setCanceled(true);
@@ -319,32 +305,6 @@ public final class HulkAbilities {
             return;
         }
 
-        ServerLevel sl = sp.serverLevel();
-        long now = sl.getGameTime();
-
-        // 狂暴期间周身伽马粒子提示
-        if (isEnraged(sp) && sp.tickCount % 4 == 0) {
-            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER,
-                    sp.getX(), sp.getY() + 1.5D, sp.getZ(), 2, 0.55D, 0.9D, 0.55D, 0.02D);
-        }
-
-        // 超级跳跃落地瞬间判定
-        Long jumpStart = SUPER_JUMP_START.get(id);
-        if (jumpStart != null) {
-            long elapsed = now - jumpStart;
-            if (elapsed >= 4 && sp.onGround()) {
-                SUPER_JUMP_START.remove(id);
-                HulkSkillActions.executeLandingShockwave(sp);
-            } else if (elapsed > 180 || sp.isInWater() || sp.getAbilities().flying) {
-                SUPER_JUMP_START.remove(id);
-            }
-        }
-
-        // 浩克怒吼声波爆发帧结算
-        Long roarBurst = PENDING_ROAR_TICK.get(id);
-        if (roarBurst != null && now >= roarBurst) {
-            PENDING_ROAR_TICK.remove(id);
-            HulkSkillActions.executeRoarCone(sp);
-        }
+        GammaCombat.tick(sp);
     }
 }

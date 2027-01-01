@@ -34,7 +34,7 @@ final class FollowerCleanup {
     private static final String TAG_MATCH_ID = "pvpbattle_match_round";
     private static final String TAG_OWNER_UUID = "pvpbattle_owner_uuid";
     private static final String TAG_OWNER_GEN = "pvpbattle_owner_gen";
-    private static final String TRAINING_NAMESPACE = "aureliatraining";
+    private static final ResourceLocation TRAINING = new ResourceLocation("aurelia","training_ground");
 
     private static final FollowerCleanupRules.State STATE = new FollowerCleanupRules.State();
 
@@ -160,7 +160,7 @@ final class FollowerCleanup {
 
     private static boolean isIgnoredDimension(ServerLevel sl) {
         ResourceLocation dimId = sl.dimension().location();
-        return TRAINING_NAMESPACE.equals(dimId.getNamespace());
+        return TRAINING.equals(dimId) || "aureliatraining".equals(dimId.getNamespace());
     }
 
     private static FollowerCleanupRules.Snapshot snapshotOf(Entity entity) {

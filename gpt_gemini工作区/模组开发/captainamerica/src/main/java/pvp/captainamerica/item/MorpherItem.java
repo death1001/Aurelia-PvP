@@ -33,13 +33,13 @@ public class MorpherItem extends Item {
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.literal("§6右键使用：§f变身 / 解除美国队长（原护甲自动收入背包，并发放绑定振金盾牌）"));
         tooltip.add(Component.literal("§e身体格斗技（V / B / R，替换职业技能，无盾可放）："));
-        tooltip.add(Component.literal("  §b[V] 奔袭擒抱 §7(7s CD) §f— 水平突进 4 格，造成 6 点伤害并施加 1s 僵直"));
-        tooltip.add(Component.literal("  §b[B] 格斗卸力 §7(9s CD) §f— 1.2s 近战反制（减伤 40%、反伤 50% 并击退减速；未受击返半 CD）"));
-        tooltip.add(Component.literal("  §b[R] 集结号令 §7(40s CD) §f— 9 格内自身与友方获 18s 速度/力量/抗性 I，轻微震退敌人"));
+        tooltip.add(Component.literal("  §b[V] 奔袭擒抱 §7(6s CD) §f— 水平突进 6 格，造成 14 点伤害并施加 1s 僵直"));
+        tooltip.add(Component.literal("  §b[B] 格斗卸力 §7(7s CD) §f— 0.6秒内首次正面近战减伤80%，反击并储振；落空返半冷却"));
+        tooltip.add(Component.literal("  §b[R] 集结号令 §7(30s CD) §f— 储振，12 格内可见友方获 10s 速度/力量/抗性 I，轻微震退敌人"));
         tooltip.add(Component.literal("§6振金盾牌技（Z / X / C，变身且主手持盾释放）："));
-        tooltip.add(Component.literal("  §6[Z] 回旋飞盾 §7(30s CD) §f— 飞出 8 格穿透最多 2 敌（5 伤），撞墙或到上限折返回手"));
-        tooltip.add(Component.literal("  §6[X] 壁垒护盾 §7(14s CD) §f— 展开 2s 半径 6 格半球屏障，挡弹幕、友军爆炸/坠落伤害减半"));
-        tooltip.add(Component.literal("  §6[C] 振金弹跳 §7(18s CD) §f— 盾牌在最多 4 名敌人间链式弹跳（5 伤）后折返回手"));
+        tooltip.add(Component.literal("  §6[Z] 回旋飞盾 §7(6s CD) §f— 飞出 16 格穿透最多 2 敌（16 伤，共鸣首击 +8），撞墙或到上限折返回手"));
+        tooltip.add(Component.literal("  §6[X] 壁垒护盾 §7(14s CD) §f— 展开 2.5s 半径 6 格屏障，首次挡敌弹可储振、友军爆炸/坠落伤害减半"));
+        tooltip.add(Component.literal("  §6[C] 振金弹跳 §7(16s CD) §f— 最多 4 个可见目标，每跳 15 伤；共鸣首击 +8 后折返回手"));
     }
 
     @Override

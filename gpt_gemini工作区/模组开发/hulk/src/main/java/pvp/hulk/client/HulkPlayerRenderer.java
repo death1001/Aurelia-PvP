@@ -21,7 +21,7 @@ import software.bernie.geckolib.renderer.GeoObjectRenderer;
 
 /**
  * 玩家变身浩克的全骨骼替换渲染器：
- *  - 拦截 RenderPlayerEvent.Pre，隐藏原版玩家与原版护甲模型，直接渲染完整 27 骨骼 3 格浩克模型；
+ *  - 拦截 RenderPlayerEvent.Pre，隐藏原版玩家与原版护甲模型，直接渲染完整 27 骨骼 等身模型；
  *  - 覆写 preRender 去除 GeoObjectRenderer 默认的 (0.5, 0.51, 0.5) 方块偏移，保证双脚严丝合缝落地；
  *  - 保留玩家受击红闪（OverlayTexture）。
  */
@@ -32,7 +32,7 @@ public final class HulkPlayerRenderer extends GeoObjectRenderer<HulkPlayerAnimat
 
     private HulkPlayerRenderer() {
         super(new HulkPlayerModel());
-        this.withScale(0.94F, 0.94F);
+        this.withScale(0.58F, 0.56F);
     }
 
     @Override
@@ -63,6 +63,10 @@ public final class HulkPlayerRenderer extends GeoObjectRenderer<HulkPlayerAnimat
         ClientHulkState.Entry entry = ClientHulkState.get(player.getUUID());
         if (entry == null || !entry.transformed) return;
 
+        // Delegate equipped poses to the original player and Epic Fight layers.
+        if (player.isPassenger() || player.isSwimming() || player.isFallFlying() || player.isSleeping()
+                || (!player.getMainHandItem().isEmpty() && !(player.getMainHandItem().getItem() instanceof pvp.hulk.item.HulkMorpherItem))
+                || !player.getOffhandItem().isEmpty()) return;
         event.setCanceled(true);
 
         float partialTick = event.getPartialTick();
@@ -76,11 +80,19 @@ public final class HulkPlayerRenderer extends GeoObjectRenderer<HulkPlayerAnimat
 
         poseStack.pushPose();
         if (player.isCrouching()) {
-            poseStack.translate(0.0D, -0.18D, 0.0D);
+            poseStack.scale(1, 1.5F / 1.8F, 1);
         }
         // Bedrock -Z 正面约定：绕 Y 轴旋转 (180 - bodyYaw) 使正面严格对齐玩家朝向
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
 
+        long remaining=entry.actionEndTick-player.level().getGameTime();
+        if(remaining>0 && entry.action>=21 && entry.action<=24){
+            float phase=Mth.sin(Mth.PI*Mth.clamp((remaining-partialTick)/(entry.action==24?11f:7f),0,1));
+            if(entry.action==21)poseStack.scale(-1,1,1);
+            if(entry.action==22)poseStack.mulPose(Axis.YP.rotationDegrees(-31*phase));
+            if(entry.action==23)poseStack.mulPose(Axis.XP.rotationDegrees(-14*phase));
+            if(entry.action==24)poseStack.scale(1,1-.13f*phase,1);
+        }
         RenderType renderType = RenderType.entityCutoutNoCull(INSTANCE.getTextureLocation(entry.animatable));
         VertexConsumer consumer = buffers.getBuffer(renderType);
         INSTANCE.render(poseStack, entry.animatable, buffers, renderType, consumer, light);

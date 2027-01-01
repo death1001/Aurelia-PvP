@@ -33,7 +33,7 @@ public final class ShelfQa {
        if(mc.player==null||mc.gameMode==null||mc.getSingleplayerServer()==null||!"VfxTester".equals(mc.player.getScoreboardName()))return;
        String dir=mc.gameDirectory.getAbsolutePath().replace((char)92,'/').toLowerCase(java.util.Locale.ROOT);
        if(!dir.contains("/tools/vfx/.work/vfx_client_v2/runs/qa-")||System.getProperty("taotie.vfx.capture","").isBlank())return;
-       armed=true;if(client==ack || mc.screen==null || !(mc.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen))return;
+       armed=true;try{if(RangeQa.client(mc))return;}catch(Exception|LinkageError ex){L.error("SHELF_FAIL refit",ex);end=true;return;}if(client==ack || mc.screen==null || !(mc.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen))return;
        var title=mc.screen.getTitle().getString();try{
            if(client==1&&title.contains("训练控制台")){mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId,13,0,ClickType.PICKUP,mc.player);ack=1;}
            if(client==2&&title.contains("皇家武库")){mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId,39,0,ClickType.PICKUP,mc.player);ack=2;}
@@ -51,7 +51,7 @@ public final class ShelfQa {
        try{
        if(++n>1500)throw new IllegalStateException("timeout stage "+step+" client="+ack+" menu="+p.containerMenu);
        if(n<12||n%3!=0)return;
-       switch(step){
+       if(step>=40){RangeQa.server(p);return;}switch(step){
        case 0 -> {
             var lv=serv.getLevel(ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse(Training.DIM)));
             check("QA synthetic dimension loaded",lv!=null);
@@ -60,7 +60,7 @@ public final class ShelfQa {
             serv.getCommands().performPrefixedCommand(source,"scoreboard players set #state alba 0");
             serv.getCommands().performPrefixedCommand(source,"gamerule keepInventory true");
             for(int x=0;x<3;x++)for(int z=0;z<3;z++)lv.setBlockAndUpdate(new BlockPos(x,81,z),Blocks.SMOOTH_STONE.defaultBlockState());
-            p.teleportTo(lv,1.5,82,1.5,180,0);step++;
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);p.teleportTo(lv,1.5,82,1.5,180,0);step++;
        }
        case 1 -> {
             var own=TrialShelf.Guns.make(9);check("sample personal M700 exists",!own.isEmpty());own.getOrCreateTag().putString("UserEngraving","past");personal=own.copy();p.getInventory().setItem(8,own);
@@ -79,7 +79,7 @@ public final class ShelfQa {
            click(p,10);check("reborrow exactly once",count(p)==1);click(p,21);
            a=loan(p);g=IGun.getIGunOrNull(a);check("switch by actual variant id",count(p)==1&&g.getGunId(a).getPath().equals("m700"));
            check("personal matching gun preserved",ItemStack.matches(p.getInventory().getItem(8),personal));
-           click(p,49);step++;}
+           RangeQa.begin(p,a);}
        case 5 -> {if(!page(p,2))return;click(p,12);step++;}
        case 6 -> {if(!page(p,13))return;click(p,28);check("trial iron helmet acquired",p.getInventory().items.stream().anyMatch(a->a.is(Items.IRON_HELMET)&&Training.loan(a)));click(p,49);step++;}
        case 7 -> {if(!page(p,2))return;click(p,34);step++;}

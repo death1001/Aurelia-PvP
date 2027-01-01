@@ -24,10 +24,10 @@ public final class PvpBattleMixinPlugin implements IMixinConfigPlugin {
             com.mojang.logging.LogUtils.getLogger().warn("King optional mixins disabled: {}",ex.toString());return false;
         }
     }
-    private boolean pinned(String mod,String version){
+    private boolean pinned(String mod,String... versions){
         try{
             var f=FMLLoader.getLoadingModList().getModFileById(mod);
-            return f!=null&&f.getMods().stream().anyMatch(m->mod.equals(m.getModId())&&version.equals(m.getVersion().toString()));
+            return f!=null&&f.getMods().stream().anyMatch(m->mod.equals(m.getModId())&&java.util.Arrays.asList(versions).contains(m.getVersion().toString()));
         }catch(RuntimeException|LinkageError ex){
             com.mojang.logging.LogUtils.getLogger().warn("Readability mixin disabled for {}: {}",mod,ex.toString());return false;
         }
@@ -54,6 +54,8 @@ public final class PvpBattleMixinPlugin implements IMixinConfigPlugin {
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if(mixinClassName!=null && mixinClassName.endsWith(".MalgaBlastMixin"))return malgaLoaded;
         if(mixinClassName!=null){
+            if(mixinClassName.endsWith(".MatchWitherTransformMixin"))return pinned("witherstorm","1.0.0");
+            if(mixinClassName.endsWith(".HolyBellSpiderMotionMixin"))return pinned("spiderman","1.3.0");
             if(mixinClassName.endsWith(".MatchMalgaResetMixin"))return pinned("malga","0.8.0");
             if(mixinClassName.endsWith(".MatchWhiteNightResetMixin"))return pinned("white_night","2.0.0");
             if(mixinClassName.endsWith(".MatchZulanResetMixin"))return pinned("zulan_titan","1.0.0");
@@ -80,10 +82,10 @@ public final class PvpBattleMixinPlugin implements IMixinConfigPlugin {
             if(mixinClassName.endsWith(".HolyBellJokerMorphMixin"))return pinned("joker","1.1.1");
             if(mixinClassName.endsWith(".HolyBellJokerActionsMixin"))return pinned("joker","1.1.1");
             if(mixinClassName.endsWith(".HolyBellJokerDomainMixin"))return pinned("joker","1.1.1");
-            if(mixinClassName.endsWith(".HolyBellSpiderCastMixin"))return pinned("spiderman","1.2.1");
-            if(mixinClassName.endsWith(".HolyBellSpiderMorphMixin"))return pinned("spiderman","1.2.1");
-            if(mixinClassName.endsWith(".HolyBellSpiderActionsMixin"))return pinned("spiderman","1.2.1");
-            if(mixinClassName.endsWith(".HolyBellSpiderDomainMixin"))return pinned("spiderman","1.2.1");
+            if(mixinClassName.endsWith(".HolyBellSpiderCastMixin"))return pinned("spiderman","1.2.1","1.3.0");
+            if(mixinClassName.endsWith(".HolyBellSpiderMorphMixin"))return pinned("spiderman","1.2.1","1.3.0");
+            if(mixinClassName.endsWith(".HolyBellSpiderActionsMixin"))return pinned("spiderman","1.2.1","1.3.0");
+            if(mixinClassName.endsWith(".HolyBellSpiderDomainMixin"))return pinned("spiderman","1.2.1","1.3.0");
             if(mixinClassName.endsWith(".HolyBellTaotieMorphMixin"))return pinned("taotie","1.1.0");
             if(mixinClassName.endsWith(".HolyBellTaotieCastMixin"))return pinned("taotie","1.1.0");
             if(mixinClassName.endsWith(".HolyBellClawMixin"))return pinned("taotie","1.1.0");
@@ -107,13 +109,13 @@ public final class PvpBattleMixinPlugin implements IMixinConfigPlugin {
             if(mixinClassName.endsWith(".HolyBellInfinitySnapMixin"))return pinned("infinitygauntlet","1.0.0");
             if(mixinClassName.endsWith(".HolyBellInfinityStoneMixin"))return pinned("infinitygauntlet","1.0.0");
             if(mixinClassName.endsWith(".HolyBellBanquetMixin"))return pinned("banquet67","2.1.0");
-            if(mixinClassName.endsWith(".HolyBellQinggongMixin"))return pinned("qinggong","1.1.0");
+            if(mixinClassName.endsWith(".HolyBellQinggongMixin"))return pinned("qinggong","1.1.0","1.1.1");
             if(mixinClassName.endsWith(".MatchThanosTransformMixin"))return pinned("thanos","1.0.0");
             if(mixinClassName.endsWith(".MatchHulkTransformMixin"))return pinned("hulk","1.0.0");
             if(mixinClassName.endsWith(".MatchIronManTransformMixin"))return pinned("ironman","1.2.0");
             if(mixinClassName.endsWith(".MatchCaptainAmericaTransformMixin"))return pinned("captainamerica","1.0.0");
             if(mixinClassName.endsWith(".MatchJokerTransformMixin"))return pinned("joker","1.1.1");
-            if(mixinClassName.endsWith(".MatchSpiderTransformMixin"))return pinned("spiderman","1.2.1");
+            if(mixinClassName.endsWith(".MatchSpiderTransformMixin"))return pinned("spiderman","1.2.1","1.3.0");
             if(mixinClassName.endsWith(".MatchTaotieTransformMixin"))return pinned("taotie","1.1.0");
             if(mixinClassName.endsWith(".MatchSaiyanTransformMixin"))return pinned("saiyan","1.0.0");
             if(mixinClassName.endsWith(".ReadabilityDodgeDefenseMixin"))return pinned("aureliadodge","1.1.0");

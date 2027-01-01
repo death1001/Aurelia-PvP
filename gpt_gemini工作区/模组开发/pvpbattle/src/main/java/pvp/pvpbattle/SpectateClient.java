@@ -46,13 +46,18 @@ public final class SpectateClient {
     public static final int VIEW_FREE_ORBIT = 0;
     public static final int VIEW_SHOULDER_FOLLOW = 1;
 
+    private static final net.minecraftforge.client.settings.IKeyConflictContext VIEW_CONTEXT = new net.minecraftforge.client.settings.IKeyConflictContext(){
+        public boolean isActive(){return Minecraft.getInstance().screen==null && hasSession();}
+        public boolean conflicts(net.minecraftforge.client.settings.IKeyConflictContext other){return other==this;}
+    };
     static final KeyMapping KEY_TOGGLE_VIEW = new KeyMapping(
-        "key.pvpbattle.spectate_mode",
-        GLFW.GLFW_KEY_V,
+        "key.pvpbattle.spectate_mode",VIEW_CONTEXT,
+        com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V,
         "key.categories.pvpbattle"
     );
 
     private static PvpBattleMod.S2CSpectateSyncPacket syncState = null;
+    private static int awaitingModeTicks;
     private static int viewMode = VIEW_FREE_ORBIT;
     private static int lastTargetEntityId = -1;
     private static float orbitYaw = 0.0F;
@@ -81,11 +86,13 @@ public final class SpectateClient {
             lastTargetEntityId = -1;
             cameraOverriddenThisFrame = false;
         }
+        if (syncState == null) awaitingModeTicks = 40;
         syncState = pkt;
     }
 
     public static void resetState() {
         syncState = null;
+        awaitingModeTicks = 0;
         lastTargetEntityId = -1;
         lastFrameNanos = 0L;
         cameraOverriddenThisFrame = false;
@@ -121,6 +128,14 @@ public final class SpectateClient {
         return cam != null && cam != mc.player && cam.getId() == st.targetEntityId();
     }
 
+    // Input follows the authorized session immediately, even before the target's spawn/camera packet.
+    private static boolean hasSession() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && mc.player.isSpectator() && syncState != null && syncState.active();
+    }
+    private static boolean wantsAttached() {
+        return hasSession() && syncState.attached() && syncState.targetEntityId() >= 0;
+    }
     public static boolean isFreeRoamActive() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !mc.player.isSpectator()) return false;
@@ -271,21 +286,46 @@ public final class SpectateClient {
         }
     }
 
-    @SubscribeEvent
-    public static void onMouseButton(InputEvent.MouseButton.Pre event) {
-        if (event.isCanceled()) return;
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null || !isAttachedActive()) return;
-        if (event.getAction() != GLFW.GLFW_PRESS) return;
+    private static void toggleView(LocalPlayer p) {
+        if (wantsAttached()) {
+            int next = viewMode == VIEW_FREE_ORBIT ? VIEW_SHOULDER_FOLLOW : VIEW_FREE_ORBIT;
+            setViewMode(next);
+            playClick(next == VIEW_FREE_ORBIT ? 1.12F : 1.28F);
+            p.displayClientMessage(Component.literal(next == VIEW_FREE_ORBIT
+                ? "§b[观战视角] §e自由环视" : "§b[观战视角] §e过肩跟随"), true);
+        } else if (isFreeRoamActive()) {
+            sendAction(SpectateManager.ACTION_REATTACH);
+            playClick(1.15F);
+        }
+    }
 
-        if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onKey(InputEvent.Key event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen != null || !hasSession() || event.getAction() != GLFW.GLFW_PRESS) return;
+        // Use the actual press edge: a shared V mapping may not receive the vanilla click counter.
+        if (KEY_TOGGLE_VIEW.matches(event.getKey(), event.getScanCode())) {
+            toggleView(mc.player);
+        } else if (wantsAttached() && mc.options.keyShift.matches(event.getKey(), event.getScanCode())) {
+            sendAction(SpectateManager.ACTION_DETACH);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onMouseButton(InputEvent.MouseButton.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen != null || !hasSession() || event.getAction() != GLFW.GLFW_PRESS) return;
+        int button = event.getButton();
+        if (KEY_TOGGLE_VIEW.matchesMouse(button)) {
             event.setCanceled(true);
-            sendAction(SpectateManager.ACTION_NEXT);
-            playClick(1.18F);
-        } else if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+            toggleView(mc.player);
+        } else if (wantsAttached() && mc.options.keyShift.matchesMouse(button)) {
             event.setCanceled(true);
-            sendAction(SpectateManager.ACTION_PREV);
-            playClick(0.96F);
+            sendAction(SpectateManager.ACTION_DETACH);
+        } else if (wantsAttached() && (button == GLFW.GLFW_MOUSE_BUTTON_LEFT || button == GLFW.GLFW_MOUSE_BUTTON_RIGHT)) {
+            event.setCanceled(true);
+            sendAction(button == GLFW.GLFW_MOUSE_BUTTON_LEFT ? SpectateManager.ACTION_NEXT : SpectateManager.ACTION_PREV);
+            playClick(button == GLFW.GLFW_MOUSE_BUTTON_LEFT ? 1.18F : 0.96F);
         }
     }
 
@@ -293,7 +333,7 @@ public final class SpectateClient {
     public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
         if (event.isCanceled()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null || !isAttachedActive()) return;
+        if (mc.screen != null || !wantsAttached()) return;
         if (event.isAttack() || event.isUseItem()) {
             event.setCanceled(true);
             event.setSwingHand(false);
@@ -304,7 +344,7 @@ public final class SpectateClient {
     public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
         if (event.isCanceled()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null || !isAttachedActive()) return;
+        if (mc.screen != null || !wantsAttached()) return;
         double delta = event.getScrollDelta();
         if (delta == 0.0D) return;
         event.setCanceled(true);
@@ -316,33 +356,23 @@ public final class SpectateClient {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
-        LocalPlayer p = mc.player;
-        if (p == null) {
+        // The edge handler above is the only dispatcher; consume vanilla counters so a repeat can never toggle twice.
+        while (KEY_TOGGLE_VIEW.consumeClick()) { }
+        if (syncState == null) return;
+        if (mc.player == null || !mc.player.isSpectator()) {
+            // Vanilla game-mode / respawn packets and the Forge session need not be processed on the same tick.
+            if (awaitingModeTicks > 0) { --awaitingModeTicks; return; }
             resetState();
             return;
         }
-        if (!p.isSpectator() && syncState != null) {
-            resetState();
-            return;
-        }
-        if (mc.screen != null) {
-            while (KEY_TOGGLE_VIEW.consumeClick()) {
-                // 清空界面期间积攒的按键
-            }
-            return;
-        }
-        while (KEY_TOGGLE_VIEW.consumeClick()) {
-            if (isAttachedActive()) {
-                int next = (viewMode == VIEW_FREE_ORBIT) ? VIEW_SHOULDER_FOLLOW : VIEW_FREE_ORBIT;
-                setViewMode(next);
-                playClick(next == VIEW_FREE_ORBIT ? 1.12F : 1.28F);
-                String label = next == VIEW_FREE_ORBIT
-                    ? "§b[观战视角] §f已切换为 §e背后自由环视 §7（移动鼠标 360° 环顾）"
-                    : "§b[观战视角] §f已切换为 §e背后过肩跟随 §7（平滑跟随目标视野）";
-                p.displayClientMessage(Component.literal(label), true);
-            } else if (isFreeRoamActive()) {
-                sendAction(SpectateManager.ACTION_REATTACH);
-                playClick(1.15F);
+        awaitingModeTicks = 0;
+        if (wantsAttached() && mc.level != null && !isAttachedActive()) {
+            // A vanilla camera packet can arrive before its target is tracked (notably right after respawn).
+            // Restore only the currently authorized UUID, never an arbitrary/recycled local entity.
+            Entity target = mc.level.getEntity(syncState.targetEntityId());
+            if (target != null && target != mc.player && !target.isRemoved()
+                && syncState.targetUuid() != null && syncState.targetUuid().equals(target.getUUID())) {
+                mc.setCameraEntity(target);
             }
         }
     }
@@ -422,7 +452,7 @@ public final class SpectateClient {
 
             // 第三行：操作键位提示
             String hint = st.allowFreeRoam()
-                ? "§e左/右§7切人 §8| §e" + keyLabel + "§7换视角 §8| §e滚轮§7调距 §8| §eShift§7自由飞"
+                ? "§e左/右§7切人 §8| §e" + keyLabel + "§7换视角 §8| §e滚轮§7调距 §8| §e" + mc.options.keyShift.getTranslatedKeyMessage().getString() + "§7自由飞"
                 : "§e左/右§7切人 §8| §e" + keyLabel + "§7换视角 §8| §e滚轮§7调距";
             int hintW = font.width(hint);
             gg.drawString(font, hint, x + (w - hintW) / 2, y + 31, 0xFFD1D5DB, false);

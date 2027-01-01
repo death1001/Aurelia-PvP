@@ -24,8 +24,8 @@ public final class AbilityPacket {
     public static void handle(AbilityPacket pkt, Supplier<NetworkEvent.Context> ctx) {
         NetworkEvent.Context c = ctx.get();
         c.enqueueWork(() -> {
-            ServerPlayer p = c.getSender();
-            if (p != null) SkillActions.execute(p, pkt.action);
+            // Retired packet route: transformed skills are exclusively dispatched by ClassSkillsAPI.
+            // Keep wire registration for deterministic protocol IDs, but never cast through this route.
         });
         c.setPacketHandled(true);
     }

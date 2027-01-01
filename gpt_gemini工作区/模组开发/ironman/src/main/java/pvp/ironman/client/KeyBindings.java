@@ -1,49 +1,23 @@
 package pvp.ironman.client;
-
-import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import pvp.ironman.IronManMod;
-import pvp.ironman.network.FlightControlPacket;
-import pvp.ironman.network.ModPackets;
-import pvp.ironman.network.SuperJumpPacket;
-
-/**
- * 变身期间：
- *  - 3 个主动技能（V/B/R）与 HUD 由 ClassSkillsAPI 统一接管，不再自建按键；
- *  - 双击跳跃键（默认空格，350ms 内两次按下）触发 5 秒喷气飞行；
- *  - 跳跃键按住/松开同步到服务端，控制飞行上升 / 悬停缓降。
- */
-@Mod.EventBusSubscriber(modid = IronManMod.MODID, value = Dist.CLIENT)
+import pvp.ironman.network.*;
+/** Rebindable movement inputs; send changes and one short lease refresh while airborne. */
+@Mod.EventBusSubscriber(modid="ironman",value=Dist.CLIENT)
 public final class KeyBindings {
-
-    /** 双击判定窗口（毫秒）。 */
-    public static final long DOUBLE_TAP_MS = 350L;
-    private static long lastJumpPress = -1L;
-
-    private KeyBindings() {}
-
-    @SubscribeEvent
-    public static void onKey(InputEvent.Key event) {
-        if (!ClientAbilityState.localTransformed()) return;
-        int action = event.getAction();
-        if (action != InputConstants.PRESS && action != InputConstants.RELEASE) return;
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.screen != null) return;
-        if (event.getKey() != mc.options.keyJump.getKey().getValue()) return;
-
-        // 同步跳跃键按住状态，服务端据此决定上升还是悬停/缓降
-        ModPackets.CHANNEL.sendToServer(new FlightControlPacket(action == InputConstants.PRESS));
-        if (action != InputConstants.PRESS) return;
-
-        long now = System.currentTimeMillis();
-        if (lastJumpPress > 0 && now - lastJumpPress <= DOUBLE_TAP_MS) {
-            lastJumpPress = -1L;
-            ModPackets.CHANNEL.sendToServer(new SuperJumpPacket());
-        } else {
-            lastJumpPress = now;
-        }
+    private static int last=-1,age,lastPress=-100;private static boolean down=false;
+    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
+        if(e.phase!=TickEvent.Phase.END)return;var m=Minecraft.getInstance();age++;
+        if(!ClientAbilityState.localTransformed()||m.player==null||m.player.isCreative()||m.player.isSpectator()||m.player.getAbilities().flying){last=-1;down=false;lastPress=-100;return;}
+        boolean active=m.screen==null&&m.isWindowActive();
+        var o=m.options;
+        boolean jump=active&&o.keyJump.isDown();
+        int keys=!active?0:(jump?1:0)|(o.keyUp.isDown()?2:0)|(o.keyDown.isDown()?4:0)|(o.keyLeft.isDown()?8:0)|(o.keyRight.isDown()?16:0)|(o.keyShift.isDown()?32:0);
+        if(keys!=last||(!m.player.onGround()&&age%5==0)){ModPackets.CHANNEL.sendToServer(new FlightControlPacket(keys));last=keys;}
+        if(jump&&!down){if(age-lastPress<=7){ModPackets.CHANNEL.sendToServer(new SuperJumpPacket());lastPress=-100;}else lastPress=age;}
+        down=jump;
     }
 }

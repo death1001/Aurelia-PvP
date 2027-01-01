@@ -26,11 +26,12 @@ public final class LifecycleCleanup {
 
     private LifecycleCleanup() {}
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
         LivingEntity e = event.getEntity();
         if (e instanceof ServerPlayer sp) {
-            SaiyanManager.forceResetToNormal(sp, true);
+            // Return escrow before vanilla evaluates keepInventory and Curse of Vanishing.
+            SaiyanManager.forceResetToNormal(sp, false);
         }
     }
 

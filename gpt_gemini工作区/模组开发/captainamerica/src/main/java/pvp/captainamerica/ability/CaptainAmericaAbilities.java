@@ -42,6 +42,11 @@ public final class CaptainAmericaAbilities {
         pvp.captainamerica.network.ShieldCooldownPacket.send(p);
     }
 
+    public static void cancelActiveSkills(ServerPlayer p) {
+        if (WALL_UNTIL.remove(p.getUUID())!=null) CaptainAmericaFx.playWallStop(p);
+        WALL_CENTER.remove(p.getUUID());
+        BodySkills.cancelParry(p);
+    }
     public static void deactivateTransformed(ServerPlayer p) {
         boolean had = TRANSFORMED.remove(p.getUUID());
         SESSIONS.remove(p.getUUID());
@@ -96,6 +101,7 @@ public final class CaptainAmericaAbilities {
     /** 兼容旧调用（GameTest / LifecycleCleanup）。 */
     public static void setTransformed(ServerPlayer p, boolean on) {
         if (on) {
+            if (isTransformed(p) || !ClassSkillsAPI.canActivateForm(p, "captainamerica")) return;
             UUID token = UUID.randomUUID();
             SESSIONS.put(p.getUUID(), token);
             CaptainAmericaArmor.equipFull(p);
@@ -124,6 +130,9 @@ public final class CaptainAmericaAbilities {
     /** 查找正在保护 target 的活跃壁垒中心点，供格挡涟漪精准贴合在半球壳上。 */
     @javax.annotation.Nullable
     public static net.minecraft.world.phys.Vec3 findWallCenter(net.minecraft.world.entity.LivingEntity target) {
+        var p=findWallOwner(target); return p==null?null:WALL_CENTER.get(p.getUUID());
+    }
+    public static ServerPlayer findWallOwner(net.minecraft.world.entity.LivingEntity target){
         for (Map.Entry<UUID, Long> e : WALL_UNTIL.entrySet()) {
             if (e.getValue() <= target.level().getGameTime()) continue;
             var caster = target.level() instanceof net.minecraft.server.level.ServerLevel sl
@@ -131,7 +140,7 @@ public final class CaptainAmericaAbilities {
             var center = WALL_CENTER.get(e.getKey());
             if (caster == null || center == null || caster.level() != target.level()) continue;
             if (center.distanceToSqr(target.position()) <= WALL_RADIUS * WALL_RADIUS
-                    && AllyCheck.isFriendly(caster, target)) return center;
+                    && AllyCheck.isFriendly(caster, target)) return caster;
         }
         return null;
     }

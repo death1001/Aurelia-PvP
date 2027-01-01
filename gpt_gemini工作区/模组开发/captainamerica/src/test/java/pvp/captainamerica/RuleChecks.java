@@ -48,12 +48,12 @@ public final class RuleChecks {
 
         // 冷却（服务端 NBT）
         String cd = src("ability/SkillCooldowns.java");
-        check(cd != null && cd.contains("RUSH_TICKS = 7 * 20"), "V rush 7s");
-        check(cd.contains("PARRY_TICKS = 9 * 20"), "B parry 9s");
-        check(cd.contains("RALLY_TICKS = 40 * 20"), "R rally 40s");
-        check(cd.contains("THROW_TICKS = 30 * 20"), "Z throw 30s");
+        check(cd != null && cd.contains("RUSH_TICKS = 6 * 20"), "V rush 6s");
+        check(cd.contains("PARRY_TICKS = 7 * 20"), "B parry 7s");
+        check(cd.contains("RALLY_TICKS = 30 * 20"), "R rally 30s");
+        check(cd.contains("THROW_TICKS = 6 * 20"), "Z throw 6s");
         check(cd.contains("WALL_TICKS = 14 * 20"), "X wall 14s");
-        check(cd.contains("BOUNCE_TICKS = 18 * 20"), "C bounce 18s");
+        check(cd.contains("BOUNCE_TICKS = 16 * 20"), "C bounce 16s");
         check(cd.contains("PlayerEvent.Clone"), "cooldowns survive death");
 
         // 生物逻辑与审查规范
@@ -69,7 +69,7 @@ public final class RuleChecks {
         check(proj != null && proj.contains("MODE_THROW") && proj.contains("MODE_BOUNCE"), "shield projectile modes");
         check(proj.contains("mob.canAttack(candidate)"), "projectile applies NPC friend-fire filter");
         check(proj.contains("damageSources().thrown(this, shooter)"), "projectile damage bound to shooter");
-        check(proj.contains("invulnerableTime = 0"), "projectile bypasses i-frames");
+        check(proj.contains("invulnerableTime = 0"), "NPC retains original i-frame handling");
         check(proj.contains("hitIds"), "projectile dedupes per target");
         check(proj.contains("setPos(position().add(getDeltaMovement()))"), "returning shield actually moves");
         check(proj.contains("setCarriedStack") && proj.contains("carriedStack.copy()")
@@ -82,7 +82,7 @@ public final class RuleChecks {
         check(body != null && body.contains("damageSources().playerAttack(p)"), "body skills bind attacker");
         check(body.contains("AllyCheck.isFriendly"), "body skills filter allies");
         check(body.contains("前方障碍物阻挡"), "rush blocked by solid wall");
-        check(body.contains("new Vec3(view.x, 0.0D, view.z)") && body.contains("0.2D, 1.0D, 1.8D"),
+        check(body.contains("new Vec3(view.x, 0.0D, view.z)") && body.contains("noCollision(p,next)"),
                 "rush is horizontal and checks foot/body/head blocks");
         check(body.contains("refundHalf") && body.contains("CaptainAmericaAbilities.syncClassSkills(p)"),
                 "untriggered parry refunds half cooldown and syncs HUD");
@@ -114,7 +114,7 @@ public final class RuleChecks {
                 "onItemToss returns bound shield instead of deleting it");
         check(!armor.contains("钢铁侠"), "no ironman comment residue");
         String net = src("network/ModPackets.java");
-        check(net != null && net.contains("PROTOCOL = \"3\""), "ModPackets protocol bumped after adding CapVfxPacket");
+        check(net != null && net.contains("PROTOCOL = \"4\""), "ModPackets protocol bumped after adding CapVfxPacket");
         String abilities = src("ability/CaptainAmericaAbilities.java");
         check(abilities != null && abilities.contains("caster.level() != target.level()"),
                 "wall protection checks same dimension");

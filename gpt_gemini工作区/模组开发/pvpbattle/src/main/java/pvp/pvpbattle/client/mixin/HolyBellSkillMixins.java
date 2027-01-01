@@ -127,6 +127,8 @@ abstract class HolyBellHulkMorphMixin {
 @Pseudo
 @Mixin(targets="pvp.ironman.ability.IronManAbilities",remap=false)
 abstract class HolyBellIronManCastMixin {
+    @Inject(method="firePalmLaser",at=@At("HEAD"),cancellable=true,require=0,remap=false)
+    private static void aurelia$denyPalm(ServerPlayer p,CallbackInfo ci){if(HolyBell.blocksActiveSkill(p))ci.cancel();}
     @Inject(method="castSlot",at=@At("HEAD"),cancellable=true,require=0,remap=false)
     private static void aurelia$deny0(ServerPlayer p, int slot, CallbackInfo ci){if(HolyBell.blocksActiveSkill(p)){ci.cancel();}}
     @Inject(method="startJetpackFlight",at=@At("HEAD"),cancellable=true,require=0,remap=false)
@@ -176,6 +178,15 @@ abstract class HolyBellJokerMorphMixin {
 }
 
 // spiderman 1.2.1
+@Pseudo
+@Mixin(targets="pvp.spiderman.ability.SpiderAbilities",remap=false)
+abstract class HolyBellSpiderMotionMixin {
+    @Inject(method="motionInput",at=@At("HEAD"),cancellable=true,require=1,remap=false)
+    private static void aurelia$denyMotion(ServerPlayer p,int action,int f,int l,CallbackInfo ci){if(HolyBell.blocksActiveSkill(p))ci.cancel();}
+    @Inject(method="superJump(Lnet/minecraft/server/level/ServerPlayer;ZII)V",at=@At("HEAD"),cancellable=true,require=1,remap=false)
+    private static void aurelia$denyJump(ServerPlayer p,boolean ground,int f,int l,CallbackInfo ci){if(HolyBell.blocksActiveSkill(p))ci.cancel();}
+}
+
 @Pseudo
 @Mixin(targets="pvp.spiderman.ability.SpiderAbilities",remap=false)
 abstract class HolyBellSpiderCastMixin {

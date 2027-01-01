@@ -15,7 +15,7 @@ public final class SkillActions {
     private SkillActions() {}
 
     public static void execute(ServerPlayer p, String action) {
-        if (!SpiderAbilities.isTransformed(p)) return;
+        if (action==null || !WebCombat.active(p)) return;
         int cd = SkillCooldowns.ticksFor(action);
         if (cd == 0) return; // 未知动作直接忽略
 
@@ -29,9 +29,9 @@ public final class SkillActions {
         }
 
         switch (action) {
-            case "slow" -> fireWeb(p, WebProjectile.MODE_SLOW);   // Z
-            case "pull" -> fireWeb(p, WebProjectile.MODE_PULL);   // X
-            case "domain" -> DomainManager.activate(p);           // C
+            case "slow" -> fireWeb(p, WebProjectile.MODE_SLOW);   // V
+            case "pull" -> fireWeb(p, WebProjectile.MODE_PULL);   // B
+            case "domain" -> DomainManager.activate(p);           // R
             default -> { }
         }
         p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
@@ -49,8 +49,15 @@ public final class SkillActions {
 
     private static void fireWeb(ServerPlayer p, int mode) {
         Vec3 look = p.getViewVector(1.0F);
-        Vec3 from = p.getEyePosition().add(look.scale(0.6D));
-        Vec3 velocity = look.scale(1.6D);
+        Vec3 from=p.getEyePosition();
+        if(mode==WebProjectile.MODE_PULL){
+            var target=WebCombat.aimMark(p);
+            if(target!=null && target.position().distanceToSqr(p.position())>WebCombat.NEAR*WebCombat.NEAR){
+                // A marked, visible target is the remote anchor. No teleport, no wall penetration.
+                WebCombat.hit(p,target,true,p); return;
+            }
+        }
+        Vec3 velocity = look.scale(WebCombat.REACH/8.0);
         WebProjectile web = new WebProjectile(p.level(), from, velocity, p, mode);
         p.level().addFreshEntity(web);
     }

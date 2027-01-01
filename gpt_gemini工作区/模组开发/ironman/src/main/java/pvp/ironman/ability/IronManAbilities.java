@@ -33,8 +33,8 @@ import java.util.UUID;
  * 钢铁侠变身后的能力系统（作用在玩家本体，穿上 Geckolib 钢铁侠全套盔甲）。
  *  - 双击跳跃：喷气飞行 5 秒，落地之前不能再次起飞；
  *  - 空手右键：发射蓝色激光，3 秒冷却；
- *  - V 火力全开：向前连续发射 20 道蓝色激光，10 秒冷却；
- *  - B 旋转激光：10 格范围旋转激光圆盘持续 5 秒，15 秒冷却；
+ *  - V 火力全开：向前连续发射 8 道蓝色激光，10 秒冷却；
+ *  - B 旋转激光：10 格范围旋转激光圆盘持续 3 秒，15 秒冷却；
  *  - R 导弹齐射：24 枚短距追踪微型导弹，30 秒冷却。
  * 所有能力只在“已变身”状态生效，不做动作与特效。
  */
@@ -53,19 +53,31 @@ public final class IronManAbilities {
     private static final Map<UUID, Boolean> FLIGHT_ASCENDING = new HashMap<>();
     private static java.lang.reflect.Field aboveGroundField;
     private static boolean aboveGroundResolved;
+    private static final Map<UUID, Integer> KEYS = new HashMap<>();
+    private static final Map<UUID, Long> INPUT_TICK = new HashMap<>();
+    private static final Map<UUID, Vec3> THRUST = new HashMap<>();
+    public static void controls(ServerPlayer p,int mask){if (!isTransformed(p) || p.isCreative() || p.isSpectator()) return; KEYS.put(p.getUUID(),mask&63);INPUT_TICK.put(p.getUUID(),p.serverLevel().getGameTime());}
+    private static boolean hardStop(ServerPlayer p){
+        if(p.isCreative()||p.getAbilities().flying||!p.isAlive()||p.isPassenger()||p.isSpectator()||p.isSleeping()||p.isInWaterOrBubble()||p.isInLava())return true;
+        var data=p.getPersistentData();
+        if(data.contains("AureliaAfterstepLastCastTick")){long age=p.server.overworld().getGameTime()-data.getLong("AureliaAfterstepLastCastTick");if(age>=0&&age<6)return true;}
+        return MotionInterlock.blocked(p);
+    }
+    private static void stopFlight(ServerPlayer p){var id=p.getUUID();FLIGHT_UNTIL.remove(id);FLIGHT_START.remove(id);THRUST.remove(id);IronManFx.stopJetpack(p);Reactor.sync(p);}
+
     /** 火力全开剩余待发射激光数及下一发时间。 */
     private static final Map<UUID, Integer> FULLPOWER_QUEUE = new HashMap<>();
     private static final Map<UUID, Long> FULLPOWER_NEXT = new HashMap<>();
     /** 旋转激光圆盘剩余 tick。 */
     private static final Map<UUID, Integer> SPIN_DISC = new HashMap<>();
 
-    public static final int FULLPOWER_BOLTS = 20;
-    public static final int FULLPOWER_INTERVAL = 2;   // 每 2 tick 一道，40 tick 内发完
-    public static final float FULLPOWER_DAMAGE = 1.0F; // 20 发全中 = 20 点
-    public static final float PALM_DAMAGE = 2.0F;
+    public static final int FULLPOWER_BOLTS = 8;
+    public static final int FULLPOWER_INTERVAL = 3;   // 每 3 tick 一道，21 tick 从首发到末发
+    public static final float FULLPOWER_DAMAGE = 5.0F; // 8 发全中 = 40 点
+    public static final float PALM_DAMAGE = 8.0F;
     public static final int SPIN_DISC_RADIUS = 10;
-    public static final int SPIN_DISC_DAMAGE_INTERVAL = 5;
-    public static final float SPIN_DISC_DAMAGE = 0.5F; // 5 秒全中 = 10 点
+    public static final int SPIN_DISC_DAMAGE_INTERVAL = 10;
+    public static final float SPIN_DISC_DAMAGE = 3.5F; // 3 秒全中 = 21 点
 
     private IronManAbilities() {}
 
@@ -73,10 +85,20 @@ public final class IronManAbilities {
     public static void activateTransformed(ServerPlayer p, UUID token) {
         TRANSFORMED.add(p.getUUID());
         SESSIONS.put(p.getUUID(), token);
+        Reactor.resetSync(p);
         syncClassSkills(p);
         ModPackets.CHANNEL.send(
                 PacketDistributor.PLAYER.with(() -> p),
                 new AbilityStatePacket(p.getUUID(), true));
+    }
+
+    public static void cancelActiveSkills(ServerPlayer p) {
+        UUID id=p.getUUID();
+        if (isFlying(p)) stopFlight(p);
+        KEYS.remove(id); INPUT_TICK.remove(id); FLIGHT_ASCENDING.remove(id); THRUST.remove(id);
+        FULLPOWER_QUEUE.remove(id); FULLPOWER_NEXT.remove(id);
+        if (SPIN_DISC.remove(id)!=null) IronManFx.playSpinStop(p);
+        // Keep the landing lock, cooldowns, energy and already-released projectiles.
     }
 
     public static void deactivateTransformed(ServerPlayer p) {
@@ -85,7 +107,7 @@ public final class IronManAbilities {
         FLIGHT_UNTIL.remove(p.getUUID());
         FLIGHT_START.remove(p.getUUID());
         FLIGHT_LOCK.remove(p.getUUID());
-        FLIGHT_ASCENDING.remove(p.getUUID());
+        FLIGHT_ASCENDING.remove(p.getUUID()); KEYS.remove(p.getUUID());INPUT_TICK.remove(p.getUUID());THRUST.remove(p.getUUID());Reactor.resetSync(p);
         FULLPOWER_QUEUE.remove(p.getUUID());
         FULLPOWER_NEXT.remove(p.getUUID());
         SPIN_DISC.remove(p.getUUID());
@@ -129,6 +151,7 @@ public final class IronManAbilities {
             default -> "";
         };
         if (action.isEmpty() || SkillCooldowns.remaining(p, action, now) > 0) return;
+        if(!Reactor.pay(p,Reactor.cost(action),true))return;
         SkillCooldowns.use(p, action, now);
         SkillActions.execute(p, action);
         syncClassSkills(p);
@@ -137,6 +160,7 @@ public final class IronManAbilities {
     /** 兼容旧调用（如 GameTest / LifecycleCleanup）。 */
     public static void setTransformed(ServerPlayer p, boolean on) {
         if (on) {
+            if (isTransformed(p) || !ClassSkillsAPI.canActivateForm(p, "ironman")) return;
             UUID token = UUID.randomUUID();
             SESSIONS.put(p.getUUID(), token);
             IronManArmor.equipFull(p);
@@ -165,12 +189,14 @@ public final class IronManAbilities {
             return;
         }
         long now = p.serverLevel().getGameTime();
+        if(hardStop(p)||!Reactor.pay(p,80,true))return;
+        THRUST.put(id,new Vec3(p.getDeltaMovement().x,.38,p.getDeltaMovement().z)); INPUT_TICK.put(id,now);
         FLIGHT_START.put(id, now);
         FLIGHT_UNTIL.put(id, now + SkillCooldowns.FLIGHT_TICKS);
         FLIGHT_LOCK.add(id);
         FLIGHT_ASCENDING.put(id, true);
         Vec3 v = p.getDeltaMovement();
-        p.setDeltaMovement(v.x * 1.1, 0.65, v.z * 1.1);
+        p.setDeltaMovement(v.x, 0.42, v.z);
         p.hurtMarked = true;
         p.resetFallDistance();
         IronManFx.playJetpackStart(p);
@@ -229,6 +255,7 @@ public final class IronManAbilities {
         }
         long now = p.serverLevel().getGameTime();
         if (SkillCooldowns.remaining(p, "palm", now) > 0) return;
+        if(!Reactor.pay(p,Reactor.cost("palm"),true))return;
         SkillCooldowns.use(p, "palm", now);
         SkillActions.spawnLaser(p, PALM_DAMAGE, 0.0F);
     }
@@ -269,12 +296,14 @@ public final class IronManAbilities {
         }
         long now = sp.serverLevel().getGameTime();
 
+        if(!isFlying(sp))Reactor.groundTick(sp);
+        if(now%5==0)Reactor.sync(sp);
         // 落地解除飞行锁：起飞后前 8 tick 服务端 onGround 尚未同步，跳过以防刚起飞就被取消
         Long start = FLIGHT_START.get(id);
         boolean inGrace = start != null && now - start < FLIGHT_GRACE_TICKS;
         if (p.onGround() && !inGrace) {
             if (FLIGHT_UNTIL.remove(id) != null) {
-                IronManFx.stopJetpack(sp);
+                THRUST.remove(id);IronManFx.stopJetpack(sp);
             }
             FLIGHT_START.remove(id);
             FLIGHT_LOCK.remove(id);
@@ -283,31 +312,24 @@ public final class IronManAbilities {
         // 喷气飞行：按住跳跃上升、松开缓降/悬停，允许玩家水平操控，持续 5 秒
         Long until = FLIGHT_UNTIL.get(id);
         if (until != null) {
-            if (now >= until) {
-                FLIGHT_UNTIL.remove(id);
-                FLIGHT_START.remove(id);
-                IronManFx.stopJetpack(sp);
+            int k=now-INPUT_TICK.getOrDefault(id,-100L)<=10?KEYS.getOrDefault(id,0):0;
+            if(now>=until||hardStop(sp)||now-INPUT_TICK.getOrDefault(id,-100L)>12||!Reactor.pay(sp,6,false)){
+                stopFlight(sp);
             } else {
-                // 防止 allow-flight=false 的服务器以「Flying is not enabled」踢出玩家
                 resetAboveGroundTicks(sp);
-                Vec3 v = sp.getDeltaMovement();
-                double hor = Math.sqrt(v.x * v.x + v.z * v.z);
-                double boost = hor > 0.01 ? 1.04D : 1.0D;
-                double x = Math.max(-0.55D, Math.min(0.55D, v.x * boost));
-                double z = Math.max(-0.55D, Math.min(0.55D, v.z * boost));
-                boolean ascending = Boolean.TRUE.equals(FLIGHT_ASCENDING.get(id));
-                double y = ascending
-                        ? 0.36D : Math.max(v.y - 0.04D, -0.12D);
-                if (Math.abs(v.x - x) > 1.0E-4D || Math.abs(v.y - y) > 1.0E-4D || Math.abs(v.z - z) > 1.0E-4D) {
-                    sp.setDeltaMovement(x, y, z);
-                    sp.hurtMarked = true;
-                }
-                IronManFx.tickJetpackTrail(sp, ascending, now);
-                sp.resetFallDistance();
+                double yaw=Math.toRadians(sp.getYRot()), f=((k&2)!=0?1:0)-((k&4)!=0?1:0), side=((k&8)!=0?1:0)-((k&16)!=0?1:0);
+                double norm=Math.max(1,Math.sqrt(f*f+side*side));
+                double tx=(-Math.sin(yaw)*f+Math.cos(yaw)*side)*.72/norm,tz=(Math.cos(yaw)*f+Math.sin(yaw)*side)*.72/norm;
+                Vec3 old=THRUST.getOrDefault(id,sp.getDeltaMovement());
+                boolean ascending=(k&1)!=0,down=(k&32)!=0;
+                double ty=down?-.48:ascending?.38:-.10;
+                Vec3 desired=new Vec3(old.x+(tx-old.x)*.28,old.y+(ty-old.y)*.32,old.z+(tz-old.z)*.28);
+                Vec3 move=net.minecraft.world.entity.Entity.collideBoundingBox(sp,desired,sp.getBoundingBox(),sp.level(),java.util.List.of());
+                THRUST.put(id,move);sp.setDeltaMovement(move);sp.hurtMarked=true;
+                IronManFx.tickJetpackTrail(sp,ascending,now);sp.resetFallDistance();
             }
         }
-
-        // 火力全开：每 2 tick 向前连续发射一道蓝色激光
+        // 火力全开：每 3 tick 向前连续发射一道蓝色激光
         Integer left = FULLPOWER_QUEUE.get(id);
         if (left != null && left > 0) {
             Long next = FULLPOWER_NEXT.getOrDefault(id, 0L);
@@ -323,22 +345,22 @@ public final class IronManAbilities {
             }
         }
 
-        // 旋转激光圆盘：半径 10 格，每 5 tick 造成 0.5 点伤害
+        // 旋转激光圆盘：半径 10 格，每 10 tick 造成 3.5 点伤害
         Integer disc = SPIN_DISC.get(id);
         if (disc != null) {
-            if (disc <= 1) {
+            if (disc <= 0) {
                 SPIN_DISC.remove(id);
                 IronManFx.playSpinStop(sp);
             } else {
                 SPIN_DISC.put(id, disc - 1);
                 IronManFx.tickSpinDisc(sp.serverLevel(), sp.position(), SPIN_DISC_RADIUS, now);
-                if (now % SPIN_DISC_DAMAGE_INTERVAL == 0) {
+                if ((SkillActions.SPIN_DISC_TICKS-disc+1) % SPIN_DISC_DAMAGE_INTERVAL == 0) {
                     double r = SPIN_DISC_RADIUS;
                     AABB area = new AABB(sp.getX() - r, sp.getY() - 4.0D, sp.getZ() - r,
                             sp.getX() + r, sp.getY() + 4.0D, sp.getZ() + r);
                     for (LivingEntity e : sp.level().getEntitiesOfClass(LivingEntity.class, area)) {
                         if (e == sp || !e.isAlive() || e.isSpectator()) continue;
-                        if (AllyCheck.isFriendly(sp, e)) continue;
+                        if (AllyCheck.isFriendly(sp, e) || !sp.hasLineOfSight(e)) continue;
                         double dx = e.getX() - sp.getX(), dz = e.getZ() - sp.getZ();
                         if (dx * dx + dz * dz > r * r) continue;
                         // 高频低伤多段技能：清零无敌帧避免伤害被吞，绑定施法者归属并隔离手持武器分类标签

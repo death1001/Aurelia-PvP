@@ -23,10 +23,7 @@ public final class AbilityPacket {
 
     public static void handle(AbilityPacket pkt, Supplier<NetworkEvent.Context> ctx) {
         NetworkEvent.Context c = ctx.get();
-        c.enqueueWork(() -> {
-            ServerPlayer p = c.getSender();
-            if (p != null) SkillActions.execute(p, pkt.action);
-        });
+        // Reserved ID; current V/B/R use only the authoritative classskills dispatcher.
         c.setPacketHandled(true);
     }
 }

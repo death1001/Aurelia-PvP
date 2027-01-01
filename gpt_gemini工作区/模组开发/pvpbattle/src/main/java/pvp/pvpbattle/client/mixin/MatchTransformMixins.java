@@ -62,6 +62,15 @@ abstract class MatchJokerTransformMixin {
 }
 
 @Pseudo
+@Mixin(targets="pvp.witherstorm.WitherStormManager",remap=false)
+abstract class MatchWitherTransformMixin {
+    @Inject(method="toggle(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;)V",at=@At("HEAD"),require=1,remap=false)
+    private static void aurelia$before(ServerPlayer p,ItemStack device,CallbackInfo ci){MatchSources.beginTransformation(p,"witherstorm",true);}
+    @Inject(method="toggle(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;)V",at=@At("RETURN"),require=1,remap=false)
+    private static void aurelia$after(ServerPlayer p,ItemStack device,CallbackInfo ci){MatchSources.finishTransformation(p,"witherstorm");}
+}
+
+@Pseudo
 @Mixin(targets="pvp.spiderman.item.SpiderArmor",remap=false)
 abstract class MatchSpiderTransformMixin {
     @Inject(method="toggle(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;)V",at=@At("HEAD"),require=0,remap=false)

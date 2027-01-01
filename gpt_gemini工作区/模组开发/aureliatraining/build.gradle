@@ -1,10 +1,11 @@
 plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
-version = '1.5.0'
+version = '1.5.1'
 group = 'pvp.training'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 minecraft { mappings channel: 'official', version: '1.20.1' }
 dependencies {
-    compileOnly fileTree(dir: '../../../mods', include: ['classskills-*.jar','curios-forge-*.jar','tacz-forge-*.jar'])
+    compileOnly (project.hasProperty('heroApi') ? files(project.property('heroApi')) : fileTree(dir:'../../../mods',include:['classskills-*.jar']))
+    compileOnly fileTree(dir: '../../../mods', include: ['curios-forge-*.jar','tacz-forge-*.jar'])
     def curioBuild = file('../aureliacurios/build/libs/aureliacurios-1.0.0.jar')
     compileOnly files(curioBuild.exists() ? curioBuild : file('../../../mods/aureliacurios-1.0.0.jar'))
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'

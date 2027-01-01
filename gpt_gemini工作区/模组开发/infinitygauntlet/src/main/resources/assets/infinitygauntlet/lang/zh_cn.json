@@ -34,7 +34,7 @@
   "tooltip.infinitygauntlet.cooldown": "冷却：%1$s 秒（同类宝石共享冷却）",
   "tooltip.infinitygauntlet.cooldown_time": "冷却：%1$s 秒（回溯或锚点消失后开始计算）",
   "item.infinitygauntlet.infinity_gauntlet": "无限手套",
-  "item.infinitygauntlet.infinity_gauntlet.hint": "主手左键拳击，背包集齐六色宝石后右键响指。手套和每种一颗宝石永久消耗。",
+  "item.infinitygauntlet.infinity_gauntlet.hint": "主手左键近战(+7攻击/1.6攻速)；主背包与快捷栏(不含副手)集齐六色宝石后主手右键打响指：随机淘汰同维度半数存活参赛者(含自身与队友，无视护甲与不死图腾)。需≥2名合规玩家，每局全局限成功1次，触发后永久消耗手套与六色宝石各1颗(创造亦消耗)。",
   "msg.infinitygauntlet.disabled": "服务器已关闭响指。",
   "msg.infinitygauntlet.bridge": "比赛接口未就绪，为避免误伤已取消。",
   "msg.infinitygauntlet.ineligible": "你当前不是存活的可行动参赛者。",

@@ -70,6 +70,14 @@ public final class Guards {
     public void interrupt(net.minecraftforge.event.entity.living.LivingDamageEvent e) {
         if(e.getEntity() instanceof ServerPlayer p && e.getAmount()>0) Crowning.cancel(p);
     }
+    @SubscribeEvent(priority=EventPriority.HIGHEST)
+    public void clone(PlayerEvent.Clone e) {
+        // True death is settled before vanilla's drops. Never replay a pre-death inventory.
+        if(!e.isWasDeath() && e.getOriginal() instanceof ServerPlayer old && e.getEntity() instanceof ServerPlayer p)
+            Transformation.transferLiveClone(old,p);
+    }
+    @SubscribeEvent(priority=EventPriority.HIGHEST)
+    public void respawn(PlayerEvent.PlayerRespawnEvent e) { if(e.isEndConquered())restore(e); }
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public void login(PlayerEvent.PlayerLoggedInEvent e) { restore(e); }
     @SubscribeEvent public void dimension(PlayerEvent.PlayerChangedDimensionEvent e) { restore(e); }
@@ -78,6 +86,10 @@ public final class Guards {
             if(RaidLink.marked(p)) {
                 if(RaidLink.current(p)) {
                     KingCombat.resume(p);
+                    var journal=p.getPersistentData().getCompound(Transformation.KEY);
+                    if(journal.contains("cloneFraction")) {
+                        p.setHealth(p.getMaxHealth()*journal.getFloat("cloneFraction"));journal.remove("cloneFraction");
+                    }
                     p.refreshDimensions();
                     Transformation.sync(p,true);
                 } else RaidLink.discard(p);

@@ -181,13 +181,10 @@ public final class HulkArmor {
             if (empty >= 0) inv.setItem(empty, s);
             else if (inv.offhand.get(0).isEmpty()) inv.setItem(40, s);
             else {
-                for (int i = 0; i < inv.items.size(); i++) {
-                    if (!locked(inv.items.get(i))) {
-                        if (!p.isCreative()) p.drop(inv.items.get(i), false);
-                        inv.setItem(i, s);
-                        break;
-                    }
-                }
+                // The player's inventory filled while the item was on the creative cursor.
+                // Keep escrow until a slot opens or stop() returns the genuine device.
+                CREATIVE_HELD.computeIfAbsent(p.getUUID(), ignored -> new ArrayList<>()).add(s);
+                continue;
             }
             changed = true;
         }
@@ -219,7 +216,8 @@ public final class HulkArmor {
             p.sendSystemMessage(Component.literal("§e已解除浩克变身，恢复原体型与职业技能。"));
             return;
         }
-        if (!p.isAlive() || p.isSpectator() || device.getCount() != 1 || locked(device)) return;
+        if (!p.isAlive() || p.isSpectator() || device.getCount() != 1 || locked(device)
+                || !ClassSkillsAPI.canActivateForm(p, "hulk")) return;
 
         var inv = p.getInventory();
         long freeSlots = inv.items.stream().filter(ItemStack::isEmpty).count();
@@ -235,6 +233,7 @@ public final class HulkArmor {
             if (!old.isEmpty()) inv.setItem(inv.getFreeSlot(), old);
             ItemStack piece = new ItemStack(pieceFor(slot));
             piece.getOrCreateTag().putBoolean(BOUND, true);
+            piece.getOrCreateTag().putBoolean("Unbreakable", true);
             piece.getOrCreateTag().putUUID(TOKEN, token);
             p.setItemSlot(slot, piece);
         }
@@ -244,7 +243,7 @@ public final class HulkArmor {
         HulkAbilities.activateTransformed(p, token, true);
         p.inventoryMenu.broadcastChanges();
         p.sendSystemMessage(Component.literal(
-                "§a浩克变身成功！职业技能已替换为 V 超级跳跃 / B 狂暴重击 / R 浩克怒吼；再次右键变身器解除。"));
+                "§a浩克变身成功！职业技能已替换为 V 裂地飞跃 / B 粉碎重拳 / R 伽马咆哮；再次右键变身器解除。"));
     }
 
     public static boolean valid(ServerPlayer p, UUID token) {
@@ -301,7 +300,23 @@ public final class HulkArmor {
     }
 
     public static void stop(ServerPlayer p) {
-        CREATIVE_HELD.remove(p.getUUID());
+        // The creative inventory moves a real device to an escrow between slot updates.
+        // Return only that device; issued weapons and armor are intentionally ephemeral.
+        var heldAtStop = CREATIVE_HELD.remove(p.getUUID());
+        if (heldAtStop != null) for (ItemStack stored : heldAtStop) {
+            if (!(stored.getItem() instanceof HulkMorpherItem) || !stored.hasTag() || !stored.getTag().hasUUID(TOKEN)) continue;
+            UUID escrowToken = stored.getTag().getUUID(TOKEN);
+            boolean present = false;
+            for (int i = -1; !present && i < p.getInventory().getContainerSize(); i++) {
+                ItemStack other = i < 0 ? p.containerMenu.getCarried() : p.getInventory().getItem(i);
+                present = other.getItem() == stored.getItem() && other.hasTag() && other.getTag().hasUUID(TOKEN)
+                        && escrowToken.equals(other.getTag().getUUID(TOKEN));
+            }
+            if (!present) {
+                unlock(stored);
+                if (!p.getInventory().add(stored)) p.drop(stored, false);
+            }
+        }
         boolean wasActive = HulkAbilities.isTransformed(p);
         HulkAbilities.deactivateTransformed(p);
         var inv = p.getInventory();
@@ -326,6 +341,7 @@ public final class HulkArmor {
             }
             ItemStack piece = new ItemStack(pieceFor(slot));
             piece.getOrCreateTag().putBoolean(BOUND, true);
+            piece.getOrCreateTag().putBoolean("Unbreakable", true);
             piece.getOrCreateTag().putUUID(TOKEN, token);
             p.setItemSlot(slot, piece);
         }
@@ -398,14 +414,23 @@ public final class HulkArmor {
         }
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onDeath(LivingDeathEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p) stop(p);
-    }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDrops(LivingDropsEvent e) {
-        if (!(e.getEntity() instanceof ServerPlayer)) return;
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        if (!p.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY)) {
+            var escrow = CREATIVE_HELD.remove(p.getUUID());
+            if (escrow != null) for (ItemStack held : escrow) {
+                if (!(held.getItem() instanceof HulkMorpherItem) || !held.hasTag() || !held.getTag().hasUUID(TOKEN)) continue;
+                UUID token=held.getTag().getUUID(TOKEN);
+                boolean present=e.getDrops().stream().map(ItemEntity::getItem).anyMatch(s -> s.getItem()==held.getItem()
+                        && s.hasTag() && s.getTag().hasUUID(TOKEN) && token.equals(s.getTag().getUUID(TOKEN)));
+                if (!present) {
+                    unlock(held);
+                    e.getDrops().add(new ItemEntity(p.level(),p.getX(),p.getY(),p.getZ(),held));
+                }
+            }
+        }
         e.getDrops().removeIf(it -> it.getItem().getItem() instanceof HulkArmorItem);
         e.getDrops().forEach(it -> unlock(it.getItem()));
     }

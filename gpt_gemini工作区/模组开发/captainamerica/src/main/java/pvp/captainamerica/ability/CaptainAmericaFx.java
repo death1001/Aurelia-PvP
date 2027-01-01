@@ -21,6 +21,14 @@ import static pvp.captainamerica.network.CapVfxPacket.*;
 public final class CaptainAmericaFx {
 
     private CaptainAmericaFx() {}
+    public static void signal(ServerPlayer p,byte type){
+        p.serverLevel().playSound(null,p.blockPosition(),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.PLAYERS,.7f,1.7f);
+        sendNear(p.serverLevel(),p.position(),new CapVfxPacket(p.getUUID(),p.getId(),type,p.position(),p.getLookAngle(),1));
+    }
+    public static void overload(ServerLevel l, Vec3 at,Vec3 dir){
+        l.playSound(null,net.minecraft.core.BlockPos.containing(at),SoundEvents.TRIDENT_THUNDER,SoundSource.PLAYERS,.29f,1.7f);
+        sendNear(l,at,new CapVfxPacket(EMPTY_UUID,-1,OVERLOAD,at,dir.normalize(),1));
+    }
 
     public static void playTransform(ServerPlayer p, boolean on) {
         ServerLevel sl = p.serverLevel();

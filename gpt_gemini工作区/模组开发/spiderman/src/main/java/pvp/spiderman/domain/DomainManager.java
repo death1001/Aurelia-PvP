@@ -4,48 +4,37 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.OwnableEntity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.server.ServerLifecycleHooks;
-import pvp.spiderman.AllyCheck;
+import pvp.spiderman.ability.WebCombat;
 import pvp.spiderman.SpidermanMod;
 import pvp.spiderman.network.DomainSyncPacket;
 import pvp.spiderman.network.ModPackets;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * C 技能「领域」：以施法者为中心的彩色圆形屏障，维持 30 秒。
- *  - 施法者本人不受领域任何效果（不发辣条、不提示、不扣血）；
- *  - 领域内其他玩家获得 16 个滚木辣条，并在屏幕上收到指定提示；
- *  - 吃掉 1 个辣条获得 3 秒滚木辣条效果；拥有该效果在领域内不会受伤；
- *  - 否则领域内每个生物每秒直接扣 1 颗心（2 点血，绕过护甲与无敌帧）；
- *  - 施法者自己的随从（驯服宠物/蜘蛛侠影子）与队友不受领域伤害。
- */
+/** R：30s 随行领域；每名合法敌人每秒受2点魔法伤害。虚拟口粮只在本领域内有效。 */
 @Mod.EventBusSubscriber(modid = SpidermanMod.MODID)
 public final class DomainManager {
 
     public static final int DURATION_TICKS = 30 * 20;   // 30 秒
-    public static final double RADIUS = 12.0D;          // 圆形屏障半径（扩大后）
+    public static final double RADIUS = 18.0D;          // 圆形屏障半径（扩大后）
     public static final int LATIAO_GIVEN = 16;
     public static final int EFFECT_TICKS = 3 * 20;      // 3 秒
-    public static final String HINT = "你必须吃掉这些辣条,不然mj会配了你";
+    public static final String HINT = "辣条领域 · 按住潜行约1秒吃一份辣条，免领域伤害3秒";
 
     private static final Map<UUID, Domain> ACTIVE = new LinkedHashMap<>();
 
@@ -53,7 +42,8 @@ public final class DomainManager {
         final UUID owner;
         final int ownerEntityId;
         final ServerLevel level;
-        final Set<UUID> given = new HashSet<>();
+        final Map<UUID,Integer> portions=new HashMap<>(), chew=new HashMap<>(), shields=new HashMap<>();
+        final Set<UUID> present=new HashSet<>();
         int remaining = DURATION_TICKS;
 
         Domain(UUID owner, int ownerEntityId, ServerLevel level) {
@@ -70,7 +60,7 @@ public final class DomainManager {
     }
 
     public static void activate(ServerPlayer p) {
-        if (!(p.level() instanceof ServerLevel level)) return;
+        if (!WebCombat.active(p) || !(p.level() instanceof ServerLevel level)) return;
         if (ACTIVE.containsKey(p.getUUID())) {
             p.displayClientMessage(Component.literal("§c领域仍在维持中。"), true);
             return;
@@ -109,6 +99,8 @@ public final class DomainManager {
     }
 
     public static void remove(UUID owner) {
+        WebCombat.clear(owner);
+        for(Domain d:ACTIVE.values()){d.chew.remove(owner);d.shields.remove(owner);d.present.remove(owner);}
         Domain removed = ACTIVE.remove(owner);
         if (removed != null) {
             broadcastStop(removed);
@@ -116,6 +108,8 @@ public final class DomainManager {
     }
 
     public static void clearAll() {
+        WebCombat.clearAll();
+        pvp.spiderman.ability.SkillCooldowns.clearAll();
         boolean hadAny = !ACTIVE.isEmpty();
         ACTIVE.clear();
         if (hadAny && ServerLifecycleHooks.getCurrentServer() != null) {
@@ -129,79 +123,75 @@ public final class DomainManager {
                 new DomainSyncPacket(d.ownerEntityId, 0f, 0));
     }
 
-    /** 领域内玩家一次性获得 16 个辣条 + 屏幕提示（进入领域时也会触发）。 */
+    /** Virtual rations live only in this cast. Full inventories and item entities are not touched. */
     private static void grantAndHint(Domain d) {
-        ServerLevel level = d.level;
-        ServerPlayer owner = level.getServer().getPlayerList().getPlayer(d.owner);
-        if (owner == null || owner.level() != level) return;
-        Vec3 center = owner.position();
-        for (ServerPlayer p : playersInside(d, center)) {
-            if (d.given.add(p.getUUID())) {
-                ItemStack stack = new ItemStack(SpidermanMod.LATIAO.get(), LATIAO_GIVEN);
-                if (!p.getInventory().add(stack)) p.drop(stack, false);
-                // 首次进入：动作栏 + 聊天栏都发一次，确保看得见
-                p.sendSystemMessage(Component.literal("§c" + HINT));
+        ServerPlayer owner=d.level.getServer().getPlayerList().getPlayer(d.owner);
+        if(owner==null||owner.level()!=d.level)return;
+        Vec3 c=owner.position();
+        var area=new AABB(c.x-RADIUS,c.y-4,c.z-RADIUS,c.x+RADIUS,c.y+4,c.z+RADIUS);
+        Set<UUID> inside=new HashSet<>();
+        for(ServerPlayer p:d.level.getEntitiesOfClass(ServerPlayer.class,area)){
+            if(!WebCombat.enemy(owner,p)||!inside(c,p.position()))continue;
+            UUID id=p.getUUID(); inside.add(id);
+            boolean first=!d.portions.containsKey(id);
+            int left=d.portions.computeIfAbsent(id,k->LATIAO_GIVEN);
+            boolean enters=d.present.add(id);
+            if(first)p.sendSystemMessage(Component.literal("§c"+HINT+"（虚拟口粮，不占背包）"));
+            int count=d.chew.getOrDefault(id,0);
+            count=pvp.spiderman.ability.WebRules.chew(count,p.isShiftKeyDown(),protection(d,p)>0,left,enters);
+            if(count>=pvp.spiderman.ability.WebRules.RATION_CHEW){
+                count=0; left--;d.portions.put(id,left);
+                d.shields.put(id,d.remaining-EFFECT_TICKS);
+                d.level.playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.GENERIC_EAT,
+                        net.minecraft.sounds.SoundSource.PLAYERS,.65f,1.1f);
             }
-            // 持续刷新动作栏提示（不刷聊天）
-            p.displayClientMessage(Component.literal("§c" + HINT), true);
-        }
-    }
-
-    private static List<ServerPlayer> playersInside(Domain d, Vec3 center) {
-        List<ServerPlayer> out = new ArrayList<>();
-        for (ServerPlayer p : d.level.getServer().getPlayerList().getPlayers()) {
-            if (p.getUUID().equals(d.owner)) continue; // 施法者本人不受领域效果
-            if (p.level() == d.level && horizontalDist(p.position(), center) <= RADIUS
-                    && Math.abs(p.getY() - center.y) <= 4.0D) {
-                out.add(p);
+            if(count>0)d.chew.put(id,count); else d.chew.remove(id);
+            if(enters || d.remaining%20==0){
+                int shield=protection(d,p);
+                String status=shield<=0?(count==0?"按住潜行吃辣条":"正在吃辣条…"):
+                        "领域免伤 "+((shield+19)/20)+"秒";
+                p.displayClientMessage(Component.literal("§c辣条领域 "+((d.remaining+19)/20)+"秒 §7| §e"+status+" §7| 剩"+left+"份"),true);
             }
         }
-        return out;
+        d.present.retainAll(inside);
+        d.chew.keySet().retainAll(inside);
+        d.shields.keySet().retainAll(inside);
     }
-
-    private static double horizontalDist(Vec3 a, Vec3 b) {
-        double dx = a.x - b.x, dz = a.z - b.z;
-        return Math.sqrt(dx * dx + dz * dz);
+    private static int protection(Domain d,LivingEntity e){
+        var actual=e.getEffect(SpidermanMod.LATIAO_EFFECT.get());
+        int virtual=d==null?0:Math.max(0,d.remaining-d.shields.getOrDefault(e.getUUID(),d.remaining));
+        return Math.max(virtual,actual==null?0:actual.getDuration());
     }
-
-    private static boolean insideDomain(LivingEntity e) {
-        for (Domain d : ACTIVE.values()) {
-            if (e.level() != d.level) continue;
-            ServerPlayer owner = d.level.getServer().getPlayerList().getPlayer(d.owner);
-            if (owner == null) continue;
-            Vec3 c = owner.position();
-            if (horizontalDist(e.position(), c) <= RADIUS && Math.abs(e.getY() - c.y) <= 4.0D) return true;
-        }
-        return false;
+    private static boolean inside(Vec3 a,Vec3 b) {
+        return pvp.spiderman.ability.WebRules.inRadius(a.x-b.x,a.y-b.y,a.z-b.z,RADIUS);
     }
-
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         if (ServerLifecycleHooks.getCurrentServer() == null) return;
+        if(ServerLifecycleHooks.getCurrentServer().getTickCount()%20==0)WebCombat.expire(ServerLifecycleHooks.getCurrentServer().overworld().getGameTime());
         if (ACTIVE.isEmpty()) return;
 
-        long tick = ServerLifecycleHooks.getCurrentServer().getTickCount();
-        Iterator<Map.Entry<UUID, Domain>> it = ACTIVE.entrySet().iterator();
-        while (it.hasNext()) {
-            Domain d = it.next().getValue();
+        // Damage listeners may remove another caster on death; iterate a bounded snapshot.
+        for (Domain d:new ArrayList<>(ACTIVE.values())) {
+            if(ACTIVE.get(d.owner)!=d)continue;
             d.remaining--;
             if (d.remaining <= 0) {
                 ServerPlayer owner = d.level.getServer().getPlayerList().getPlayer(d.owner);
                 if (owner != null) owner.sendSystemMessage(Component.literal("§b领域已消散。"));
-                it.remove();
+                ACTIVE.remove(d.owner,d);
                 broadcastStop(d);
                 continue;
             }
             ServerPlayer owner = d.level.getServer().getPlayerList().getPlayer(d.owner);
-            if (owner == null || owner.level() != d.level || owner.isRemoved()) {
-                it.remove();
+            if (owner == null || owner.level() != d.level || !WebCombat.active(owner)) {
+                ACTIVE.remove(d.owner,d);
                 broadcastStop(d);
                 continue;
             }
             Vec3 center = owner.position();
-            if (tick % 5 == 0) grantAndHint(d);
-            if (tick % 20 == 0) applyDomainDamage(d.level, center, owner);
+            if (d.remaining % 5 == 0) grantAndHint(d);
+            if (d.remaining % 20 == 0) applyDomainDamage(d.level, center, owner);
         }
     }
 
@@ -223,35 +213,42 @@ public final class DomainManager {
      * 拥有滚木辣条效果仅免疫领域本身伤害，不影响其他玩家的正常武器/技能伤害。
      */
     public static void applyDomainDamage(ServerLevel level, Vec3 center, ServerPlayer caster) {
-        AABB box = new AABB(center.x - RADIUS, center.y - 2, center.z - RADIUS,
-                center.x + RADIUS, center.y + 5, center.z + RADIUS);
+        AABB box = new AABB(center.x - RADIUS, center.y - 4, center.z - RADIUS,
+                center.x + RADIUS, center.y + 4, center.z + RADIUS);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box)) {
-            if (e.isRemoved() || !e.isAlive()) continue;
-            if (e.getUUID().equals(caster.getUUID())) continue; // 施法者本人不受效果
-            if (AllyCheck.isFriendly(caster, e)) continue;      // 自己的随从/队友不受伤害
-            if (e instanceof OwnableEntity ownable && caster.getUUID().equals(ownable.getOwnerUUID())) continue;
-            if (horizontalDist(e.position(), center) > RADIUS) continue;
-            if (e.hasEffect(SpidermanMod.LATIAO_EFFECT.get())) continue; // 有效果：仅免疫领域伤害
+            if (!WebCombat.enemy(caster,e) || !inside(center,e.position())) continue;
+            if (protection(ACTIVE.get(caster.getUUID()),e)>0) continue; // 仅免疫本领域伤害
             var pd = caster.getPersistentData();
             net.minecraft.nbt.Tag prevCat = pd.get("pvp_skill_damage_cat");
             if (prevCat != null) prevCat = prevCat.copy();
             pd.putString("pvp_skill_damage_cat", "none");
-            boolean hurt;
+
             try {
-                hurt = e.hurt(level.damageSources().indirectMagic(caster, caster), 2.0F);
+                e.hurt(level.damageSources().indirectMagic(caster, caster), 2.0F);
             } finally {
                 if (prevCat == null) pd.remove("pvp_skill_damage_cat");
                 else pd.put("pvp_skill_damage_cat", prevCat);
             }
-            if (hurt && e instanceof ServerPlayer p && p.isAlive()) {
-                p.displayClientMessage(Component.literal("§c没有滚木辣条效果，每秒失去 1 颗心！"), true);
-            }
+
         }
     }
 
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer sp) remove(sp.getUUID());
+        if (event.getEntity().level() instanceof ServerLevel level) {
+            var living = event.getEntity();
+            level.getServer().tell(new net.minecraft.server.TickTask(level.getServer().getTickCount(), () -> {
+                if(event.isCanceled() || !living.isDeadOrDying()) return;
+                if(living instanceof ServerPlayer sp) remove(sp.getUUID()); else WebCombat.clear(living.getUUID());
+            }));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        ACTIVE.clear();
+        WebCombat.clearAll();
+        pvp.spiderman.ability.SkillCooldowns.clearAll();
     }
 
     @SubscribeEvent

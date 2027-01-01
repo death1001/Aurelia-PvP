@@ -144,7 +144,7 @@ public final class WitherStormManager {
             stop(p);
             return;
         }
-        if (!p.isAlive() || p.isSpectator() || device.getCount()!=1 || locked(device)) return;
+        if (!ClassSkillsAPI.canActivateForm(p,"witherstorm") || !p.isAlive() || p.isSpectator() || device.getCount()!=1 || locked(device)) return;
         var inv=p.getInventory();
         // Reserve one empty main inventory slot per piece, even in creative mode.
         if (inv.items.stream().filter(ItemStack::isEmpty).count() <
@@ -205,13 +205,17 @@ public final class WitherStormManager {
         }
         for (var slot:SUIT.keySet()) {
             var s=p.getItemBySlot(slot);
-            if (!s.is(SUIT.get(slot).get()) || !s.getTag().getBoolean(BOUND)) return false;
+            if (!s.is(SUIT.get(slot).get()) || !s.hasTag() || !s.getTag().getBoolean(BOUND)) return false;
         }
         return devices==1;
     }
 
-    private static void stop(ServerPlayer p) {
-        CREATIVE_HELD.remove(p.getUUID());
+    public static boolean isTransformed(net.minecraft.world.entity.player.Player p) { return p != null && active.containsKey(p.getUUID()); }
+
+    public static void resetCooldowns(ServerPlayer p) { StormSkills.resetCooldowns(p); }
+
+    public static void stop(ServerPlayer p) {
+        restoreCreativeHeld(p);
         var state=active.remove(p.getUUID());
         if (state!=null) state.close();
         var inv=p.getInventory();

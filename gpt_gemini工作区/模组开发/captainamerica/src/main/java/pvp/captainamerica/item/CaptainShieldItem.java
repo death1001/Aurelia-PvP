@@ -37,6 +37,6 @@ public final class CaptainShieldItem extends SwordItem {
     public void appendHoverText(ItemStack stack, Level level, List<Component> tips, TooltipFlag flag) {
         tips.add(Component.literal("§6[Z] 回旋飞盾  [X] 壁垒护盾  [C] 振金弹跳")
                 .withStyle(ChatFormatting.GOLD));
-        tips.add(Component.literal("§7变身后持盾释放；未变身或空手无法使用盾牌技").withStyle(ChatFormatting.GRAY));
+        tips.add(Component.literal("§7格挡反击、壁垒首挡或集结可储振；6 秒内飞盾首击 +8").withStyle(ChatFormatting.GRAY));
     }
 }

@@ -8,6 +8,21 @@ import net.minecraft.server.level.ServerPlayer;
 public final class ClassSkillsAPI {
     private ClassSkillsAPI() {}
 
+    /** Server-thread only. Call before consuming a transformation device or moving gear. */
+    public static boolean canActivateForm(ServerPlayer p, String formId) {
+        return HeroFormRoutes.canEnter(p, formId);
+    }
+
+    /** Canonical hero id (e.g. "saiyan") or empty; ignores training/class-only loadouts. */
+    public static String activeForm(ServerPlayer p) {
+        return HeroFormRoutes.activeForm(p);
+    }
+
+    /** End regular hero sessions via their owners. King retains its separate raid/journal lifecycle. */
+    public static boolean exitHeroForms(ServerPlayer p) {
+        return HeroFormRoutes.exitRegularForms(p);
+    }
+
     public record OverrideSlot(String skillId, String displayName, String iconItemId,
                                int cooldownRemain, int cooldownTotal) {}
 

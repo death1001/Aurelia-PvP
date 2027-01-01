@@ -83,6 +83,7 @@ final class Practice {
     String role="";
     final List<ClassSkill> skills=new ArrayList<>();
     final Map<String,Long> cooldown=new HashMap<>();
+    java.util.UUID rangeTicket; net.minecraft.resources.ResourceLocation rangeModel;
     final Set<net.minecraft.world.item.Item> issued=new HashSet<>();
     int nextPage=-1;
     long lastCast=-100, lastMenu=-10;
@@ -255,27 +256,29 @@ final class Practice {
         return arena.active()?baseTicks:unlimited && pad==8 && Math.hypot(player.getX()-.5,player.getZ()+191.5)<96?Math.max(20,baseTicks/8):quick?Math.max(20,baseTicks/4):baseTicks;
     }
     int duration(ClassSkill s){return scaledCooldown(s.cooldownTicks());}
-    static void runSkillCmd(ServerPlayer p,String subcmd){
-        p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(2).withSuppressedOutput(),"trainskills "+subcmd);
+    static int runSkillCmd(ServerPlayer p,String subcmd){
+        return p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(2).withSuppressedOutput(),"trainskills "+subcmd);
     }
     void grantSkillPoints(int amount){
-        if(games.active())return;
+        if(games.active()||!armory.stop())return;
         clearSkills();
         Bridge.prefs(player).putBoolean(SKILLS_DIRTY,true);
         runSkillCmd(player,"add "+amount);
     }
     void setSkillBudget(int total){
-        if(games.active())return;
+        if(games.active()||!armory.stop())return;
         clearSkills();
         Bridge.prefs(player).putBoolean(SKILLS_DIRTY,true);
         runSkillCmd(player,"set "+total);
     }
     void resetTrainingSkills(boolean silent){
+        if(!armory.stop()){msg("§e形态尚未退出，未重置技能树。");return;}
         clearSkills();
         resetTrainingSkills(player,silent);
     }
     static void resetTrainingSkills(ServerPlayer p,boolean silent){
-        runSkillCmd(p,silent?"reset silent":"reset");
+        Bridge.prefs(p).putBoolean(SKILLS_DIRTY,true);
+        if(!Armory.stopFor(p,null) || runSkillCmd(p,silent?"reset silent":"reset")<=0)return;
         pvp.classskills.ClassSkillsMod.reduceOtherCooldowns(p,"",1.0f);
         Bridge.prefs(p).remove(SKILLS_DIRTY);
     }

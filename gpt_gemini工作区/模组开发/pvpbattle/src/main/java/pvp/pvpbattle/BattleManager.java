@@ -372,8 +372,9 @@ public final class BattleManager {
         return board.getOrCreatePlayerScore(holder,objective).getScore();
     }
     static void noteScrollLogin(ServerPlayer p) {
-        Judgment.recoverLogin(p);
         UUID id = p.getUUID();
+        if (raid!=null && expired(id,p.server)) ELIMINATED.add(id);
+        Judgment.recoverLogin(p);
         Integer pendingRestore = PENDING_TEAM_RESTORE.remove(id);
         if (pendingRestore != null && !START_PRESENT.contains(id) && p.server != null) {
             LobbyTeamManager.setTeamTagAndScoreboard(p.server, p, pendingRestore);
@@ -384,6 +385,7 @@ public final class BattleManager {
             String saved=DISCONNECTED_TEAM.remove(id);
             if(saved!=null && !ELIMINATED.contains(id)) syncAlbaRoundAndTeamOnReconnect(p,saved);
             enforceRaid(p);
+            if (saved != null && raid.side(id) != 0 && !ELIMINATED.contains(id)) ensureCompasses(p);
             rememberPlayer(p);
             return;
         }
@@ -400,6 +402,7 @@ public final class BattleManager {
                 if(mode==MODE_FINAL_CLOSED&&owed!=null&&owed>0){
                     p.hurt(p.damageSources().fellOutOfWorld(),owed);
                 }
+                if (isPlayerAliveInMatch(p)) ensureCompasses(p);
                 if (p.server != null) {
                     for (ServerPlayer sp : p.server.getPlayerList().getPlayers()) {
                         sp.sendSystemMessage(Component.literal("§a[断线重连] §f" + p.getName().getString() + " §7已重连回到战局！"));
@@ -716,6 +719,7 @@ public final class BattleManager {
             if (p.serverLevel()!=server.overworld() || !p.isAlive() || (gm!=GameType.ADVENTURE && gm!=GameType.SURVIVAL)
                 || !albaRoundAtStart.equals(albaScore(server,p.getScoreboardName()))) return false;
             SCROLL_ROSTER.putIfAbsent(id,teamKeyOf(p));
+            ensureMovementGear(p,false);
             MatchStats.admit(server,id);
             INITIAL_MATCH_TEAMS.putIfAbsent(id, teamIndexOf(p));
             INITIAL_MATCH_NAMES.putIfAbsent(id, p.getScoreboardName());
@@ -881,6 +885,13 @@ public final class BattleManager {
 
     public static void startMatch(MinecraftServer server) {
         if (raid!=null) return;
+        for(ServerPlayer p:server.getPlayerList().getPlayers()){
+            if(p.isCreative()||p.isSpectator()||RoundHeroReset.training(p))continue;
+            if(!RoundHeroReset.settle(p)){
+                server.getPlayerList().broadcastSystemMessage(Component.literal("§c对局未开始："+p.getScoreboardName()+" 的变身装备尚未归还，背包未清空。"),false);
+                return;
+            }
+        }
         MatchStats.end(server);
         ArenaBounds.reloadSafeSpotsFromPvpLoot();
         AirDrops.stop(server);
@@ -953,7 +964,7 @@ public final class BattleManager {
             regroupTeamsAtLaunch(server);
         }
 
-        // 新开局清空所有参赛玩家背包与 Curios 饰品栏，仅保留 1 个魔导机械勾爪（随后由 pvploot start 补发双罗盘）
+        // 新局清空旧背包和饰品后，将双钩装入机动专槽；侦察罗盘仍由 PvPLoot 发放。
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
             resetStartingInventory(server, sp);
         }
@@ -961,7 +972,7 @@ public final class BattleManager {
         // 隐藏原版右侧 al_hud 侧边栏，交由 pvpbattle 自绘精致战况侧边栏接管
         runSilent(server, "scoreboard objectives setdisplay sidebar");
 
-        // 自动联动 pvploot start 刷新随机宝箱并发放秘境寻宝罗盘与玩家罗盘
+        // 自动联动 pvploot start 刷新随机宝箱并发放侦察罗盘
         if (PvpBattleConfig.AUTO_START_PVPLOOT.get()) {
             runSilent(server, "pvploot start");
         } else {
@@ -1011,6 +1022,11 @@ public final class BattleManager {
         scrollRound++; Recap.reset();
             START_PRESENT.clear(); CHECK_LATE.clear(); albaRoundAtStart=null;
             SNAP_WORLD_RESPAWN.clear(); SNAP_FORCED.clear(); snapBatch=false;
+            if(resetSkills){
+                RoundHeroReset debt=RoundHeroReset.get(server);
+                for(UUID id:SCROLL_ROSTER.keySet())if(server.getPlayerList().getPlayer(id)==null)debt.defer(id,returnToHall);
+                if(debt.isDirty())server.overworld().getDataStorage().save();
+            }
             SCROLL_ROSTER.clear();
             SCROLL_DEATHS.clear();
             BattleScrolls.reset();
@@ -1030,12 +1046,24 @@ public final class BattleManager {
             runSilent(server, "scoreboard objectives setdisplay sidebar al_hud");
 
             // 单局结束先重置全员技能树与属性上限，再统一传送回圣殿并回满生命值
-            if (resetSkills) {
-                runSilent(server, "resetskillsall");
+            // Preserve the KubeJS global reset epoch in the normal case. Do not discard another
+            // player's override snapshot via /resetskillsall if their escrow cannot yet be closed.
+            Set<UUID> held=new HashSet<>();boolean globalReset=resetSkills;
+            if(resetSkills){
+                for(ServerPlayer sp:server.getPlayerList().getPlayers()){
+                    if(RoundHeroReset.training(sp)){globalReset=false; continue;}
+                    if(!sp.isCreative()&&!RoundHeroReset.settle(sp)){
+                        globalReset=false;held.add(sp.getUUID());RoundHeroReset.get(server).defer(sp.getUUID(),returnToHall);
+                    }
+                }
+                if(globalReset)runSilent(server,"resetskillsall");
             }
 
             ServerLevel overworld = server.overworld();
             for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+                if(RoundHeroReset.training(sp))continue; // the training loan owns its own inventory transaction
+                if(held.contains(sp.getUUID()))continue;
+                if(resetSkills&&!globalReset)resetOneSkillTree(sp);
                 if (sp.gameMode.getGameModeForPlayer() == GameType.SPECTATOR) {
                     sp.setGameMode(GameType.SURVIVAL);
                 }
@@ -1406,6 +1434,20 @@ public final class BattleManager {
         }
     }
 
+    private static void resetOneSkillTree(ServerPlayer p){
+        p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSuppressedOutput(),"resetskills");
+    }
+    static void settleDeferredInventory(ServerPlayer p){
+        RoundHeroReset d=RoundHeroReset.get(p.server);Boolean hall=d.pending(p.getUUID());
+        if(hall==null||p.isCreative()||RoundHeroReset.training(p)||!p.isAlive()||!RoundHeroReset.settle(p))return;
+        resetOneSkillTree(p);
+        clearMatchInventory(p.server,p);
+        if(hall&&!isRunning()){
+            p.setGameMode(GameType.SURVIVAL);p.stopRiding();p.teleportTo(p.server.overworld(),ArenaBounds.HALL_SPAWN_X,ArenaBounds.HALL_SPAWN_Y,ArenaBounds.HALL_SPAWN_Z,p.getYRot(),p.getXRot());
+        }
+        if(isRunning()&&SCROLL_ROSTER.containsKey(p.getUUID())&&!ELIMINATED.contains(p.getUUID()))ensureCompasses(p);
+        d.complete(p.getUUID());p.server.overworld().getDataStorage().save();
+    }
     private static void clearMatchInventory(MinecraftServer server, ServerPlayer p) {
         if (p.isCreative()) return;
         p.containerMenu.setCarried(ItemStack.EMPTY);
@@ -1419,7 +1461,7 @@ public final class BattleManager {
     }
 
     private static void resetStartingInventory(MinecraftServer server, ServerPlayer p) {
-        if (p.isCreative() || p.isSpectator()) return;
+        if (p.isCreative() || p.isSpectator() || RoundHeroReset.training(p)) return;
         p.containerMenu.setCarried(ItemStack.EMPTY);
         p.getInventory().clearContent();
         p.inventoryMenu.getCraftSlots().clearContent();
@@ -1427,26 +1469,40 @@ public final class BattleManager {
         p.getInventory().clearContent();
         // 同步清空 Curios 饰品栏，防止上一局佩戴的戒指/饰品带入新对局
         runSilent(server, "curios clear " + p.getGameProfile().getName());
-        Item grapple = ForgeRegistries.ITEMS.getValue(new ResourceLocation("arcanegrapple", "grapple"));
-        if (grapple != null && grapple != Items.AIR) {
-            p.getInventory().setItem(0, new ItemStack(grapple));
-        }
+        ensureMovementGear(p,true);
         p.inventoryMenu.broadcastChanges();
     }
 
-    private static void ensureCompasses(ServerPlayer p) {
-        ensureSingleItem(p, "pvploot", "treasure_compass");
-        ensureSingleItem(p, "pvploot", "player_compass");
+    static boolean odmWaiting(ServerPlayer p){
+        return isRunning() && (mode==MODE_VICTORY || ELIMINATED.contains(p.getUUID()) || PENDING_SAFE_RESPAWN.contains(p.getUUID()));
     }
 
-    private static void ensureSingleItem(ServerPlayer p, String namespace, String path) {
-        Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(namespace, path));
-        if (item == null || item == Items.AIR) return;
-        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
-            if (p.getInventory().getItem(i).is(item)) return;
+    private static void ensureMovementGear(ServerPlayer p,boolean opening) {
+        if (!p.isAlive() || p.isCreative() || p.isSpectator() || !isRunning()
+            || mode == MODE_VICTORY || ELIMINATED.contains(p.getUUID()) || PENDING_SAFE_RESPAWN.contains(p.getUUID())
+            || (!SCROLL_ROSTER.containsKey(p.getUUID()) && (raid == null || raid.side(p.getUUID()) == 0))
+            || !net.minecraftforge.fml.ModList.get().isLoaded("arcanegrapple")) return;
+        var root=p.server.getCommands().getDispatcher().getRoot().getChild("arcanegrapple");
+        if(root==null || root.getChild("equip")==null) {
+            // Mixed-version rollback only: the installed pre-ODM mod had no accessory slot.
+            var old=net.minecraftforge.fml.ModList.get().getModContainerById("arcanegrapple");
+            if(opening && old.map(c->c.getModInfo().getVersion().getMajorVersion()==1).orElse(false)){
+                var item=ForgeRegistries.ITEMS.getValue(new ResourceLocation("arcanegrapple","grapple"));
+                if(item!=null&&item!=Items.AIR&&p.getInventory().getItem(0).isEmpty()&&!p.getInventory().contains(new ItemStack(item)))
+                    p.getInventory().setItem(0,new ItemStack(item));
+            }
+            return;
         }
-        ItemStack st = new ItemStack(item);
-        if (!p.getInventory().add(st)) p.drop(st, false);
+        p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withSuppressedOutput().withPermission(2), "arcanegrapple equip");
+    }
+
+    private static void ensureCompasses(ServerPlayer p) {
+        ensureMovementGear(p,false);
+        if (p.server == null || p.isCreative() || p.isSpectator() || !p.isAlive()
+                || !net.minecraftforge.fml.ModList.get().isLoaded("pvploot")) return;
+        // PvPLoot owns the same idempotent migration/full-bag retry used by AlbaHall late join.
+        p.server.getCommands().performPrefixedCommand(
+                p.createCommandSourceStack().withPermission(2).withSuppressedOutput(), "pvploot starterkit");
     }
 
     private static int countAlivePlayers(MinecraftServer server) {

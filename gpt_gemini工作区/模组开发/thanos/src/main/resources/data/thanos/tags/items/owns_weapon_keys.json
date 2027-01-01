@@ -2,6 +2,10 @@
   "replace": false,
   "values": [
     {
+      "id": "thegaze:gaze_staff",
+      "required": false
+    },
+    {
       "id": "guandao:guandao",
       "required": false
     },
