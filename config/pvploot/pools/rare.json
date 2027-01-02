@@ -92,15 +92,14 @@
       ]
     },
     {
-      "_comment": "[6B. 自制道具 - 稀有战术道具] 紫箱独立 15.0% 概率刷出 1 件（复活卷轴/交换卷轴/魔导机械勾爪等权，各 5.0%）",
+      "_comment": "[6B. 自制道具 - 稀有战术道具] 紫箱独立 15.0% 概率刷出 1 件（复活卷轴/交换卷轴等权，各 7.5%）",
       "chance": 0.15,
       "minRolls": 1,
       "maxRolls": 1,
       "unique": true,
       "entries": [
         { "item": "pvpbattle:revival_scroll", "weight": 10, "minCount": 1, "maxCount": 1 },
-        { "item": "pvpbattle:swap_scroll", "weight": 10, "minCount": 1, "maxCount": 1 },
-        { "item": "arcanegrapple:grapple", "weight": 10, "minCount": 1, "maxCount": 1 }
+        { "item": "pvpbattle:swap_scroll", "weight": 10, "minCount": 1, "maxCount": 1 }
       ]
     },
     {
@@ -120,31 +119,18 @@
       ]
     },
     {
-      "_comment": "[6D. 自制道具 - 刷怪蛋] 紫箱 20% 概率刷出 1 颗刷怪蛋（小丑/蜘蛛侠/钢铁侠/美国队长各 3.6%，浩克 3.2%，灭霸 2.4%）",
+      "_comment": "[6D. 自制道具 - 伙伴组合] 紫箱 20% 概率刷出 1 组对应刷怪蛋及驯服道具（小丑/蜘蛛侠/钢铁侠/美国队长各 3.6%，浩克 3.2%，灭霸 2.4%）",
       "chance": 0.2,
       "minRolls": 1,
       "maxRolls": 1,
       "unique": true,
       "entries": [
-        { "item": "joker:spawn_egg", "weight": 18, "minCount": 1, "maxCount": 1 },
-        { "item": "spiderman:spawn_egg", "weight": 18, "minCount": 1, "maxCount": 1 },
-        { "item": "ironman:spawn_egg", "weight": 18, "minCount": 1, "maxCount": 1 },
-        { "item": "captainamerica:spawn_egg", "weight": 18, "minCount": 1, "maxCount": 1 },
-        { "item": "hulk:spawn_egg", "weight": 16, "minCount": 1, "maxCount": 1 },
-        { "item": "thanos:spawn_egg", "weight": 12, "minCount": 1, "maxCount": 1 }
-      ]
-    },
-    {
-      "_comment": "[6E. 自制道具 - 伙伴招募道具] 紫箱 30% 概率刷出 1 种招募道具（钢铁侠/美国队长能量棒各 8.4%、自助餐炒饭 7.2%、小浣熊的浮木 6.0%）",
-      "chance": 0.3,
-      "minRolls": 1,
-      "maxRolls": 1,
-      "unique": true,
-      "entries": [
-        { "item": "ironman:energy", "weight": 28, "minCount": 1, "maxCount": 3 },
-        { "item": "captainamerica:ration", "weight": 28, "minCount": 1, "maxCount": 3 },
-        { "item": "hulk:buffet_fried_rice", "weight": 24, "minCount": 2, "maxCount": 3 },
-        { "item": "thanos:raccoon_driftwood", "weight": 20, "minCount": 2, "maxCount": 4 }
+        { "item": "joker:spawn_egg", "weight": 18, "minCount": 1, "maxCount": 1, "paired": { "item": "joker:chocolate", "minCount": 1, "maxCount": 3 } },
+        { "item": "spiderman:spawn_egg", "weight": 18, "minCount": 1, "maxCount": 1, "paired": { "item": "spiderman:latiao", "minCount": 1, "maxCount": 3 } },
+        { "item": "ironman:spawn_egg", "weight": 18, "minCount": 1, "maxCount": 1, "paired": { "item": "ironman:energy", "minCount": 1, "maxCount": 3 } },
+        { "item": "captainamerica:spawn_egg", "weight": 18, "minCount": 1, "maxCount": 1, "paired": { "item": "captainamerica:ration", "minCount": 1, "maxCount": 3 } },
+        { "item": "hulk:spawn_egg", "weight": 16, "minCount": 1, "maxCount": 1, "paired": { "item": "hulk:buffet_fried_rice", "minCount": 3, "maxCount": 3 } },
+        { "item": "thanos:spawn_egg", "weight": 12, "minCount": 1, "maxCount": 1, "paired": { "item": "thanos:raccoon_driftwood", "minCount": 3, "maxCount": 4 } }
       ]
     },
     {
@@ -175,9 +161,7 @@
         { "item": "farmersdelight:grilled_salmon", "weight": 12, "minCount": 2, "maxCount": 3 },
         { "item": "farmersdelight:apple_cider", "weight": 14, "minCount": 1, "maxCount": 2 },
         { "item": "farmersdelight:melon_juice", "weight": 12, "minCount": 2, "maxCount": 3 },
-        { "item": "farmersdelight:chocolate_pie_slice", "weight": 12, "minCount": 3, "maxCount": 6 },
-        { "item": "spiderman:latiao", "weight": 8, "minCount": 1, "maxCount": 3 },
-        { "item": "joker:chocolate", "weight": 8, "minCount": 1, "maxCount": 3 }
+        { "item": "farmersdelight:chocolate_pie_slice", "weight": 12, "minCount": 3, "maxCount": 6 }
       ]
     },
     {

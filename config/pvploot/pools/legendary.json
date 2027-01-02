@@ -91,7 +91,7 @@
       ]
     },
     {
-      "_comment": "[6B. 自制道具 - 稀有战术道具] 金箱独立 16.0% 概率刷出 1 件（复活卷轴/交换卷轴等权，各 8.0%，金箱不刷勾爪）",
+      "_comment": "[6B. 自制道具 - 稀有战术道具] 金箱独立 16.0% 概率刷出 1 件（复活卷轴/交换卷轴等权，各 8.0%，机动装备由开局发放）",
       "chance": 0.16,
       "minRolls": 1,
       "maxRolls": 1,
@@ -118,18 +118,18 @@
       ]
     },
     {
-      "_comment": "[6D. 自制道具 - 刷怪蛋] 金箱 28% 概率刷出 1 颗刷怪蛋（小丑/蜘蛛侠/钢铁侠/美国队长/浩克各 4.8%，灭霸 4.0%）",
+      "_comment": "[6D. 自制道具 - 伙伴组合] 金箱 28% 概率刷出 1 组对应刷怪蛋及驯服道具（小丑/蜘蛛侠/钢铁侠/美国队长/浩克各 4.8%，灭霸 4.0%）",
       "chance": 0.28,
       "minRolls": 1,
       "maxRolls": 1,
       "unique": true,
       "entries": [
-        { "item": "joker:spawn_egg", "weight": 24, "minCount": 1, "maxCount": 1 },
-        { "item": "spiderman:spawn_egg", "weight": 24, "minCount": 1, "maxCount": 1 },
-        { "item": "ironman:spawn_egg", "weight": 24, "minCount": 1, "maxCount": 1 },
-        { "item": "captainamerica:spawn_egg", "weight": 24, "minCount": 1, "maxCount": 1 },
-        { "item": "hulk:spawn_egg", "weight": 24, "minCount": 1, "maxCount": 1 },
-        { "item": "thanos:spawn_egg", "weight": 20, "minCount": 1, "maxCount": 1 }
+        { "item": "joker:spawn_egg", "weight": 24, "minCount": 1, "maxCount": 1, "paired": { "item": "joker:chocolate", "minCount": 2, "maxCount": 4 } },
+        { "item": "spiderman:spawn_egg", "weight": 24, "minCount": 1, "maxCount": 1, "paired": { "item": "spiderman:latiao", "minCount": 2, "maxCount": 4 } },
+        { "item": "ironman:spawn_egg", "weight": 24, "minCount": 1, "maxCount": 1, "paired": { "item": "ironman:energy", "minCount": 2, "maxCount": 4 } },
+        { "item": "captainamerica:spawn_egg", "weight": 24, "minCount": 1, "maxCount": 1, "paired": { "item": "captainamerica:ration", "minCount": 2, "maxCount": 4 } },
+        { "item": "hulk:spawn_egg", "weight": 24, "minCount": 1, "maxCount": 1, "paired": { "item": "hulk:buffet_fried_rice", "minCount": 3, "maxCount": 4 } },
+        { "item": "thanos:spawn_egg", "weight": 20, "minCount": 1, "maxCount": 1, "paired": { "item": "thanos:raccoon_driftwood", "minCount": 4, "maxCount": 5 } }
       ]
     },
     {
@@ -140,19 +140,6 @@
       "unique": true,
       "entries": [
         { "item": "banquet67:banquet_invitation", "weight": 100, "minCount": 1, "maxCount": 1 }
-      ]
-    },
-    {
-      "_comment": "[6F. 自制道具 - 伙伴招募道具] 金箱 36% 概率刷出 1 种招募道具（钢铁侠/美国队长能量棒、自助餐炒饭、小浣熊的浮木各 9.0%）",
-      "chance": 0.36,
-      "minRolls": 1,
-      "maxRolls": 1,
-      "unique": true,
-      "entries": [
-        { "item": "ironman:energy", "weight": 30, "minCount": 2, "maxCount": 4 },
-        { "item": "captainamerica:ration", "weight": 30, "minCount": 2, "maxCount": 4 },
-        { "item": "hulk:buffet_fried_rice", "weight": 30, "minCount": 2, "maxCount": 4 },
-        { "item": "thanos:raccoon_driftwood", "weight": 30, "minCount": 3, "maxCount": 5 }
       ]
     },
     {
@@ -181,9 +168,7 @@
         { "item": "farmersdelight:shepherds_pie", "weight": 14, "minCount": 2, "maxCount": 4 },
         { "item": "farmersdelight:steak_and_potatoes", "weight": 14, "minCount": 3, "maxCount": 4 },
         { "item": "farmersdelight:apple_cider", "weight": 16, "minCount": 2, "maxCount": 3 },
-        { "item": "farmersdelight:bone_broth", "weight": 12, "minCount": 2, "maxCount": 3 },
-        { "item": "spiderman:latiao", "weight": 8, "minCount": 2, "maxCount": 4 },
-        { "item": "joker:chocolate", "weight": 8, "minCount": 2, "maxCount": 4 }
+        { "item": "farmersdelight:bone_broth", "weight": 12, "minCount": 2, "maxCount": 3 }
       ]
     },
     {

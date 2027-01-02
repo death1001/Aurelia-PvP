@@ -318,6 +318,17 @@ public final class PvpBattleClient {
             gg.fill(screenWidth - band, band, screenWidth, screenHeight - band, col);
         }
 
+        // The raid card replaces all three ordinary match widgets, not the king's boss bar or combat HUD.
+        if (st.huntRole()!=0) {
+            String circle=st.mode()==BattleManager.MODE_VICTORY ? "结算 · "+st.winnerDisplay()
+                : st.mode()==BattleManager.MODE_FINAL_CLOSED ? "终圈 · 全域毒圈"
+                : outsideStorm ? "进圈 "+relativeArrow(p,curX,curZ)+" "+Math.max(1L,Math.round(distToCur-curR))+"格"
+                : Math.hypot(refX-st.nextX(),refZ-st.nextZ())>st.nextR() ? "下圈 "+relativeArrow(p,st.nextX(),st.nextZ())+" "+fmtTime(st.ticksRemaining())
+                : "圈内 · "+(st.mode()==BattleManager.MODE_SHRINKING?"缩圈 ":"下圈 ")+fmtTime(st.ticksRemaining());
+            HuntHud.render(gg,font,st,screenWidth,screenHeight,circle,outsideStorm);
+            return;
+        }
+
         // 2. 屏幕正上方极简单行安全区方向条
         if (PvpBattleConfig.SHOW_TOP_DIRECTION_BAR.get()) {
             String topLine;

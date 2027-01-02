@@ -108,7 +108,7 @@ public final class SpectateShowcase {
                     1,
                     List.of(
                         new PvpBattleMod.SquadMateEntry("AureliaKnight", "战", 16.0F, 20.0F, 4.0F, true, 0.5, 2.5, 0)
-                    )
+                    ), 0, 0, false
                 );
                 PvpBattleMod.NET.send(PacketDistributor.PLAYER.with(() -> sp), brPkt);
             }

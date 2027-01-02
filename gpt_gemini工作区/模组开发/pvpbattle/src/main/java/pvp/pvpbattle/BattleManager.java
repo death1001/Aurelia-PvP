@@ -1647,6 +1647,18 @@ public final class BattleManager {
             return new MatchSnapshot(0, 0, 0, 0, 0, List.of(), List.of());
         }
 
+        if (raid != null) {
+            // Same membership and disconnect grace as the verdict; don't construct generic scoreboards.
+            int kings=0, hunters=0;
+            for (UUID id : raid.original().keySet()) {
+                if (ELIMINATED.contains(id)) continue;
+                ServerPlayer p = server.getPlayerList().getPlayer(id);
+                if ((p == null || !p.isAlive() || p.isRemoved() || p.isSpectator() || p.isCreative())
+                        && !DISCONNECTED_AT.containsKey(id)) continue;
+                if (raid.king().equals(id)) kings++; else hunters++;
+            }
+            return new MatchSnapshot(kings+hunters,kings,hunters,0,0,List.of(),List.of());
+        }
         int aliveTotal = 0, t1 = 0, t2 = 0, t3 = 0, t4 = 0;
         Map<Integer, List<RawMember>> teamBuckets = new HashMap<>();
 
@@ -1810,6 +1822,35 @@ public final class BattleManager {
         return List.copyOf(out);
     }
 
+    // 0: ordinary match; 1: king; 2: active hunter; 3: public spectator; 4: outside the match.
+    static int huntRole(ServerPlayer viewer) {
+        if (raid == null) return 0;
+        UUID id=viewer.getUUID();
+        if (!judgmentAudience(id,raid)) return 4;
+        if (raid.side(id)==0 || ELIMINATED.contains(id) || viewer.isSpectator() || viewer.isCreative() || !viewer.isAlive()) return 3;
+        return raid.side(id);
+    }
+
+    private static List<PvpBattleMod.SquadMateEntry> huntMates(ServerPlayer viewer) {
+        List<PvpBattleMod.SquadMateEntry> rows=new ArrayList<>();
+        UUID self=viewer.getUUID();
+        for(UUID id:raid.original().keySet()) {
+            if(id.equals(self)||raid.side(id)!=2) continue;
+            ServerPlayer mate=viewer.server.getPlayerList().getPlayer(id);
+            int status=ELIMINATED.contains(id)?2:
+                    mate==null?(DISCONNECTED_AT.containsKey(id)?3:2):
+                    (!mate.isAlive()||mate.isSpectator()||mate.isCreative())?2:
+                    Judgment.participant(id)?4:Judgment.split(self,id)?5:0;
+            boolean vitals=status==0 && mate!=null && mate.level()==viewer.level();
+            String name=mate!=null?mate.getScoreboardName():KNOWN_NAMES.getOrDefault(id,"队友");
+            rows.add(new PvpBattleMod.SquadMateEntry(name,"",vitals?mate.getHealth():0,
+                    vitals?mate.getMaxHealth():0,vitals?mate.getAbsorptionAmount():0,false,0,0,status));
+        }
+        rows.sort(Comparator.comparingInt((PvpBattleMod.SquadMateEntry m)->switch(m.status()){case 4->0;case 0,5->1;case 3->2;default->3;})
+                .thenComparing(PvpBattleMod.SquadMateEntry::name,String.CASE_INSENSITIVE_ORDER));
+        return List.copyOf(rows.subList(0,Math.min(rows.size(),16)));
+    }
+
     private static void sendSnapshotTo(ServerPlayer target, MatchSnapshot snap) {
         if (target == null || target.connection == null) return;
         UUID selfId = target.getUUID();
@@ -1829,17 +1870,26 @@ public final class BattleManager {
             teamRosters.add(new PvpBattleMod.TeamRoster(rt.teamIdx, List.copyOf(entries)));
         }
 
-        int myTeamIdx = teamIndexOf(target);
-        List<PvpBattleMod.SquadMateEntry> squadMates = buildSquadMatesFor(target);
+        int role = huntRole(target);
+        if (role==4) {
+            PvpBattleMod.NET.send(PacketDistributor.PLAYER.with(()->target),
+                    new PvpBattleMod.S2CSyncBattlePacket(MODE_IDLE,0,0,0,false,0,0,0,0,0,0,0,
+                            0,0,0,0,0,0,"",List.of(),List.of(),0,List.of(),4,0,false));
+            return;
+        }
+        int myTeamIdx = role==0 ? teamIndexOf(target) : (role<=2?role:0);
+        List<PvpBattleMod.SquadMateEntry> squadMates = role==0 ? buildSquadMatesFor(target)
+                : role==2 ? huntMates(target) : List.of();
 
         PvpBattleMod.NET.send(
             PacketDistributor.PLAYER.with(() -> target),
             new PvpBattleMod.S2CSyncBattlePacket(
-                mode, phase, maxPhases, ticksRemaining, isRespawnAllowed(),
+                mode, phase, maxPhases, ticksRemaining, role==0 && isRespawnAllowed(),
                 curX, curZ, curR, nextX, nextZ, nextR, currentDps,
                 snap.aliveTotal, snap.t1, snap.t2, snap.t3, snap.t4, myKills, winnerDisplay,
                 List.copyOf(killBoard), List.copyOf(teamRosters),
-                myTeamIdx, squadMates
+                myTeamIdx, squadMates, role, role>0 ? raid.original().size()-1 : 0,
+                (role==1 || role==2) && Judgment.participant(selfId)
             )
         );
     }

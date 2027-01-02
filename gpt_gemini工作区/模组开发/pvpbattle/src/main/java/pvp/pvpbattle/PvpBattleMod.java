@@ -38,7 +38,7 @@ import java.util.UUID;
 public final class PvpBattleMod {
     public static final String MOD_ID = "pvpbattle";
 
-    private static final String PROTOCOL = "14"; // Holy Bell item/entity registry; no new mutation packet.
+    private static final String PROTOCOL = "15"; // Receiver-scoped hunt HUD on the existing match snapshot.
     public static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(MOD_ID, "main"),
         () -> PROTOCOL,
@@ -88,7 +88,8 @@ public final class PvpBattleMod {
         List<KillEntry> killBoard,
         List<TeamRoster> teamRosters,
         int myTeamIdx,
-        List<SquadMateEntry> squadMates
+        List<SquadMateEntry> squadMates,
+        int huntRole, int huntTotal, boolean inJudgment
     ) {
         private static final int MAX_KILL_ENTRIES = 10;
         private static final int MAX_TEAM_ROSTERS = 5;
@@ -145,6 +146,9 @@ public final class PvpBattleMod {
                 }
             }
 
+            buf.writeByte(m.huntRole);
+            buf.writeVarInt(m.huntTotal);
+            buf.writeBoolean(m.inJudgment);
             buf.writeByte(m.myTeamIdx);
             List<SquadMateEntry> mates = m.squadMates == null ? List.of() : m.squadMates;
             int sCount = Math.min(mates.size(), MAX_SQUAD_MATES);
@@ -212,6 +216,9 @@ public final class PvpBattleMod {
                 teamRosters.add(new TeamRoster(teamIdx, List.copyOf(members)));
             }
 
+            int huntRole = buf.readUnsignedByte();
+            int huntTotal = buf.readVarInt();
+            boolean inJudgment = buf.readBoolean();
             int myTeamIdx = buf.readByte();
             int sCount = Math.max(0, Math.min(buf.readVarInt(), MAX_SQUAD_MATES));
             List<SquadMateEntry> squadMates = new ArrayList<>(sCount);
@@ -233,7 +240,7 @@ public final class PvpBattleMod {
                 curX, curZ, curR, nextX, nextZ, nextR, stormDps,
                 aliveTotal, t1Alive, t2Alive, t3Alive, t4Alive, myKills, winnerDisplay,
                 List.copyOf(killBoard), List.copyOf(teamRosters),
-                myTeamIdx, List.copyOf(squadMates)
+                myTeamIdx, List.copyOf(squadMates), huntRole, huntTotal, inJudgment
             );
         }
     }

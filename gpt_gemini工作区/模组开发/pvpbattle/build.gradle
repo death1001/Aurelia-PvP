@@ -1,5 +1,5 @@
 plugins { id 'net.minecraftforge.gradle' version '6.0.54' }
-version = '1.3.5'
+version = '1.3.6'
 group = 'pvp.pvpbattle'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 minecraft { mappings channel: 'official', version: '1.20.1' }
@@ -65,6 +65,11 @@ if(project.hasProperty('matchPlacementQA')){
     sourceSets.main.java.srcDir 'src/matchPlacementQA/java'
     jar.archiveClassifier.set('match-placement-qa')
 }
+if(project.hasProperty('huntHudQA')){
+    sourceSets.main.java.srcDir 'src/huntHudQA/java'
+    jar.archiveClassifier.set('hunt-hud-qa')
+}
+
 if(project.hasProperty('janMatchQA')){
     sourceSets.main.java.srcDir 'src/janMatchQA/java'
     jar.archiveClassifier.set('jan-round-input-qa')

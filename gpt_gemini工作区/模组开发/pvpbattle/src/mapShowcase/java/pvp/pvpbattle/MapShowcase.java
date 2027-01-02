@@ -224,7 +224,7 @@ public final class MapShowcase {
             mode, phase, maxPhases, ticksRem, respawnAllowed,
             curX, curZ, curR, nextX, nextZ, nextR, dps,
             8, 2, 2, 2, 2, 2, "",
-            List.of(), List.of(), 1, List.of()
+            List.of(), List.of(), 1, List.of(), 0, 0, false
         );
         PvpBattleMod.NET.send(PacketDistributor.PLAYER.with(() -> sp), pkt);
     }

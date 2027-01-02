@@ -127,7 +127,9 @@ public final class LootPoolManager {
                     JsonObject part = companion.getAsJsonObject();
                     String pairedId = part.get("item").getAsString();
                     String pairedNbt = part.has("nbt") ? part.get("nbt").getAsString() : null;
-                    paired = new PoolItem(pairedId, 1, 1, 1, pairedNbt);
+                    int pairedMin = part.has("minCount") ? Math.max(1, part.get("minCount").getAsInt()) : 1;
+                    int pairedMax = part.has("maxCount") ? Math.max(pairedMin, part.get("maxCount").getAsInt()) : pairedMin;
+                    paired = new PoolItem(pairedId, 1, pairedMin, pairedMax, pairedNbt);
                 }
                 out.add(new PoolItem(itemId, weight, minC, maxC, nbt, paired));
             }
@@ -300,15 +302,78 @@ public final class LootPoolManager {
                       ]
                     },
                     {
-                      "_comment": "[6B. 自制道具 - 稀有战术道具] 绿箱独立 7.5% 概率刷出 1 件（复活卷轴/交换卷轴/魔导机械勾爪等权，各 2.5%）",
+                      "_comment": "[6B. 自制道具 - 稀有战术道具] 绿箱独立 7.5% 概率刷出 1 件（复活卷轴/交换卷轴等权，各 3.75%）",
                       "chance": 0.075,
                       "minRolls": 1,
                       "maxRolls": 1,
                       "unique": true,
                       "entries": [
                         {"item": "pvpbattle:revival_scroll", "weight": 10, "minCount": 1, "maxCount": 1},
-                        {"item": "pvpbattle:swap_scroll", "weight": 10, "minCount": 1, "maxCount": 1},
-                        {"item": "arcanegrapple:grapple", "weight": 10, "minCount": 1, "maxCount": 1}
+                        {"item": "pvpbattle:swap_scroll", "weight": 10, "minCount": 1, "maxCount": 1}
+                      ]
+                    },
+                    {
+                      "_comment": "[6D. 自制道具 - 伙伴组合] 绿箱 9% 概率刷出 1 组对应刷怪蛋及驯服道具（小丑/蜘蛛侠/钢铁侠/美国队长各 2.0%，浩克 1.0%，绿箱不刷灭霸）",
+                      "chance": 0.09,
+                      "minRolls": 1,
+                      "maxRolls": 1,
+                      "unique": true,
+                      "entries": [
+                        {
+                          "item": "joker:spawn_egg",
+                          "weight": 20,
+                          "minCount": 1,
+                          "maxCount": 1,
+                          "paired": {
+                            "item": "joker:chocolate",
+                            "minCount": 1,
+                            "maxCount": 2
+                          }
+                        },
+                        {
+                          "item": "spiderman:spawn_egg",
+                          "weight": 20,
+                          "minCount": 1,
+                          "maxCount": 1,
+                          "paired": {
+                            "item": "spiderman:latiao",
+                            "minCount": 1,
+                            "maxCount": 2
+                          }
+                        },
+                        {
+                          "item": "ironman:spawn_egg",
+                          "weight": 20,
+                          "minCount": 1,
+                          "maxCount": 1,
+                          "paired": {
+                            "item": "ironman:energy",
+                            "minCount": 1,
+                            "maxCount": 2
+                          }
+                        },
+                        {
+                          "item": "captainamerica:spawn_egg",
+                          "weight": 20,
+                          "minCount": 1,
+                          "maxCount": 1,
+                          "paired": {
+                            "item": "captainamerica:ration",
+                            "minCount": 1,
+                            "maxCount": 2
+                          }
+                        },
+                        {
+                          "item": "hulk:spawn_egg",
+                          "weight": 10,
+                          "minCount": 1,
+                          "maxCount": 1,
+                          "paired": {
+                            "item": "hulk:buffet_fried_rice",
+                            "minCount": 3,
+                            "maxCount": 3
+                          }
+                        }
                       ]
                     },
                     {
@@ -331,9 +396,7 @@ public final class LootPoolManager {
                         {"item": "farmersdelight:barbecue_stick", "weight": 14, "minCount": 3, "maxCount": 5},
                         {"item": "farmersdelight:apple_pie_slice", "weight": 12, "minCount": 3, "maxCount": 6},
                         {"item": "farmersdelight:sweet_berry_cheesecake_slice", "weight": 12, "minCount": 3, "maxCount": 6},
-                        {"item": "farmersdelight:melon_juice", "weight": 10, "minCount": 1, "maxCount": 2},
-                        {"item": "spiderman:latiao", "weight": 8, "minCount": 1, "maxCount": 2},
-                        {"item": "joker:chocolate", "weight": 8, "minCount": 1, "maxCount": 2}
+                        {"item": "farmersdelight:melon_juice", "weight": 10, "minCount": 1, "maxCount": 2}
                       ]
                     },
                     {
@@ -453,15 +516,89 @@ public final class LootPoolManager {
                       ]
                     },
                     {
-                      "_comment": "[6B. 自制道具 - 稀有战术道具] 紫箱独立 15.0% 概率刷出 1 件（复活卷轴/交换卷轴/魔导机械勾爪等权，各 5.0%）",
+                      "_comment": "[6B. 自制道具 - 稀有战术道具] 紫箱独立 15.0% 概率刷出 1 件（复活卷轴/交换卷轴等权，各 7.5%）",
                       "chance": 0.15,
                       "minRolls": 1,
                       "maxRolls": 1,
                       "unique": true,
                       "entries": [
                         {"item": "pvpbattle:revival_scroll", "weight": 10, "minCount": 1, "maxCount": 1},
-                        {"item": "pvpbattle:swap_scroll", "weight": 10, "minCount": 1, "maxCount": 1},
-                        {"item": "arcanegrapple:grapple", "weight": 10, "minCount": 1, "maxCount": 1}
+                        {"item": "pvpbattle:swap_scroll", "weight": 10, "minCount": 1, "maxCount": 1}
+                      ]
+                    },
+                    {
+                      "_comment": "[6D. 自制道具 - 伙伴组合] 紫箱 20% 概率刷出 1 组对应刷怪蛋及驯服道具（小丑/蜘蛛侠/钢铁侠/美国队长各 3.6%，浩克 3.2%，灭霸 2.4%）",
+                      "chance": 0.2,
+                      "minRolls": 1,
+                      "maxRolls": 1,
+                      "unique": true,
+                      "entries": [
+                        {
+                          "item": "joker:spawn_egg",
+                          "weight": 18,
+                          "minCount": 1,
+                          "maxCount": 1,
+                          "paired": {
+                            "item": "joker:chocolate",
+                            "minCount": 1,
+                            "maxCount": 3
+                          }
+                        },
+                        {
+                          "item": "spiderman:spawn_egg",
+                          "weight": 18,
+                          "minCount": 1,
+                          "maxCount": 1,
+                          "paired": {
+                            "item": "spiderman:latiao",
+                            "minCount": 1,
+                            "maxCount": 3
+                          }
+                        },
+                        {
+                          "item": "ironman:spawn_egg",
+                          "weight": 18,
+                          "minCount": 1,
+                          "maxCount": 1,
+                          "paired": {
+                            "item": "ironman:energy",
+                            "minCount": 1,
+                            "maxCount": 3
+                          }
+                        },
+                        {
+                          "item": "captainamerica:spawn_egg",
+                          "weight": 18,
+                          "minCount": 1,
+                          "maxCount": 1,
+                          "paired": {
+                            "item": "captainamerica:ration",
+                            "minCount": 1,
+                            "maxCount": 3
+                          }
+                        },
+                        {
+                          "item": "hulk:spawn_egg",
+                          "weight": 16,
+                          "minCount": 1,
+                          "maxCount": 1,
+                          "paired": {
+                            "item": "hulk:buffet_fried_rice",
+                            "minCount": 3,
+                            "maxCount": 3
+                          }
+                        },
+                        {
+                          "item": "thanos:spawn_egg",
+                          "weight": 12,
+                          "minCount": 1,
+                          "maxCount": 1,
+                          "paired": {
+                            "item": "thanos:raccoon_driftwood",
+                            "minCount": 3,
+                            "maxCount": 4
+                          }
+                        }
                       ]
                     },
                     {
@@ -482,9 +619,7 @@ public final class LootPoolManager {
                         {"item": "farmersdelight:grilled_salmon", "weight": 12, "minCount": 2, "maxCount": 3},
                         {"item": "farmersdelight:apple_cider", "weight": 14, "minCount": 1, "maxCount": 2},
                         {"item": "farmersdelight:melon_juice", "weight": 12, "minCount": 2, "maxCount": 3},
-                        {"item": "farmersdelight:chocolate_pie_slice", "weight": 12, "minCount": 3, "maxCount": 6},
-                        {"item": "spiderman:latiao", "weight": 8, "minCount": 1, "maxCount": 3},
-                        {"item": "joker:chocolate", "weight": 8, "minCount": 1, "maxCount": 3}
+                        {"item": "farmersdelight:chocolate_pie_slice", "weight": 12, "minCount": 3, "maxCount": 6}
                       ]
                     },
                     {
@@ -548,7 +683,6 @@ public final class LootPoolManager {
                     {"item": "minecraft:ender_pearl", "weight": 16, "minCount": 2, "maxCount": 4},
                     {"item": "minecraft:milk_bucket", "weight": 8, "minCount": 1, "maxCount": 1},
                     {"item": "minecraft:cobweb", "weight": 8, "minCount": 3, "maxCount": 5},
-                    {"item": "arcanegrapple:grapple", "weight": 7, "minCount": 1, "maxCount": 1},
                     {"item": "kubejs:skill_point_crystal", "weight": 14, "minCount": 1, "maxCount": 2},
                     {"item": "pvpbattle:teleport_scroll", "weight": 8, "minCount": 1, "maxCount": 1},
                     {"item": "pvpbattle:binding_scroll", "weight": 8, "minCount": 1, "maxCount": 1},
@@ -606,7 +740,7 @@ public final class LootPoolManager {
                       ]
                     },
                     {
-                      "_comment": "[6B. 自制道具 - 稀有战术道具] 金箱独立 16.0% 概率刷出 1 件（复活卷轴/交换卷轴等权，各 8.0%，金箱不刷勾爪）",
+                      "_comment": "[6B. 自制道具 - 稀有战术道具] 金箱独立 16.0% 概率刷出 1 件（复活卷轴/交换卷轴等权，各 8.0%，机动装备由开局发放）",
                       "chance": 0.16,
                       "minRolls": 1,
                       "maxRolls": 1,
@@ -614,6 +748,81 @@ public final class LootPoolManager {
                       "entries": [
                         {"item": "pvpbattle:revival_scroll", "weight": 50, "minCount": 1, "maxCount": 1},
                         {"item": "pvpbattle:swap_scroll", "weight": 50, "minCount": 1, "maxCount": 1}
+                      ]
+                    },
+                    {
+                      "_comment": "[6D. 自制道具 - 伙伴组合] 金箱 28% 概率刷出 1 组对应刷怪蛋及驯服道具（小丑/蜘蛛侠/钢铁侠/美国队长/浩克各 4.8%，灭霸 4.0%）",
+                      "chance": 0.28,
+                      "minRolls": 1,
+                      "maxRolls": 1,
+                      "unique": true,
+                      "entries": [
+                        {
+                          "item": "joker:spawn_egg",
+                          "weight": 24,
+                          "minCount": 1,
+                          "maxCount": 1,
+                          "paired": {
+                            "item": "joker:chocolate",
+                            "minCount": 2,
+                            "maxCount": 4
+                          }
+                        },
+                        {
+                          "item": "spiderman:spawn_egg",
+                          "weight": 24,
+                          "minCount": 1,
+                          "maxCount": 1,
+                          "paired": {
+                            "item": "spiderman:latiao",
+                            "minCount": 2,
+                            "maxCount": 4
+                          }
+                        },
+                        {
+                          "item": "ironman:spawn_egg",
+                          "weight": 24,
+                          "minCount": 1,
+                          "maxCount": 1,
+                          "paired": {
+                            "item": "ironman:energy",
+                            "minCount": 2,
+                            "maxCount": 4
+                          }
+                        },
+                        {
+                          "item": "captainamerica:spawn_egg",
+                          "weight": 24,
+                          "minCount": 1,
+                          "maxCount": 1,
+                          "paired": {
+                            "item": "captainamerica:ration",
+                            "minCount": 2,
+                            "maxCount": 4
+                          }
+                        },
+                        {
+                          "item": "hulk:spawn_egg",
+                          "weight": 24,
+                          "minCount": 1,
+                          "maxCount": 1,
+                          "paired": {
+                            "item": "hulk:buffet_fried_rice",
+                            "minCount": 3,
+                            "maxCount": 4
+                          }
+                        },
+                        {
+                          "item": "thanos:spawn_egg",
+                          "weight": 20,
+                          "minCount": 1,
+                          "maxCount": 1,
+                          "paired": {
+                            "item": "thanos:raccoon_driftwood",
+                            "minCount": 4,
+                            "maxCount": 5
+                          }
+                        }
                       ]
                     },
                     {
@@ -632,9 +841,7 @@ public final class LootPoolManager {
                         {"item": "farmersdelight:shepherds_pie", "weight": 14, "minCount": 2, "maxCount": 4},
                         {"item": "farmersdelight:steak_and_potatoes", "weight": 14, "minCount": 3, "maxCount": 4},
                         {"item": "farmersdelight:apple_cider", "weight": 16, "minCount": 2, "maxCount": 3},
-                        {"item": "farmersdelight:bone_broth", "weight": 12, "minCount": 2, "maxCount": 3},
-                        {"item": "spiderman:latiao", "weight": 8, "minCount": 2, "maxCount": 4},
-                        {"item": "joker:chocolate", "weight": 8, "minCount": 2, "maxCount": 4}
+                        {"item": "farmersdelight:bone_broth", "weight": 12, "minCount": 2, "maxCount": 3}
                       ]
                     },
                     {
@@ -699,7 +906,6 @@ public final class LootPoolManager {
                     {"item": "minecraft:ender_pearl", "weight": 16, "minCount": 3, "maxCount": 6},
                     {"item": "minecraft:enchanted_golden_apple", "weight": 8, "minCount": 1, "maxCount": 1},
                     {"item": "minecraft:milk_bucket", "weight": 8, "minCount": 1, "maxCount": 1},
-                    {"item": "arcanegrapple:grapple", "weight": 11, "minCount": 1, "maxCount": 1},
                     {"item": "kubejs:skill_point_crystal", "weight": 16, "minCount": 1, "maxCount": 2},
                     {"item": "pvpbattle:teleport_scroll", "weight": 9, "minCount": 1, "maxCount": 1},
                     {"item": "pvpbattle:binding_scroll", "weight": 9, "minCount": 1, "maxCount": 1},
