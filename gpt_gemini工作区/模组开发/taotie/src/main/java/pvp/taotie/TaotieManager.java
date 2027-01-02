@@ -24,7 +24,6 @@ import net.minecraft.world.item.*;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.item.ItemTossEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.player.*;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -284,7 +283,7 @@ public final class TaotieManager {
     static void activate(ServerPlayer player, ItemStack device) {
         if (ACTIVE.containsKey(player.getUUID())) {
             player.displayClientMessage(
-                Component.literal(practice(player) ? "试用中，可在 /train 武库解除饕餮形态。" : "魔武饕餮一旦觉醒便无法逆转，唯有死亡方可重归凡躯！").withStyle(ChatFormatting.DARK_RED),
+                Component.literal(practice(player) ? "试用中，可在 /train 武库解除饕餮形态。" : "魔武饕餮一旦觉醒便无法逆转，普通局内重生保留形态；淘汰后解除。").withStyle(ChatFormatting.DARK_RED),
                 true
             );
             return;
@@ -447,6 +446,7 @@ public final class TaotieManager {
     public static void resetCooldowns(ServerPlayer p) { TaotieSkills.resetCooldowns(p); }
 
     public static void forceReset(ServerPlayer p) {
+        TaotieRoundReturn.cancel(p, ACTIVE.get(p.getUUID()));
         restoreCreativeHeld(p);
         TaotieSkills state = ACTIVE.remove(p.getUUID());
         if (state != null) {
@@ -598,6 +598,12 @@ public final class TaotieManager {
         TaotieSkills state = ACTIVE.get(p.getUUID());
         if (state == null) return;
 
+        if (state.player != p) {
+            if (!TaotieRoundReturn.waiting(p, state)) finishRespawn(p, false);
+            return;
+        }
+        if (!p.isAlive() && state.player == p && TaotieRoundReturn.eligible(p)) return;
+        if (p.isAlive() && state.player == p) TaotieRoundReturn.clearOffer(p);
         if (!valid(p, state)) {
             forceReset(p);
             return;
@@ -705,16 +711,12 @@ public final class TaotieManager {
         }
     }
 
+    // Do not tear down in LivingDeathEvent: listeners can cancel death and
+    // PvPBattle issues its authoritative ordinary-return ticket at LOWEST.
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onLivingDeath(LivingDeathEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && ACTIVE.containsKey(p.getUUID())) {
-            forceReset(p);
-        }
-    }
-
-    @SubscribeEvent
     public static void onLivingDrops(LivingDropsEvent e) {
-        if (e.getEntity() instanceof ServerPlayer) {
+        if (e.getEntity() instanceof ServerPlayer p) {
+            TaotieRoundReturn.captureDrops(p, ACTIVE.get(p.getUUID()), e.getDrops());
             e.getDrops().removeIf(ie -> {
                 ItemStack s = ie.getItem();
                 if (s.getItem() instanceof TaotieMod.TaotieArmorItem || s.getItem() instanceof InfernoClawItem) {
@@ -736,9 +738,31 @@ public final class TaotieManager {
         if (e.getEntity() instanceof ServerPlayer p) forceReset(p);
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p) forceReset(p);
+        if (e.getEntity() instanceof ServerPlayer p) finishRespawn(p, e.isEndConquered());
+    }
+
+    private static void finishRespawn(ServerPlayer p, boolean endReturn) {
+        TaotieSkills old = ACTIVE.get(p.getUUID());
+        if (old != null && old.player == p && old.ordinaryReturnBound && !endReturn) return;
+        if (!endReturn && TaotieRoundReturn.waiting(p, old)) return;
+        if (old == null || endReturn || !TaotieRoundReturn.rebind(p, old)) {
+            forceReset(p);
+            return;
+        }
+        old.close();
+        TaotieStats.clearDevourAttributes(p);
+        TaotieStats.clearHarvest(p);
+        p.getPersistentData().remove(NBT_DEVOUR_STACKS);
+        // Death still resets growth, buffs, channels and movement. The form, not the old body, persists.
+        TaotieSkills current = new TaotieSkills(p, old.token);
+        current.ordinaryReturnBound = true;
+        current.inheritPaidCooldowns(old.player);
+        ACTIVE.put(p.getUUID(), current);
+        current.sync();
+        syncHud(p, current);
+        p.inventoryMenu.sendAllDataToRemote();
     }
 
     @SubscribeEvent

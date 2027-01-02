@@ -31,7 +31,7 @@ public final class TaotieSkills {
     private static final String KEY_CD_B = "taotie_cd_b";
     private static final String KEY_CD_R = "taotie_cd_r";
 
-    public final UUID token = UUID.randomUUID();
+    public final UUID token;
     public final ServerPlayer player;
     public ServerLevel level;
 
@@ -42,10 +42,23 @@ public final class TaotieSkills {
     public net.minecraft.resources.ResourceLocation devourItemId = null;
 
     private long harvestEnds;
+    boolean ordinaryReturnBound;
 
     public TaotieSkills(ServerPlayer player) {
+        this(player, UUID.randomUUID());
+    }
+
+    TaotieSkills(ServerPlayer player, UUID token) {
+        this.token = token;
         this.player = player;
         this.level = player.serverLevel();
+    }
+
+    void inheritPaidCooldowns(ServerPlayer old) {
+        for (String k : List.of(KEY_CD_V, KEY_CD_B, KEY_CD_R, ClawSkills.CD_Z, ClawSkills.CD_X, ClawSkills.CD_C)) {
+            long paidUntil = old.getPersistentData().getLong(k);
+            if (paidUntil > player.getPersistentData().getLong(k)) player.getPersistentData().putLong(k, paidUntil);
+        }
     }
 
     private long now() {

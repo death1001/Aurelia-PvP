@@ -154,8 +154,9 @@ public final class BattleManager {
             Judgment.startClock(next,server);
             CHECK_LATE.clear();
             SCROLL_DEATHS.clear();
+            server.getPlayerList().getPlayers().forEach(BattleManager::clearReturnStamps);
             ELIMINATED.addAll(PENDING_SAFE_RESPAWN);
-            PENDING_SAFE_RESPAWN.clear();
+            PENDING_SAFE_RESPAWN.clear(); RETRY_LANDING.clear();
             SCROLL_ROSTER.clear();
             BattleScrolls.reset();
             for(UUID id:roster.keySet()) {
@@ -276,6 +277,7 @@ public final class BattleManager {
 
     private static final Set<UUID> ELIMINATED = new HashSet<>();
     private static final Set<UUID> PENDING_SAFE_RESPAWN = new HashSet<>();
+    private static final Set<UUID> RETRY_LANDING = new HashSet<>();
     private static final Map<UUID, Vec3> DEATH_POS = new HashMap<>();
     private static final Map<UUID, Integer> KILLS = new HashMap<>();
     private static final Map<UUID, String> KNOWN_NAMES = new HashMap<>();
@@ -373,6 +375,7 @@ public final class BattleManager {
     }
     static void noteScrollLogin(ServerPlayer p) {
         UUID id = p.getUUID();
+        if (!PENDING_SAFE_RESPAWN.contains(id)) clearReturnStamps(p);
         if (raid!=null && expired(id,p.server)) ELIMINATED.add(id);
         Judgment.recoverLogin(p);
         Integer pendingRestore = PENDING_TEAM_RESTORE.remove(id);
@@ -907,7 +910,7 @@ public final class BattleManager {
         BattleScrolls.reset();
         SpectateManager.resetForNewMatch(server);
         ELIMINATED.clear();
-        PENDING_SAFE_RESPAWN.clear();
+        PENDING_SAFE_RESPAWN.clear(); RETRY_LANDING.clear();
         DEATH_POS.clear();
         KILLS.clear();
         KNOWN_NAMES.clear();
@@ -922,6 +925,8 @@ public final class BattleManager {
         maxPhases = phaseCount();
         phase = 0;
         mode = MODE_GRACE;
+        server.getPlayerList().getPlayers().forEach(BattleManager::clearReturnStamps);
+        RoundDrops.start(server);
         FollowerCleanup.onMatchStarted(server);
         bossRound(server, true);
         phaseTotalTicks = PvpBattleConfig.GRACE_SECONDS.get() * 20;
@@ -1032,7 +1037,7 @@ public final class BattleManager {
             BattleScrolls.reset();
             SpectateManager.clearAll(server);
             ELIMINATED.clear();
-            PENDING_SAFE_RESPAWN.clear();
+            PENDING_SAFE_RESPAWN.clear(); RETRY_LANDING.clear();
             DEATH_POS.clear();
             KILLS.clear();
             KNOWN_NAMES.clear();
@@ -1101,6 +1106,8 @@ public final class BattleManager {
             if (returnToHall) {
                 runSilent(server, "function alba:reset");
             }
+            server.getPlayerList().getPlayers().forEach(BattleManager::clearReturnStamps);
+            RoundDrops.end(server);
             INITIAL_MATCH_TEAMS.clear();
             INITIAL_MATCH_NAMES.clear();
 
@@ -1257,6 +1264,18 @@ public final class BattleManager {
             syncKeepInventoryRule(server);
             stormBatch=true;try { applyStormDamage(server); } finally {stormBatch=false;}
             checkDisconnectTimeouts(server);
+            if(tickCounter%100==0 && !RETRY_LANDING.isEmpty()){
+                for(UUID id:List.copyOf(RETRY_LANDING)) {
+                    if(!PENDING_SAFE_RESPAWN.contains(id) || ELIMINATED.contains(id) || raid!=null || !livePhase()) {
+                        RETRY_LANDING.remove(id);
+                        ServerPlayer pending=server.getPlayerList().getPlayer(id);
+                        if(pending!=null) clearReturnStamps(pending);
+                        continue;
+                    }
+                    ServerPlayer p=server.getPlayerList().getPlayer(id);
+                    if(p!=null && p.isAlive()) tryReturnToArena(p,server,id);
+                }
+            }
             FollowerCleanup.onMatchTick(server);
             if (raid==null && tickCounter % 100 == 0 && livePhase()) {
                 FtbTeamSync.clearOpposingRelations(server, buildRosterTeamMap(server));
@@ -1297,6 +1316,7 @@ public final class BattleManager {
     }
 
     public static void onPlayerDeath(ServerPlayer victim, ServerPlayer killer) {
+        clearReturnStamps(victim);
         if(SNAP_WORLD_RESPAWN.contains(victim.getUUID()))return;
         boolean snapped=SNAP_FORCED.contains(victim.getUUID());
         boolean loveForced=Cupid.forcedFinal(victim.getUUID());
@@ -1319,6 +1339,7 @@ public final class BattleManager {
         if(delayed)Cupid.delayedRespawn.add(victim.getUUID());
         if (!snapped && !loveForced && (isRespawnAllowed()||delayed)) {
             PENDING_SAFE_RESPAWN.add(victim.getUUID());
+            victim.getPersistentData().putLong("pvpbattle_taotie_death_round",scrollRound);
             String keepTip = isKeepInventoryActive() ? "物品栏、职业与已加技能点已保留" : "职业与已加技能点已保留";
             victim.sendSystemMessage(Component.literal("§e你已阵亡（" + keepTip + "），当前处于前 " + (PvpBattleConfig.RESPAWN_CUTOFF_PHASE.get() - 1) + " 圈复活期内，点击重生即可安全返场！"));
             if (victim.server != null) {
@@ -1348,6 +1369,13 @@ public final class BattleManager {
         }
     }
 
+    private static void clearReturnStamps(ServerPlayer p) {
+        var data=p.getPersistentData();
+        data.remove("pvpbattle_taotie_death_round");
+        data.remove("pvpbattle_taotie_wait_round");
+        data.remove("pvpbattle_taotie_return_round");
+    }
+
     public static void onPlayerRespawn(ServerPlayer player, boolean endConquered) {
         boolean royalReturn=Judgment.recoverRespawn(player);
         if(SNAP_WORLD_RESPAWN.remove(player.getUUID()))return;
@@ -1360,6 +1388,7 @@ public final class BattleManager {
         Cupid.confirmedRespawn(id);
         boolean earned=Cupid.delayedRespawn.remove(id)&&!Cupid.finalLoss&&PENDING_SAFE_RESPAWN.contains(id);
         if (ELIMINATED.contains(id) || (!isRespawnAllowed()&&!earned)) {
+            clearReturnStamps(player);RETRY_LANDING.remove(id);
             if(ELIMINATED.add(id)&&PENDING_SAFE_RESPAWN.contains(id))Cupid.died(id,true);
             PENDING_SAFE_RESPAWN.remove(id);
             FollowerCleanup.onPlayerEliminated(server, id);
@@ -1374,10 +1403,16 @@ public final class BattleManager {
             return;
         }
 
-        if (PENDING_SAFE_RESPAWN.remove(id)) {
-            MatchStats.revive(server,id);
+        if (PENDING_SAFE_RESPAWN.contains(id)) {
+            player.getPersistentData().putLong("pvpbattle_taotie_wait_round",scrollRound);
+            tryReturnToArena(player,server,id);
+        }
+    }
+
+    private static void tryReturnToArena(ServerPlayer player,MinecraftServer server,UUID id) {
             ServerLevel overworld = server.overworld();
-            BlockPos spot = null;
+            RoundLanding landing = new RoundLanding(overworld,player,curX,curZ,curR);
+            Vec3 spot = null;
             ServerPlayer anchorAlly = null;
             if (PvpBattleConfig.RESPAWN_NEAR_TEAMMATE.get()) {
                 int myIdx = teamIndexOf(player);
@@ -1395,32 +1430,32 @@ public final class BattleManager {
                     }
                     if (!allies.isEmpty()) {
                         anchorAlly = allies.get(overworld.random.nextInt(allies.size()));
-                        spot = ArenaBounds.pickSafeSpotNear(
-                            anchorAlly.getX(), anchorAlly.getZ(), curX, curZ, curR, 10.0D, 55.0D, overworld.random
-                        );
+                        for(int k=0;k<4 && spot==null;k++) spot=landing.marker(ArenaBounds.pickSafeSpotNear(
+                            anchorAlly.getX(), anchorAlly.getZ(), curX, curZ, curR, 10.0D, 55.0D, overworld.random));
                     }
                 }
             }
             if (spot == null) {
                 anchorAlly = null;
-                spot = ArenaBounds.pickSafeRespawnSpot(curX, curZ, curR, overworld.random);
+                for(int k=0;k<5 && spot==null;k++) spot=landing.marker(ArenaBounds.pickSafeRespawnSpot(curX,curZ,curR,overworld.random));
             }
-            double tx, ty, tz;
-            if (spot != null) {
-                tx = spot.getX() + 0.5D;
-                ty = spot.getY() + 1.0D;
-                tz = spot.getZ() + 0.5D;
-            } else {
-                int ix = (int) Math.round(curX);
-                int iz = (int) Math.round(curZ);
-                overworld.getChunk(ix >> 4, iz >> 4);
-                int topY = overworld.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ix, iz);
-                tx = ix + 0.5D;
-                ty = Math.max(72, topY + 2);
-                tz = iz + 0.5D;
+            if(spot==null) spot=landing.fallback(mode==MODE_SHRINKING&&nextR>0?nextX:curX,mode==MODE_SHRINKING&&nextR>0?nextZ:curZ);
+            if(spot==null) {
+                if(RETRY_LANDING.add(id)) player.sendSystemMessage(Component.literal("§e暂无可行走的安全落点，保留本次返场资格，稍后自动重试。"));
+                player.setGameMode(GameType.SPECTATOR);
+                return;
             }
+            RETRY_LANDING.remove(id);
+            PENDING_SAFE_RESPAWN.remove(id);
+            MatchStats.revive(server,id);
+            player.stopRiding();
+            if(player.isFallFlying()) player.stopFallFlying();
             player.setGameMode(GameType.SURVIVAL);
-            player.teleportTo(overworld, tx, ty, tz, player.getYRot(), player.getXRot());
+            player.teleportTo(overworld,spot.x,spot.y,spot.z,player.getYRot(),player.getXRot());
+            player.getPersistentData().remove("pvpbattle_taotie_wait_round");
+            player.getPersistentData().putLong("pvpbattle_taotie_return_round",scrollRound);
+            player.setDeltaMovement(Vec3.ZERO);
+            player.hurtMarked=true;
             player.fallDistance = 0.0F;
             player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 100, 0, false, true));
             player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 4, false, true));
@@ -1431,7 +1466,6 @@ public final class BattleManager {
                 : "§a复活返场成功！已安全空投返场，附带 3 秒保护（" + keepTip + "）。";
             player.sendSystemMessage(Component.literal(respawnTip));
             syncAll(server);
-        }
     }
 
     private static void resetOneSkillTree(ServerPlayer p){
@@ -1550,6 +1584,11 @@ public final class BattleManager {
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
             if (SCROLL_ROSTER.containsKey(sp.getUUID())&&!sp.isCreative()&&!sp.isSpectator() && !ELIMINATED.contains(sp.getUUID()) && sp.isAlive()) {
                 aliveTeams.add(teamKeyOf(sp));
+            }
+        }
+        for(UUID id:RETRY_LANDING){
+            if(PENDING_SAFE_RESPAWN.contains(id) && !ELIMINATED.contains(id) && server.getPlayerList().getPlayer(id)!=null){
+                String tk=SCROLL_ROSTER.get(id); if(tk!=null) aliveTeams.add(tk);
             }
         }
         for (UUID uid : DISCONNECTED_AT.keySet()) {

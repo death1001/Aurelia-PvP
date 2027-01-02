@@ -431,6 +431,7 @@ public final class PvpBattleMod {
 
     @SubscribeEvent
     public void onEntityJoinLevel(EntityJoinLevelEvent event) {
+        RoundDrops.join(event);
         FollowerCleanup.onEntityJoinLevel(event);
     }
 

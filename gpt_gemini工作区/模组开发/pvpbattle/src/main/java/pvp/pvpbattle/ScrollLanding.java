@@ -22,7 +22,7 @@ final class ScrollLanding {
         return ScrollRules.nearby(p.getX(), p.getY(), p.getZ(), w.random::nextInt,
             (x,y,z) -> safe(w, x, y, z, width, height));
     }
-    private static boolean safe(ServerLevel w, int x, int y, int z, double width, double height) {
+    static boolean safe(ServerLevel w, int x, int y, int z, double width, double height) {
         if (y <= Math.max(-64,w.getMinBuildHeight()) || y+height >= Math.min(2032,w.getMaxBuildHeight())) return false;
         double cx=x+0.5, cz=z+0.5, r=width*0.5;
         AABB box=new AABB(cx-r,y,cz-r,cx+r,y+height,cz+r);
